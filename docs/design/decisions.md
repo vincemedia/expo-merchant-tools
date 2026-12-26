@@ -12,7 +12,7 @@ Accept real incoming BSV payments at checkout. Cashiers record cash sales. Simul
 
 ## 2. Merchant and cashier access
 
-Ship one Expo app. Merchant and cashier access, when enabled, must be modes of that same app. Defer all payments to cashiers. The [staff payout proposal](staff-payouts.md) describes the recommended future workflow and alternatives. It is not approval to implement staff transfers.
+Ship one Expo app. Include merchant and cashier modes from the first release. Defer all payments to cashiers. The [staff payout proposal](staff-payouts.md) describes the recommended future workflow and alternatives. It is not approval to implement staff transfers.
 
 ### Outgoing payments
 
@@ -27,8 +27,16 @@ Use the existing BSV merchant gateway for signed invoices and receipts. A shared
 - Verify the signed receipt against the merchant, invoice, transaction and amount. Check the network against the signed invoice. Distinguish merchant acceptance from mining.
 - Reconcile the accepted payment with the shared order exactly once. If store sync fails, show “Payment received · Till update pending” and retry reconciliation alone. Replaying a receipt must never duplicate stock movements or shift totals.
 
+## 4. Shift permissions
+
+| Mode | Responsibilities |
+| --- | --- |
+| Merchant (owner) | Pair tills, approve individual cashiers, manage permissions and stock, review reports and audit history, record withdrawal requests |
+| Cashier | Sell, hold and resume orders, apply discounts, void unpaid orders, request customer refunds and count the drawer |
+
+Unlock once per shift. Allow discounts up to the order value and voids of unpaid orders without owner approval. Log both for owner review with the actor, till, shift, order, time and change in amount or status. A pending BSV submission must be resolved before treating the order as unpaid. A void cannot reverse an accepted payment.
+
 ## Still open
 
-- Merchant workflows and signing permissions
 - Product identity, design and supported assets
 - Network, rollout and verification
