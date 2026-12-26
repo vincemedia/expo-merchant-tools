@@ -10,9 +10,13 @@ Keep the private repository at `vincemedia/expo-merchant-tools`. Work in small c
 
 The merchant needs real BSV checkout, refunds and payouts. Cashiers record cash sales. Simulate other payment providers and clearly distinguish simulated activity from real payments.
 
+## 2. Merchant and cashier access
+
+Ship one Expo app. Merchant and cashier access, when enabled, must be modes of that same app. Defer all payments to cashiers. The [staff payout proposal](staff-payouts.md) describes the recommended future workflow and alternatives. It is not approval to implement staff transfers.
+
 ## Still open
 
-- Who holds funds and authorizes refunds and payouts
+- Who holds funds and authorizes customer refunds and merchant withdrawals
 - Data storage, services and device coordination
 - Merchant workflows and signing permissions
 - Product identity, design and supported assets
