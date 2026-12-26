@@ -1,0 +1,119 @@
+# iOS simulator E2E. GitHub-hosted macOS minutes on a private repository are
+# billed at about 10x the Linux rate. A cold native build is often 30–60
+# minutes of runner time. This job does not run on ordinary pull requests.
+# It runs when the PR carries the `release` label, when a v* tag is pushed,
+# or when someone starts it by hand. See TESTING.md.
+#
+# macos-26 is required. expo-modules-jsi declares swift-tools-version 6.2,
+# and macos-15 stops at Xcode 16.4 / Swift 6.1. xcodebuild then exits 65
+# with "Could not resolve package dependencies" and an empty reason.
+#
+# The Rust xcframeworks are not in git. scripts/e2e/ios.sh leaves those pods
+# out and the app uses its pure-JS crypto path. Copy the frameworks in (see
+# the README) and the same script links them.
+name: E2E iOS
+
+on:
+  pull_request:
+    types: [labeled, synchronize]
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-ios-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: iOS simulator
+    if: >-
+      github.event_name != 'pull_request' ||
+      contains(github.event.pull_request.labels.*.name, 'release')
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      EXPO_PUBLIC_E2E: "1"
+      EXPO_PUBLIC_E2E_MOCK_BROADCAST: "1"
+      EXPO_PUBLIC_DIRECT_PAY_ENABLED: "false"
+      EXPO_PUBLIC_PUSH_SIMULATE: "true"
+      EXPO_PUBLIC_VAULT_ENABLED: "true"
+      EXPO_PUBLIC_PUSH_ENABLED: "true"
+      E2E_IOS_ERASE: "1"
+      RCT_USE_PREBUILT_RNCORE: "0"
+    steps:
+      - uses: actions/checkout@v4
+
+      # LastUpgradeVersion in the generated scheme is 2640 (Xcode 26.4).
+      # Pick the newest Xcode 26 on the image and refuse an older Swift.
+      - name: Select Xcode 26
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apps=(/Applications/Xcode_26*.app)
+          if [[ ${#apps[@]} -eq 0 ]]; then
+            echo "No Xcode 26 on this image. expo-modules-jsi needs Swift 6.2." >&2
+            ls -d /Applications/Xcode*.app >&2 || true
+            exit 1
+          fi
+          selected="$(printf '%s\n' "${apps[@]}" | sort -V | tail -1)"
+          echo "Using $selected"
+          sudo xcode-select -switch "$selected"
+          xcodebuild -version
+          swift --version
+          python3 - << 'PY'
+          import re, subprocess, sys
+          out = subprocess.check_output(["swift", "--version"], text=True)
+          match = re.search(r"Swift version (\d+)\.(\d+)", out)
+          if not match:
+              sys.exit("could not parse swift version:\n" + out)
+          major, minor = int(match.group(1)), int(match.group(2))
+          if (major, minor) < (6, 2):
+              sys.exit(f"Swift {major}.{minor} is older than 6.2")
+          print(f"Swift {major}.{minor} can build expo-modules-jsi")
+          PY
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/CocoaPods
+            ~/.cocoapods
+          key: pods-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: pods-${{ runner.os }}-
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Build and run on the simulator
+        run: bash scripts/e2e/ios.sh
+
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-ios-failure
+          if-no-files-found: ignore
+          # Maestro writes its screenshots and logs under a hidden folder of
+          # --debug-output (e2e/artifacts); without this the upload drops them.
+          include-hidden-files: true
+          path: |
+            e2e/artifacts
+            .expo/xcodebuild.log
+            .expo/xcodebuild-error.log

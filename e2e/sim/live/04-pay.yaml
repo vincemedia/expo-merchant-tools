@@ -1,0 +1,46 @@
+# Pay ${TO} (the other device's @handle, or a 1address of the same network)
+# ${AMOUNT} BSV with the faucet's coins. This one is broadcast.
+appId: org.bsvblockchain.wallet
+env:
+  AMOUNT: ${AMOUNT || "0.0001"}
+---
+# The emulator can lose the first letter of typed text. A wrong address is
+# refused by the app, and the steps start again from Home.
+- retry:
+    maxRetries: 2
+    commands:
+      - runFlow: ../sub/home.yaml
+      - tapOn:
+          id: home-action-pay
+      - tapOn: "Who to pay"
+      - inputText: ${TO}
+      - pressKey: Enter
+      - runFlow: ../sub/keyboard-ios.yaml
+      - extendedWaitUntil:
+          visible: ".*(Pay this address|${TO}).*"
+          timeout: 30000
+- takeScreenshot: live-pay-who
+- tapOn:
+    text: ".*(Pay this address|${TO}).*"
+    index: 0
+- tapOn:
+    text: "Amount in BSV"
+    optional: true
+- inputText: ${AMOUNT}
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow: ../sub/keyboard-android.yaml
+- tapOn: "Review payment"
+- takeScreenshot: live-pay-review
+- tapOn:
+    text: "Send Payment"
+    below: "Arrives"
+- extendedWaitUntil:
+    visible: "Done"
+    timeout: 120000
+- takeScreenshot: live-pay-done
+# A recorded payment is a fault here: this binary must call the rails.
+- assertNotVisible: ".*Recorded by the test broadcaster.*"
+- tapOn: "Done"

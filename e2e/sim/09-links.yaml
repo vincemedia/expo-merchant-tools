@@ -1,0 +1,59 @@
+# Every route by deep link, including the redirects and the routes that Home
+# does not show on testnet. Each must land on a screen, never "Unmatched Route".
+appId: org.bsvblockchain.wallet
+---
+- runFlow: sub/home.yaml
+- runFlow: { file: sub/link.yaml, env: { LINK: "bsv-wallet://receive" } }
+- assertVisible: "Receive"
+- runFlow: { file: sub/link.yaml, env: { LINK: "bsv-wallet://handles" } }
+- assertVisible: "About Handles"
+- runFlow: { file: sub/link.yaml, env: { LINK: "bsv-wallet://connections" } }
+- assertVisible: "Sign in to a website"
+- runFlow: { file: sub/link.yaml, env: { LINK: "bsv-wallet://transactions" } }
+- assertVisible: "About Activity"
+- runFlow: { file: sub/link.yaml, env: { LINK: "bsv-wallet://wallet-config?section=backup" } }
+- takeScreenshot: link-wallet-config
+- assertNotVisible: "Unmatched Route"
+- runFlow: sub/home.yaml
+- runFlow: { file: sub/link.yaml, env: { LINK: "bsv-wallet://activity?filter=received" } }
+- assertVisible: "About Activity"
+- runFlow: { file: sub/link.yaml, env: { LINK: "bsv-wallet://contacts/add" } }
+- assertVisible: "Show my code"
+- runFlow: { file: sub/link.yaml, env: { LINK: "bsv-wallet://sign-in" } }
+- assertVisible: "What is Sign in with Web3\\?"
+- tapOn: "What is Sign in with Web3\\?"
+- takeScreenshot: link-sign-in-explainer
+- runFlow: sub/close.yaml
+- runFlow: { file: sub/link.yaml, env: { LINK: "bsv-wallet://pair?topic=x" } }
+- takeScreenshot: link-pair-invalid
+- assertNotVisible: "Unmatched Route"
+- runFlow: { file: sub/link.yaml, env: { LINK: "bsv-wallet://vault" } }
+- takeScreenshot: link-vault-testnet
+- assertNotVisible: "Unmatched Route"
+- runFlow: { file: sub/link.yaml, env: { LINK: "bsv-wallet://vault/keys" } }
+- takeScreenshot: link-vault-keys-testnet
+- assertNotVisible: "Unmatched Route"
+- runFlow: { file: sub/link.yaml, env: { LINK: "bsv-wallet://vault/restore" } }
+- takeScreenshot: link-vault-restore-testnet
+- assertNotVisible: "Unmatched Route"
+# A page that does not exist opens Home, not the router's own page.
+- runFlow: { file: sub/link.yaml, env: { LINK: "bsv-wallet://no-such-screen" } }
+- extendedWaitUntil:
+    visible:
+      id: home-settings
+    timeout: 15000
+- assertNotVisible: "Unmatched Route"
+- takeScreenshot: link-unknown
+- runFlow: sub/home.yaml
+- runFlow: { file: sub/link.yaml, env: { LINK: "bsv-wallet://dev-push" } }
+- assertVisible: ".*Nothing is registered with a server."
+- tapOn:
+    text: "Notification tapped"
+    index: 0
+- takeScreenshot: link-push-tapped
+- runFlow: sub/home.yaml
+- runFlow: { file: sub/link.yaml, env: { LINK: "bsv-wallet://?tour=1" } }
+- extendedWaitUntil:
+    visible: "Skip"
+    timeout: 10000
+- tapOn: "Skip"

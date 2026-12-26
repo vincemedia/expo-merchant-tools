@@ -1,0 +1,8 @@
+# After text in a field. The iOS number pad has no key that closes it.
+appId: org.bsvblockchain.wallet
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard

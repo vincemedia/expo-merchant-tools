@@ -1,0 +1,27 @@
+# Leave a full page. The app's own pages have a Back button with an id. A
+# page from the shared wallet toolbox has its own header: Android's back key,
+# or a tap on the round button at the top left.
+appId: org.bsvblockchain.wallet
+---
+- evalScript: ${output.pageLeft = false}
+- runFlow:
+    when:
+      visible:
+        id: page-back
+    commands:
+      - tapOn:
+          id: page-back
+      - evalScript: ${output.pageLeft = true}
+- runFlow:
+    when:
+      true: ${!output.pageLeft}
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      true: ${!output.pageLeft}
+      platform: iOS
+    commands:
+      - tapOn:
+          point: "7%,11%"

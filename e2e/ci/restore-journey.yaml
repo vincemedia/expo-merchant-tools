@@ -1,0 +1,11 @@
+# Fresh install, restore the public BIP39 test phrase, then back that
+# phrase up. The words on screen are the published test vector.
+appId: org.bsvblockchain.wallet
+---
+- runFlow: sub/launch-fresh.yaml
+- runFlow: ../restore.yaml
+- extendedWaitUntil:
+    visible:
+      id: e2e-network-test
+    timeout: 180000
+- runFlow: sub/backup-public-phrase.yaml

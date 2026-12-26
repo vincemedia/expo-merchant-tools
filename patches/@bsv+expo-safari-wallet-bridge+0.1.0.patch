@@ -1,0 +1,123 @@
+diff --git a/node_modules/@bsv/expo-safari-wallet-bridge/plugin/buildExtension.js b/node_modules/@bsv/expo-safari-wallet-bridge/plugin/buildExtension.js
+index d451dc5..25ad87f 100644
+--- a/node_modules/@bsv/expo-safari-wallet-bridge/plugin/buildExtension.js
++++ b/node_modules/@bsv/expo-safari-wallet-bridge/plugin/buildExtension.js
+@@ -4,6 +4,7 @@
+ 
+ const fs = require('fs')
+ const path = require('path')
++const { execFileSync } = require('child_process')
+ 
+ const KIT_ROOT = path.resolve(__dirname, '..')
+ const SRC = path.join(KIT_ROOT, 'extension', 'src')
+@@ -17,16 +18,47 @@ const ENTRIES = {
+   popup: path.join(SRC, 'popup', 'popup.ts')
+ }
+ 
++// App Store Connect rejects a Safari web extension whose manifest has no numerically keyed `icons` (ITMS 409,
++// "The icons field is required"). Safari picks the size it needs from these.
++const ICON_SIZES = [48, 64, 96, 128, 256, 512]
++
++function iconMap() {
++  return Object.fromEntries(ICON_SIZES.map(size => [String(size), `icon-${size}.png`]))
++}
++
++/**
++ * Writes icon-N.png for each size from one square PNG, next to manifest.json: apple-targets copies the
++ * Resources files flat into the appex, so a subfolder path would not resolve. Resizes with `sips` on macOS (where iOS builds
++ * run); elsewhere (Linux CI, tests) it copies the source unresized, which Safari scales.
++ */
++function writeIcons(outDir, icon) {
++  for (const size of ICON_SIZES) {
++    const out = path.join(outDir, `icon-${size}.png`)
++    if (process.platform === 'darwin') {
++      execFileSync('sips', ['-s', 'format', 'png', '-z', String(size), String(size), icon, '--out', out], {
++        stdio: 'ignore'
++      })
++    } else {
++      fs.copyFileSync(icon, out)
++    }
++  }
++}
++
+ // `injection` picks how the page-world script gets into the page (spec 6.8): `main-world` (default) is the
+ // manifest's `"world": "MAIN"` content entry; `script-tag` is the fallback, an isolated content script that adds
+ // `<script src>` for a web-accessible `provider-main.js` (which a strict page CSP can block).
+-function renderManifest({ extensionName, version, allowLocalhostHttp, injection = 'main-world' }) {
++// `icons` adds the `icons` and toolbar `default_icon` entries; the plugin always passes it.
++function renderManifest({ extensionName, version, allowLocalhostHttp, injection = 'main-world', icons = false }) {
+   const manifest = JSON.parse(fs.readFileSync(path.join(TEMPLATES, 'manifest.json'), 'utf8'))
+   const matches = ['https://*/*']
+   if (allowLocalhostHttp) matches.push('http://localhost/*')
+   manifest.name = extensionName
+   manifest.version = version
+   manifest.action.default_title = extensionName
++  if (icons) {
++    manifest.icons = iconMap()
++    manifest.action.default_icon = iconMap()
++  }
+   manifest.host_permissions = [...matches]
+   for (const script of manifest.content_scripts) script.matches = [...matches]
+   if (injection === 'script-tag') {
+@@ -47,7 +79,8 @@ function buildExtension({
+   extensionName,
+   version = '1.0',
+   bundleId,
+-  injection = 'main-world'
++  injection = 'main-world',
++  icon
+ }) {
+   const esbuild = require('esbuild')
+   const localhost = allowLocalhostHttp === undefined ? profile === 'development' : Boolean(allowLocalhostHttp)
+@@ -73,9 +106,10 @@ function buildExtension({
+   })
+ 
+   fs.copyFileSync(path.join(SRC, 'popup', 'popup.html'), path.join(outDir, 'popup.html'))
+-  const manifest = renderManifest({ extensionName, version, allowLocalhostHttp: localhost, injection })
++  if (icon) writeIcons(outDir, icon)
++  const manifest = renderManifest({ extensionName, version, allowLocalhostHttp: localhost, injection, icons: Boolean(icon) })
+   fs.writeFileSync(path.join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n')
+   return { outDir, manifest, inputs: Object.keys(result.metafile.inputs) }
+ }
+ 
+-module.exports = { buildExtension, renderManifest, ENTRIES }
++module.exports = { buildExtension, renderManifest, ENTRIES, ICON_SIZES }
+diff --git a/node_modules/@bsv/expo-safari-wallet-bridge/plugin/target.js b/node_modules/@bsv/expo-safari-wallet-bridge/plugin/target.js
+index c0a5dd2..932713a 100644
+--- a/node_modules/@bsv/expo-safari-wallet-bridge/plugin/target.js
++++ b/node_modules/@bsv/expo-safari-wallet-bridge/plugin/target.js
+@@ -47,6 +47,21 @@ function targetSettings({ config, options, ids }) {
+   }
+ }
+ 
++/**
++ * The extension's icon: the `icon` option, else the app's `ios.icon`, else `icon`, resolved from the project
++ * root. A string only; App Store Connect rejects the extension without one (see buildExtension's ICON_SIZES).
++ */
++function iconFor(config, options, projectRoot) {
++  const ios = config.ios || {}
++  const icon = options.icon || (typeof ios.icon === 'string' ? ios.icon : undefined) || config.icon
++  if (typeof icon !== 'string' || !icon) {
++    throw new Error('SafariBridge: an icon is required (plugin option icon, ios.icon or icon), a square PNG')
++  }
++  const file = path.resolve(projectRoot, icon)
++  if (!fs.existsSync(file)) throw new Error(`SafariBridge: icon ${icon} not found`)
++  return file
++}
++
+ function writeTarget({ config, options, ids, projectRoot }) {
+   const dir = path.join(projectRoot, ROOT, TARGET_NAME)
+   fs.mkdirSync(dir, { recursive: true })
+@@ -70,9 +85,10 @@ function writeTarget({ config, options, ids, projectRoot }) {
+     ids,
+     bundleId: config.ios.bundleIdentifier,
+     extensionName: options.extensionName,
+-    version: config.version || '1.0'
++    version: config.version || '1.0',
++    icon: iconFor(config, options, projectRoot)
+   })
+   return { dir, settings, build }
+ }
+ 
+-module.exports = { writeTarget, targetSettings, renderInfoPlist, deploymentTargetFor, TARGET_NAME, ROOT }
++module.exports = { writeTarget, iconFor, targetSettings, renderInfoPlist, deploymentTargetFor, TARGET_NAME, ROOT }

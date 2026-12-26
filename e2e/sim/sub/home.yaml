@@ -1,0 +1,9 @@
+# Cold start to Home with the wallet the create journey made. Storage is kept.
+appId: org.bsvblockchain.wallet
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "e2e-network-.*"
+    timeout: 120000

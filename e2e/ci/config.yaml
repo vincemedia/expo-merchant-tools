@@ -1,0 +1,5 @@
+# `maestro test e2e/ci` runs these journeys. Files under sub/ are helpers.
+flows:
+  - create-journey.yaml
+  - restore-journey.yaml
+  - activity-sample.yaml

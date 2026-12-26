@@ -1,0 +1,22 @@
+# Contacts: the list, add by handle, my code, and a contact's own page.
+appId: org.bsvblockchain.wallet
+---
+- runFlow: sub/home.yaml
+- runFlow:
+    file: sub/link.yaml
+    env:
+      LINK: "bsv-wallet://contacts"
+- takeScreenshot: contacts
+- tapOn: "All contacts"
+- tapOn: "Favourites"
+- tapOn: "Add contact"
+- takeScreenshot: contacts-add
+- tapOn: "Show my code"
+- assertVisible: "Your contact code"
+- tapOn: "Copy link"
+- takeScreenshot: contacts-my-code
+- runFlow: sub/close.yaml
+- tapOn: "Search handles"
+- inputText: "@deggen"
+- runFlow: sub/keyboard-android.yaml
+- takeScreenshot: contacts-handle-search

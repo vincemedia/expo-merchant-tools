@@ -1,0 +1,19 @@
+# SHA-256 of every file in the two prebuilt xcframeworks (see scripts/native-binaries.cjs).
+# One line per file: "<sha256>  <path relative to the repo root>". Sorted by path.
+# Record on the release Mac, from the build the release will use:  npm run native:update
+# Check (release:ios runs it first):                               npm run native:check
+# An empty list fails the check on purpose.
+89ed09958cf9319fc4b130177d2a98874b22dc8be2a4998cda798f2d970ab598  packages/react-native-engine-native/ios/EngineNative.xcframework/Info.plist
+7bd6d69f13dacd5bebec23b209103e3d5ae1c630c47f535f70c2de88384d0bb7  packages/react-native-engine-native/ios/EngineNative.xcframework/ios-arm64/Headers/engine_nativeFFI/engine_nativeFFI.h
+1f7aeb87f5852a8c9d54a7addb4b71e304b1f4bb822a27f08bcc64c6185a02c4  packages/react-native-engine-native/ios/EngineNative.xcframework/ios-arm64/Headers/engine_nativeFFI/module.modulemap
+07d3d9ac49ecaf533bc9a2c82aea1062268a079c7bd0fa6bb2c7a94c73ab4e49  packages/react-native-engine-native/ios/EngineNative.xcframework/ios-arm64/libengine_native.a
+7bd6d69f13dacd5bebec23b209103e3d5ae1c630c47f535f70c2de88384d0bb7  packages/react-native-engine-native/ios/EngineNative.xcframework/ios-arm64_x86_64-simulator/Headers/engine_nativeFFI/engine_nativeFFI.h
+1f7aeb87f5852a8c9d54a7addb4b71e304b1f4bb822a27f08bcc64c6185a02c4  packages/react-native-engine-native/ios/EngineNative.xcframework/ios-arm64_x86_64-simulator/Headers/engine_nativeFFI/module.modulemap
+07f0f488180e3fafdbfee6d26ff23cd96c4731ca110641d3ae79803e3fa91791  packages/react-native-engine-native/ios/EngineNative.xcframework/ios-arm64_x86_64-simulator/libengine_native.a
+2104208b33f399f012ad64c37f8cdf23ae977e7b7e9a46deac21ddc6be6baf11  packages/react-native-secp-native/ios/SecpNative.xcframework/Info.plist
+a21ebfcdbd7a5e6e71b7fba73d5c77c17d66826d16694df253c0fd9485448af4  packages/react-native-secp-native/ios/SecpNative.xcframework/ios-arm64/Headers/secp_nativeFFI/module.modulemap
+0ff9ad4c3a78725f151283947431587ae51bd4e878250c604dfdcf96220c9090  packages/react-native-secp-native/ios/SecpNative.xcframework/ios-arm64/Headers/secp_nativeFFI/secp_nativeFFI.h
+f37fbe3813f395739ec2ffd2d2bf68f3359dce5f5372d710b802e99ee6eab4d1  packages/react-native-secp-native/ios/SecpNative.xcframework/ios-arm64/libsecp_native.a
+a21ebfcdbd7a5e6e71b7fba73d5c77c17d66826d16694df253c0fd9485448af4  packages/react-native-secp-native/ios/SecpNative.xcframework/ios-arm64_x86_64-simulator/Headers/secp_nativeFFI/module.modulemap
+0ff9ad4c3a78725f151283947431587ae51bd4e878250c604dfdcf96220c9090  packages/react-native-secp-native/ios/SecpNative.xcframework/ios-arm64_x86_64-simulator/Headers/secp_nativeFFI/secp_nativeFFI.h
+af00b5fc6df0feeb568b539228c815cb7eba5534cb6ddf5b8c4de9f5eed5bdd3  packages/react-native-secp-native/ios/SecpNative.xcframework/ios-arm64_x86_64-simulator/libsecp_native.a

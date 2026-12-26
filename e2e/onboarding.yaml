@@ -1,0 +1,29 @@
+# Welcome's three screens, then the first wallet with a generated @handle.
+# Run on a fresh install (no wallet). Ends on Home, not yet backed up.
+appId: org.bsvblockchain.wallet
+---
+- extendedWaitUntil:
+    visible: No crypto skills needed
+    timeout: 60000
+# The same control is Continue, Continue, then Got it. The label is the
+# button's accessible name; the id is what both platforms expose.
+- tapOn:
+    id: welcome-next
+- tapOn:
+    id: welcome-next
+# A tap that lands before the last screen has drawn is still "Continue".
+- extendedWaitUntil:
+    visible: Got it
+    timeout: 10000
+- tapOn:
+    id: welcome-next
+# Got it makes the wallet, with a generated handle. There is no sheet to confirm.
+- extendedWaitUntil:
+    visible: Get set up
+    timeout: 180000
+# a new wallet is never born backed up
+- assertVisible: 0 of 2
+- assertVisible:
+    text: Back up this wallet
+    checked: false
+- takeScreenshot: onboarding-home

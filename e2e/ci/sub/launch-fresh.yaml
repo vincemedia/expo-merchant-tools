@@ -1,0 +1,13 @@
+# Cold start with empty app storage. Camera is left unset so a later step
+# can accept the system prompt. Notifications are granted so that dialog
+# does not land on top of Welcome.
+appId: org.bsvblockchain.wallet
+---
+- launchApp:
+    clearState: true
+    # iOS keeps the wallet in the keychain after clearState, so the next
+    # journey would open Home instead of Welcome.
+    clearKeychain: true
+    stopApp: true
+    permissions:
+      notifications: allow

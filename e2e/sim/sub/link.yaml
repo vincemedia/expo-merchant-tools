@@ -1,0 +1,11 @@
+# ${LINK} is a wallet URL. iOS asks before it opens the app.
+appId: org.bsvblockchain.wallet
+---
+- openLink: ${LINK}
+- extendedWaitUntil:
+    visible: "Open"
+    timeout: 4000
+    optional: true
+- tapOn:
+    text: "Open"
+    optional: true

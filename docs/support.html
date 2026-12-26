@@ -1,0 +1,1286 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BSV Wallet - Support &amp; User Guide</title>
+    <meta
+      name="description"
+      content="Learn how to send, receive, and back up money with BSV Wallet. Step-by-step guides, tips, and answers to common questions."
+    />
+    <meta
+      name="keywords"
+      content="BSV, blockchain, wallet, mobile, iOS, Android, Bitcoin SV, identity, payments, Web3, support, help"
+    />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://bsv-blockchain.github.io/bsv-wallet/support.html" />
+    <meta property="og:title" content="BSV Wallet - Support &amp; User Guide" />
+    <meta
+      property="og:description"
+      content="Step-by-step guides for browsing, payments, identity, and backup. Everything you need to get the most from BSV Wallet."
+    />
+    <meta property="og:image" content="https://bsv-blockchain.github.io/bsv-wallet/splash.png" />
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="../assets/images/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="192x192" href="../assets/images/android-chrome-192x192.png" />
+
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      /* Override dark base theme for support page */
+      body {
+        background-color: #ffffff;
+        color: #333;
+      }
+      h1,
+      h2,
+      h3,
+      h4 {
+        color: #1a1a1a;
+      }
+
+      /* Support page specific styles */
+      .support-hero {
+        background: linear-gradient(135deg, #09090b 0%, #0d2847 100%);
+        color: white;
+        padding: 80px 0 60px;
+        text-align: center;
+      }
+
+      .support-hero h1 {
+        color: white;
+        font-size: 3rem;
+        font-weight: 300;
+        margin-bottom: 0.5rem;
+      }
+
+      .support-hero p {
+        font-size: 1.2rem;
+        opacity: 0.85;
+        max-width: 700px;
+        margin: 0 auto;
+        line-height: 1.7;
+      }
+
+      .support-nav {
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 20px 0;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+      }
+
+      .support-nav .container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+      }
+
+      .support-nav a {
+        color: #555;
+        text-decoration: none;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 0.9rem;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+      }
+
+      .support-nav a:hover {
+        background: #e2e8f0;
+        color: #1a1a1a;
+      }
+
+      /* Burger toggle (hidden checkbox) */
+      .nav-toggle {
+        display: none;
+      }
+      .burger-label {
+        display: none;
+      }
+
+      @media (max-width: 768px) {
+        .burger-label {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 100%;
+          padding: 10px 0;
+          cursor: pointer;
+          color: #555;
+          font-size: 0.9rem;
+          font-weight: 500;
+          gap: 6px;
+          user-select: none;
+          -webkit-tap-highlight-color: transparent;
+        }
+
+        .burger-icon {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+          width: 20px;
+        }
+
+        .burger-icon span {
+          display: block;
+          height: 2px;
+          background: #555;
+          border-radius: 1px;
+          transition:
+            transform 0.25s ease,
+            opacity 0.25s ease;
+        }
+
+        .nav-toggle:checked ~ .burger-label .burger-icon span:nth-child(1) {
+          transform: translateY(6px) rotate(45deg);
+        }
+        .nav-toggle:checked ~ .burger-label .burger-icon span:nth-child(2) {
+          opacity: 0;
+        }
+        .nav-toggle:checked ~ .burger-label .burger-icon span:nth-child(3) {
+          transform: translateY(-6px) rotate(-45deg);
+        }
+
+        .nav-toggle:checked ~ .burger-label .burger-text::after {
+          content: var(--nav-close, 'Close');
+        }
+        .nav-toggle:not(:checked) ~ .burger-label .burger-text::after {
+          content: var(--nav-sections, 'Sections');
+        }
+
+        .support-nav .container {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 0;
+          padding: 0 15px;
+        }
+
+        .support-nav .nav-links {
+          display: grid;
+          grid-template-rows: 0fr;
+          transition: grid-template-rows 0.3s ease;
+          overflow: hidden;
+        }
+
+        .nav-toggle:checked ~ .nav-links {
+          grid-template-rows: 1fr;
+        }
+
+        .support-nav .nav-links-inner {
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+
+        .support-nav a {
+          font-size: 0.9rem;
+          padding: 10px 16px;
+          border-radius: 8px;
+          text-align: left;
+        }
+
+        .support-nav .nav-links-inner a:last-child {
+          margin-bottom: 8px;
+        }
+      }
+
+      .guide-section {
+        padding: 80px 0;
+        border-bottom: 1px solid #eee;
+      }
+
+      .guide-section:nth-child(even) {
+        background: #f8fafc;
+      }
+
+      .guide-section h2 {
+        font-size: 2rem;
+        font-weight: 300;
+        margin-bottom: 1rem;
+        text-align: left;
+      }
+
+      .guide-section .section-intro {
+        font-size: 1.1rem;
+        color: #555;
+        margin-bottom: 2.5rem;
+        line-height: 1.7;
+        max-width: 800px;
+      }
+
+      .guide-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 60px;
+        align-items: center;
+        margin-bottom: 3rem;
+      }
+
+      .guide-row.reverse {
+        direction: rtl;
+      }
+
+      .guide-row.reverse > * {
+        direction: ltr;
+      }
+
+      /* Text-only subsection: one column, held to the same measure as the
+         section intro so the paragraphs do not run the full page width. */
+      .guide-row.single {
+        grid-template-columns: 1fr;
+        max-width: 800px;
+      }
+
+      .guide-text h3 {
+        font-size: 1.4rem;
+        font-weight: 500;
+        margin-bottom: 1rem;
+        color: #1a1a1a;
+      }
+
+      .guide-text p {
+        color: #555;
+        line-height: 1.7;
+        margin-bottom: 1rem;
+        font-size: 1rem;
+      }
+
+      .guide-text ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+
+      .guide-text ul li {
+        padding: 6px 0;
+        color: #555;
+        line-height: 1.6;
+        font-size: 1rem;
+      }
+
+      .guide-text ul li::before {
+        content: '  ';
+        margin-right: 10px;
+      }
+
+      .guide-image {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .guide-screenshot {
+        max-width: 280px;
+        width: 100%;
+        height: auto;
+        border-radius: 20px;
+        box-shadow: 0 12px 35px rgba(0, 0, 0, 0.15);
+      }
+
+      .guide-screenshot-small {
+        max-width: 240px;
+        width: 100%;
+        height: auto;
+        border-radius: 16px;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+      }
+
+      .dual-screenshot {
+        display: flex;
+        gap: 20px;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .tip-box {
+        background: #f0f7ff;
+        border-left: 4px solid #3b82f6;
+        padding: 16px 20px;
+        border-radius: 0 8px 8px 0;
+        margin: 1.5rem 0;
+      }
+
+      .tip-box p {
+        margin: 0;
+        color: #1e40af;
+        font-size: 0.95rem;
+        line-height: 1.6;
+      }
+
+      .tip-box strong {
+        color: #1e3a8a;
+      }
+
+      .warning-box {
+        background: #fef3c7;
+        border-left: 4px solid #f59e0b;
+        padding: 16px 20px;
+        border-radius: 0 8px 8px 0;
+        margin: 1.5rem 0;
+      }
+
+      .warning-box p {
+        margin: 0;
+        color: #92400e;
+        font-size: 0.95rem;
+        line-height: 1.6;
+      }
+
+      .warning-box strong {
+        color: #78350f;
+      }
+
+      /* Contact / Support section */
+      .contact-section {
+        background: linear-gradient(135deg, #09090b 0%, #0d2847 100%);
+        color: white;
+        padding: 80px 0;
+        text-align: center;
+      }
+
+      .contact-section h2 {
+        color: white;
+        font-size: 2.2rem;
+        font-weight: 300;
+        margin-bottom: 1rem;
+      }
+
+      .contact-section > .container > p {
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 1.1rem;
+        max-width: 700px;
+        margin: 0 auto 3rem;
+        line-height: 1.7;
+      }
+
+      .contact-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 30px;
+        max-width: 900px;
+        margin: 0 auto;
+      }
+
+      .contact-card {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 16px;
+        padding: 40px 30px;
+        text-align: center;
+        transition:
+          transform 0.3s ease,
+          background 0.3s ease;
+      }
+
+      .contact-card:hover {
+        transform: translateY(-4px);
+        background: rgba(255, 255, 255, 0.15);
+      }
+
+      .contact-icon {
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+        display: block;
+      }
+
+      .contact-card h3 {
+        color: white;
+        font-size: 1.3rem;
+        font-weight: 500;
+        margin-bottom: 0.75rem;
+      }
+
+      .contact-card p {
+        color: rgba(255, 255, 255, 0.8);
+        font-size: 0.95rem;
+        line-height: 1.6;
+        margin-bottom: 1.25rem;
+      }
+
+      .contact-card a.contact-link {
+        color: #a5f3fc;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 1rem;
+        border-bottom: 2px solid transparent;
+        padding-bottom: 2px;
+        transition: border-color 0.2s ease;
+      }
+
+      .contact-card a.contact-link:hover {
+        border-bottom-color: #a5f3fc;
+      }
+
+      /* Open source banner */
+      .open-source-banner {
+        background: #1a1a1a;
+        color: white;
+        padding: 60px 0;
+        text-align: center;
+      }
+
+      .open-source-banner h2 {
+        color: white;
+        font-size: 2rem;
+        font-weight: 300;
+        margin-bottom: 1rem;
+      }
+
+      .open-source-banner p {
+        color: rgba(255, 255, 255, 0.8);
+        font-size: 1.05rem;
+        line-height: 1.7;
+        max-width: 750px;
+        margin: 0 auto 1.5rem;
+      }
+
+      .open-source-banner a {
+        color: #a5f3fc;
+        text-decoration: none;
+        font-weight: 500;
+      }
+
+      .open-source-banner a:hover {
+        text-decoration: underline;
+      }
+
+      .license-badge {
+        display: inline-block;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        padding: 8px 20px;
+        border-radius: 20px;
+        font-size: 0.9rem;
+        color: rgba(255, 255, 255, 0.9);
+        margin-top: 1rem;
+      }
+
+      /* FAQ section */
+      .faq-list {
+        max-width: 800px;
+        margin: 0 auto;
+      }
+
+      .faq-item {
+        border-bottom: 1px solid #e2e8f0;
+        padding: 1.5rem 0;
+      }
+
+      .faq-item:last-child {
+        border-bottom: none;
+      }
+
+      .faq-item h3 {
+        font-size: 1.15rem;
+        font-weight: 500;
+        margin-bottom: 0.75rem;
+        color: #1a1a1a;
+      }
+
+      .faq-item p {
+        color: #555;
+        line-height: 1.7;
+        font-size: 1rem;
+      }
+
+      .back-to-home {
+        display: inline-block;
+        color: rgba(255, 255, 255, 0.8);
+        text-decoration: none;
+        font-size: 0.95rem;
+        margin-bottom: 1.5rem;
+        transition: color 0.2s ease;
+      }
+
+      .back-to-home:hover {
+        color: white;
+      }
+
+      /* Responsive */
+      @media (max-width: 768px) {
+        .support-hero {
+          padding: 60px 0 40px;
+        }
+
+        .support-hero h1 {
+          font-size: 2.2rem;
+        }
+
+        .guide-section {
+          padding: 50px 0;
+        }
+
+        .guide-row {
+          grid-template-columns: 1fr;
+          gap: 30px;
+        }
+
+        .guide-row.reverse {
+          direction: ltr;
+        }
+
+        .guide-image {
+          order: -1;
+        }
+
+        .guide-screenshot {
+          max-width: 220px;
+        }
+
+        .guide-screenshot-small {
+          max-width: 200px;
+        }
+
+        .contact-cards {
+          grid-template-columns: 1fr;
+        }
+
+        .guide-section h2 {
+          font-size: 1.6rem;
+          text-align: center;
+        }
+
+        .guide-section .section-intro {
+          text-align: center;
+        }
+
+        .support-nav {
+          padding: 10px 0;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .support-hero h1 {
+          font-size: 1.8rem;
+        }
+
+        .support-hero p {
+          font-size: 1rem;
+        }
+
+        .guide-screenshot {
+          max-width: 200px;
+        }
+
+        .dual-screenshot {
+          gap: 12px;
+        }
+
+        .dual-screenshot .guide-screenshot-small {
+          max-width: 150px;
+        }
+      }
+    </style>
+    <script>
+      if (localStorage.getItem('bsvb-lang') && localStorage.getItem('bsvb-lang') !== 'en')
+        document.documentElement.classList.add('i18n-loading')
+    </script>
+  </head>
+  <body>
+    <!-- Hero -->
+    <section class="support-hero">
+      <div class="container">
+        <a href="index.html" class="back-to-home" data-i18n="w.hero.back_home">&larr; Back to Home</a>
+        <h1 data-i18n="w.hero.title">Support &amp; User Guide</h1>
+        <p data-i18n="w.hero.intro">
+          New here? Start with "Getting Started" &mdash; you will have a working wallet in about a minute. Already set
+          up? Jump to any section below for step-by-step help.
+        </p>
+      </div>
+    </section>
+
+    <!-- Quick Nav -->
+    <nav class="support-nav">
+      <div class="container">
+        <input type="checkbox" id="nav-toggle" class="nav-toggle" />
+        <label for="nav-toggle" class="burger-label">
+          <span class="burger-icon"><span></span><span></span><span></span></span>
+          <span class="burger-text"></span>
+        </label>
+        <div class="nav-links">
+          <div class="nav-links-inner">
+            <a href="#what-is" data-i18n="w.nav.what_is">What is BSV Wallet?</a>
+            <a href="#getting-started" data-i18n="w.nav.getting_started">Getting Started</a>
+            <a href="#paying" data-i18n="w.nav.paying">Paying Someone</a>
+            <a href="#getting-paid" data-i18n="w.nav.getting_paid">Getting Paid</a>
+            <a href="#activity" data-i18n="w.nav.activity">Activity</a>
+            <a href="#connect" data-i18n="w.nav.connect">Connecting to Apps</a>
+            <a href="#backup" data-i18n="w.nav.backup">Backup &amp; Recovery</a>
+            <a href="#settings" data-i18n="w.nav.settings">Settings</a>
+            <a href="#faq" data-i18n="w.nav.faq">FAQ</a>
+            <a href="#contact" data-i18n="w.nav.contact">Contact Support</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- SECTION: What is BSV Wallet? -->
+    <section id="what-is" class="guide-section">
+      <div class="container">
+        <h2 data-i18n="w.what_is.heading">What is BSV Wallet?</h2>
+        <p class="section-intro" data-i18n="w.what_is.intro">
+          A free, open source Bitcoin SV wallet for iOS and Android. It holds your money, sends it to whoever you like,
+          and receives it back &mdash; with the keys living on your phone rather than on somebody else's server.
+        </p>
+
+        <div class="guide-row">
+          <div class="guide-text">
+            <h3 data-i18n="w.what_is.h3_home">The home screen is the whole app</h3>
+            <p data-i18n="w.what_is.p1">
+              Open the wallet and you see three things: your balance, two buttons, and your recent activity. Tap
+              <strong>Pay</strong> to send money, <strong>Get paid</strong> to receive it. Everything else &mdash;
+              currency, backups, app connections, network settings &mdash; sits behind the gear icon in the top right.
+            </p>
+            <p data-i18n="w.what_is.p2">
+              Tap the balance itself to cycle through the ways of showing it: satoshis, whole BSV, or your display
+              currency. Pull the activity list down to refresh it.
+            </p>
+            <p data-i18n="w.what_is.p3">
+              "Self-custodial" means exactly what it says. The twelve secret words created when you set up are the only
+              way back into this wallet, and nobody else has them &mdash; not the BSV Association, not your phone
+              manufacturer. That is the point, and it is also the responsibility: see
+              <a href="#backup">Backup &amp; Recovery</a> before you put real money in.
+            </p>
+          </div>
+          <div class="guide-image">
+            <img
+              src="wallet_home.png"
+              alt="The BSV Wallet home screen showing the balance, the Pay and Get paid buttons, and the activity list"
+              class="guide-screenshot"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: Getting Started -->
+    <section id="getting-started" class="guide-section">
+      <div class="container">
+        <h2 data-i18n="w.nav.getting_started">Getting Started</h2>
+        <p class="section-intro" data-i18n="w.getting_started.intro">
+          Two steps: create the wallet, then write down the words that can restore it. The first takes seconds; the
+          second is the one that matters.
+        </p>
+
+        <div class="guide-row">
+          <div class="guide-text">
+            <h3 data-i18n="w.getting_started.step1_heading">Step 1: Create or import a wallet</h3>
+            <p data-i18n="w.getting_started.step1_p1">
+              On first launch the app offers two routes. <strong>Create a new wallet</strong> generates a fresh
+              twelve-word recovery phrase on your device. <strong>Import an existing wallet</strong> takes a phrase you
+              already have &mdash; from another BSV wallet, or from this app on an old phone.
+            </p>
+            <p data-i18n="w.getting_started.step1_p2">
+              Either way your phone asks for Face ID, Touch ID, or your device passcode. That biometric lock is what
+              guards the stored keys from anyone holding your unlocked phone.
+            </p>
+            <div class="tip-box">
+              <p data-i18n-html="w.getting_started.step1_tip">
+                <strong>Importing from paper?</strong> If you have three printed recovery sheets rather than a phrase,
+                choose the recovery-sheet route instead and scan any two of the three.
+              </p>
+            </div>
+          </div>
+          <div class="guide-image">
+            <img
+              src="wallet_home.png"
+              alt="A newly created wallet showing a zero balance, ready to receive its first payment"
+              class="guide-screenshot"
+            />
+          </div>
+        </div>
+
+        <div class="guide-row">
+          <div class="guide-text">
+            <h3 data-i18n="w.getting_started.step2_heading">Step 2: Save your secret words</h3>
+            <p data-i18n="w.getting_started.step2_p1">
+              The app shows you twelve words in order. Write them on paper and put the paper somewhere only you can
+              reach. Anyone who reads those words owns everything in the wallet, and nobody can reset them for you.
+            </p>
+            <p data-i18n="w.getting_started.step2_p2">
+              You can always see them again later: <strong>Settings &rarr; Copy Secret Words</strong>. If you would
+              rather have paper than handwriting, <strong>Print Recovery Keys</strong> produces three sheets and any two
+              of them rebuild the wallet, so you can still restore it if one page is lost. Anyone who has two sheets can take
+              your BSV, so store them apart.
+            </p>
+            <div class="warning-box">
+              <p data-i18n-html="w.getting_started.step2_warning">
+                <strong>Do not photograph the words</strong> and do not store them in a notes app or a cloud drive.
+                Anything that syncs is something that can leak. Paper, in a place you control, is the whole idea.
+              </p>
+            </div>
+          </div>
+          <div class="guide-image">
+            <img
+              src="wallet_settings.png"
+              alt="The Settings screen showing Display Currency, Connect to App, Copy Secret Words, and Print Recovery Keys"
+              class="guide-screenshot"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: Paying Someone -->
+    <section id="paying" class="guide-section">
+      <div class="container">
+        <h2 data-i18n="w.paying.heading">Paying Someone</h2>
+        <p class="section-intro" data-i18n="w.paying.intro">
+          Tap <strong>Pay</strong> and the wallet asks one question: who are you paying? Pick the row that matches the
+          situation and it works out the rest.
+        </p>
+
+        <div class="guide-row">
+          <div class="guide-text">
+            <h3 data-i18n="w.paying.nearby_heading">Someone nearby &mdash; scan their code</h3>
+            <p data-i18n="w.paying.nearby_p1">
+              They are standing in front of you. They open <strong>Get paid &rarr; Someone nearby</strong> and show a
+              code; you tap <strong>Pay &rarr; Someone nearby</strong> and scan it. If they set an amount, you see it
+              before you confirm. If they left it at zero, you enter what you want to send.
+            </p>
+            <p data-i18n="w.paying.nearby_p2">
+              This route needs no address typed and no network lookup of who they are: the code carries everything the
+              two phones need.
+            </p>
+
+            <h3 data-i18n="w.paying.remote_heading">Someone remote &mdash; pay a handle</h3>
+            <p data-i18n="w.paying.remote_p1">
+              They are somewhere else and they use this app too. Choose <strong>Someone remote</strong>, pick their
+              handle, enter an amount, and send. The payment reaches them the next time their wallet checks in, whether
+              or not their phone is awake right now.
+            </p>
+
+            <h3 data-i18n="w.paying.address_heading">To an address</h3>
+            <p data-i18n="w.paying.address_p1">
+              For everyone else: exchanges, older wallets, anything that gave you a plain BSV address. Choose
+              <strong>To an address</strong>, then paste or scan it and enter the amount.
+            </p>
+            <div class="warning-box">
+              <p data-i18n-html="w.paying.address_warning">
+                <strong>Check the address before you confirm.</strong> A BSV payment cannot be recalled once it is
+                broadcast. Paste it, read the first and last few characters against the source, and only then send.
+              </p>
+            </div>
+          </div>
+          <div class="guide-image">
+            <img
+              src="wallet_pay.png"
+              alt="The Pay screen listing Someone nearby, Someone remote, and To an address"
+              class="guide-screenshot"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: Getting Paid -->
+    <section id="getting-paid" class="guide-section">
+      <div class="container">
+        <h2 data-i18n="w.getting_paid.heading">Getting Paid</h2>
+        <p class="section-intro" data-i18n="w.getting_paid.intro">
+          <strong>Get paid</strong> mirrors <strong>Pay</strong> exactly: the same three routes, pointing the other way.
+        </p>
+
+        <div class="guide-row">
+          <div class="guide-text">
+            <h3 data-i18n="w.getting_paid.nearby_heading">Someone nearby &mdash; show your code</h3>
+            <p data-i18n="w.getting_paid.nearby_p1">
+              Choose <strong>Someone nearby</strong>. The wallet asks for an amount first: type one to request a
+              specific sum, or leave it at zero and let the payer decide. Tap <strong>Continue</strong> and your payment
+              code appears full-screen for them to scan.
+            </p>
+            <p data-i18n="w.getting_paid.nearby_p2">
+              The line under the code tells you what is happening &mdash; it waits for a nearby device, then confirms
+              when the payment lands. If it is easier for you to scan them instead, tap
+              <strong>Scan the payer's code</strong> on the same screen.
+            </p>
+
+            <h3 data-i18n="w.getting_paid.remote_heading">Someone remote &mdash; share your handle</h3>
+            <p data-i18n="w.getting_paid.remote_p1">
+              Your handle is a name other people in this app can pay without needing an address. Choose
+              <strong>Someone remote</strong> to see it and share it however you like &mdash; message, email, out loud.
+            </p>
+            <p data-i18n="w.getting_paid.remote_p2">
+              Every wallet gets a free handle made from random words. You can buy a handle of your own choice as a
+              monthly or yearly subscription through the App Store or Google Play, and you cancel it there too. If a
+              paid handle is not renewed, you have 14 days to renew it. After that it is released, your wallet goes
+              back to a free handle, and for 14 more days only you can buy it back. Payments to a released handle no
+              longer reach you. A handle is public: anyone can look up which wallet it belongs to.
+            </p>
+
+            <h3 data-i18n="w.getting_paid.address_heading">To an address</h3>
+            <p data-i18n="w.getting_paid.address_p1">
+              When the sender is an exchange or a wallet that only understands plain addresses, choose
+              <strong>To an address</strong> and the wallet shows one you can copy or let them scan.
+            </p>
+          </div>
+          <div class="guide-image">
+            <img
+              src="wallet_get_paid.png"
+              alt="The Get paid screen listing Someone nearby, Someone remote, and To an address"
+              class="guide-screenshot"
+            />
+          </div>
+        </div>
+
+        <div class="dual-screenshot">
+          <img
+            src="wallet_receive_code.png"
+            alt="The Request Payment screen with an amount field, where zero means the payer chooses"
+            class="guide-screenshot-small"
+          />
+          <img
+            src="wallet_receive_qr.png"
+            alt="The payment code shown full screen, waiting for a nearby device to scan it"
+            class="guide-screenshot-small"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: Activity -->
+    <section id="activity" class="guide-section">
+      <div class="container">
+        <h2 data-i18n="w.activity.heading">Activity</h2>
+        <p class="section-intro" data-i18n="w.activity.intro">
+          Everything the wallet has sent or received, newest first, grouped by day.
+        </p>
+
+        <div class="guide-row">
+          <div class="guide-text">
+            <h3 data-i18n="w.activity.list_heading">Reading the list</h3>
+            <p data-i18n="w.activity.list_p1">
+              Each row shows who the payment involved, what it was for when a description was attached, and the amount
+              &mdash; positive for money in, negative for money out. Tap a row to open its details, including the
+              transaction ID you can look up on any block explorer.
+            </p>
+            <p data-i18n="w.activity.list_p2">
+              A payment that has been broadcast but not yet confirmed is marked as such. It is normal for this to last
+              seconds rather than minutes; the balance updates as soon as the network accepts it.
+            </p>
+
+            <h3 data-i18n="w.activity.export_heading">Export CSV</h3>
+            <p data-i18n="w.activity.export_p1">
+              <strong>Export CSV</strong> at the top of the activity list writes the whole history to a file you can
+              share or open in a spreadsheet &mdash; useful for bookkeeping or tax records. The button is greyed out
+              until there is at least one transaction to export.
+            </p>
+          </div>
+          <div class="guide-image">
+            <img
+              src="wallet_home.png"
+              alt="The activity list on the wallet home screen with the Export CSV button above it"
+              class="guide-screenshot"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: Connecting to Apps -->
+    <section id="connect" class="guide-section">
+      <div class="container">
+        <h2 data-i18n="w.connect.heading">Connecting to Apps</h2>
+        <p class="section-intro" data-i18n="w.connect.intro">
+          The wallet can act as the signer for apps running somewhere else &mdash; on your laptop, or in a browser tab.
+          The app asks; your phone approves.
+        </p>
+
+        <div class="guide-row">
+          <div class="guide-text">
+            <h3 data-i18n="w.connect.pair_heading">Pairing with an app</h3>
+            <p data-i18n="w.connect.pair_p1">
+              Go to <strong>Settings &rarr; Connect to App</strong>, tap <strong>Scan QR Code</strong>, and point your
+              phone at the pairing code the app is showing. If you have the pairing link as text instead, tap
+              <strong>Paste URI</strong>.
+            </p>
+            <p data-i18n="w.connect.pair_p2">
+              Once paired, the app appears in this list. Anything it wants to do &mdash; spend, sign, reveal an identity
+              certificate &mdash; arrives on your phone as a request you approve or refuse. Nothing happens silently.
+            </p>
+            <p data-i18n="w.connect.pair_p3">
+              This works with any app that speaks BRC-100, the open wallet standard, so there is no plugin to install
+              and nothing tied to a single vendor.
+            </p>
+            <div class="tip-box">
+              <p data-i18n-html="w.connect.tip">
+                <strong>Tired of approving the same small payment?</strong> Under
+                <strong>Settings &rarr; Advanced &rarr; Auto Spend Up To</strong> you can let payments below a limit you
+                set go through without a prompt. Set it to zero to be asked every time.
+              </p>
+            </div>
+          </div>
+          <div class="guide-image">
+            <img
+              src="wallet_connect.png"
+              alt="The Connections screen with the Scan QR Code and Paste URI buttons"
+              class="guide-screenshot"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: Backup & Recovery -->
+    <section id="backup" class="guide-section">
+      <div class="container">
+        <h2 data-i18n="w.nav.backup">Backup &amp; Recovery</h2>
+        <p class="section-intro" data-i18n="w.backup.intro">
+          There is no password reset here. These are the ways back into your wallet if the phone is lost, and they only
+          work if you set them up beforehand.
+        </p>
+
+        <div class="guide-row">
+          <div class="guide-text">
+            <h3 data-i18n="w.backup.words_heading">Your secret words</h3>
+            <p data-i18n="w.backup.words_p1">
+              Twelve words, in order, created when the wallet was. Enter them into this app on a new phone &mdash; or
+              into any other BSV wallet that accepts a standard recovery phrase &mdash; and your money comes back.
+            </p>
+            <p data-i18n="w.backup.words_p2">
+              <strong>Settings &rarr; Copy Secret Words</strong> shows them again and copies them to the clipboard.
+              Paste them straight into wherever they are going and do not leave them sitting on the clipboard longer
+              than you need.
+            </p>
+
+            <h3 data-i18n="w.backup.print_heading">Print Recovery Keys</h3>
+            <p data-i18n="w.backup.print_p1">
+              <strong>Settings &rarr; Print Recovery Keys</strong> produces three sheets. Any two of them rebuild the
+              wallet; any one of them on its own is useless to a finder. Store them in three different places &mdash; a
+              drawer at home, a relative's house, a safe deposit box.
+            </p>
+            <p data-i18n="w.backup.print_p2">
+              This is the better option if your handwriting worries you, or if you want a backup that survives one
+              location burning down.
+            </p>
+
+            <h3 data-i18n="w.backup.private_heading">Private backup</h3>
+            <p data-i18n="w.backup.private_p1">
+              The app can also keep an encrypted copy of its database on a server run by the BSV Association, so a new
+              phone can restore not just your keys but your transaction history. It is encrypted with a key derived from
+              your own secrets &mdash; the server cannot read it.
+            </p>
+            <p data-i18n="w.backup.private_p2">
+              Under <strong>Settings &rarr; Backups &rarr; Sync</strong> you can switch this off, and you can erase what has
+              already been sent. The two are separate on purpose: switching off stops new copies, erasing removes the
+              old ones.
+            </p>
+            <div class="warning-box">
+              <p data-i18n-html="w.backup.private_warning">
+                <strong>A recovery phrase alone does not restore everything.</strong> It rebuilds your keys and your
+                money, but not the record of which keys were used with whom. If you turn private backup off, keep your
+                own export as well &mdash; see Settings below.
+              </p>
+            </div>
+          </div>
+          <div class="guide-image">
+            <img
+              src="wallet_settings_advanced.png"
+              alt="Settings with the Advanced group expanded, showing configuration and data options"
+              class="guide-screenshot"
+            />
+          </div>
+        </div>
+
+        <div class="guide-row single">
+          <div class="guide-text">
+            <h3 data-i18n="w.backup.vault_heading">YubiKey Vault</h3>
+            <p data-i18n="w.backup.vault_p1">
+              The vault holds money behind your own YubiKeys instead of the recovery phrase. Set it up from the vault
+              card on the home screen &mdash; you'll enroll at least two keys and at most five, each protected by its own
+              PIN. Money leaves the vault only to this wallet's own balance.
+            </p>
+            <p data-i18n="w.backup.vault_p2">
+              Any <strong>one</strong> enrolled YubiKey, held to the phone and unlocked with its PIN, can spend from the
+              vault. Losing or resetting one key does not lock money the remaining keys can already open on their own.
+            </p>
+            <div class="warning-box">
+              <p data-i18n-html="w.backup.vault_warning">
+                <strong>The recovery phrase alone does not open the vault.</strong> A new phone needs your recovery
+                phrase and at least one of your enrolled YubiKeys with that key's PIN. If you lose every enrolled
+                YubiKey, the money in the vault is gone, and nobody can recover it for you. Private backup must be
+                switched on before the app makes a vault deposit, and you must keep it on: it holds records the app
+                can need to find your vault deposits again.
+              </p>
+            </div>
+            <p data-i18n="w.backup.vault_p3">
+              Three wrong PINs lock a key's Vault slot. Record the PUK shown during setup &mdash; it can reset that PIN
+              without losing the key. Losing the PUK as well means that one key is gone for good; your other enrolled
+              keys keep working for anything they were not the only signer on.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: Settings -->
+    <section id="settings" class="guide-section">
+      <div class="container">
+        <h2 data-i18n="w.settings.heading">Settings</h2>
+        <p class="section-intro" data-i18n="w.settings.intro">
+          The gear icon on the home screen. Four everyday rows sit at the top; everything technical is folded into
+          <strong>Advanced</strong>, which stays open once you open it.
+        </p>
+
+        <div class="guide-row">
+          <div class="guide-text">
+            <h3 data-i18n="w.settings.basics_heading">The everyday rows</h3>
+            <ul>
+              <li data-i18n-html="w.settings.li_currency">
+                <strong>Display Currency</strong> &mdash; show amounts in satoshis or BSV, with an indicative value in
+                your local currency. This changes how numbers are displayed, never what you hold.
+              </li>
+              <li data-i18n-html="w.settings.li_connect">
+                <strong>Connect to App</strong> &mdash; pair with a desktop or web app by scanning its code.
+              </li>
+              <li data-i18n-html="w.settings.li_words">
+                <strong>Copy Secret Words</strong> &mdash; reveal and copy your twelve-word recovery phrase.
+              </li>
+              <li data-i18n-html="w.settings.li_print">
+                <strong>Print Recovery Keys</strong> &mdash; print three sheets, any two of which restore the wallet.
+              </li>
+            </ul>
+
+            <h3 data-i18n="w.settings.advanced_heading">Advanced</h3>
+            <ul>
+              <li data-i18n-html="w.settings.li_network">
+                <strong>BSV Network</strong> &mdash; mainnet for real money, testnet for experiments. Switching networks
+                switches wallets: balances and history do not cross over.
+              </li>
+              <li data-i18n-html="w.settings.li_arc">
+                <strong>ARC Endpoint</strong> &mdash; which service broadcasts your transactions. Change it only if you
+                are running your own, or you were told to.
+              </li>
+              <li data-i18n-html="w.settings.li_autospend">
+                <strong>Auto Spend Up To</strong> &mdash; the limit under which connected apps can spend without asking
+                each time. Set it to 0 and the wallet asks you every time.
+              </li>
+              <li data-i18n-html="w.settings.li_trust">
+                <strong>Trust Network</strong> &mdash; whose identity certificates this wallet believes, and how much
+                agreement it wants before it shows someone as verified.
+              </li>
+              <li data-i18n-html="w.settings.li_storage">
+                <strong>Storage</strong> &mdash; where the wallet keeps its data, and how much space it is using.
+              </li>
+              <li data-i18n-html="w.settings.li_export">
+                <strong>Export / Import Wallet Data</strong> &mdash; a full copy of the wallet database as a file you
+                keep. Unlike the recovery phrase this includes your history, so it is the right tool for moving to a new
+                phone deliberately rather than recovering from a lost one.
+              </li>
+              <li data-i18n-html="w.settings.li_diagnostics">
+                <strong>Debugging</strong> &mdash; the app's own logs. Useful to attach when you report a problem.
+              </li>
+            </ul>
+
+            <h3 data-i18n="w.settings.logout_heading">Log Out</h3>
+            <p data-i18n="w.settings.logout_p1">
+              At the bottom, in red. This erases the wallet keys from this device. Your money is not gone &mdash; it
+              lives on the blockchain and your recovery phrase brings it back &mdash; but without that phrase there is
+              no way in afterwards. The app asks you to confirm before it does anything.
+            </p>
+          </div>
+          <div class="guide-image">
+            <img
+              src="wallet_settings.png"
+              alt="The Settings screen with Display Currency, Connect to App, Copy Secret Words, Print Recovery Keys, Advanced, and Log Out"
+              class="guide-screenshot"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: FAQ -->
+    <section id="faq" class="guide-section">
+      <div class="container">
+        <h2 data-i18n="w.faq.heading">Frequently Asked Questions</h2>
+
+        <div class="faq-list">
+          <div class="faq-item">
+            <h3 data-i18n="w.faq.q1.h3">Where is my money actually kept?</h3>
+            <p data-i18n="w.faq.q1.p">
+              On the BSV blockchain, like everyone else's. What your phone holds is the set of keys that can move it. If
+              the phone breaks, the money is untouched; you restore the keys on a new phone and carry on.
+            </p>
+          </div>
+
+          <div class="faq-item">
+            <h3 data-i18n="w.faq.q2.h3">Can I lose my funds?</h3>
+            <p data-i18n="w.faq.q2.p">
+              Yes &mdash; by losing your recovery phrase and your printed sheets and your phone, or by sending money to
+              the wrong address. Nobody can reverse a BSV payment or reset a lost phrase for you. Back up first, check
+              addresses before confirming, and start with a small amount.
+            </p>
+          </div>
+
+          <div class="faq-item">
+            <h3 data-i18n="w.faq.q3.h3">What is the difference between a handle and an address?</h3>
+            <p data-i18n="w.faq.q3.p">
+              A handle is a name other people using this app can pay, and it stays the same while you hold it. An address is a
+              single-purpose string that any BSV wallet understands. Use a handle with people on this app, an address
+              with exchanges and other wallets.
+            </p>
+          </div>
+
+          <div class="faq-item">
+            <h3 data-i18n="w.faq.q4.h3">Does a payment reuse the same address every time?</h3>
+            <p data-i18n="w.faq.q4.p">
+              No. The wallet derives a fresh key for each counterparty and each payment, which keeps unrelated payments
+              from being trivially linked to one another on the blockchain.
+            </p>
+          </div>
+
+          <div class="faq-item">
+            <h3 data-i18n="w.faq.q5.h3">Do I need to be online to get paid?</h3>
+            <p data-i18n="w.faq.q5.p">
+              For a nearby payment, both phones need to be able to reach the network at the moment of payment. For a
+              payment to your handle, the sender does not need you awake &mdash; it is waiting when your wallet next
+              checks in.
+            </p>
+          </div>
+
+          <div class="faq-item">
+            <h3 data-i18n="w.faq.q6.h3">What are satoshis?</h3>
+            <p data-i18n="w.faq.q6.p">
+              The smallest unit of BSV: one hundred million of them make one BSV. Small amounts are easier to read in
+              satoshis, which is why the wallet shows them by default. Switch to BSV or dollars under
+              <strong>Display Currency</strong>.
+            </p>
+          </div>
+
+          <div class="faq-item">
+            <h3 data-i18n="w.faq.q7.h3">Is my transaction history private?</h3>
+            <p data-i18n="w.faq.q7.p">
+              The blockchain is public, so the transactions themselves are visible to anyone who looks. What is not
+              public is who you are: the wallet does not ask for your name, your email, or your phone number. The
+              optional encrypted backup is exactly that &mdash; encrypted with keys derived from your own secrets.
+              Your handle is public, and anyone you give it to can link it to your wallet. The Privacy Policy lists
+              the services the wallet uses and what each one can see.
+            </p>
+          </div>
+
+          <div class="faq-item">
+            <h3 data-i18n="w.faq.q9.h3">Can the BSV Association move or freeze my money?</h3>
+            <p data-i18n="w.faq.q9.p">
+              No. The keys are on your phone and, for the vault, on your YubiKeys. The services the BSV Association
+              runs &mdash; backup, message delivery, handles, and transaction broadcast &mdash; carry data your wallet
+              has already encrypted or signed, and none of them holds a key that can spend.
+            </p>
+          </div>
+
+          <div class="faq-item">
+            <h3 data-i18n="w.faq.q10.h3">A website I signed in to paid without asking me. Why?</h3>
+            <p data-i18n="w.faq.q10.p">
+              A website you sign in to can take small payments without a prompt. By default the limit is 100,000 satoshis
+              per request, and the wallet never pays more than 1,000,000 satoshis per day without a prompt. The wallet
+              tells you this when you sign in. You can sign out of any website under
+              <strong>Settings &rarr; Sign-ins</strong>, and change the limit per request under
+              <strong>Settings &rarr; Advanced &rarr; Auto-spend limit</strong>. A limit of 0 turns automatic payments off.
+              The limits are kept on your phone, and the BSV Association cannot change them.
+            </p>
+          </div>
+
+          <div class="faq-item">
+            <h3 data-i18n="w.faq.q8.h3">I switched networks and my balance vanished.</h3>
+            <p data-i18n="w.faq.q8.p">
+              Testnet and mainnet are separate worlds with separate balances. Switch back to mainnet under
+              <strong>Settings &rarr; Advanced &rarr; BSV Network</strong> and your money is where you left it.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Open Source Banner -->
+    <section class="open-source-banner">
+      <div class="container">
+        <h2 data-i18n="w.open_source.heading">Open Source</h2>
+        <p data-i18n="w.open_source.p1">
+          Every line of this wallet can be read, audited, and built by anyone. You do not have to take our word for what
+          it does with your keys &mdash; you can check.
+        </p>
+        <p data-i18n-html="w.open_source.p2">
+          Licensed under the <strong>Open BSV License</strong> and developed in the open on GitHub.
+        </p>
+        <p>
+          <a href="https://github.com/bsv-blockchain/bsv-wallet" target="_blank" rel="noopener"
+            >View the source code on GitHub &rarr;</a
+          >
+        </p>
+        <span class="license-badge" data-i18n="w.open_source.license_badge">Open BSV License</span>
+      </div>
+    </section>
+
+    <!-- Contact / Support Section -->
+    <section id="contact" class="contact-section">
+      <div class="container">
+        <h2 data-i18n="w.contact.heading">Still Stuck?</h2>
+        <p data-i18n="w.contact.intro">Can't find the answer above? Reach out directly — we read every message.</p>
+
+        <div class="contact-cards">
+          <div class="contact-card">
+            <span class="contact-icon">&#9993;</span>
+            <h3 data-i18n="w.contact.email.h3">Email Us</h3>
+            <p data-i18n="w.contact.email.p">
+              Questions about your wallet, a bug you hit, or anything else — send an email and the team will get back to
+              you.
+            </p>
+            <a href="mailto:support@bsvassociation.org" class="contact-link">support@bsvassociation.org</a>
+          </div>
+
+          <div class="contact-card">
+            <span class="contact-icon">&#128736;</span>
+            <h3 data-i18n="w.contact.github.h3">Report a Bug or Request a Feature</h3>
+            <p data-i18n="w.contact.github.p">
+              BSV Wallet is open source. File an issue on GitHub and your feedback goes straight to the developers
+              building the next release.
+            </p>
+            <a
+              href="https://github.com/bsv-blockchain/bsv-wallet/issues"
+              target="_blank"
+              rel="noopener"
+              class="contact-link"
+              >Open an issue on GitHub &rarr;</a
+            >
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-content">
+          <div class="footer-links">
+            <a href="index.html" data-i18n="w.footer.home">Home</a>
+            <a href="privacy.html" data-i18n="w.footer.privacy">Privacy Policy</a>
+            <a href="usage.html" data-i18n="w.footer.usage">Usage Policy</a>
+            <a href="https://github.com/bsv-blockchain/bsv-wallet" target="_blank" rel="noopener">GitHub Repository</a>
+            <a href="https://bsvblockchain.org" target="_blank" rel="noopener">BSV Blockchain</a>
+            <a href="https://x.com/bsvblockchain" target="_blank" rel="noopener">@bsvblockchain</a>
+          </div>
+          <p class="footer-copyright" data-i18n="w.footer.copyright">&copy; 2026 BSV Association</p>
+        </div>
+      </div>
+    </footer>
+    <link rel="stylesheet" href="i18n/lang-selector.css" />
+    <script src="i18n/i18n.js"></script>
+    <script src="i18n/lang-selector.js"></script>
+    <script>
+      // Close the burger menu when a nav link is tapped
+      document.querySelectorAll('.nav-links-inner a').forEach(function (link) {
+        link.addEventListener('click', function () {
+          document.getElementById('nav-toggle').checked = false
+        })
+      })
+    </script>
+  </body>
+</html>

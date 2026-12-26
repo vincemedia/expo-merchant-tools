@@ -1,0 +1,27 @@
+# Close the open sheet. Its backdrop is also named "Close" and comes first,
+# so the X is matched by id. A sheet with no X: Android's back key, or a tap
+# on the backdrop above the sheet. Exactly one of the two is done.
+appId: org.bsvblockchain.wallet
+---
+- evalScript: ${output.sheetClosed = false}
+- runFlow:
+    when:
+      visible:
+        id: sheet-close
+    commands:
+      - tapOn:
+          id: sheet-close
+      - evalScript: ${output.sheetClosed = true}
+- runFlow:
+    when:
+      true: ${!output.sheetClosed}
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      true: ${!output.sheetClosed}
+      platform: iOS
+    commands:
+      - tapOn:
+          point: "50%,7%"

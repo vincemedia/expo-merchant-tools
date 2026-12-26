@@ -1,0 +1,49 @@
+# Get paid: the amount, the unit, the note, the menu, the code and the address.
+appId: org.bsvblockchain.wallet
+---
+- runFlow: sub/home.yaml
+- tapOn:
+    id: home-action-receive
+- assertVisible: "Receive"
+- takeScreenshot: receive
+- tapOn: "More"
+- assertVisible: "Print an Accepted here sticker.*"
+- tapOn: "Print an Accepted here sticker.*"
+- assertVisible: "Shop name (optional)"
+- takeScreenshot: receive-sticker
+- runFlow: sub/close.yaml
+# iOS: the amount field can hold the focus already, and a field with the
+# focus has no name there.
+- runFlow:
+    when:
+      visible: "Requested amount in .*"
+    commands:
+      - tapOn: "Requested amount in .*"
+- inputText: "0.0002"
+- runFlow: sub/keyboard-android.yaml
+- tapOn: "Note (optional)"
+- inputText: "Sim test"
+- runFlow: sub/keyboard-android.yaml
+- tapOn: "Share payment code or link"
+- extendedWaitUntil:
+    visible: "Copy your pay link"
+    timeout: 30000
+- takeScreenshot: receive-code
+- tapOn: "Copy your pay link"
+- tapOn: "Send this request to people"
+- assertVisible: "Search contacts"
+- takeScreenshot: receive-share-request
+- runFlow: sub/close.yaml
+- tapOn:
+    id: page-back
+- tapOn: "Deposit address"
+- extendedWaitUntil:
+    visible: "A testnet address.*"
+    timeout: 30000
+- takeScreenshot: receive-address
+- tapOn: "Copy your address.*"
+- tapOn: "Check for payments now"
+- tapOn:
+    id: page-back
+- tapOn: "Nearby"
+- takeScreenshot: receive-nearby

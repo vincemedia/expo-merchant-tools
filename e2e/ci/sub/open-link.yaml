@@ -1,0 +1,13 @@
+# ${LINK} is a wallet URL. iOS may ask before leaving the current app.
+appId: org.bsvblockchain.wallet
+---
+- openLink: ${LINK}
+# iOS shows "Open in BSV Wallet?" and drops the URL if it is not
+# confirmed. The sheet is a moment behind the openurl call.
+- extendedWaitUntil:
+    visible: "Open"
+    timeout: 4000
+    optional: true
+- tapOn:
+    text: "Open"
+    optional: true
