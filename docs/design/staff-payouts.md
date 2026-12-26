@@ -1,6 +1,6 @@
 # Staff payouts in one merchant app
 
-**Deferred.** The first release must not send money to cashiers, including automated tip distributions, advances or wages. This proposal describes a future feature. Customer refunds and transfers to a merchant-owned wallet are separate decisions.
+**Deferred.** The first release must not send money to cashiers, including automated tip distributions, advances or wages. This proposal describes a future feature. Customer refunds and merchant withdrawals are [requests only](decisions.md#outgoing-payments).
 
 ## Recommendation
 
