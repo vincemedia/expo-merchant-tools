@@ -36,7 +36,17 @@ Use the existing BSV merchant gateway for signed invoices and receipts. A shared
 
 Unlock once per shift. Allow discounts up to the order value and voids of unpaid orders without owner approval. Log both for owner review with the actor, till, shift, order, time and change in amount or status. A pending BSV submission must be resolved before treating the order as unpaid. A void cannot reverse an accepted payment.
 
+## 5. Merchant Tools and loyalty
+
+Use Scrip’s Geist and Story Script typefaces, raised buttons and tiles, and light and dark themes. Owners choose currency and tax treatment during setup. Provide a euro café demo.
+
+Open the counter on the item catalogue with a keypad toggle. Show the basket alongside items on tablets and keep the basket total visible on phones. Lead with the fiat value and show the BSV amount in smaller type. Keep BSV and cash on the live till. Treat other provider simulations as demo-only unless revised.
+
+Implement Scrip’s loyalty card as a 1Sat Ordinal compatible with BSV Desktop Collectibles. The local reference is the desktop repository’s `collectibles` branch at `dd6c1c87` in the sibling `bsv-desktop-collectibles` worktree. The checked-out `ux` branch at `f65213f4` lacks this view.
+
+Compatibility target: one spendable satoshi with an image inscription, P2PKH destination and MAP name, collection and edition. Test with Desktop’s actual parser and collection model. For wallet-to-wallet delivery, Desktop expects AtomicBEEF and key derivation details in `collectibles_inbox`. Keep private redemption credentials and customer records out of public artwork and metadata.
+
 ## Still open
 
-- Product identity, design and supported assets
+- Loyalty issuance, fee payer and stamp lifecycle
 - Network, rollout and verification
