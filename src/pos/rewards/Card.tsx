@@ -9,6 +9,7 @@ import { PayQr } from '../../ui/PayQr'
 import { check, money } from '../store'
 import type { Till } from '../useTill'
 import { rewards } from './wallet'
+import { readProof } from './token'
 export function Cards({
   t,
   color,
@@ -62,7 +63,7 @@ export function Cards({
       serial,
       recipient.trim(),
       redeem ? undefined : sale,
-      proof ? JSON.parse(proof) : undefined,
+      proof ? readProof(proof, code, serial) : undefined,
       code
     )
     select(x.card.serial)
@@ -191,7 +192,7 @@ export function Cards({
               }
               C('')
               N('')
-              if (d.cards[v]) select(v)
+              if (Object.hasOwn(d.cards, v)) select(v)
               else if (/^0[23][a-f0-9]{64}$/i.test(v)) {
                 select('')
                 R(v)

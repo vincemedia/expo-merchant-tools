@@ -7,7 +7,7 @@ import { chain } from '../gateway'
 import { broadcasterUrl, requireSeen, verdict } from '../broadcaster'
 import { check, type Sale, type Store } from '../store'
 import { lookup, get, trace } from './chain'
-import { type Proof, type Card, build, transfer, verifyHolder, type Coin, ordinal } from './token'
+import { type Proof, type Card, build, transfer, verifyHolder, checkSavedUpdate, type Coin, ordinal } from './token'
 const broadcaster = broadcasterUrl(chain, process.env.EXPO_PUBLIC_BSV_BROADCASTER_URL)
 const { load, unspent } = lookup(chain)
 async function status(id: string) {
@@ -50,8 +50,15 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     check(net.network === (chain === 'main' ? 'mainnet' : 'testnet'), 'Wrong wallet network')
     check((await wallet.getPublicKey({ identityKey: true }, originator)).publicKey === user, 'Wrong operator')
     const stored = await SecureStore.getItemAsync(k)
-    if (stored) return PrivateKey.fromHex(stored)
-    check(!db().fund && !Object.keys(db().cards).length, 'Restore the original loyalty wallet')
+    if (stored) {
+      check(/^[0-9a-f]{64}$/i.test(stored), 'Restore the original loyalty wallet')
+      return PrivateKey.fromHex(stored)
+    }
+    const data = db()
+    check(
+      !data.fund && !data.pending && !data.fulfil && !Object.keys(data.cards).length,
+      'Restore the original loyalty wallet'
+    )
     const priv = PrivateKey.fromRandom()
     await SecureStore.setItemAsync(k, priv.toHex(), { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY })
     return priv
@@ -84,7 +91,8 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     const d = db(),
       p = d.pending
     check(p, 'No saved transaction')
-    await signer()
+    const priv = await signer()
+    checkSavedUpdate(p, priv.toPublicKey().toString(), d.fund)
     const id = p.updated.tip
     let state = await verdict(broadcaster, id)
     if (state === 'unknown') {

@@ -112,3 +112,49 @@ test('a transferred credential resolves the latest merchant state and a copied c
     })
   )
 })
+
+import { checkSavedUpdate, readProof } from '../src/pos/rewards/token'
+test('holder QR is limited to the active card, current challenge and bounded signature data', () => {
+  const challenge = '1'.repeat(32),
+    origin = '2'.repeat(32)
+  const proof = {
+    challenge,
+    origin,
+    outpoint: 'a'.repeat(64) + '.1',
+    publicKey: '02' + 'b'.repeat(64),
+    signature: Array(71).fill(1)
+  }
+  assert.deepEqual(readProof(JSON.stringify(proof), challenge, origin), proof)
+  for (const field of [
+    { challenge: origin },
+    { origin: challenge },
+    { signature: [-1] },
+    { signature: Array(73).fill(1) },
+    { outpoint: 'bad' },
+    { extra: true }
+  ]) {
+    assert.throws(() => readProof(JSON.stringify({ ...proof, ...field }), challenge, origin))
+  }
+  assert.throws(() => readProof(' '.repeat(1025), challenge, origin))
+})
+test('saved loyalty updates bind both encodings, the issuer, funding and stamp count', async () => {
+  const key = PrivateKey.fromRandom(),
+    holder = PrivateKey.fromRandom()
+  const tx = new Transaction()
+  tx.addOutput({ satoshis: 20000, lockingScript: new P2PKH().lock(key.toAddress()) })
+  const recipient = holder.toPublicKey().toString()
+  const { tx: mint } = await build({ key, fund: { tx, index: 0 }, card, points: 5, recipient, rate: 100, budget: 1500 })
+  const saved = {
+    beef: mint.toHexAtomicBEEF(),
+    ef: mint.toHexEF(),
+    recipient,
+    updated: { card, points: 5, tip: mint.id('hex') }
+  }
+  const issuer = key.toPublicKey().toString(),
+    fund = tx.id('hex') + '.0'
+  checkSavedUpdate(saved, issuer, fund)
+  assert.throws(() => checkSavedUpdate({ ...saved, ef: '' }, issuer, fund))
+  assert.throws(() => checkSavedUpdate({ ...saved, updated: { ...saved.updated, points: 6 } }, issuer, fund))
+  assert.throws(() => checkSavedUpdate(saved, recipient, fund))
+  assert.throws(() => checkSavedUpdate(saved, issuer, tx.id('hex') + '.1'))
+})

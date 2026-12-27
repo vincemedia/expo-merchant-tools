@@ -1,4 +1,5 @@
 import { LockingScript, P2PKH, PublicKey, PrivateKey, Transaction, Utils, Signature, Hash } from '@bsv/sdk'
+import { z } from 'zod'
 import { cardLock } from './chain'
 import { check } from '../store'
 export const transfer: [2, string] = [2, '1sat ordinal transfer']
@@ -91,7 +92,16 @@ export async function build({
   check(source?.lockingScript.toHex() === lock.toHex() && source.satoshis! > 2, 'Use a funding output for this till')
   check(Number.isSafeInteger(points) && points >= 0 && Number.isFinite(rate) && rate > 0, 'Invalid stamp or fee rate')
   check(prior ? !recipient : !!recipient, 'Unexpected card output')
-  if (prior) check(prior.tx.outputs[prior.index]?.satoshis === 1, 'Invalid card state')
+  check(Number.isSafeInteger(budget) && budget > 0 && budget <= 1500, 'Invalid loyalty budget')
+  if (prior) {
+    const previous = prior.tx.outputs[prior.index]
+    check(
+      prior.index === 0 &&
+        previous?.satoshis === 1 &&
+        cardLock(previous.lockingScript) === Utils.toHex(key.toPublicKey().toHash() as number[]),
+      'Invalid card state'
+    )
+  }
   const spent = prior ? 0 : 2
   let fee = 1
   for (let attempt = 0; attempt < 6; attempt++) {
@@ -115,13 +125,34 @@ export async function build({
   }
   throw Error('Could not size the loyalty fee')
 }
-export type Proof = { origin: string; outpoint: string; challenge: string; publicKey: string; signature: number[] }
+const proofSchema = z
+  .object({
+    origin: z.string().regex(/^[0-9a-f]{32}$/),
+    outpoint: z.string().regex(/^[0-9a-f]{64}\.(0|[1-9]\d{0,8})$/),
+    challenge: z.string().regex(/^[0-9a-f]{32}$/),
+    publicKey: z.string().regex(/^0[23][a-f0-9]{64}$/i),
+    signature: z.array(z.number().int().min(0).max(255)).min(8).max(72)
+  })
+  .strict()
+export type Proof = z.infer<typeof proofSchema>
+export function readProof(raw: string, challenge: string, serial: string) {
+  try {
+    if (raw.length <= 1024) {
+      const proof = proofSchema.parse(JSON.parse(raw))
+      if (proof.challenge === challenge && proof.origin === serial) return proof
+    }
+  } catch {
+    // Never echo scanned material into errors or logs.
+  }
+  throw Error('Scan the current holder proof for this card')
+}
 export function verifyHolder(proof: Proof, challenge: string, output: Coin) {
   check(
     proof.challenge === challenge && proof.outpoint === output.tx.id('hex') + '.' + output.index,
     'Rescan the current card'
   )
   const pk = PublicKey.fromString(proof.publicKey)
+  check(output.tx.outputs[output.index]?.satoshis === 1, 'Invalid membership output')
   const script = output.tx.outputs[output.index].lockingScript
   const pkh = Utils.toHex(pk.toHash() as number[])
   check(
@@ -131,5 +162,34 @@ export function verifyHolder(proof: Proof, challenge: string, output: Coin) {
         Signature.fromDER(proof.signature)
       ),
     'Current holder proof required'
+  )
+}
+
+// A pending update can outlive an app restart. Bind delivery, broadcast
+// and the local card checkpoint to the same transaction before any retry.
+export function checkSavedUpdate(
+  p: {
+    beef: string
+    ef: string
+    updated: { card: Card; points: number; tip: string }
+    recipient?: string
+  },
+  issuer: string,
+  fund?: string
+) {
+  const tx = Transaction.fromAtomicBEEF(Utils.toArray(p.beef, 'hex'))
+  const { card, points, tip } = p.updated
+  const change = p.recipient ? 2 : 1
+  const input = tx.inputs.at(-1)
+  check(
+    tx.id('hex') === tip &&
+      tx.toHexEF() === p.ef &&
+      tx.outputs.length === change + 1 &&
+      tx.outputs[0].satoshis === 1 &&
+      tx.outputs[0].lockingScript.toHex() === ordinal(issuer, card, points).toHex() &&
+      tx.outputs[change].lockingScript.toHex() === new P2PKH().lock(PublicKey.fromString(issuer).toAddress()).toHex() &&
+      input &&
+      (input.sourceTXID ?? input.sourceTransaction?.id('hex')) + '.' + input.sourceOutputIndex === fund,
+    'Saved loyalty transaction does not match this till. Ask the owner to review.'
   )
 }
