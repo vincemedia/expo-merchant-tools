@@ -5,19 +5,8 @@
     "jsx": "react-native",
     "resolveJsonModule": true,
     "ignoreDeprecations": "6.0",
-    "types": [
-      "jest",
-      "node"
-    ]
+    "types": ["jest", "node"]
   },
-  "include": [
-    "**/*.ts",
-    "**/*.tsx",
-    "types/**/*"
-  ],
-  "exclude": [
-    "node_modules",
-    "ios",
-    "android"
-  ]
+  "include": ["app", "src", "server", "holder", "qa/*.ts", "__tests__"],
+  "exclude": ["node_modules", "ios", "android", "qa/results"]
 }

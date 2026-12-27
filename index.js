@@ -1,12 +1,4 @@
-/**
- * Merchant Tools uses the wallet’s platform bootstrap.
- *
- * The same native crypto bootstrap as the existing app's /index.js: the shared
- * wallet core (and the patched @bsv/sdk) expect these seams to be installed
- * before any SDK module loads. Keep the two in step. The existing app's dev-only
- * proof and benchmark harnesses are deliberately not carried over.
- */
-
+// Install the till network budget and native crypto before any wallet import.
 // Before any dependency can capture fetch: one final budget for all WoC calls,
 // including the wallet-toolbox Services clients and their internal retries.
 require('./src/net/wocFetch').installWocFetch()

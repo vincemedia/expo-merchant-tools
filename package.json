@@ -205,9 +205,6 @@
       "^lucide-react-native$": "<rootDir>/node_modules/lucide-react-native/dist/cjs/lucide-react-native.js",
       "^react-native-reanimated$": "<rootDir>/__tests__/__mocks__/reanimated.js",
       "^react-native-worklets$": "<rootDir>/node_modules/react-native-worklets/lib/module/mock.js",
-      "^expo-audio$": "<rootDir>/__tests__/__mocks__/expo-audio.js",
-      "^expo-sqlite$": "<rootDir>/__tests__/__mocks__/expo-sqlite.js",
-      "^expo-iap$": "<rootDir>/__tests__/__mocks__/expo-iap.js",
       "^@react-native-async-storage/async-storage$": "<rootDir>/node_modules/@react-native-async-storage/async-storage/jest/async-storage-mock.js"
     },
     "transformIgnorePatterns": [
@@ -217,7 +214,6 @@
     "testPathIgnorePatterns": [
       "/node_modules/",
       "<rootDir>/packages/",
-      "<rootDir>/e2e/",
       "<rootDir>/qa/"
     ]
   },

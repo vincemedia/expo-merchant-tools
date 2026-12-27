@@ -8,19 +8,7 @@ const fs = require('fs')
 const path = require('path')
 
 const ROOT = path.join(__dirname, '..')
-/** Already on the bundle (src/i18n), or not shown to anyone. */
-const DONE = [
-  'src/i18n/',
-  'src/pay/failureCopy.ts',
-  'src/pay/RadioHelpSheet.tsx',
-  'src/activity/stuck.ts',
-  'src/activity/paymentHelp.ts',
-  'src/home/NeedsYou.tsx',
-  'app/dev-art.tsx',
-  'app/dev-push.tsx',
-  'app/logs.tsx',
-  'src/e2e/'
-]
+const DONE = ['src/i18n/']
 
 function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => {
