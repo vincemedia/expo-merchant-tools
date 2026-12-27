@@ -1,3 +1,4 @@
+import { cardReference } from '../src/pos/rewards/reference'
 import { balance, cardLock, lookup } from '../src/pos/rewards/chain'
 import { WalletClient, Script, Utils, PublicKey } from '@bsv/sdk'
 import QRCode from 'qrcode'
@@ -70,7 +71,9 @@ el('connect').onclick = () => {
         reset()
         const current = selection
         run(async () => {
-          await show('Collect stamps · ' + serial.slice(0, 8), serial)
+          const reference = 'mt-card:' + (network === 'mainnet' ? 'main' : 'test') + ':' + serial + ':' + o.outpoint
+          ;(el('reference') as HTMLInputElement).value = reference
+          await show('Collect stamps · ' + serial.slice(0, 8), reference)
           if (current !== selection) return
           const [id, vout] = o.outpoint.split('.')
           el('status').textContent = 'Checking the latest stamps…'
@@ -125,5 +128,24 @@ el('connect').onclick = () => {
       }
       el('cards').appendChild(item)
     }
+  })
+}
+
+el('read').onclick = () => {
+  reset()
+  const current = selection
+  run(async () => {
+    const { network, serial, id, index } = cardReference((el('reference') as HTMLInputElement).value)
+    el('status').textContent = 'Checking card history…'
+    const api = lookup(network)
+    const state = await balance({ tx: await api.load(id), index }, serial, api)
+    if (current === selection)
+      el('status').textContent =
+        network +
+        ' · ' +
+        state.points +
+        ' / ' +
+        state.goal +
+        ' stamps · Read only. This does not verify the shop or prove ownership.'
   })
 }

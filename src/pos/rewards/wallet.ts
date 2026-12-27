@@ -6,7 +6,7 @@ import { randomId, key } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { chain } from '../gateway'
 import { broadcasterUrl, confirmSavedUpdate, requireSeen, verdict } from '../broadcaster'
 import { check, type Sale, type Store } from '../store'
-import { lookup, get, trace } from './chain'
+import { lookup, get, trace, balance } from './chain'
 import { type Proof, type Card, build, transfer, verifyHolder, checkSavedUpdate, type Coin, ordinal } from './token'
 const broadcaster = broadcasterUrl(chain, process.env.EXPO_PUBLIC_BSV_BROADCASTER_URL)
 const { load, unspent } = lookup(chain)
@@ -87,6 +87,101 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     }
     return priv.toAddress(chain === 'main' ? 'mainnet' : 'testnet')
   }
+  async function checkBalance() {
+    const d = db()
+    if (!d.fund) return 0
+    const [id, n] = d.fund.split('.'),
+      coin = { tx: await load(id), index: Number(n) }
+    await status(id)
+    await unspent(coin)
+    const out = coin.tx.outputs[coin.index]
+    check(out?.lockingScript.toHex() === new P2PKH().lock(await funding()).toHex(), 'Check funding address')
+    return out.satoshis!
+  }
+  async function findFunding() {
+    const addr = await funding()
+    const rows = await (
+      await get('https://api.whatsonchain.com/v1/bsv/' + chain + '/address/' + addr + '/unspent')
+    ).json()
+    check(Array.isArray(rows), 'Check the funding address')
+    const candidates = rows.filter(
+      x => x.value > 2 && /^[0-9a-f]{64}$/.test(x.tx_hash) && Number.isSafeInteger(x.tx_pos)
+    )
+    check(candidates.length === 1, 'Scan a specific funding output if there are zero or multiple deposits.')
+    await funding(candidates[0].tx_hash + '.' + candidates[0].tx_pos)
+    return checkBalance()
+  }
+  async function inspectCard(serial: string, outpoint: string) {
+    check(/^[0-9a-f]{64}\.\d{1,8}$/.test(outpoint), 'Invalid card reference')
+    const [id, n] = outpoint.split('.')
+    const state = await balance({ tx: await load(id), index: Number(n) }, serial, lookup(chain))
+    await status(state.txid)
+    return state
+  }
+  // An authenticated, operator-bound snapshot. Never export plaintext signing material.
+  const backupKey = {
+    protocolID: [2, 'merchant tools recovery'] as [2, string],
+    keyID: k,
+    counterparty: 'self' as const
+  }
+  async function backup() {
+    const priv = await signer(),
+      data = db()
+    check(!data.pending && !data.fulfil, 'Finish the previous update first')
+    const { ciphertext } = await wallet.encrypt(
+      { ...backupKey, plaintext: Utils.toArray(JSON.stringify({ version: 1, k, issuer: priv.toHex(), data }), 'utf8') },
+      originator
+    )
+    return Utils.toBase64(ciphertext)
+  }
+  async function restore(ciphertext: string) {
+    check(
+      !demo && !(await SecureStore.getItemAsync(k)) && !Storage.getItemSync(k),
+      'Restore on an empty replacement till before creating its funding address.'
+    )
+    check((await wallet.getPublicKey({ identityKey: true }, originator)).publicKey === user, 'Wrong operator')
+    check(
+      (await wallet.getNetwork({}, originator)).network === (chain === 'main' ? 'mainnet' : 'testnet'),
+      'Wrong network'
+    )
+    const { plaintext } = await wallet.decrypt(
+      { ...backupKey, ciphertext: Utils.toArray(ciphertext.trim(), 'base64') },
+      originator
+    )
+    const restored = JSON.parse(Utils.toUTF8(plaintext))
+    check(
+      restored.version === 1 && restored.k === k && /^[0-9a-f]{64}$/.test(restored.issuer),
+      'Backup belongs to a different till'
+    )
+    const data: Ledger = restored.data
+    check(!data.pending && !data.fulfil && Array.isArray(data.seen) && data.cards, 'Invalid snapshot')
+    const pub = PrivateKey.fromHex(restored.issuer).toPublicKey().toString()
+    for (const [serial, entry] of Object.entries(data.cards)) {
+      check(serial === entry.card.serial, 'Card reference mismatch')
+      await status(entry.tip)
+      const tx = await load(entry.tip)
+      check(
+        tx.outputs[0].lockingScript.toHex() === ordinal(pub, entry.card, entry.points).toHex(),
+        'Card snapshot mismatch'
+      )
+      await unspent({ tx, index: 0 })
+    }
+    if (data.fund) {
+      const [id, n] = data.fund.split('.')
+      const tx = await load(id)
+      check(
+        tx.outputs[Number(n)]?.lockingScript.toHex() ===
+          new P2PKH().lock(PrivateKey.fromHex(restored.issuer).toAddress()).toHex(),
+        'Backup funding key mismatch'
+      )
+      await status(id)
+      await unspent({ tx, index: Number(n) })
+    }
+    await SecureStore.setItemAsync(k, restored.issuer, {
+      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY
+    })
+    save(data)
+  }
   async function retry() {
     const d = db(),
       p = d.pending
@@ -140,7 +235,11 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
         sale.paid && sale.user === user && !d.seen.includes(sale.id) && points > 0,
         'Choose an eligible, unstamped sale from this till'
       )
-    if (redeem) check(existing && existing.points >= p.goal && item.stock > 0, 'Not enough stamps or stock')
+    if (redeem)
+      check(
+        existing && existing.points >= p.goal && item.stock > 0 && !item.recall && !item.serialRequired,
+        'Not enough stamps or stock'
+      )
     const card: Card = {
       title: p.title,
       shop: s.config.name,
@@ -232,6 +331,11 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
   return {
     db,
     funding,
+    checkBalance,
+    findFunding,
+    inspectCard,
+    backup,
+    restore,
     update,
     retry,
     done() {

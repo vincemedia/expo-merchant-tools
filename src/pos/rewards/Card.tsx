@@ -1,3 +1,6 @@
+import { cardReference } from './reference'
+import { chain } from '../gateway'
+import { File, Paths } from 'expo-file-system'
 import { copy } from '../../i18n/merchant'
 import React, { useState } from 'react'
 import { useWallet } from '@bsv/expo-wallet-toolbox'
@@ -22,6 +25,8 @@ export function Cards({
   const c = useColors()
   const { managers, adminOriginator } = useWallet()
   const w = rewards(t.config!.owner, t.user, t.demo, managers.permissionsManager as WalletInterface, adminOriginator)
+  const [balance, balanceNow] = useState<number>(),
+    [fundNote, feedback] = useState('')
   const [serial, select] = useState(''),
     [address, show] = useState(''),
     [fund, F] = useState(''),
@@ -44,7 +49,11 @@ export function Cards({
     await t.submit(
       {
         type: 'checkout',
-        basket: { lines: [{ ...item, qty: 1 }], discount: item.price, tip: 0 },
+        basket: {
+          lines: [{ id: item.id, name: item.name, tax: item.tax, price: item.price, qty: 1 }],
+          discount: item.price,
+          tip: 0
+        },
         tender: 'Cash',
         cash: 0
       },
@@ -56,6 +65,7 @@ export function Cards({
   }
   async function update(proof?: string, redeem = false) {
     check(t.shift, 'Open a shift first')
+    check(!t.offline && !t.queue.length, 'Sync this till before updating cards.')
     if (redeem && !t.demo) check(code && Date.now() < expires, 'Start a new redemption challenge')
     const x = await w.update(
       t.s,
@@ -66,6 +76,7 @@ export function Cards({
       proof ? readProof(proof, code, serial) : undefined,
       code
     )
+    balanceNow(undefined)
     select(x.card.serial)
     N(x.points === 1 ? 'First stamp added' : 'Card updated · ' + x.points + ' stamps')
     if (redeem) await finish()
@@ -162,7 +173,15 @@ export function Cards({
               {card && card.points >= p.goal && (
                 <B
                   label={'Give free ' + product?.name}
-                  disabled={!product?.stock || !t.shift || t.busy}
+                  disabled={
+                    !product?.stock ||
+                    !!product.recall ||
+                    product.serialRequired ||
+                    !t.shift ||
+                    t.busy ||
+                    t.offline ||
+                    !!t.queue.length
+                  }
                   on={() =>
                     t.demo ? void t.run(() => update(undefined, true)) : (expiry(Date.now() + 180000), C(randomId()))
                   }
@@ -187,18 +206,78 @@ export function Cards({
         <Disclosure label={copy('funding')}>
           <Box>
             <T>{copy('fundHelp')}</T>
+            <Disclosure label="Protect this till">
+              <T>
+                Save a new encrypted copy after each update. Restore only with the same cashier wallet on an empty
+                replacement device. Never run two copies.
+              </T>
+              <B
+                soft
+                label="Save encrypted backup"
+                disabled={t.busy}
+                on={() =>
+                  void t.run(async () => {
+                    const share = await import('expo-sharing')
+                    const body = await w.backup()
+                    const file = new File(Paths.cache, 'loyalty-' + Date.now() + '.txt')
+                    file.create()
+                    file.write(body)
+                    try {
+                      await share.shareAsync(file.uri)
+                    } finally {
+                      file.delete()
+                    }
+                  })
+                }
+              />
+              <B
+                soft
+                label="Restore encrypted backup"
+                disabled={t.busy}
+                on={() =>
+                  void t.run(async () => {
+                    const { getDocumentAsync } = await import('expo-document-picker')
+                    const file = await getDocumentAsync({ copyToCacheDirectory: true })
+                    if (file.canceled) return
+                    const f = new File(file.assets[0].uri)
+                    check(f.size < 4000000, 'Backup too large')
+                    await w.restore(await f.text())
+                    feedback('Restored. Check the balance before issuing cards.')
+                  })
+                }
+              />
+            </Disclosure>
+            {!!fundNote && <T bold>{fundNote}</T>}
             <T>Limit per update · 1,500 sat. Daily limit · 15,000 sat. Resets at midnight UTC.</T>
+            <T bold>
+              {Math.max(0, 15000 - (d.date === new Date().toISOString().slice(0, 10) ? d.spent : 0)) +
+                ' sat left today'}
+            </T>
+            <B soft label="Check fee balance" on={() => void t.run(async () => balanceNow(await w.checkBalance()))} />
+            {balance !== undefined && (
+              <T bold>
+                {balance +
+                  ' sat · about ' +
+                  Math.floor(balance / 1500) +
+                  ' updates at the fee cap' +
+                  (balance < 4500 ? ' · Low funds' : '')}
+              </T>
+            )}
+            <B soft label="Find deposit" on={() => void t.run(async () => balanceNow(await w.findFunding()))} />
+            <B soft label="Scan funding output" on={() => S('fund')} />
             <B soft label="Show funding address" on={() => void t.run(async () => show(await w.funding()))} />
             {!!address && (
               <>
                 <T>{address}</T>
-                <PayQr value={address} />
+                <PayQr value={address} size={185} />
+
                 <Field label="Funding transaction ID and output (txid.0)" value={fund} set={F} />
                 <B
                   label="Use funding output"
                   on={() =>
                     void t.run(async () => {
                       await w.funding(fund)
+                      balanceNow(await w.checkBalance())
                       N('Funding verified')
                       show('')
                     })
@@ -215,6 +294,29 @@ export function Cards({
           on={v => {
             S('')
             void t.run(async () => {
+              if (scan === 'fund') {
+                await w.funding(v)
+                balanceNow(await w.checkBalance())
+                return
+              }
+              if (v.startsWith('mt-card:')) {
+                const { network, serial: id, id: tx, index } = cardReference(v)
+                check(network === chain && /^[0-9a-f]{32}$/.test(id), 'Check card or network')
+                const state = await w.inspectCard(id, tx + '.' + index)
+                const ours = d.cards[id]
+                if (ours) check(ours.tip === state.txid, 'Check the card history on its issuing till.')
+                select(ours ? id : '')
+                R('')
+                C('')
+                N(
+                  state.points +
+                    ' / ' +
+                    state.goal +
+                    ' stamps · ' +
+                    (ours ? 'This till can update the card.' : 'Read only. Use the issuing till for updates.')
+                )
+                return
+              }
               if (scan === 'proof') {
                 await update(v, true)
                 return

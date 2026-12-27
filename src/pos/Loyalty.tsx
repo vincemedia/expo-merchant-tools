@@ -1,3 +1,5 @@
+import Animated, { css } from 'react-native-reanimated'
+import { useReducedMotion } from '../ui/motion'
 import { EmptyState, orderAction } from './EmptyState'
 import { Cards } from './rewards/Card'
 import React, { useState } from 'react'
@@ -7,8 +9,14 @@ import { Coffee, Gift, Pencil, Check, Package } from 'lucide-react-native'
 import { B, Box, T, Page, Pick, Field, Row, Sheet } from './ui'
 import { money, parseAmount } from './store'
 import type { Till } from './useTill'
+const press = css.keyframes({
+  from: { transform: [{ scale: 1.55 }, { rotate: '-16deg' }], opacity: 0 },
+  '70%': { transform: [{ scale: 0.87 }, { rotate: '4deg' }], opacity: 1 },
+  to: { transform: [{ scale: 1 }, { rotate: '0deg' }], opacity: 1 }
+})
 export const colors = { Blue: '#145ae0', Plum: '#672d78', Forest: '#126449' }
 export function Loyalty({ t }: { t: Till }) {
+  const still = useReducedMotion(true)
   const { s } = t,
     [editing, edit] = useState(false),
     [p, P] = useState(s.program),
@@ -76,26 +84,35 @@ export function Loyalty({ t }: { t: Till }) {
                   const stamped = i < earned
                   const Icon = stamped ? Check : Coffee
                   return (
-                    <View
-                      key={i}
-                      style={{
-                        width: 42,
-                        height: 42,
-                        borderRadius: 24,
-                        borderColor: '#ffffff70',
-                        borderWidth: 1,
-                        borderStyle: stamped ? 'solid' : 'dashed',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: stamped ? 'white' : '#ffffff14'
-                      }}
+                    <Animated.View
+                      key={i + ':' + stamped}
+                      style={[
+                        !still &&
+                          stamped && {
+                            animationName: press,
+                            animationDuration: 370,
+                            animationDelay: Math.min(5, i) * 40,
+                            animationFillMode: 'backwards' as const
+                          },
+                        {
+                          width: 42,
+                          height: 42,
+                          borderRadius: 24,
+                          borderColor: '#ffffff70',
+                          borderWidth: 1,
+                          borderStyle: stamped ? 'solid' : 'dashed',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          backgroundColor: stamped ? 'white' : '#ffffff14'
+                        }
+                      ]}
                     >
                       <Icon
                         color={stamped ? colors[current.color] : '#ffffffce'}
                         strokeWidth={stamped ? 3 : 1.75}
                         size={21}
                       />
-                    </View>
+                    </Animated.View>
                   )
                 })}
               </View>
