@@ -259,7 +259,7 @@ The till checks the GTIN check digit and the catalogue match locally. Anyone can
 
 1. Check the total in the shop currency. The smaller number shows how much Bitcoin SV (BSV) the customer will pay. Tap the smaller BSV amount to check the rate, source and time left. A warning appears in the final 20 seconds. If time runs out, tap **Get a new rate** and review the updated BSV amount. The cash portion stays the same.
 2. Tap **Request** with the amount due in BSV, for example **Request €8.00 in BSV**. The customer scans the signed invoice and approves the purchase in a compatible wallet. **Time left to pay** uses whichever expires first, the quote or the invoice.
-3. Tap **Scan customer payment**. Scan the returned code, keeping the camera steady if the code is animated.
+3. Keep the till screen open. With a single-scan link, the wallet sends the response back automatically. If the wallet needs a signed invoice QR, choose **Use two-way wallet QR instead** before signing. Tap **Scan customer payment** to read the response, keeping the camera steady if it is animated. If the customer already approved the payment, check the original request before switching methods.
 4. Wait for the paid receipt on the till before handing over goods. The store checks the signed receipt and independently verifies the transaction status. The customer's screen alone cannot confirm merchant acceptance.
 
 ### When a payment stops halfway
@@ -401,6 +401,15 @@ The recipient accepts the card in Collectibles, refreshes the card page and chec
 
 If the till cannot verify the transfer, keep the card with its new owner and retry after the network catches up. Ask the owner to check that both wallets and the till use the same network and that the configured broadcaster can see the transfer. Never send a duplicate card to force an update.
 
+### Use a card at a different till
+
+1. Open a shift on both approved devices. To award stamps, open the paid receipt on the selling device. To redeem, open Loyalty and start a reward. Scan the customer's current card QR.
+2. Check the current balance. For a reward, the holder must approve the fresh challenge and show the signed response. The serving device generates a short-lived signed handoff QR.
+3. On the device holding the issuer wallet, open Loyalty and scan the handoff. Compare the card and receipt or reward. Choose **Check access and approve update**. The store checks both operators and the source receipt. The issuer verifies the current stamp output and holder proof before redemption.
+4. Wait for the issuer to confirm delivery. For a reward, confirm the free product was recorded on the issuing shift. Tell the serving cashier to hand over one item. Do not ring it up again. If interrupted, retry the saved operation on the issuer before starting another request.
+
+If the issuer is unavailable, the second device can read the card. Retain the receipt and resume when the issuer is available or restored from a verified backup. No private signing key travels between tills. In the issuing till's basket, **Add stamps automatically after payment** is an explicit choice for that sale only.
+
 ### How the card works
 
 The mint creates two linked one-satoshi outputs. The customer holds a **transferable membership credential**. The issuing till controls the **stamp record**. Each update spends the previous stamp record and writes the new count on chain. This lets staff stamp a purchase without asking the customer to sign it.
@@ -408,7 +417,7 @@ The mint creates two linked one-satoshi outputs. The customer holds a **transfer
 Desktop displays the membership artwork. The holder page follows the chain for the latest balance. A compatible wallet-to-wallet transfer preserves the card's origin and key instructions. The new holder can prove control. A copy of the image cannot redeem a reward.
 
 > [!WARNING]
-> **Keep the issuing till.** A second till can share the shop's orders but cannot update another device's cards. Losing the device or clearing its data can strand loyalty funds and prevent future updates. Each till limits loyalty spending to 1,500 sat per action and 15,000 sat per UTC day. Fund it sparingly. The mint uses two carrier satoshis plus a fee. Updates also incur fees.
+> **Keep the issuing till.** Other approved tills can request an update. The original signer or a restored replacement must approve it. Losing the device or clearing its data can strand loyalty funds and prevent future updates. Each till limits loyalty spending to 1,500 sat per action and 15,000 sat per UTC day. Fund it sparingly. The mint uses two carrier satoshis plus a fee. Updates also incur fees.
 
 The [holder page](../public/card.html) can be hosted statically. There is no separate loyalty server or authoritative points table. Chain lookups, broadcasting, wallet delivery and shared sale records still need connectivity. Card artwork and metadata are public. Keep personal information out of them.
 
