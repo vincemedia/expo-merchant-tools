@@ -153,8 +153,7 @@ const english = {
   firstWallet: 'First, create your own wallet',
   newWallet: 'Create cashier wallet',
   existingWallet: 'I already have a cashier wallet',
-  cashierIntro:
-    'This identifies you to the shop. You’ll need the shop address and an invitation code from the owner next.',
+  cashierIntro: 'This identifies you to the shop. Next, scan the invitation on the owner’s device.',
   privateWords: 'Write these words down in order and keep them private. Anyone with them can use your wallet.',
   shopAddress: 'Shop web address',
   paymentAddress: 'BSV payment service address',
@@ -171,7 +170,7 @@ const english = {
   returnsHint: 'Only record items you have received. This changes stock, never the payment.',
   quarantine: 'Keep out',
   resell: 'Restock',
-  quarantineHint: 'Keep tracked, dated or recalled goods separate for inspection.',
+  quarantineHint: 'Keep this item out of stock until the owner checks it.',
   returnQty: 'Quantity received',
   recordGoods: 'Save return',
   archived: 'Archived',

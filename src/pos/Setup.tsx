@@ -91,7 +91,8 @@ export function Setup({ t }: { t: Till }) {
     [person, N] = useState(''),
     [scan, F] = useState(false),
     [invite, I] = useState<TillInvite>(),
-    [verified, found] = useState<{ owner: string; name?: string }>()
+    [connection, found] = useState<{ api: string; gateway: string; owner: string; name?: string }>()
+  const verified = connection?.api === api && connection.gateway === gateway ? connection : undefined
   const { run, connect, stored, busy } = t
   function choose(role: string) {
     t.fail('')
@@ -275,7 +276,7 @@ export function Setup({ t }: { t: Till }) {
                             typeof shop.configured === 'boolean' && (!shop.configured || shop.name),
                             'Update the store service before opening this till.'
                           )
-                          found({ owner: i.owner, name: shop.configured ? shop.name : undefined })
+                          found({ api, gateway, owner: i.owner, name: shop.configured ? shop.name : undefined })
                         })
                       }
                     />
@@ -355,13 +356,13 @@ export function Setup({ t }: { t: Till }) {
                               i.owner === invite.merchant && i.user !== i.owner,
                               'Use an individual cashier wallet for this shop.'
                             )
-                            await t.api.gateway(invite.service, 'enroll', { invite: invite.id, name: person })
+                            await t.api.gateway(invite.service, 'enroll', { invite: invite.id, name: person.trim() })
                             const cfg = {
                               api: address,
                               gateway: invite.service,
                               user: i.user,
                               owner: i.owner,
-                              name: person
+                              name: person.trim()
                             }
                             t.remember(cfg)
                             M('')

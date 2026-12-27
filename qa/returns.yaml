@@ -1,0 +1,55 @@
+appId: com.vincemedia.merchanttools
+---
+# Start at the counter with an open, empty demo shift.
+- tapOn: "Flat white"
+- tapOn: "View basket"
+- tapOn: "Review.*3.80"
+- tapOn: "Cash"
+- tapOn: "Exact"
+- tapOn: "Confirm cash received"
+- assertVisible: ".*Paid.*Cash.*"
+- scrollUntilVisible:
+    element: "Request a refund"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Request a refund"
+- scrollUntilVisible:
+    element: "Save refund request"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "input-Amount"
+- inputText: "3.80"
+- tapOn: "Done editing"
+- tapOn:
+    id: "input-Reason"
+- inputText: "Unopened"
+- tapOn: "Done editing"
+- tapOn: "Save refund request"
+- assertVisible: "Refund requested.*3.80"
+- tapOn: "Review request"
+- scrollUntilVisible:
+    element: "Save decision"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "input-Review note"
+- inputText: "Checked"
+- tapOn: "Done editing"
+- tapOn: "Save decision"
+- tapOn: "Record returned items"
+- scrollUntilVisible:
+    element: "Save return.*Keep out"
+    direction: DOWN
+- tapOn: "Restock"
+- tapOn: "Save return.*Restock"
+- assertVisible: "1 × Flat white.*Restocked"
+- assertNotVisible: "Record returned items"
+- tapOn: "View original receipt"
+- assertVisible: ".*Paid.*Cash.*"
+- scrollUntilVisible:
+    element: "View requests"
+    direction: DOWN
+- assertVisible: ".*3.80.*Approved"
+- tapOn: "Back"
+- tapOn: "Counter"

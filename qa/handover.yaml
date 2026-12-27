@@ -1,0 +1,46 @@
+appId: com.vincemedia.merchanttools
+---
+# Continue the demo from first-shift.yaml.
+- tapOn: "Shift summary"
+- scrollUntilVisible:
+    element: "Share shift summary"
+    direction: DOWN
+- assertVisible: "(?s).*Cash sales after change.*7.80.*"
+- assertVisible: "(?s).*BSV.*8.00.*"
+- scrollUntilVisible:
+    element: "Shift summary"
+    direction: UP
+    centerElement: true
+- tapOn: "Shift summary"
+- tapOn:
+    id: "input-Counted cash"
+- eraseText: 6
+- inputText: "7"
+- tapOn: "Done editing"
+- assertVisible:
+    text: "Close and lock"
+    enabled: false
+- tapOn:
+    id: "input-Why is the count different."
+- inputText: "Recounted twice"
+- tapOn: "Done editing"
+- tapOn: "Close and lock"
+- assertVisible: "Open demo café"
+- tapOn: "Open demo café"
+- tapOn: "Previous shifts"
+- tapOn: "Owner .*"
+- scrollUntilVisible:
+    element: "Share shift summary"
+    direction: DOWN
+- assertVisible: "(?s).*Recounted twice.*"
+- swipe:
+    start: 50%, 28%
+    end: 50%, 86%
+    duration: 390
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "Open shift"
+    direction: UP
+    centerElement: true
+- tapOn: "Open shift"
+- assertVisible: "Cappuccino"

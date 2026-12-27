@@ -18,7 +18,7 @@ async function main() {
     const url = 'http://127.0.0.1:' + addr.port + '/api/store'
     const body = JSON.stringify(
       await sign(wallet, {
-        method: 'mt.store',
+        method: 'mt.setup',
         nonce: randomId(),
         time: Date.now(),
         version: 1,
