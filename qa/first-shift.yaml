@@ -1,0 +1,72 @@
+appId: com.vincemedia.merchanttools
+---
+- extendedWaitUntil:
+    visible: "Open demo café"
+    timeout: 120000
+- tapOn: "Join as a cashier"
+- assertVisible: "Create cashier wallet"
+- assertNotVisible: "Wallet recovery words"
+- tapOn: "I already have a cashier wallet"
+- assertVisible: "Wallet recovery words"
+- tapOn: "Back to setup"
+- tapOn: "Open demo café"
+- tapOn: "How to make a sale"
+- assertVisible: "Check the basket"
+- tapOn: "Got it"
+- assertVisible: "Cappuccino"
+- tapOn: "Cappuccino"
+- tapOn: "Cappuccino"
+- tapOn: "Flat white"
+- tapOn: "View basket"
+- assertVisible: "Review.*10.80"
+- tapOn: "Review.*10.80"
+- assertVisible: "Request BSV"
+- tapOn: "Split with cash"
+- assertVisible:
+    text: "Request BSV"
+    enabled: false
+- tapOn:
+    id: "input-Cash portion"
+- inputText: "2.80"
+- tapOn: "Done editing"
+- assertVisible: ".*8.00.*"
+- tapOn: "Request BSV"
+- assertVisible: "Finish practice payment"
+- tapOn: "Finish practice payment"
+- assertVisible: ".*Paid.*Cash.*BSV.*"
+- tapOn: "Loyalty card"
+- assertVisible: "Create card and add stamps"
+- tapOn: "Create card and add stamps"
+- assertVisible: "2 / 10 stamps"
+- tapOn: "New sale"
+- tapOn: "Keypad"
+- tapOn: "5"
+- tapOn: "00"
+- tapOn: "Add amount"
+- tapOn: "View basket"
+- tapOn: "Review.*5.00"
+- tapOn: "Cash"
+- assertVisible:
+    text: "Confirm cash received"
+    enabled: false
+- tapOn: ".*10.00"
+- assertVisible: "Change to give back"
+- tapOn: "Confirm cash received"
+- assertVisible: ".*Paid.*Cash.*"
+- tapOn: "New sale"
+- tapOn: "Today"
+- assertVisible: ".*15.80.*"
+- tapOn: "View shift"
+- assertVisible: "Expected drawer.*7.80"
+
+- tapOn:
+    id: input-Counted cash
+- inputText: "7"
+- tapOn: "Done editing"
+- assertVisible: ".*0.80 short"
+- tapOn:
+    id: input-Counted cash
+- eraseText: 6
+- inputText: "7.80"
+- tapOn: "Done editing"
+- assertVisible: "Your count matches"

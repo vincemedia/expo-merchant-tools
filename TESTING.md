@@ -62,6 +62,28 @@ The [counter flow](qa/counter-polish.yaml) ran in stages on a dedicated iPhone 1
 
 The iPhone initially displayed the stock warning without exposing its count in the button label. The corrected label and remaining inventory steps passed on iPhone. The Android run preceded that label change. TypeScript, the service bundle check, 1,845 Jest tests and 25 POS, service and loyalty tests passed. No live payments were made.
 
+## First shift and plain language · 27 December 2026
+
+The [first-shift flow](qa/first-shift.yaml) ran in stages on a dedicated iPhone 16 simulator and Android phone emulator. Both used the café with simulated payments. The Android run resumed from the counter after a development reload. A further iOS screenshot run resumed at the payment screen.
+
+- A new cashier can reach setup without seeing a recovery phrase field. Restoring a wallet reveals that field. The in-app guide opens and closes without changing the order.
+- A blank cash portion kept the split payment button disabled. The €10.80 order recorded €2.80 in cash and €8 in BSV, then earned two stamps. On the €5 cash order, an empty cash field kept confirmation disabled. Selecting €10 showed €5 change.
+- Counting €7 against an expected €7.80 showed €0.80 short. Entering €7.80 showed a match. Both checks stopped before closing the shift.
+- Android also covered holding and resuming, cancelling with a reason, rejecting an excessive refund request, recording a smaller request and expanding the withdrawal form. After the copy update, iPhone completed a fully discounted order without requesting payment. Android showed the exchange rate and completed an exact cash payment in dark mode.
+- TypeScript, 1,845 Jest tests and 26 POS, database and loyalty tests passed. The local service bundle check passed. No live wallet enrolment, real customer payments or user study took place.
+
+### Check understanding with a new cashier
+
+The simulator checks establish behaviour. To assess comprehension, use a fresh demo and ask a first-time cashier to complete these tasks without pointing out controls. Give them one task at a time and record where they pause or ask for help.
+
+1. Practise a sale without connecting a shop or wallet.
+2. Sell a €5 item for a €10 note. Explain how much to give back and when to hand over the item.
+3. Save an unfinished order and find it again. Explain how saving differs from cancelling.
+4. Take a practice BSV payment. Explain what to do if the customer says they paid but the till has no paid receipt.
+5. Record a refund request. Explain whether the customer has received money.
+
+Treat collecting twice, handing over goods before payment or confusing a refund request with a completed refund as issues to resolve before independent use.
+
 ## Repeat the automated checks
 
 Use the [local database instructions](README.md#run-the-shared-service-locally). `TEST_DATABASE_URL` must point to a disposable migrated database. Without it the database race test is skipped.
@@ -86,7 +108,7 @@ npx tsx qa/desktop.ts ../bsv-desktop-collectibles
 
 Create dedicated simulators with unique names. Record their UDIDs and serials, verify the Android AVD name, and choose a free Metro port. Install and launch the app on those targets only. Never use an unqualified adb action, the generic booted target, global shutdown, an existing debug emulator or a shared Metro port. Start with fresh demo state on each phone. If the Expo dev menu covers a control, move its floating button away from Held and dismiss any introduction.
 
-With Maestro installed, run each file against an explicit device identifier. On a phone, start at setup, then run the first three flows in order. The first demo shift opens automatically. The next one must be opened manually.
+With Maestro installed, run each file against an explicit device identifier. For the first-shift walkthrough, run `maestro --device "$FRESH_PHONE" test qa/first-shift.yaml` on a fresh install at setup. Do not create a wallet. For the longer regression run, start with separate fresh demo data, then run the first three flows below in order. The first demo shift opens automatically. The next one must be opened manually.
 
 ```sh
 maestro --device "$DEVICE" test qa/checkout.yaml
