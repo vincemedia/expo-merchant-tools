@@ -58,6 +58,8 @@ function Overview({ data }: { data: Dashboard }) {
     </section>
   )
 }
+declare const __MT_DOCS__: boolean
+const publicDemo = typeof __MT_DOCS__ !== 'undefined' && __MT_DOCS__
 function DashboardApp() {
   const [data, set] = useState<Dashboard>(),
     [busy, wait] = useState(false),
@@ -110,6 +112,9 @@ function DashboardApp() {
       if (version === revision.current) wait(false)
     }
   }
+  useEffect(() => {
+    if (publicDemo) void load(base, true)
+  }, [])
   const pager = (key: 'page' | 'refundPage', more: boolean) =>
     (more || filter[key] > 0) && (
       <div className="line pager">
@@ -131,7 +136,7 @@ function DashboardApp() {
         {data && (
           <div className="tools">
             <b className="badge">{demo ? 'Demo' : data.network === 'test' ? 'Testnet' : 'Mainnet'}</b>
-            <button onClick={lock}>{demo ? 'Exit demo' : 'Lock'}</button>
+            <button onClick={publicDemo ? () => location.assign('/') : lock}>{demo ? 'Exit demo' : 'Lock'}</button>
           </div>
         )}
         {!data && <a href="/playground.html">Developer playground</a>}
@@ -140,14 +145,20 @@ function DashboardApp() {
         <article className="welcome">
           <b className="sub">Merchant dashboard</b>
           <h1>Follow each payment from order to settlement.</h1>
-          <p>
-            Connect the shop owner’s BSV wallet to view orders and review refund requests. Signing in never requests a
-            payment.
-          </p>
+          {publicDemo ? (
+            <p>Sample orders only. No wallet or credentials needed.</p>
+          ) : (
+            <p>
+              Connect the shop owner’s BSV wallet to view orders and review refund requests. Signing in never requests a
+              payment.
+            </p>
+          )}
           <div className="tools">
-            <button className="primary" disabled={busy} onClick={() => load(base, false)}>
-              Connect owner wallet
-            </button>
+            {!publicDemo && (
+              <button className="primary" disabled={busy} onClick={() => load(base, false)}>
+                Connect owner wallet
+              </button>
+            )}
             <button disabled={busy} onClick={() => load(base, true)}>
               Explore demo café
             </button>

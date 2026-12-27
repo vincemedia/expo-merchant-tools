@@ -17,6 +17,7 @@
     "packages/*/index.ts",
     "examples",
     "qa/simulator",
+    "site/*.tsx",
     "scripts/checkout.ts"
   ],
   "exclude": ["node_modules", "ios", "android", "qa/results"]
