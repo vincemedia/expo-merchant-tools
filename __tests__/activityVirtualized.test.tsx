@@ -45,7 +45,7 @@ jest.mock('../src/state/displayCurrency', () => ({
   useDisplayCurrency: () => ({ currency: { code: 'BSV' }, fromSats: () => null })
 }))
 // the pane beside the list is its own screen, with its own test surface
-jest.mock('../app/activity/[id]', () => ({ TransactionDetail: () => null }))
+jest.mock('../wallet-routes/activity/[id]', () => ({ TransactionDetail: () => null }))
 jest.mock('../src/settings/ExportSheet', () => ({ ExportSheet: () => null }))
 jest.mock('../src/settings/HelpSheet', () => ({ HelpSheet: () => null }))
 jest.mock('../src/activity/ActivityExtras', () => ({
@@ -59,7 +59,7 @@ jest.mock('../src/activity/ActivityExtras', () => ({
 }))
 
 // eslint-disable-next-line import/first
-import ActivityScreen from '../app/activity/index'
+import ActivityScreen from '../wallet-routes/activity/index'
 
 const rows = () => screen.queryAllByText(/^Payment \d+$/).length
 

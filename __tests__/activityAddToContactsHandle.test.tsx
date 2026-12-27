@@ -5,7 +5,7 @@
 import React from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
-import TransactionDetail from '../app/activity/[id]'
+import TransactionDetail from '../wallet-routes/activity/[id]'
 import { forgetKeyHandles } from '../src/contacts/useKeyHandle'
 
 const KEY = '02' + 'aa'.repeat(32)

@@ -136,7 +136,7 @@ jest.mock('../src/restore/TransferTimeline', () => ({
 
 import { ImportWalletSheet } from '../src/restore/ImportWalletSheet'
 import { showToast } from '../src/ui/Toast'
-import { redirectSystemPath } from '../app/+native-intent'
+import { redirectSystemPath } from '../wallet-routes/+native-intent'
 import { hasPendingSlice, resetPendingSlice, setPendingSlice, sliceLink } from '../src/restore/sliceLink'
 import { useRefuseSliceLink } from '../src/restore/useSliceLink'
 

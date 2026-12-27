@@ -22,7 +22,7 @@ jest.mock('../src/ui/PageHeader', () => ({ PageHeader: () => null }))
 jest.mock('../src/ui/ViewInfo', () => ({ ViewInfo: () => null }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 
-import { HandlesBody } from '../app/handles'
+import { HandlesBody } from '../wallet-routes/handles'
 
 describe('Settings → Handles', () => {
   it('labels a closed wallet by its handle, and drops the "later update" copy', () => {

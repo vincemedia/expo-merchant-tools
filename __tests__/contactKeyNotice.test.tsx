@@ -40,7 +40,7 @@ jest.mock('../src/ui/BalancedText', () => ({ BalancedText: ({ children }: { chil
 jest.mock('../src/ui/TextInput', () => ({ TextInput: jest.requireActual('react-native').TextInput }))
 
 // eslint-disable-next-line import/first
-import ContactScreen from '../app/contacts/[key]'
+import ContactScreen from '../wallet-routes/contacts/[key]'
 
 beforeEach(() => mockCheckKey.mockReset())
 

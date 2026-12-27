@@ -39,12 +39,12 @@ const REAL = [
   // the words on the screen: without it every label is undefined
   '../src/i18n'
 ]
-const heavyModules = (require('fs').readFileSync(require('path').join(__dirname, '../app/index.tsx'), 'utf8') as string)
+const heavyModules = (require('fs').readFileSync(require('path').join(__dirname, '../wallet-routes/index.tsx'), 'utf8') as string)
   .split('\n')
   .map(l => /^import .* from '([^']+)'/.exec(l)?.[1])
   .filter((m): m is string => !!m && !REAL.includes(m))
 for (const m of heavyModules) jest.doMock(m, () => mockStub())
-const { OpenFailed } = require('../app/index')
+const { OpenFailed } = require('../wallet-routes/index')
 
 test('without pending history there is no Continue without history button', () => {
   render(<OpenFailed onRetry={jest.fn()} onOpenWithoutHistory={jest.fn()} />)

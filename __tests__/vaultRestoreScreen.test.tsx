@@ -114,7 +114,7 @@ jest.mock('@bsv/expo-wallet-toolbox', () => ({ isVaultEnabled: () => mockEnabled
 // eslint-disable-next-line import/first
 import { showToast } from '../src/ui/Toast'
 // eslint-disable-next-line import/first
-import VaultRestore from '../app/vault/restore'
+import VaultRestore from '../wallet-routes/vault/restore'
 
 beforeEach(() => {
   jest.clearAllMocks()

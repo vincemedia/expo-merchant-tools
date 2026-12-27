@@ -13,7 +13,7 @@ import { showToast } from '../src/ui/Toast'
 // the screen reads this when it loads
 process.env.EXPO_PUBLIC_PUSH_SIMULATE = 'true'
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const DevPush = require('../app/dev-push').default as React.ComponentType
+const DevPush = require('../wallet-routes/dev-push').default as React.ComponentType
 
 jest.mock('expo-router', () => ({ Redirect: () => null }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))

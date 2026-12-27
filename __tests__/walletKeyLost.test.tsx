@@ -105,6 +105,6 @@ test('cancel changes nothing', async () => {
 })
 
 test('Home shows it only when the key is lost', () => {
-  const home = fs.readFileSync(path.join(__dirname, '../app/index.tsx'), 'utf8')
+  const home = fs.readFileSync(path.join(__dirname, '../wallet-routes/index.tsx'), 'utf8')
   expect(home).toContain('keyLost ? <WalletKeyLost /> : <OpenFailed')
 })

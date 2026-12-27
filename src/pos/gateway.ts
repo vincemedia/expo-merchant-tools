@@ -78,6 +78,7 @@ export function client(wallet: Signer, origin: string, network: string) {
     const session = encodeSession(
       mintSession({
         identityKey: c.owner,
+      network: chain,
         amount,
         derivationPrefix: Utils.toBase64(Random(16)),
         derivationSuffix: Utils.toBase64(Random(16)),

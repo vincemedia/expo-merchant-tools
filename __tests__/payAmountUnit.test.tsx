@@ -105,7 +105,7 @@ jest.mock('../src/pay/AmountInput', () => {
 })
 
 // eslint-disable-next-line import/first
-import Send from '../app/send'
+import Send from '../wallet-routes/send'
 
 const field = (label: string) => screen.getByLabelText(label)
 const type = (label: string, text: string) => fireEvent.changeText(field(label), text)

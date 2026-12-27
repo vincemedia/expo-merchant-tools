@@ -58,7 +58,7 @@ jest.mock('../src/connections/allowances', () => ({
   removeSiteAccess: (...a: unknown[]) => mockRemove(...a)
 }))
 
-import ConnectedSites, { CONNECTED_COPY } from '../app/connected-sites'
+import ConnectedSites, { CONNECTED_COPY } from '../wallet-routes/connected-sites'
 import { ROW_SECTION, searchableSettings } from '../src/settings/catalog'
 import { inlineEnglish } from './support/inlineEnglish'
 
@@ -217,7 +217,7 @@ test('a busy row shows a spinner and its Remove button is disabled until the rem
 test('Settings has the row', () => {
   const fs = require('fs')
   const path = require('path')
-  const settings = inlineEnglish(fs.readFileSync(path.join(__dirname, '../app/settings.tsx'), 'utf8') as string)
+  const settings = inlineEnglish(fs.readFileSync(path.join(__dirname, '../wallet-routes/settings.tsx'), 'utf8') as string)
   expect(settings).toContain('label="Connected sites"')
   // which section it sits under is the catalog's word now, not this file's
   expect(ROW_SECTION['Connected sites']).toBe('Account')

@@ -115,7 +115,7 @@ jest.mock('../src/pay/AmountInput', () => {
 })
 
 // eslint-disable-next-line import/first
-import Send from '../app/send'
+import Send from '../wallet-routes/send'
 
 const changed = (over: object = {}) => ({ kind: 'changed', newKey: KEY_NEW, newProfile: {}, ownersHandle: 'ableotter07@bitcoinsv.com', hasContact: true, ...over })
 

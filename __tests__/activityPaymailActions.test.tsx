@@ -4,7 +4,7 @@ import React from 'react'
 import { Alert } from 'react-native'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
-import TransactionDetail from '../app/activity/[id]'
+import TransactionDetail from '../wallet-routes/activity/[id]'
 
 const mockBack = jest.fn()
 const mockClient = { tag: 'client' }

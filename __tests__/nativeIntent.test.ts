@@ -1,4 +1,4 @@
-import { redirectSystemPath } from '../app/+native-intent'
+import { redirectSystemPath } from '../wallet-routes/+native-intent'
 import { hasPendingSlice, resetPendingSlice, sliceLink, takePendingSlice } from '../src/restore/sliceLink'
 
 // the build's link domain is inlined by Expo (EXPO_PUBLIC_LINK_DOMAIN), which

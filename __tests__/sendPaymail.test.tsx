@@ -128,7 +128,7 @@ jest.mock('../src/pay/AmountInput', () => {
 })
 
 // eslint-disable-next-line import/first
-import Send from '../app/send'
+import Send from '../wallet-routes/send'
 
 const PAYMAIL = 'deggen@handcash.io'
 const SEND_ALL = 2099999999999999

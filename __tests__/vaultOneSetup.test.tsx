@@ -135,8 +135,8 @@ jest.mock('../src/vaultPqc/usePqcVault', () => ({ usePqcVault: () => mockPqc }))
 jest.mock('../src/state/useHomeData', () => ({ useHomeData: () => ({ backedUp: true }) }))
 jest.mock('../src/activity/useActivity', () => ({ useActivity: () => ({ items: [] }) }))
 
-import VaultPage from '../app/vault/index'
-import VaultSetup from '../app/vault/setup'
+import VaultPage from '../wallet-routes/vault/index'
+import VaultSetup from '../wallet-routes/vault/setup'
 
 beforeEach(() => {
   jest.clearAllMocks()

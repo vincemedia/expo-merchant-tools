@@ -113,7 +113,7 @@ describe('installed identity', () => {
   test('the link adapter resolves every wallet scheme except the bridge doorbell', () => {
     jest.isolateModules(() => {
       jest.doMock('../src/links/linkDomain', () => ({ LINK_DOMAIN: '' }))
-      const { walletSchemes } = require('../app/+native-intent')
+      const { walletSchemes } = require('../wallet-routes/+native-intent')
       expect([...walletSchemes].sort()).toEqual([...asArray(config.scheme)].sort())
       expect(walletSchemes).not.toContain(BRIDGE_SCHEME)
     })

@@ -35,7 +35,7 @@ jest.mock('../src/ui/BalancedText', () => ({ BalancedText: ({ children }: { chil
 jest.mock('../src/ui/TextInput', () => ({ TextInput: jest.requireActual('react-native').TextInput }))
 
 // eslint-disable-next-line import/first
-import AddContact from '../app/contacts/add'
+import AddContact from '../wallet-routes/contacts/add'
 
 const row = (handle: string, identityKey: string, extra: object = {}) => ({ handle, paymail: `${handle}@bitcoinsv.com`, identityKey, displayName: handle, ...extra })
 
