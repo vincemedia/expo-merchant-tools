@@ -280,15 +280,15 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
       <Page>
         <Box>
           <T bold size={24}>
-            {shift ? 'Count the drawer' : 'Start your shift'}
+            {shift ? copy('countDrawer') : copy('startShift')}
           </T>
           {shift ? (
             <>
-              <T>Count all the notes and coins, including the cash you started with.</T>
+              <T>{copy('countHint')}</T>
               <T muted>Expected drawer · {m(expected)}</T>
             </>
           ) : (
-            <T>Enter the cash in the drawer before your first sale. Leave it at zero if the drawer is empty.</T>
+            <T>{copy('startingHint')}</T>
           )}
           <Field label={shift ? 'Counted cash' : 'Starting cash'} numeric value={raw} set={V} placeholder="0.00" />
           {count === undefined ? (
@@ -298,13 +298,9 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
             !!raw && (
               <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>
                 <T bold color={difference ? c.red : c.green}>
-                  {difference ? m(Math.abs(difference)) + (difference < 0 ? ' short' : ' extra') : 'Your count matches'}
+                  {difference ? m(Math.abs(difference)) + (difference < 0 ? ' short' : ' extra') : copy('countMatches')}
                 </T>
-                <T muted>
-                  {difference
-                    ? 'Count again. If it’s still different, let the owner know. Save the amount you actually counted.'
-                    : 'Closing your shift saves the count and locks this till.'}
-                </T>
+                <T muted>{difference ? copy('countAgain') : copy('closeShiftHint')}</T>
               </View>
             )
           )}
@@ -322,7 +318,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
           />
         </Box>
         {!!history.length && (
-          <Disclosure label="Previous shifts">
+          <Disclosure label={copy('previousShifts')}>
             {history.map(x => (
               <Box key={x.id}>
                 <T bold>{new Date(x.closed!).toLocaleString()}</T>
@@ -423,7 +419,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     return (
       <Page>
         {owner && (
-          <Disclosure label="New withdrawal request">
+          <Disclosure label={copy('newWithdrawal')}>
             <Box>
               <T muted>This saves a note for the owner. It won’t send any money.</T>
               <Field label="Amount" numeric value={raw} set={V} />
@@ -469,10 +465,10 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
         {!s.requests.length && (
           <Box>
             <T bold>{copy('noRequests')}</T>
-            <T muted>To ask for a refund, open a paid receipt in Sales and tap Request a refund.</T>
+            <T muted>{copy('requestHelp')}</T>
           </Box>
         )}
-        {!!s.requests.length && <T muted>These are requests only. No money has been sent.</T>}
+        {!!s.requests.length && <T muted>{copy('aboutRequests')}</T>}
         {s.requests.map(x => (
           <Box key={x.id}>
             <T bold>
@@ -758,7 +754,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
           })}
         </Box>
       </View>
-      <Disclosure label="Sales breakdown">
+      <Disclosure label={copy('breakdown')}>
         <Box>
           {Object.entries({
             'Sales before tax and tips': m(total - tax - tips),
@@ -804,7 +800,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
         </Box>
       )}
       {owner && (
-        <Disclosure label="Export files">
+        <Disclosure label={copy('exportFiles')}>
           <B
             label="Export journal CSV"
             soft

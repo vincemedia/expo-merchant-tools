@@ -357,10 +357,10 @@ export function Payment({ t }: { t: Till }) {
                   Enter an amount from {m(1)} to {m(refundable)}.
                 </T>
               )}
-              <Field label="Reason" value={reason} set={D} placeholder="What went wrong?" />
+              <Field label="Reason" value={reason} set={D} placeholder={copy('refundHint')} />
               <B
                 disabled={!reason.trim() || !canRequest || t.busy}
-                label="Save refund request"
+                label={copy('saveRefund')}
                 on={() =>
                   void run(async () => {
                     await t.submit({ type: 'request', sale: sale.id, amount: requested, reason })
@@ -419,9 +419,9 @@ export function Payment({ t }: { t: Till }) {
         <Box style={{ alignItems: 'center' }}>
           {!stored ? (
             <>
-              <T bold>The shop hasn’t saved this order yet.</T>
-              <T center>Wait for the payment code before asking the customer to pay.</T>
-              <B label="Try saving the order again" on={() => void run(() => t.reserve())} />
+              <T bold>{copy('updateNeeded')}</T>
+              <T center>{copy('beforeScan')}</T>
+              <B label={copy('retrySave')} on={() => void run(() => t.reserve())} />
             </>
           ) : (
             <>
@@ -455,28 +455,26 @@ export function Payment({ t }: { t: Till }) {
                   />
                 </>
               ) : expired ? (
-                <T>Time ran out. Cancel this unpaid request, then review the order again.</T>
+                <T>{copy('expired')}</T>
               ) : demo ? (
                 <>
-                  <T center>
-                    In a shop, the customer scans this till’s code. You then scan the payment code on their phone.
-                  </T>
+                  <T center>{copy('demoScan')}</T>
                   <T center bold>
-                    Practice only. No money will move.
+                    {copy('noMoney')}
                   </T>
-                  <B label="Finish practice payment" on={() => void run(() => t.accept())} />
+                  <B label={copy('finishDemo')} on={() => void run(() => t.accept())} />
                 </>
               ) : (
                 <>
                   <T bold center>
-                    1. Ask the customer to scan this code.
+                    {copy('showCode')}
                   </T>
                   <PayQr value={encodePos(ticket.invoice)} level="Q" size={Math.min(330, width - 116)} />
-                  <T center>2. After they approve, scan the payment code on their phone.</T>
+                  <T center>{copy('scanCode')}</T>
                   <T center muted>
                     Wait for “Paid” on this till before handing over the order.
                   </T>
-                  <B label="Scan customer payment" on={() => F(true)} />
+                  <B label={copy('scanPayment')} on={() => F(true)} />
                 </>
               )}
             </>
@@ -486,7 +484,7 @@ export function Payment({ t }: { t: Till }) {
               Payment reference · #{stored.invoice.slice(-8)}
             </T>
           )}
-          {!ticket.frame && <B quiet alert label="Cancel unpaid request" on={() => void run(t.cancel)} />}
+          {!ticket.frame && <B quiet alert label={copy('cancelUnpaid')} on={() => void run(t.cancel)} />}
         </Box>
         {scan && (
           <Scan
@@ -531,10 +529,10 @@ export function Payment({ t }: { t: Till }) {
         {free ? (
           <Box>
             <T bold center>
-              No payment needed
+              {copy('freeOrder')}
             </T>
             <T center muted>
-              Finish the order to save the receipt and update stock.
+              {copy('freeHint')}
             </T>
           </Box>
         ) : (
@@ -602,7 +600,7 @@ export function Payment({ t }: { t: Till }) {
               <>
                 <T muted size={15}>
                   {cashOnly
-                    ? 'Count the cash, then tap the amount or type it below.'
+                    ? copy('cashAdvice')
                     : 'Enter the cash the customer gives you. They’ll pay the rest by ' + method + '.'}
                 </T>
                 <Field
@@ -698,11 +696,11 @@ export function Payment({ t }: { t: Till }) {
           disabled={blocked}
           label={
             free
-              ? 'Finish free order'
+              ? copy('finishFree')
               : method === 'BSV'
-                ? 'Request BSV'
+                ? copy('requestBSV')
                 : cashOnly
-                  ? 'Confirm cash received'
+                  ? copy('confirmCash')
                   : 'Finish practice card payment'
           }
           on={() =>

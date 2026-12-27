@@ -113,7 +113,7 @@ export function Cards({
                 }}
               />
             )}
-            {!t.demo && <B soft label="Scan wallet or card" on={() => S('select')} />}
+            {!t.demo && <B soft label={copy('scanWallet')} on={() => S('select')} />}
             {card && product && (
               <T muted>
                 {card.points >= p.goal
@@ -126,7 +126,7 @@ export function Cards({
             {!t.demo && !card && (
               <>
                 <T muted>To make a new card, scan the customer’s wallet identity code.</T>
-                <Disclosure label="Enter the wallet code by hand">
+                <Disclosure label={copy('manualCard')}>
                   <Field label="Customer wallet identity" value={recipient} set={R} />
                 </Disclosure>
                 {!!recipient && (
@@ -142,7 +142,7 @@ export function Cards({
                   {money(sale.total - sale.tip, sale.config.currency)} · +{earned} {earned === 1 ? 'stamp' : 'stamps'}
                 </T>
                 <B
-                  label={card ? 'Add stamps' : 'Create card and add stamps'}
+                  label={card ? copy('earn') : copy('issue')}
                   disabled={t.busy || !product || !t.shift || (!t.demo && !card && !recipient.trim())}
                   on={() => void t.run(() => update())}
                 />
@@ -175,19 +175,16 @@ export function Cards({
                 </T>
                 <T bold>{code}</T>
                 <PayQr value={t.config!.api.replace(/\/$/, '') + '/card.html#' + code} />
-                <B label="Scan customer confirmation" on={() => S('proof')} />
+                <B label={copy('customerCode')} on={() => S('proof')} />
               </>
             )}
           </>
         )}
       </Box>
       {!t.demo && (
-        <Disclosure label="Loyalty wallet setup">
+        <Disclosure label={copy('funding')}>
           <Box>
-            <T>
-              This till uses a separate wallet for card fees. Ask the owner before adding funds. Keep only a small
-              amount on this device.
-            </T>
+            <T>{copy('fundHelp')}</T>
             <T>Limit per update · 1,500 sat. Daily limit · 15,000 sat. Resets at midnight UTC.</T>
             <B soft label="Show funding address" on={() => void t.run(async () => show(await w.funding()))} />
             {!!address && (

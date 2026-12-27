@@ -35,7 +35,7 @@ export function Business({
       />
       {!locked && (
         <T muted size={14}>
-          You can’t change the currency after saving.
+          {copy('taxLocked')}
         </T>
       )}
       <Field label="Tax rate (%)" numeric value={tax} set={TAX} />
@@ -91,9 +91,9 @@ export function Setup({ t }: { t: Till }) {
           ? 'Only enter your own recovery words. Never use the owner’s wallet.'
           : 'Use the wallet linked to your shop’s payment service. Only enter recovery words on a trusted device.'}
       </T>
-      <Field label="Wallet recovery words" secret value={secret} set={H} />
+      <Field label={copy('walletWords')} secret value={secret} set={H} />
       <B
-        label="Restore wallet"
+        label={copy('restore')}
         disabled={!secret.trim() || busy}
         on={() =>
           void run(async () => {
@@ -142,7 +142,7 @@ export function Setup({ t }: { t: Till }) {
             <Row>
               <Coffee size={24} color={c.blue} />
               <T bold size={21}>
-                Practise a sale
+                {copy('practise')}
               </T>
             </Row>
             <T>{copy('demoHint')}</T>
@@ -150,7 +150,7 @@ export function Setup({ t }: { t: Till }) {
           </Box>
           <Box style={{ padding: 20 }}>
             {stored ? (
-              <Disclosure label="Set up another till">{setup}</Disclosure>
+              <Disclosure label={copy('otherTill')}>{setup}</Disclosure>
             ) : (
               <>
                 <T bold size={20}>
@@ -163,30 +163,27 @@ export function Setup({ t }: { t: Till }) {
         </>
       ) : (
         <>
-          {!words && <B quiet label="Back to setup" disabled={busy} on={() => choose('')} />}
+          {!words && <B quiet label={copy('backSetup')} disabled={busy} on={() => choose('')} />}
           <T bold size={23}>
             {mode === 'Cashier' ? copy('pair') : copy('owner')}
           </T>
           <T muted>{network}</T>
           {words ? (
             <Box>
-              <T>Write these words down in order and keep them private. Anyone with them can use your wallet.</T>
+              <T>{copy('privateWords')}</T>
               <T bold>{words}</T>
-              <B label="I saved my recovery words" on={() => W('')} />
+              <B label={copy('saveWords')} on={() => W('')} />
             </Box>
           ) : !walletBuilt ? (
             <Box>
               {mode === 'Cashier' ? (
                 <>
                   <T bold size={19}>
-                    First, create your own wallet
+                    {copy('firstWallet')}
                   </T>
-                  <T>
-                    This identifies you to the shop. You’ll need the shop address and an invitation code from the owner
-                    next.
-                  </T>
+                  <T>{copy('cashierIntro')}</T>
                   <B
-                    label="Create cashier wallet"
+                    label={copy('newWallet')}
                     disabled={busy}
                     on={() =>
                       void run(async () => {
@@ -196,12 +193,12 @@ export function Setup({ t }: { t: Till }) {
                       })
                     }
                   />
-                  <Disclosure label="I already have a cashier wallet">{restore}</Disclosure>
+                  <Disclosure label={copy('existingWallet')}>{restore}</Disclosure>
                 </>
               ) : (
                 <>
                   <T bold size={19}>
-                    Sign in as the shop owner
+                    {copy('switchOwner')}
                   </T>
                   {restore}
                 </>
@@ -216,10 +213,10 @@ export function Setup({ t }: { t: Till }) {
                   ? 'Ask the owner for the shop’s web address and invitation QR code. Enter your name, then scan the code.'
                   : 'Enter the web addresses for your shop and BSV payment service. Both must start with https://.'}
               </T>
-              <Field label="Shop web address" placeholder="https://…" value={api} set={U} />
+              <Field label={copy('shopAddress')} placeholder="https://…" value={api} set={U} />
               {mode === 'Merchant' ? (
                 <>
-                  <Field label="BSV payment service address" value={gateway} set={G} />
+                  <Field label={copy('paymentAddress')} value={gateway} set={G} />
                   <Business
                     config={{ ...defaults, name: '' }}
                     save={cfg =>
@@ -233,8 +230,8 @@ export function Setup({ t }: { t: Till }) {
                 </>
               ) : (
                 <>
-                  <Field label="Cashier name" value={person} set={N} />
-                  <B label="Scan invitation" disabled={!person.trim() || !api.trim() || busy} on={() => F(true)} />
+                  <Field label={copy('cashierName')} value={person} set={N} />
+                  <B label={copy('invitation')} disabled={!person.trim() || !api.trim() || busy} on={() => F(true)} />
                   {scan && (
                     <Scan
                       close={() => F(false)}
@@ -253,7 +250,7 @@ export function Setup({ t }: { t: Till }) {
                       <T bold>{invite.name}</T>
                       <T>{invite.service}</T>
                       <B
-                        label="Request access"
+                        label={copy('requestAccess')}
                         disabled={!person || !api}
                         on={() =>
                           void run(async () => {
