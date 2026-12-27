@@ -187,7 +187,7 @@ export function useTill() {
     save(prefix + '.job', next ?? null)
     J(next)
   }
-  async function connect(c = demoConfig, initial?: Store) {
+  async function connect(c = demoConfig, initial?: Store, preset?: CounterLayout, cashOnly = false) {
     const sample = c.owner === 'owner',
       k = storeKey(c)
     let state: Store
@@ -212,12 +212,17 @@ export function useTill() {
         disableDeviceFallback: false
       })
       check(result.success, 'Unlock your device to start the shift')
-      const info = await api.info(c.gateway)
-      check(
-        info.user === c.user && info.owner === c.owner && (c.owner === c.user || info.cashier?.state === 'active'),
-        'Check your registration and network'
-      )
-      ready(info.cashier?.state === 'active')
+      if (cashOnly || !c.gateway) {
+        check((await api.identity()) === c.user, 'Wrong till wallet')
+        ready(false)
+      } else {
+        const info = await api.info(c.gateway)
+        check(
+          info.user === c.user && info.owner === c.owner && (c.owner === c.user || info.cashier?.state === 'active'),
+          'Check your registration and network'
+        )
+        ready(info.cashier?.state === 'active')
+      }
       state = initial ? await api.create(c, initial.config, device) : await api.store(c)
       c = { ...c, name: c.user === c.owner ? state.config.name : c.name }
       save('connection.' + chain, c)
@@ -227,9 +232,10 @@ export function useTill() {
     report({})
     if (!sample && t && state.sales.some(x => x.id === t.id)) await api.checkTicket(c, t, state)
     cache(state, k)
+    if (preset) save(k + '.layout', preset)
     setLayout((read(k + '.layout') as CounterLayout) || {})
     attach(undefined)
-    prefer(read(k + '.preferred') === 'Cash' ? 'Cash' : 'BSV')
+    prefer(cashOnly || (!sample && !c.gateway) || read(k + '.preferred') === 'Cash' ? 'Cash' : 'BSV')
     C(c)
     const queued: CashEntry[] = read(k + '.cashQueue') || []
     queueState(queued)
@@ -264,6 +270,7 @@ export function useTill() {
       !queued.length &&
       !draft?.lines?.length &&
       c.user === c.owner &&
+      !!c.gateway &&
       (initial || (!state.sales.length && !state.shifts.length))
     ) {
       go('Readiness')

@@ -2,6 +2,28 @@ import i18n from 'i18next'
 
 // The counter has its own vocabulary. Keep it separate from consumer wallet actions.
 const english = {
+  howToSell: 'How will you use this till?',
+  fullTill: 'Sell from your catalogue, manage stock and issue receipts here.',
+  amountTill: 'Enter the final amount from your other register and accept BSV here.',
+  linkedTill: 'Receive payment requests from your POS automatically. Use the same location ID in both systems.',
+  branch: 'Location ID · letters, numbers and hyphens',
+  finishPayment: 'Review open payment',
+  checkTerminal: 'Reconnect and enable BSV for this till before requesting payment.',
+  queueFailed: 'Unable to load orders. Check your connection, location ID and staff access.',
+  lookingOrders: 'Checking for payment requests…',
+  noOrders: 'Waiting for your POS to send an order. This list updates automatically.',
+  confirmOrders: 'Match the order number and amount with your register.',
+  refreshOrders: 'Refresh orders',
+  finalAmount: 'Total including tax',
+  requestPayment: 'Request BSV',
+  externalBooks: 'Keep stock, tax and sales receipts in your other POS. This till only records payment confirmation.',
+  terminalPractice: 'Practice complete · no funds moved',
+  verifiedPaid: 'Payment verified',
+  nextPayment: 'Next payment',
+  cashOnly: 'Cash only',
+  cashHelp: 'Use your shop wallet and store connection. You can connect the payment gateway later.',
+  cashUnlock: 'Unlock for cash only',
+
   checkItem: 'Check quantity and discount',
   manyChoices: 'Choose one or more',
   oneChoice: 'Choose one',

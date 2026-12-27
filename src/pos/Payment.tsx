@@ -1,3 +1,4 @@
+import { Confirmation } from './Terminal'
 import { stampsDue } from './rewards/wallet'
 import { InvoiceTools } from './BookDocuments'
 import { seller, taxText } from './documents'
@@ -242,6 +243,7 @@ export function Payment({
           <T>{copy('booksReceiptUnavailable')}</T>
         </Page>
       )
+    if (sale.payment) return <Confirmation t={t} sale={sale} />
     const change = Math.max(sale.cash - sale.total, 0)
     const refundable = sale.total - requestedAmount(s, sale.id)
     const requests = s.requests.filter(r => r.sale === sale.id)

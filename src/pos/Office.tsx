@@ -14,6 +14,7 @@ import { lineName, discounts } from './store'
 import { Details, ImportProducts } from './CatalogueEditor'
 import { lowStock, stockList } from './inventory'
 import { EmptyState, orderAction } from './EmptyState'
+import { Mode } from './Terminal'
 import { Scan } from './Counter'
 import { chain } from './gateway'
 import { receiptPrefix, receiptFor, filters, searchSales, type Filter } from './receipts'
@@ -389,6 +390,7 @@ export function Office({
     return (
       <Page>
         <Box>
+          {!t.b.lines.length && !t.ticket && !t.job && !t.queue.length && <Mode value={t.layout} set={t.setCounter} />}
           <Pick
             mark={v => <TenderMark tender={v as Tender} />}
             label={copy('posDefaultPayment')}
@@ -473,6 +475,7 @@ export function Office({
     return (
       <Page>
         <Box>
+          {!shift && !t.b.lines.length && !t.queue.length && <Mode value={t.layout} set={t.setCounter} />}
           <T bold size={24}>
             {shift ? copy('countDrawer') : copy('startShift')}
           </T>

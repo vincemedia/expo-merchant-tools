@@ -104,8 +104,16 @@ export function Readiness({ t }: { t: Till }) {
         />
       )}
       <Box>
-        <Task done={t.s.items.some(x => !x.archived)} label={copy('launchProducts')} hint={copy('launchStockHelp')} />
-        <B soft label={copy('launchStock')} on={() => t.go('Stock')} />
+        {(!t.layout.mode || t.layout.mode === 'Standalone POS') && (
+          <>
+            <Task
+              done={t.s.items.some(x => !x.archived)}
+              label={copy('launchProducts')}
+              hint={copy('launchStockHelp')}
+            />
+            <B soft label={copy('launchStock')} on={() => t.go('Stock')} />
+          </>
+        )}
         <Task done={checks?.team ?? false} label={copy('launchTeam')} hint={copy('launchTeamHelp')} />
         <B soft label={checks?.team ? 'Review team' : 'Pair a cashier'} on={() => t.go('Team')} />
       </Box>

@@ -1,3 +1,5 @@
+import { Mode } from './Terminal'
+import type { CounterLayout } from './counterLayout'
 import type { SetupRole } from './Demo'
 import { readInvite, type TillInvite } from './pairing'
 import { Photo } from './CatalogueEditor'
@@ -21,10 +23,12 @@ import type { Till } from './useTill'
 export function Business({
   config,
   save,
+  paymentOnly = false,
   locked = false
 }: {
   config: Settings
   save: (v: Settings) => void
+  paymentOnly?: boolean
   locked?: boolean
 }) {
   const [cfg, S] = useState(config),
@@ -44,79 +48,83 @@ export function Business({
           {copy('taxLocked')}
         </T>
       )}
-      <Field label={copy('posTaxRate')} numeric value={tax} set={TAX} />
-      <Seg
-        values={['Tax included', 'Add tax']}
-        value={cfg.included ? 'Tax included' : 'Add tax'}
-        set={v => S({ ...cfg, included: v === 'Tax included' })}
-      />
-      <T muted size={14}>
-        {cfg.included ? 'The price on each item already includes tax.' : 'The till adds tax at checkout.'}
-      </T>
-      <Disclosure label={copy('booksBusinessAndTaxDetails')}>
-        <T muted>{copy('sellerDetailsHint')}</T>
-        <Field
-          label={copy('booksLegalName')}
-          value={cfg.legalName ?? ''}
-          set={v => S({ ...cfg, legalName: v || undefined })}
-        />
-        <Field
-          label={copy('booksBusinessAddress')}
-          value={cfg.address ?? ''}
-          set={v => S({ ...cfg, address: v || undefined })}
-        />
-        <Field
-          label={copy('booksTaxRegistrationID')}
-          value={cfg.registration ?? ''}
-          set={v => S({ ...cfg, registration: v || undefined })}
-        />
-        <Field
-          label={copy('booksTaxJurisdiction')}
-          value={cfg.jurisdiction ?? ''}
-          set={v => S({ ...cfg, jurisdiction: v || undefined })}
-        />
-        <Field
-          label={copy('booksDefaultTaxCode')}
-          value={cfg.taxCode ?? ''}
-          set={v => S({ ...cfg, taxCode: v || undefined })}
-        />
-        <T muted>{copy('tipTreatmentHint')}</T>
-        <Pick
-          label={copy('booksOptionalExtra')}
-          values={['Staff tip', 'Business revenue']}
-          value={tipRate === '' ? 'Staff tip' : 'Business revenue'}
-          set={v => setTipRate(v === 'Staff tip' ? '' : tax || '0')}
-        />
-        {tipRate !== '' && (
-          <Field
-            numeric
-            label={copy('booksTaxIncludedInTheExtra')}
-            value={tipRate}
-            set={v => {
-              if (/^\d{0,2}([.,]\d{0,2})?$/.test(v)) setTipRate(v || '0')
-            }}
+      {!paymentOnly && (
+        <>
+          <Field label={copy('posTaxRate')} numeric value={tax} set={TAX} />
+          <Seg
+            values={['Tax included', 'Add tax']}
+            value={cfg.included ? 'Tax included' : 'Add tax'}
+            set={v => S({ ...cfg, included: v === 'Tax included' })}
           />
-        )}
-      </Disclosure>
-      <Disclosure label={copy('posBrandingAndShopPreferences')}>
-        <Photo value={cfg.logo} set={logo => S({ ...cfg, logo })} />
-        <Field
-          label={copy('posReceiptMessage')}
-          value={cfg.footer || ''}
-          set={footer => S({ ...cfg, footer: footer.slice(0, 160) })}
-        />
-        <Field
-          label={copy('posShopTimeZone')}
-          value={cfg.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}
-          set={zone => S({ ...cfg, zone })}
-        />
-        <Pick
-          label={copy('posKitchenTickets')}
-          value={cfg.kitchen ? 'On' : 'Off'}
-          values={['Off', 'On']}
-          set={v => S({ ...cfg, kitchen: v === 'On' })}
-        />
-      </Disclosure>
+          <T muted size={14}>
+            {cfg.included ? 'The price on each item already includes tax.' : 'The till adds tax at checkout.'}
+          </T>
+          <Disclosure label={copy('booksBusinessAndTaxDetails')}>
+            <T muted>{copy('sellerDetailsHint')}</T>
+            <Field
+              label={copy('booksLegalName')}
+              value={cfg.legalName ?? ''}
+              set={v => S({ ...cfg, legalName: v || undefined })}
+            />
+            <Field
+              label={copy('booksBusinessAddress')}
+              value={cfg.address ?? ''}
+              set={v => S({ ...cfg, address: v || undefined })}
+            />
+            <Field
+              label={copy('booksTaxRegistrationID')}
+              value={cfg.registration ?? ''}
+              set={v => S({ ...cfg, registration: v || undefined })}
+            />
+            <Field
+              label={copy('booksTaxJurisdiction')}
+              value={cfg.jurisdiction ?? ''}
+              set={v => S({ ...cfg, jurisdiction: v || undefined })}
+            />
+            <Field
+              label={copy('booksDefaultTaxCode')}
+              value={cfg.taxCode ?? ''}
+              set={v => S({ ...cfg, taxCode: v || undefined })}
+            />
+            <T muted>{copy('tipTreatmentHint')}</T>
+            <Pick
+              label={copy('booksOptionalExtra')}
+              values={['Staff tip', 'Business revenue']}
+              value={tipRate === '' ? 'Staff tip' : 'Business revenue'}
+              set={v => setTipRate(v === 'Staff tip' ? '' : tax || '0')}
+            />
+            {tipRate !== '' && (
+              <Field
+                numeric
+                label={copy('booksTaxIncludedInTheExtra')}
+                value={tipRate}
+                set={v => {
+                  if (/^\d{0,2}([.,]\d{0,2})?$/.test(v)) setTipRate(v || '0')
+                }}
+              />
+            )}
+          </Disclosure>
+          <Disclosure label={copy('posBrandingAndShopPreferences')}>
+            <Photo value={cfg.logo} set={logo => S({ ...cfg, logo })} />
+            <Field
+              label={copy('posReceiptMessage')}
+              value={cfg.footer || ''}
+              set={footer => S({ ...cfg, footer: footer.slice(0, 160) })}
+            />
+            <Field
+              label={copy('posShopTimeZone')}
+              value={cfg.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}
+              set={zone => S({ ...cfg, zone })}
+            />
+            <Pick
+              label={copy('posKitchenTickets')}
+              value={cfg.kitchen ? 'On' : 'Off'}
+              values={['Off', 'On']}
+              set={v => S({ ...cfg, kitchen: v === 'On' })}
+            />
+          </Disclosure>
+        </>
+      )}
       <B
         label={copy('posSaveShop')}
         disabled={
@@ -137,6 +145,8 @@ export function Business({
   )
 }
 export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
+  const [preset, setPreset] = useState<CounterLayout>({}),
+    [cash, setCash] = useState(false)
   const [resume] = useState(t.hasPractice)
   const c = useColors(),
     deps = useRecoveryDeps(),
@@ -152,7 +162,8 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
     [scan, F] = useState(false),
     [invite, I] = useState<TillInvite>(),
     [connection, found] = useState<{ api: string; gateway: string; owner: string; name?: string }>()
-  const verified = connection && connection.api === api && connection.gateway === gateway ? connection : undefined
+  const verified =
+    connection && connection.api === api && connection.gateway === (cash ? '' : gateway) ? connection : undefined
   const { run, connect, stored, busy } = t
   function choose(role: SetupRole) {
     t.fail('')
@@ -242,6 +253,14 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
                 on={() => void run(() => connect(stored))}
               />
             ))}
+          {stored && !!stored.gateway && walletBuilt && selectedNetwork === chain && (
+            <B
+              quiet
+              label={copy('cashUnlock')}
+              disabled={busy}
+              on={() => void run(() => connect(stored, undefined, undefined, true))}
+            />
+          )}
           <Box style={{ backgroundColor: stored ? c.card : c.wash, padding: 16, gap: 10 }}>
             {!stored && (
               <Row style={{ gap: 4, borderRadius: 16, overflow: 'hidden' }}>
@@ -338,7 +357,25 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
             <>
               {mode === 'Merchant' ? (
                 <>
-                  <T>{copy('addresses')}</T>
+                  <Mode
+                    value={preset}
+                    set={v => {
+                      setPreset({ ...preset, ...v })
+                      setCash(false)
+                      found(undefined)
+                    }}
+                  />
+                  {(!preset.mode || preset.mode === 'Standalone POS') && (
+                    <Seg
+                      values={['BSV + cash', copy('cashOnly')]}
+                      value={cash ? copy('cashOnly') : 'BSV + cash'}
+                      set={v => {
+                        setCash(v === copy('cashOnly'))
+                        found(undefined)
+                      }}
+                    />
+                  )}
+                  <T>{copy(cash ? 'cashHelp' : 'addresses')}</T>
                   <Field
                     label={copy('shopAddress')}
                     placeholder="https://…"
@@ -348,20 +385,28 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
                       U(v.trim())
                     }}
                   />
-                  <Field
-                    label={copy('paymentAddress')}
-                    value={gateway}
-                    set={v => {
-                      found(undefined)
-                      G(v.trim())
-                    }}
-                  />
+                  {!cash && (
+                    <Field
+                      label={copy('paymentAddress')}
+                      value={gateway}
+                      set={v => {
+                        found(undefined)
+                        G(v.trim())
+                      }}
+                    />
+                  )}
                   {!verified ? (
                     <B
                       label={copy('checkShop')}
-                      disabled={!api || !gateway || busy}
+                      disabled={!api || (!cash && !gateway) || busy}
                       on={() =>
                         void run(async () => {
+                          if (cash) {
+                            const owner = await t.api.identity(),
+                              shop = await t.api.discover(serviceUrl(api), owner)
+                            found({ owner, api, gateway: '', name: shop.configured ? shop.name : undefined })
+                            return
+                          }
                           const i = await t.api.info(serviceUrl(gateway)).catch(() => {
                             throw Error('Could not verify the payment service. Check its address and wallet network.')
                           })
@@ -390,7 +435,17 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
                         disabled={busy}
                         on={() =>
                           void run(() =>
-                            connect({ api, gateway, user: verified.owner, owner: verified.owner, name: verified.name! })
+                            connect(
+                              {
+                                api,
+                                gateway: verified.gateway,
+                                user: verified.owner,
+                                owner: verified.owner,
+                                name: verified.name!
+                              },
+                              undefined,
+                              preset
+                            )
                           )
                         }
                       />
@@ -401,12 +456,20 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
                         {copy('connected')}
                       </T>
                       <Business
+                        paymentOnly={!!preset.mode && preset.mode !== 'Standalone POS'}
                         config={{ ...defaults, name: '' }}
                         save={cfg =>
                           void run(() =>
                             connect(
-                              { api, gateway, user: verified.owner, owner: verified.owner, name: cfg.name },
-                              fresh(cfg)
+                              {
+                                api,
+                                gateway: verified.gateway,
+                                user: verified.owner,
+                                owner: verified.owner,
+                                name: cfg.name
+                              },
+                              fresh(cfg),
+                              preset
                             )
                           )
                         }

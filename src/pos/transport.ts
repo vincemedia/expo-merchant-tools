@@ -189,6 +189,7 @@ export function makeClient(
   }
   return {
     info,
+    identity: async () => key((await wallet.getPublicKey({ identityKey: true }, origin)).publicKey),
     orders: async (c: Config, location: string) =>
       (
         await rpc<{ orders: import('../../packages/payments').Payment[] }>(

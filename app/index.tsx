@@ -37,6 +37,7 @@ import { useTill, type PageName } from '../src/pos/useTill'
 import { money } from '../src/pos/store'
 import { chain } from '../src/pos/gateway'
 import { Payment } from '../src/pos/Payment'
+import { Terminal } from '../src/pos/Terminal'
 import { Counter } from '../src/pos/Counter'
 import { SaleHelp, Guide } from '../src/pos/SaleHelp'
 import { Setup } from '../src/pos/Setup'
@@ -353,6 +354,8 @@ export default function Merchant() {
               <Setup t={t} initial={setupRole} />
             ) : pay ? (
               <Payment key={page} splitOpen={splitting} editSplit={editSplit} t={t} explore={() => explore(true)} />
+            ) : page === 'Counter' && t.layout.mode && t.layout.mode !== 'Standalone POS' && !t.b.lines.length ? (
+              <Terminal t={t} />
             ) : page === 'Counter' || page === 'Basket' ? (
               <Counter t={t} />
             ) : page === 'Loyalty' ? (
