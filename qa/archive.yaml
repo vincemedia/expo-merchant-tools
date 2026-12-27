@@ -1,0 +1,29 @@
+appId: com.vincemedia.merchanttools
+---
+- tapOn: "More"
+- tapOn: "Stock"
+- tapOn: "Flat white"
+- scrollUntilVisible:
+    element: "Archive product"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Archive product"
+- tapOn: "Save product"
+- assertVisible: "Show active products"
+- tapOn: "Back"
+- tapOn: "Counter"
+- assertVisible: "Cappuccino"
+- assertNotVisible: "Flat white"
+- tapOn: "More"
+- tapOn: "Stock"
+- tapOn: "Archived products.*"
+- tapOn: "Flat white"
+- scrollUntilVisible:
+    element: "Restore product"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Restore product"
+- tapOn: "Save product"
+- tapOn: "Back"
+- tapOn: "Counter"
+- assertVisible: "Flat white"

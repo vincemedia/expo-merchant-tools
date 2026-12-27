@@ -226,7 +226,7 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
       p = s.program,
       existing = d.cards[serial]
     check(!d.pending && !d.fulfil, 'Finish the previous card update first')
-    const item = s.items.find(x => x.id === p.reward)
+    const item = s.items.find(x => x.id === p.reward && !x.archived)
     check(item, 'Choose a reward product first')
     const redeem = !sale
     const points = redeem ? -p.goal : Math.floor((sale.total - sale.tip) / p.step)

@@ -78,7 +78,7 @@ function Stock({ t }: { t: Till }) {
   const c = useColors()
   const groups = stockList(t.s.items, search)
   const products = groups[filter]
-  const keys = Object.keys(groups) as (keyof typeof groups)[]
+  const keys = ['All', 'Low', 'Out'] as const
   const labels = keys.map(k => k + ' (' + groups[k].length + ')')
   const count = /^\d+$/.test(qty) ? Number(qty) : NaN
   const stale = t.error.startsWith('Product changed')
@@ -112,7 +112,22 @@ function Stock({ t }: { t: Till }) {
         <>
           <B label={copy('stock')} on={addProduct} />
           <Field label={copy('searchProducts')} value={search} set={S} />
-          <Seg values={labels} value={labels[keys.indexOf(filter)]} set={v => filterBy(keys[labels.indexOf(v)])} />
+          <Seg
+            values={labels}
+            value={filter === 'Archived' ? '' : labels[keys.indexOf(filter)]}
+            set={v => filterBy(keys[labels.indexOf(v)])}
+          />
+          {(filter === 'Archived' || !!groups.Archived.length) && (
+            <B
+              soft
+              label={
+                filter === 'Archived'
+                  ? copy('showActive')
+                  : copy('archivedProducts') + ' (' + groups.Archived.length + ')'
+              }
+              on={() => filterBy(filter === 'Archived' ? 'All' : 'Archived')}
+            />
+          )}
           {filter === 'Low' && products.length > 0 && (
             <T muted size={14}>
               Products with 1 to {lowStock} units left
@@ -122,7 +137,15 @@ function Stock({ t }: { t: Till }) {
             <EmptyState
               compact={!!search.trim()}
               scene={search.trim() ? 'search' : 'stockOk'}
-              title={copy(search.trim() ? 'emptyStock' : filter === 'Low' ? 'stockHealthy' : 'allAvailable')}
+              title={copy(
+                search.trim()
+                  ? 'emptyStock'
+                  : filter === 'Archived'
+                    ? 'noArchive'
+                    : filter === 'Low'
+                      ? 'stockHealthy'
+                      : 'allAvailable'
+              )}
               action={{ label: copy('clearFilter'), icon: ListRestart, on: clearFilter }}
             />
           )}
@@ -141,6 +164,7 @@ function Stock({ t }: { t: Till }) {
           <View style={{ flex: 1, gap: 3 }}>
             <T bold>{i.name}</T>
             <T size={14} color={i.stock <= lowStock ? c.red : c.muted}>
+              {i.archived ? copy('archived') + ' · ' : ''}
               {i.stock ? i.stock + ' left' : 'Sold out'} · {i.category}
             </T>
           </View>
@@ -186,6 +210,8 @@ function Stock({ t }: { t: Till }) {
                         stock: count
                       }
                     })
+                    if (original && !!original.archived !== !!item.archived)
+                      filterBy(item.archived ? 'Archived' : 'All')
                     I(undefined)
                   })
                 }
@@ -239,6 +265,17 @@ function Stock({ t }: { t: Till }) {
           <B soft icon={ScanLine} label={copy('posScanProductBarcode')} on={() => scan(true)} />
           <Details item={item} set={I} t={t} draft={draft} editDraft={editDraft} />
 
+          {original && (
+            <Box>
+              <T bold>{copy(item.archived ? 'hiddenProduct' : 'visibleProduct')}</T>
+              <T muted>{copy('archiveHelp')}</T>
+              <B
+                soft
+                label={copy(item.archived ? 'restoreProduct' : 'archiveProduct')}
+                on={() => I({ ...item, archived: !item.archived })}
+              />
+            </Box>
+          )}
           {stale && (
             <B
               soft
@@ -775,7 +812,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
       Treasury: 'BSV sales',
       Audit: 'Activity'
     }
-    const restock = s.items.filter(i => i.stock <= lowStock).length
+    const restock = s.items.filter(i => !i.archived && i.stock <= lowStock).length
     const stockAlert = restock ? restock + ' to restock' : ''
     const tasks: [PageName, string, boolean][] = [
       ['Shift', 'Open your shift', !!shift],
@@ -784,7 +821,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     if (owner)
       tasks.unshift(
         ['Settings', 'Confirm shop details', !!s.config.zone],
-        ['Stock', 'Add products', s.items.length > 0],
+        ['Stock', 'Add products', s.items.some(i => !i.archived)],
         ['Team', 'Approve a cashier', Object.keys(s.staff).length > 0],
         ['Loyalty', 'Choose a reward', s.items.some(x => x.id === s.program.reward)]
       )

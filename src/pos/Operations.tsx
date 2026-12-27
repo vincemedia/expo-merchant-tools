@@ -180,7 +180,9 @@ export function Overview({ t, range }: { t: Till; range: ReturnType<typeof perio
             <T style={{ flex: 1 }}>{x.name}</T>
             <T bold>{x.qty + ' sold'}</T>
             <T color={x.stock <= 3 ? c.red : c.muted}>
-              {x.stock + ' left' + (days && x.qty ? ' · ' + Math.floor((x.stock * days) / x.qty) + 'd' : '')}
+              {x.archived
+                ? copy('archived')
+                : x.stock + ' left' + (days && x.qty ? ' · ' + Math.floor((x.stock * days) / x.qty) + 'd' : '')}
             </T>
           </Row>
         ))}

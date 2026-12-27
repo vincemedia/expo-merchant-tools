@@ -22,10 +22,11 @@ export function Loyalty({ t }: { t: Till }) {
     [p, P] = useState(s.program),
     [step, S] = useState(String(p.step / 100)),
     [goal, G] = useState(String(p.goal))
-  const names = s.items.map(i =>
-      s.items.some(other => other.id !== i.id && other.name === i.name) ? i.name + ' · ' + i.id.slice(-5) : i.name
+  const available = s.items.filter(i => !i.archived)
+  const names = available.map(i =>
+      available.some(other => other.id !== i.id && other.name === i.name) ? i.name + ' · ' + i.id.slice(-5) : i.name
     ),
-    ix = s.items.findIndex(i => i.id === p.reward)
+    ix = available.findIndex(i => i.id === p.reward)
   const ready =
     ix >= 0 &&
     p.title.trim() &&
@@ -41,7 +42,7 @@ export function Loyalty({ t }: { t: Till }) {
     G(String(s.program.goal))
     t.fail('')
   }
-  const configured = s.items.some(item => item.id === s.program.reward)
+  const configured = available.some(item => item.id === s.program.reward)
   return (
     <Page>
       <Cards
@@ -49,17 +50,17 @@ export function Loyalty({ t }: { t: Till }) {
         color={colors[s.program.color]}
         preview={points => {
           const current = s.program,
-            reward = s.items.find(x => x.id === current.reward)
+            reward = available.find(x => x.id === current.reward)
           if (!reward)
             return (
               <EmptyState
                 scene="reward"
                 title={copy('rewardEmpty')}
-                hint={copy(!t.owner ? 'rewardCashier' : s.items.length ? 'rewardOwner' : 'rewardStock')}
+                hint={copy(!t.owner ? 'rewardCashier' : available.length ? 'rewardOwner' : 'rewardStock')}
                 action={
                   !t.owner
                     ? orderAction(t)
-                    : s.items.length
+                    : available.length
                       ? { label: copy('chooseReward'), icon: Gift, on: () => edit(true) }
                       : { label: copy('manageStock'), icon: Package, on: () => t.go('Stock') }
                 }
@@ -136,7 +137,7 @@ export function Loyalty({ t }: { t: Till }) {
               {p.title || 'Loyalty card'}
             </T>
             <T color="#fff">
-              {goal} stamps · {s.items[ix]?.name ?? 'Choose a product'}
+              {goal} stamps · {available[ix]?.name ?? 'Choose a product'}
             </T>
           </Box>
           <Field label={copy('posProgrammeName')} value={p.title} set={title => P({ ...p, title })} />
@@ -151,7 +152,7 @@ export function Loyalty({ t }: { t: Till }) {
             label={copy('posFreeProduct')}
             values={names}
             value={names[ix] || 'Choose an item'}
-            set={v => P({ ...p, reward: s.items[names.indexOf(v)].id })}
+            set={v => P({ ...p, reward: available[names.indexOf(v)].id })}
           />
           <Field label={copy('posSpendPerStamp')} numeric value={step} set={S} />
           <Field label={copy('posStampsPerReward230')} numeric value={goal} set={G} />

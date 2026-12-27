@@ -111,8 +111,13 @@ export function Counter({ t }: { t: Till }) {
     [notes, note] = useState(false)
   const [size, resize] = useState(() => Storage.getItemSync('catalogueSize') || 'Standard')
   const compact = size === 'Compact'
+  const available = s.items.filter(i => !i.archived)
   function pick(item: Entry) {
     const product = s.items.find(i => i.id === item.id)
+    if (product?.archived) {
+      t.fail('This product was archived. Choose another item.')
+      return false
+    }
     if (product?.recall) {
       t.fail('Recalled · ' + product.recall)
       return false
@@ -205,19 +210,19 @@ export function Counter({ t }: { t: Till }) {
       return
     }
     show('')
-    const hits = s.items.filter(i => sameBarcode(i.barcode, value.trim()))
+    const hits = available.filter(i => sameBarcode(i.barcode, value.trim()))
     if (hits.length === 1) pick(hits[0])
     else t.fail(hits.length ? copy('ambiguous') : 'Unknown barcode')
   }
   const choices = query.trim()
-    ? s.items
+    ? available
     : special === 'Pinned'
       ? suggestions(
-          s.items.filter(i => i.rank),
+          available.filter(i => i.rank),
           s.sales,
           ''
         )
-      : suggestions(s.items, s.sales, special)
+      : suggestions(available, s.sales, special)
   const items = choices.filter(
     i =>
       (special || query.trim() || cat === 'All' || i.category === cat) &&
@@ -240,7 +245,7 @@ export function Counter({ t }: { t: Till }) {
     restore(undefined)
     if (only) go('Counter')
   }
-  const hasCatalogue = s.items.length > 0
+  const hasCatalogue = available.length > 0
   const basketHint =
     !only && tab === 'Keypad'
       ? 'keypadHint'
@@ -436,10 +441,10 @@ export function Counter({ t }: { t: Till }) {
               <ScanBarcode color={c.ink} />
             </B>
           </Row>
-          {!query.trim() && !!s.items.length && (
+          {!query.trim() && !!available.length && (
             <View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-                {['All', ...new Set(s.items.map(x => x.category))].map(x => (
+                {['All', ...new Set(available.map(x => x.category))].map(x => (
                   <B
                     key={x}
                     quiet
@@ -462,7 +467,7 @@ export function Counter({ t }: { t: Till }) {
                   </B>
                 ))}
                 {[
-                  ...(s.items.some(i => i.rank) ? ['Pinned'] : []),
+                  ...(available.some(i => i.rank) ? ['Pinned'] : []),
                   ...(s.sales.some(x => x.paid) ? ['Recent', 'Popular'] : [])
                 ].map(v => (
                   <B key={v} label={v} soft={special !== v} selected={special === v} on={() => filter(v)} />
@@ -498,7 +503,7 @@ export function Counter({ t }: { t: Till }) {
               </Box>
             ) : (
               !items.length &&
-              (s.items.length ? (
+              (available.length ? (
                 <EmptyState
                   compact
                   scene="search"
@@ -684,7 +689,7 @@ export function Counter({ t }: { t: Till }) {
             label && (
               <ProductLabel
                 label={label}
-                items={s.items}
+                items={available}
                 currency={s.config.currency}
                 error={t.error}
                 add={item => {

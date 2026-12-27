@@ -25,6 +25,7 @@ const product = z
     photo,
     options,
     tax: rate,
+    archived: z.boolean().optional(),
     serialRequired: z.boolean().optional(),
     rank: amount.optional(),
     batch: name.optional(),
@@ -206,6 +207,7 @@ export function lineName(l: Basket['lines'][number]) {
   return [l.name, ...(l.options || []).map(o => o.name)].join(' + ')
 }
 export function eligible(item: Item, l: Basket['lines'][number]) {
+  check(!item.archived, 'Product changed. This product is archived.')
   const choices = l.options || []
   check(
     new Set(choices.map(o => o.name)).size === choices.length &&
@@ -332,7 +334,9 @@ export function returned(s: Store, sale: string, line: number) {
     .reduce((n, row) => n + (row.line === line ? row.qty : 0), 0)
 }
 export function canRestock(item: Item | undefined, line: Sale['lines'][number]) {
-  return !!item && !item.recall && !item.serialRequired && !item.expiry && !line.passport && !item.batch
+  return (
+    !!item && !item.archived && !item.recall && !item.serialRequired && !item.expiry && !line.passport && !item.batch
+  )
 }
 export function drawer(s: Store, shift: Shift) {
   return (
@@ -514,6 +518,18 @@ export function apply(
       check(i < 0 || a.expected, 'Product changed on another till. Reload the product before saving.')
       check(new Set(a.item.options?.map(x => x.name)).size === (a.item.options?.length || 0), 'Duplicate extra')
       check(!a.item.serialRequired || !!gtin(a.item.barcode), 'Use a valid GTIN for serial scanning')
+      if (!!a.item.archived !== !!s.items[i]?.archived) {
+        if (a.item.archived) {
+          check(s.program.reward !== a.item.id, 'Choose a different loyalty reward before archiving this product.')
+          check(
+            ![...s.tabs.map(t => t.basket), ...s.sales.filter(x => !x.paid)].some(b =>
+              b.lines.some(l => l.id === a.item.id)
+            ),
+            'Resolve pending payments and held orders for this product first.'
+          )
+        }
+        detail += a.item.archived ? ' · Archived' : ' · Restored'
+      }
       const before = s.items[i]?.stock ?? 0
       if (before !== a.item.stock) {
         const movement = a.movement ?? 'Correction'
@@ -538,7 +554,7 @@ export function apply(
     case 'program':
       manager()
       check(
-        [a.reward].every(k => s.items.some(i => i.id === k)),
+        [a.reward].every(k => s.items.some(i => i.id === k && !i.archived)),
         'Choose existing items'
       )
       s.program = a
@@ -565,6 +581,10 @@ export function apply(
     }
     case 'hold':
       active()
+      check(
+        !a.basket.lines.some(l => s.items.some(i => i.id === l.id && i.archived)),
+        'Product changed. Remove archived items before holding.'
+      )
       consume(a.basket)
       s.tabs.unshift({ id, name: a.name, basket: a.basket })
       break

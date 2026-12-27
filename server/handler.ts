@@ -46,7 +46,7 @@ export default async function handle(req: IncomingMessage & { body?: unknown }, 
     res.end(
       JSON.stringify({
         error:
-          /^(Waiting|Owner|Open|Shift|Not enough|Invalid receipt|Expired|Wrong |No live|Resolve|Check |Product changed|This order|Quote mismatch|Payment already|Cashier access)/.test(
+          /^(Waiting|Choose a different loyalty reward|Owner|Open|Shift|Not enough|Invalid receipt|Expired|Wrong |No live|Resolve|Check |Product changed|This order|Quote mismatch|Payment already|Cashier access)/.test(
             detail
           )
             ? detail

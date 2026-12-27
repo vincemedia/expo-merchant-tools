@@ -221,3 +221,25 @@ test('physical goods can only be received once across requests and never imply s
   assert.equal(final.requests[0].returns?.[0].restock, false)
   assert.throws(() => send({ ...row, previous: 2 }))
 })
+test('archiving keeps receipts and stock while hiding stale baskets, low stock and rewards', () => {
+  const send = till()
+  const item = menu[1]
+  const order = { ...empty(), lines: [{ ...item, qty: 1 }] }
+  const a = { type: 'checkout', basket: order, tender: 'Cash', cash: 500 } as const
+  const sold = send(a)
+  const current = sold.items[1]
+  const archive = { type: 'item', item: { ...current, archived: true }, expected: current } as const
+  assert.throws(() => send({ ...archive, expected: menu[0], item: { ...menu[0], archived: true } }), /reward/)
+  const tab = send({ type: 'hold', name: 'Window', basket: order }).tabs[0]
+  assert.throws(() => send(archive), /held orders/)
+  send({ type: 'void', basket: { ...order, tab: tab.id }, reason: 'Not needed' })
+  const hidden = send(archive)
+  assert.equal(stockList(hidden.items, 'flat').All.length, 0)
+  assert.equal(stockList(hidden.items, 'flat').Archived[0].stock, current.stock)
+  assert.equal(hidden.sales[0].lines[0].id, item.id)
+  assert.throws(() => send(a), /archived/)
+  assert.throws(() => send({ type: 'hold', name: 'Window', basket: order }), /archived/)
+  assert.throws(() => send({ ...hidden.program, reward: item.id }))
+  send({ type: 'item', item: current, expected: archive.item })
+  assert.equal(send(a).items[1].stock, current.stock - 1)
+})
