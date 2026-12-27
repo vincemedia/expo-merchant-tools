@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { broadcasterUrl, confirmSavedUpdate, requireSeen, verdict } from '../src/pos/broadcaster'
+import { broadcasterUrl, confirmSavedUpdate, requireSeen, transactionStatus, verdict } from '../src/pos/broadcaster'
 
 test('only an exact transaction seen without competition is final for the till', async t => {
   const id = 'a'.repeat(64)
@@ -17,6 +17,8 @@ test('only an exact transaction seen without competition is final for the till',
   for (const txStatus of ['SEEN_ON_NETWORK', 'SEEN_MULTIPLE_NODES', 'STUMP_PROCESSING', 'MINED', 'IMMUTABLE']) {
     response = Response.json({ txid: id, txStatus, competingTxs: [] })
     requireSeen(await verdict(base, id))
+    response = Response.json({ txid: id, txStatus })
+    assert.equal(await transactionStatus(base, id), ['MINED', 'IMMUTABLE'].includes(txStatus) ? 'mined' : 'seen')
   }
   for (const txStatus of ['ACCEPTED_BY_NETWORK', 'REJECTED', 'DOUBLE_SPEND_ATTEMPTED', 'PENDING_RETRY', 'UNKNOWN']) {
     response = Response.json({ txid: id, txStatus })

@@ -118,12 +118,14 @@ async function main() {
       gross: 700
     })
     await assert.rejects(
-      till.settle(cfg, saved, false, { ...store, sales: [{ ...store.sales[0], total: 649 }] }),
+      till.settle(cfg, saved, 'submit', { ...store, sales: [{ ...store.sales[0], total: 649 }] }),
       /Invalid saved invoice/
     )
+    assert.equal(await till.settle(cfg, saved, 'check', store), undefined)
     assert.equal(credits, 0)
-    await assert.rejects(till.settle(cfg, saved, false, store), /Simulated network loss/)
-    const result = await till.settle(cfg, JSON.parse(JSON.stringify(saved)), true, store)
+    await assert.rejects(till.settle(cfg, saved, 'submit', store), /Simulated network loss/)
+    const result = await till.settle(cfg, JSON.parse(JSON.stringify(saved)), 'check', store)
+    assert.ok(result)
     assert.equal(result.receipt.payload.txid, tx.id('hex'))
     assert.equal(credits, 1)
     console.log('Passed signed pairing, QR invoice, BRC-29 output and lost-response settlement recovery')

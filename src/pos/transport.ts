@@ -149,13 +149,16 @@ export function makeClient(
     )
     return p
   }
-  async function settle(c: Config, t: Ticket, retry: boolean, s: Store) {
+  async function settle(c: Config, t: Ticket, mode: 'submit' | 'retry' | 'check', s: Store) {
     const p = await checkTicket(c, t, s)
     check(t.frame && t.txid && /^[a-f0-9]{64}$/.test(t.txid), 'Invalid saved payment')
     const previous =
-      !t.receipt && retry
+      !t.receipt && mode !== 'submit'
         ? (await gateway<{ receipt: Signed<Receipt> | null }>(c.gateway, 'status', { invoice: p.invoice })).receipt
         : null
+    // Background checks can only recover an existing merchant receipt.
+    // Only the cashier can initiate or retry submission of a saved frame.
+    if (mode === 'check' && !t.receipt && !previous) return
     const receipt =
       t.receipt ??
       previous ??

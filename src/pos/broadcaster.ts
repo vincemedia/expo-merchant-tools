@@ -20,6 +20,10 @@ export type Verdict = 'seen' | 'unknown' | 'pending' | 'conflict' | 'rejected'
 // A signed receipt proves merchant acceptance. Only an independent read of
 // the exact transaction can establish its current network status.
 export async function verdict(base: string, id: string): Promise<Verdict> {
+  const state = await transactionStatus(base, id)
+  return state === 'mined' ? 'seen' : state
+}
+export async function transactionStatus(base: string, id: string): Promise<Verdict | 'mined'> {
   check(/^[0-9a-f]{64}$/.test(id), 'Invalid transaction ID')
   const abort = new AbortController()
   const timer = setTimeout(() => abort.abort(), 5000)
@@ -40,6 +44,7 @@ export async function verdict(base: string, id: string): Promise<Verdict> {
     )
     if (row.competingTxs?.length || row.txStatus === 'DOUBLE_SPEND_ATTEMPTED') return 'conflict'
     if (row.txStatus === 'REJECTED') return 'rejected'
+    if (['MINED', 'IMMUTABLE'].includes(row.txStatus)) return 'mined'
     return seen.has(row.txStatus) ? 'seen' : 'pending'
   } finally {
     clearTimeout(timer)

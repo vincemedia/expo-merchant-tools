@@ -219,7 +219,7 @@ export function useTill() {
     await submit(t.action, t.id, t)
     basket(empty())
   }
-  async function accept(bytes?: Uint8Array) {
+  async function accept(bytes?: Uint8Array, checkOnly = false) {
     check(ticket, 'No payment')
     let t = ticket
     if (!demo) {
@@ -227,7 +227,9 @@ export function useTill() {
         t = receive(t, bytes)
         saveTicket(t)
       }
-      t = await api.settle(config!, t, !bytes, s)
+      const result = await api.settle(config!, t, checkOnly ? 'check' : bytes ? 'submit' : 'retry', s)
+      if (!result) return
+      t = result
       saveTicket(t)
     }
     const accepted = await submit(

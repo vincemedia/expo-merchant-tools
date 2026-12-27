@@ -2,10 +2,12 @@ import { Evidence } from './ProductLabel'
 import { passportLink } from './passport'
 import { copy } from '../i18n/merchant'
 import React, { useEffect, useRef, useState } from 'react'
-import { View, useWindowDimensions, Share, Keyboard } from 'react-native'
+import { View, useWindowDimensions, Share, Keyboard, AppState } from 'react-native'
 import { AirGapDecoder, isAirGapPart } from '@bsv/air-gap'
 import { frameBytesFromQr } from '@bsv/expo-wallet-toolbox/core/localpay/codec'
 import { encodePos } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
+import { chain } from './gateway'
+import { broadcasterUrl, transactionStatus, type Verdict } from './broadcaster'
 import { TenderMark } from './marks'
 import { cashSuggestions, tenderAmounts } from './checkout'
 import { CheckCircle2, Gift, Share2, ChevronDown, ChevronUp, Clock3, Plus } from 'lucide-react-native'
@@ -54,6 +56,44 @@ export function Lines({ sale }: { sale: Sale }) {
     </Box>
   )
 }
+function StatusCheck({ id }: { id: string }) {
+  const [state, set] = useState<Verdict | 'mined' | 'checking' | 'noStatus'>()
+  const c = useColors()
+  return (
+    <>
+      <B
+        soft
+        label={copy('verifyPayment')}
+        disabled={state === 'checking'}
+        on={async () => {
+          set('checking')
+          try {
+            set(await transactionStatus(broadcasterUrl(chain, process.env.EXPO_PUBLIC_BSV_BROADCASTER_URL), id))
+          } catch {
+            set('noStatus')
+          }
+        }}
+      />
+      {!!state && (
+        <T
+          center
+          bold
+          color={
+            state === 'conflict' || state === 'rejected'
+              ? c.red
+              : state === 'mined' || state === 'seen'
+                ? c.green
+                : c.muted
+          }
+        >
+          {copy(state)}
+        </T>
+      )}
+    </>
+  )
+}
+
+const delays = [2000, 3000, 5000, 8000, 12000]
 export function Payment({ t }: { t: Till }) {
   const { s, b, q, demo, ticket, job, page, go, run } = t,
     c = useColors(),
@@ -67,6 +107,21 @@ export function Payment({ t }: { t: Till }) {
     [refund, H] = useState(''),
     [details, showDetails] = useState(false),
     [split, setSplit] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const delay = delays[attempt]
+  const auto = !!ticket?.frame && !demo && !!delay && !/mismatch|invalid|owner|wrong|refused|competing/i.test(t.error)
+  useEffect(() => {
+    if (!auto || t.busy) return
+    const timer = setTimeout(() => {
+      if (AppState.currentState !== 'active') {
+        setAttempt(delays.length)
+        return
+      }
+      setAttempt(n => n + 1)
+      void run(() => t.accept(undefined, true))
+    }, delay)
+    return () => clearTimeout(timer)
+  }, [auto, t.busy, delay, ticket?.id, ticket?.txid])
   const decoder = useRef(new AirGapDecoder())
   useEffect(() => {
     const timer = setInterval(() => N(Date.now()), 1000)
@@ -181,6 +236,7 @@ export function Payment({ t }: { t: Till }) {
               <T size={13}>Order {sale.id}</T>
               {!!sale.invoice && <T size={13}>Invoice {sale.invoice}</T>}
               {!!sale.txid && <T size={13}>Transaction {sale.txid}</T>}
+              {!!sale.txid && !demo && sale.tender === 'BSV' && <StatusCheck id={sale.txid} />}
             </>
           )}
         </Box>
@@ -223,7 +279,8 @@ export function Payment({ t }: { t: Till }) {
   if (ticket) {
     const p = ticket.invoice?.payload,
       stored = s.sales.find(x => x.id === ticket.id),
-      expired = Math.min(p?.expires ?? Infinity, ticket.action.quote!.expires) <= now
+      remaining = Math.max(0, Math.ceil((Math.min(p?.expires ?? Infinity, ticket.action.quote!.expires) - now) / 1000)),
+      expired = remaining === 0
     function read(v: string) {
       try {
         let bytes: Uint8Array | null
@@ -259,13 +316,34 @@ export function Payment({ t }: { t: Till }) {
                 {m(stored.total - stored.cash)}
               </T>
               <T muted>{(stored.sats / 1e8).toFixed(8)} BSV</T>
+              <T muted size={14}>
+                {copy('invoice')} · #{stored.invoice?.slice(-8)}
+              </T>
+              {!ticket.frame && !expired && (
+                <Row>
+                  <Clock3 size={17} color={remaining <= 15 ? c.red : c.muted} />
+                  <T color={remaining <= 15 ? c.red : c.muted}>
+                    {copy('expires')} · {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
+                  </T>
+                </Row>
+              )}
               {ticket.frame ? (
                 <>
                   <T bold>
                     {ticket.receipt ? 'Payment received · Till update pending' : 'Awaiting merchant confirmation'}
                   </T>
-                  <T>Do not ask for another payment.</T>
-                  <B label="Retry confirmation" on={() => void run(() => t.accept())} />
+                  <T center muted>
+                    {copy(auto || t.busy ? 'autoCheck' : 'manualCheck')}
+                  </T>
+                  <T center>{copy('doNotCollect')}</T>
+                  <B
+                    label="Retry confirmation"
+                    disabled={t.busy}
+                    on={() => {
+                      setAttempt(0)
+                      void run(() => t.accept())
+                    }}
+                  />
                 </>
               ) : expired ? (
                 <T>Quote expired. Cancel and review a new quote.</T>
