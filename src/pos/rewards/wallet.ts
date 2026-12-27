@@ -1,5 +1,5 @@
 import { checkClaim, type Claim } from './claim'
-import { PrivateKey, Utils, type WalletInterface, Random, P2PKH } from '@bsv/sdk'
+import { Hash, PrivateKey, Utils, type WalletInterface, Random, P2PKH } from '@bsv/sdk'
 import { MessageBoxClient } from '@bsv/message-box-client'
 import * as SecureStore from 'expo-secure-store'
 import Storage from 'expo-sqlite/kv-store'
@@ -135,9 +135,17 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     )
     return Utils.toBase64(ciphertext)
   }
-  async function restore(ciphertext: string) {
+  const verifiedKey = k + '.checked'
+  const snapshot = (data: Ledger) => Utils.toHex(Hash.sha256(Utils.toArray(JSON.stringify(data), 'utf8')))
+  function lastVerified() {
+    const saved = Storage.getItemSync(verifiedKey)
+    if (!saved) return
+    const [hash, at] = saved.split('/')
+    if (hash === snapshot(db()) && Number(at) > 0) return Number(at)
+  }
+  async function checkCopy(ciphertext: string, verifyOnly: boolean) {
     check(
-      !demo && !(await SecureStore.getItemAsync(k)) && !Storage.getItemSync(k),
+      !demo && (verifyOnly || (!(await SecureStore.getItemAsync(k)) && !Storage.getItemSync(k))),
       'Restore on an empty replacement till before creating its funding address.'
     )
     check((await wallet.getPublicKey({ identityKey: true }, originator)).publicKey === user, 'Wrong operator')
@@ -156,6 +164,10 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     )
     const data: Ledger = restored.data
     check(!data.pending && !data.fulfil && Array.isArray(data.seen) && data.cards, 'Invalid snapshot')
+    if (verifyOnly) {
+      check((await SecureStore.getItemAsync(k)) === restored.issuer, 'This copy belongs to a different loyalty wallet.')
+      check(snapshot(data) === snapshot(db()), 'This copy is out of date. Save a new backup on this till.')
+    }
     const signingKey = PrivateKey.fromHex(restored.issuer),
       pub = signingKey.toPublicKey().toString()
     for (const [serial, entry] of Object.entries(data.cards)) {
@@ -177,6 +189,11 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
       )
       await status(id)
       await unspent({ tx, index: Number(n) })
+    }
+    if (verifyOnly) {
+      check(snapshot(data) === snapshot(db()), 'The till changed. Verify a new backup.')
+      Storage.setItemSync(verifiedKey, snapshot(data) + '/' + Date.now())
+      return
     }
     await SecureStore.setItemAsync(k, restored.issuer, {
       keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY
@@ -343,7 +360,9 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     findFunding,
     inspectCard,
     backup,
-    restore,
+    restore: (ciphertext: string) => checkCopy(ciphertext, false),
+    verifyBackup: (ciphertext: string) => checkCopy(ciphertext, true),
+    lastVerified,
     update,
     retry,
     done() {

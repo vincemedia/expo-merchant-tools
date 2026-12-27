@@ -42,6 +42,7 @@ export function Cards({
     receipt = t.s.sales.find(x => x.id === t.sale && x.paid && x.user === t.user),
     other = !!receipt?.device && receipt.device !== t.device,
     sale = other ? undefined : receipt
+  const verified = t.demo ? undefined : w.lastVerified()
   const earned = sale && !d.seen.includes(sale.id) ? Math.floor((sale.total - sale.tip) / p.step) : 0
   const product = t.s.items.find(i => i.id === p.reward)
   async function finish() {
@@ -254,13 +255,14 @@ export function Cards({
         </Box>
       )}
       {!t.demo && (
-        <Disclosure label={copy('funding')}>
+        <Disclosure label={copy('funding') + (d.fund && !verified ? ' · check backup' : '')}>
           <Box>
             <T>{copy('fundHelp')}</T>
             <Disclosure label={copy('posProtectThisTill')}>
+              <T bold>{verified ? 'Verified on ' + new Date(verified).toLocaleString() : copy('backupUnchecked')}</T>
               <T>
                 Save a new encrypted copy after each update. Restore only with the same cashier wallet on an empty
-                replacement device. Never run two copies.
+                replacement device. Never run two copies. Verify the saved file here without replacing this wallet.
               </T>
               <B
                 soft
@@ -272,8 +274,8 @@ export function Cards({
                     const body = await w.backup()
                     const file = new File(Paths.cache, 'loyalty-' + Date.now() + '.txt')
                     file.create()
-                    file.write(body)
                     try {
+                      file.write(body)
                       await share.shareAsync(file.uri)
                     } finally {
                       file.delete()
@@ -281,22 +283,36 @@ export function Cards({
                   })
                 }
               />
-              <B
-                soft
-                label={copy('posRestoreEncryptedBackup')}
-                disabled={t.busy}
-                on={() =>
-                  void t.run(async () => {
-                    const { getDocumentAsync } = await import('expo-document-picker')
-                    const file = await getDocumentAsync({ copyToCacheDirectory: true })
-                    if (file.canceled) return
-                    const f = new File(file.assets[0].uri)
-                    check(f.size < 4000000, 'Backup too large')
-                    await w.restore(await f.text())
-                    feedback('Restored. Check the balance before issuing cards.')
-                  })
-                }
-              />
+              {(['verify', 'restore'] as const).map(mode => (
+                <B
+                  key={mode}
+                  soft
+                  label={copy(mode === 'verify' ? 'verifyBackup' : 'posRestoreEncryptedBackup')}
+                  disabled={t.busy || t.offline}
+                  on={() =>
+                    void t.run(async () => {
+                      feedback('')
+                      const { getDocumentAsync } = await import('expo-document-picker')
+                      const file = await getDocumentAsync({ copyToCacheDirectory: true })
+                      if (file.canceled) return
+                      const f = new File(file.assets[0].uri)
+                      try {
+                        check(f.size > 0 && f.size < 4000000, 'Check the backup file size')
+                        const encrypted = await f.text()
+                        if (mode === 'verify') {
+                          await w.verifyBackup(encrypted)
+                          feedback('Copy matches this till. Card and funding outputs checked.')
+                        } else {
+                          await w.restore(encrypted)
+                          feedback('Restored. Check the balance before issuing cards.')
+                        }
+                      } finally {
+                        if (f.uri.startsWith(Paths.cache.uri + '/') && f.exists) f.delete()
+                      }
+                    })
+                  }
+                />
+              ))}
             </Disclosure>
             {!!fundNote && <T bold>{fundNote}</T>}
             <T>Limit per update · 1,500 sat. Daily limit · 15,000 sat. Resets at midnight UTC.</T>
