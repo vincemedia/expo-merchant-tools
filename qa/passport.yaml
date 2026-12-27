@@ -1,0 +1,55 @@
+appId: com.vincemedia.merchanttools
+---
+- tapOn:
+    text: "Open demo café"
+    optional: true
+- tapOn: "More"
+- tapOn: "Stock"
+- tapOn: "Add product"
+- tapOn:
+    id: "input-Name"
+- inputText: "Demo battery"
+- tapOn: "Done editing"
+- tapOn:
+    id: "input-Barcode"
+- inputText: "09522156492290"
+- tapOn: "Done editing"
+- tapOn:
+    id: "input-Price"
+- eraseText: 6
+- inputText: "15.00"
+- tapOn: "Done editing"
+- tapOn:
+    id: "input-Stock"
+- eraseText: 3
+- inputText: "3"
+- tapOn: "Done editing"
+- tapOn: "Save product"
+- tapOn: "Back"
+- tapOn: "Counter"
+- tapOn: "Find an item"
+- inputText: "01/09522156492290/21/792B7797E3D8"
+- tapOn: "Review product link"
+- assertVisible: "Demo battery"
+- tapOn:
+    id: "input-Serial printed on the item"
+- inputText: "792B7797E3D9"
+- tapOn: "Done editing"
+- assertVisible: "Serial mismatch.*"
+- tapOn:
+    id: "input-Serial printed on the item"
+- eraseText: 20
+- inputText: "792B7797E3D8"
+- tapOn: "Done editing"
+- assertVisible: "Serial matches the code"
+- tapOn: "Add labelled item"
+- tapOn: "View basket"
+- assertVisible: "GTIN.*792B7797E3D8"
+- tapOn: "Review.*15.00"
+- tapOn: "Request BSV"
+- assertVisible: "Time left to pay.*"
+- tapOn: "Simulate acceptance"
+- tapOn: "Receipt QR"
+- assertVisible: "Scan in Sales.*"
+- assertVisible: "Caffeine Corner"
+- assertVisible: ".*15.00"

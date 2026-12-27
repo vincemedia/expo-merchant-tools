@@ -1,0 +1,33 @@
+appId: com.vincemedia.merchanttools
+---
+- tapOn: "Close"
+- tapOn: "New sale"
+- tapOn: "Sales"
+- tapOn:
+    id: "pick-Filter sales"
+- tapOn: "Pending"
+- assertVisible: "No matching receipts"
+- tapOn: "Clear filter"
+- tapOn:
+    id: "input-Find receipt"
+- inputText: "792B7797E3D8"
+- tapOn: "Done editing"
+- tapOn: "Sale .*"
+- assertVisible: ".*Paid.*BSV.*"
+# On iOS the accessibility tree can include controls behind the bottom inset.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scroll
+- scrollUntilVisible:
+    element: "Payment details"
+    direction: DOWN
+- waitForAnimationToEnd
+- tapOn:
+    text: "Payment details"
+    retryTapIfNoChange: true
+- assertVisible: "Hide payment details"
+- scrollUntilVisible:
+    element: "Check history with BSV"
+    direction: DOWN

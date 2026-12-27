@@ -41,6 +41,14 @@ The [security review](docs/security-review.md) records the remaining native key-
 - The bundled API accepted a signed setup, rejected a repeated nonce and refused GET. The standalone host served the holder page, script and permission manifest with the expected headers.
 - The local gateway fixture recovered the original receipt after losing the settlement response. The Desktop parser accepted the sample collectible. No live gateway, physical wallet or funded transactions were used.
 
+## Product passports, BSV and receipts · 27 December 2026
+
+- TypeScript, 1,845 Jest tests and 21 POS, service and loyalty tests passed with a migrated PostgreSQL 16 database. Two tills tried to sell the same serial through different resolver links with five units available. One sale committed and four units remained. Separate tests exercised voiding a hold and cancelling a reserved invoice.
+- The signed gateway fixture checked an invoice before submission and recovered the receipt after a lost response. It recorded one merchant credit. The broadcaster fixture distinguished a mined transaction from a conflicting one. Running the BSV guardrails again produced the four existing native key findings in the [security review](docs/security-review.md).
+- On dedicated iPhone 16 and Android phone simulators, the café flow added a product, checked mismatching and matching serials, displayed a BSV countdown and completed a simulated €15 sale. Both platforms exercised the Pending filter, clearing it, finding the order by serial and opening the history control. Android also rejected a repeat sale of the unit.
+- Initial iPhone testing found a blank shop name and total above the QR. Moving the order details below it kept the text visible on both phones. OpenCV decoded both screen captures before and after the change. Pasting each decoded reference into Sales opened the original paid order. The iOS run resumed after replacing a keyboard dismissal step with a direct tap on **Review product link**.
+- The public verifier served the check page for a sample product link. No issuer or physical product was authenticated. The phone tests used text input and QR decoding from screenshots. They did not exercise a physical camera, a real customer wallet or live settlement.
+
 ## Repeat the automated checks
 
 Use the [local database instructions](README.md#run-the-shared-service-locally). `TEST_DATABASE_URL` must point to a disposable migrated database. Without it the database race test is skipped.
@@ -86,6 +94,13 @@ For the README example, use a separate fresh phone at setup. Run [the split paym
 maestro --device "$FRESH_PHONE" test qa/split.yaml
 # Return to Counter.
 maestro --device "$FRESH_PHONE" test qa/loyalty-design.yaml
+```
+
+For [passport checkout](qa/passport.yaml) and [receipt lookup](qa/receipt-search.yaml), start a fresh phone at setup after the development client has loaded. Run both in order. At the end of the first flow, save the QR for a separate lookup check. Decode it locally, then paste the entire reference into **Sales → Find receipt**. The result should open the same paid €15 order. Repeating the product scan should block that serial.
+
+```sh
+maestro --device "$FRESH_PHONE" test qa/passport.yaml
+maestro --device "$FRESH_PHONE" test qa/receipt-search.yaml
 ```
 
 On an independent tablet at setup or with an open demo shift and empty basket run `maestro --device "$TABLET" test qa/tablet.yaml`. The two-product total assumes the default cafe inventory and tax settings.
