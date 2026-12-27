@@ -4,7 +4,7 @@ See [product decisions](decisions.md) for the interview, [staff payouts](staff-p
 
 ## One app for both roles
 
-The Expo entry point mounts the wallet providers once. Merchant Tools uses the wallet's recovery, device identity, permission sheet, QR renderer and haptics. The consumer wallet screens live outside Expo Router in `wallet-routes`. A merchant signs in with the identity recognised by the existing gateway. A cashier has a separate identity per till. The owner checks that identity before approving it in both the gateway and the shared store. The owner can enrol their own counter for BSV through Team. A gateway owner alone does not have cashier access at the reference gateway.
+The Expo entry point mounts the wallet providers once. The [wallet dependency](../wallet.md) provides recovery, identity and permission prompts. Merchant Tools owns its counter, QR renderer, haptics and navigation. A merchant signs in with the identity recognised by the existing gateway. A cashier has a separate identity per till. The owner checks that identity before approving it in both the gateway and the shared store. The owner can enrol their own counter for BSV through Team or at checkout. A gateway owner alone does not have cashier access at the reference gateway.
 
 Device authentication unlocks the live till. Close and count the drawer at handover. Use a distinct device identity for each cashier in this pilot. The identity doubles as the till identifier. Shared-device rotation between several retained cashier identities needs a separate login and key isolation design. Do not copy a till identity to another device.
 

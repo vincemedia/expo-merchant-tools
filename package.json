@@ -20,7 +20,6 @@
     "build:preview": "eas build --profile preview --platform all",
     "test": "npm run test:pos && npm run test:app",
     "typecheck": "tsc --noEmit",
-    "postinstall": "patch-package",
     "test:pos": "tsx --test qa/*.test.ts",
     "pilot:check": "tsx server/pilot.ts",
     "test:bundle": "tsx qa/bundle.ts",
@@ -28,7 +27,8 @@
     "store": "tsx server/start.ts",
     "build:holder": "esbuild holder/card.ts --bundle --platform=browser --outfile=public/card.js --minify",
     "build:service": "npm run build:holder && esbuild server/handler.ts --bundle --platform=node --format=cjs --target=node22 --outfile=dist/store.cjs",
-    "test:app": "jest --runInBand"
+    "test:app": "jest --runInBand",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@bsv/air-gap": "^0.1.4",
@@ -40,25 +40,24 @@
     "@bsv/mandala": "^0.5.0",
     "@bsv/message-box-client": "^2.8.0",
     "@bsv/react-native-localpay-transport": "^0.1.1",
-    "@bsv/sdk": "4.2.2",
+    "@bsv/sdk": "4.3.0",
     "@bsv/templates": "^2.4.0",
-    "@bsv/wallet-toolbox-client": "npm:@bsv/wallet-toolbox-mobile@2.18.2",
-    "@bsv/wallet-toolbox-mobile": "2.18.2",
+    "@bsv/wallet-toolbox-client": "npm:@bsv/wallet-toolbox-mobile@2.19.1",
+    "@bsv/wallet-toolbox-mobile": "2.19.1",
     "@expo-google-fonts/geist": "^0.4.2",
     "@expo-google-fonts/story-script": "^0.4.0",
     "@noble/curves": "^2.3.0",
-    "@noble/secp256k1": "^2.3.0",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/netinfo": "12.0.1",
     "buffer": "^6.0.3",
     "drizzle-orm": "^0.45.4",
-    "expo": "^57.0.0",
+    "expo": "~57.0.34",
     "expo-asset": "~57.0.17",
-    "expo-build-properties": "~57.0.17",
+    "expo-build-properties": "~57.0.24",
     "expo-camera": "~57.0.5",
     "expo-constants": "~57.0.18",
     "expo-crypto": "~57.0.3",
-    "expo-dev-client": "~57.0.19",
+    "expo-dev-client": "~57.0.22",
     "expo-device": "~57.0.2",
     "expo-document-picker": "~57.0.2",
     "expo-file-system": "~57.0.7",
@@ -66,18 +65,18 @@
     "expo-haptics": "~57.0.3",
     "expo-image-manipulator": "~57.0.21",
     "expo-image-picker": "~57.0.20",
-    "expo-linking": "~57.0.10",
+    "expo-linking": "~57.0.14",
     "expo-local-authentication": "~57.0.3",
     "expo-localization": "~57.0.2",
     "expo-print": "~57.0.2",
-    "expo-router": "~57.0.21",
+    "expo-router": "~57.0.32",
     "expo-secure-store": "~57.0.4",
-    "expo-sharing": "~57.0.19",
-    "expo-splash-screen": "57.0.9",
-    "expo-sqlite": "~57.0.3",
+    "expo-sharing": "~57.0.27",
+    "expo-splash-screen": "~57.0.10",
+    "expo-sqlite": "~57.0.7",
     "expo-status-bar": "~57.0.1",
     "expo-system-ui": "~57.0.4",
-    "i18next": "^25.2.1",
+    "i18next": "^26.7.2",
     "intl-pluralrules": "2.0.1",
     "lucide-react-native": "1.27.0",
     "mobx": "^6.13.7",
@@ -90,7 +89,8 @@
     "react-native-gesture-handler": "~2.32.0",
     "react-native-localize": "^3.4.1",
     "react-native-nitro-modules": "^0.35.2",
-    "react-native-quick-crypto": "0.7.17",
+    "react-native-quick-base64": "3.0.3",
+    "react-native-quick-crypto": "1.1.12",
     "react-native-reanimated": "4.5.1",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "~4.26.0",
@@ -102,6 +102,8 @@
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
+    "@babel/plugin-transform-unicode-property-regex": "^7.29.17",
+    "@babel/plugin-transform-unicode-sets-regex": "^7.29.17",
     "@react-native/jest-preset": "0.86.3",
     "@testing-library/react-native": "^13.3.3",
     "@types/jest": "^29.5.14",
@@ -119,7 +121,7 @@
     "typescript": "~6.0.3"
   },
   "overrides": {
-    "minimatch": "^10.2.2",
+    "minimatch": "^11.0.28",
     "postcss": "^8.5.10",
     "uuid": "^11.1.1",
     "js-yaml": "^4.2.0",
@@ -131,7 +133,19 @@
     "@bsv/wallet-toolbox-mobile": "$@bsv/wallet-toolbox-mobile",
     "@bsv/color-permission-module": "$@bsv/color-permission-module",
     "@bsv/mandala": "$@bsv/mandala",
-    "@bsv/expo-wallet-toolbox": "$@bsv/expo-wallet-toolbox"
+    "@bsv/expo-wallet-toolbox": "$@bsv/expo-wallet-toolbox",
+    "@expo/fingerprint": {
+      "glob": "^14.0.9"
+    },
+    "react-native-svg": {
+      "css-select": "7.0.0"
+    },
+    "expo-router": {
+      "query-string": "10.0.1"
+    },
+    "jest-environment-jsdom": {
+      "parse5": "8.1.1"
+    }
   },
   "jest": {
     "preset": "jest-expo",
@@ -168,8 +182,7 @@
   "expo": {
     "autolinking": {
       "exclude": [
-        "@bsv/react-native-localpay-transport",
-        "react-native-nitro-modules"
+        "@bsv/react-native-localpay-transport"
       ]
     }
   }

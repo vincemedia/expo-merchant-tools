@@ -1,4 +1,4 @@
-const { withPodfile } = require('@expo/config-plugins')
+const { withPodfile } = require('expo/config-plugins')
 
 // expo-constants embeds app.config in the build through a script phase that
 // breaks when the checkout path contains a space: `bash -l -c "<path>"`

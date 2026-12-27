@@ -1,7 +1,15 @@
 import fs from 'fs'
 import path from 'path'
 import { createWocFetch, installWocFetch } from '../src/net/wocFetch'
-import { Services } from '@bsv/wallet-toolbox-mobile'
+// The SDK shares a public rate gate at module scope. Each fake clock needs
+// its own gate. Calls within a test still share one instance.
+function servicesForClock(): typeof import('@bsv/wallet-toolbox-mobile').Services {
+  let Services!: typeof import('@bsv/wallet-toolbox-mobile').Services
+  jest.isolateModules(() => {
+    Services = require('@bsv/wallet-toolbox-mobile').Services
+  })
+  return Services
+}
 import { resetWocLimiter, wocLimitedFetch } from '@bsv/expo-wallet-toolbox/core/net/wocLimiter'
 
 const MAIN = 'https://api.whatsonchain.com/v1/bsv/main'
@@ -261,6 +269,7 @@ test('real wallet Services and the toolbox helper share the final budget', async
     return Promise.resolve(reply(200, undefined, data))
   })
   installWocFetch()
+  const Services = servicesForClock()
   const main = new Services('main')
   const test = new Services('test')
   const pending = [
@@ -296,8 +305,13 @@ test('internal wallet service retries join the same queue and obey Retry-After',
     return Promise.resolve(starts.length === 1 ? reply(429, '4') : reply(200, undefined, { script: hash, result: [] }))
   })
   installWocFetch()
+  const Services = servicesForClock()
   const services = new Services('main')
   const retrying = services.getUtxoStatus(hash, 'hashLE')
+  // Toolbox 2.19 awaits its own start gate before dispatching. Ensure the
+  // 429 is delivered to the real SDK call rather than the direct request.
+  await jest.advanceTimersByTimeAsync(0)
+  expect(starts).toEqual([0])
   const direct = fetch(`${MAIN}/chain/info`)
   await jest.advanceTimersByTimeAsync(4400)
   await expect(retrying).resolves.toMatchObject({ status: 'success' })

@@ -25,7 +25,7 @@ config.resolver.blockList = [
   new RegExp(`^${projectRoot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/(ios|android)/.*`)
 ]
 
-// Crypto polyfills, as in the existing app's metro.config.js.
+// Hermes adapters for the SDK and wallet provider.
 config.resolver.extraNodeModules = {
   crypto: require.resolve('react-native-quick-crypto'),
   stream: require.resolve('stream-browserify'),
@@ -54,7 +54,13 @@ const quickCryptoMain = require.resolve('react-native-quick-crypto')
 
 const upstream = config.resolver.resolveRequest
 config.resolver.resolveRequest = (context, moduleName, platform) => {
-  // node:crypto → react-native-quick-crypto so the SDK uses native SHA256/PBKDF2/AES-GCM.
+  if (moduleName === 'query-string' && context.originModulePath.includes('/expo-router/')) {
+    return { type: 'sourceFile', filePath: path.join(projectRoot, 'metro-shims/query-string.js') }
+  }
+  if (moduleName === '@bsv/btms-permission-module') {
+    // The toolbox loads this ESM-only package from a lazy require.
+    return context.resolveRequest({ ...context, isESMImport: true }, moduleName, platform)
+  }
   if (moduleName === 'node:crypto') {
     return { type: 'sourceFile', filePath: quickCryptoMain }
   }
@@ -68,13 +74,7 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return context.resolveRequest(context, moduleName, platform)
 }
 
-// Chatter stays out of release builds. The app itself logs nothing at
-// console.log -- its 24 calls are all warn or error, which are diagnostics
-// worth having in a crash report -- but its dependencies are not so sparing:
-// the toolbox prints the current language from inside LanguageProvider's
-// render body, so it lands once per render. terser treats these as pure, so a
-// call whose result goes nowhere is dropped; `warn` and `error` are left
-// alone, and nothing changes in development, where minifying never runs.
+// Keep third-party diagnostic chatter out of release bundles.
 const QUIET = ['console.log', 'console.info', 'console.debug', 'console.trace']
 config.transformer.minifierConfig = {
   ...config.transformer.minifierConfig,

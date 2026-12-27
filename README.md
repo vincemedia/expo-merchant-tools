@@ -106,6 +106,8 @@ Tap **New sale → Today**. With a fresh café, the two receipts total **€15.8
 
 ## Set up a shop
 
+**What you install** is a single Merchant Tools app. Wallet identity and recovery are built in. There is no separate consumer wallet installation for the cashier. The demo needs no account. A live shop needs the store service, a merchant gateway on the same network and a customer wallet for BSV checkout.
+
 The same app runs on the owner's device and each cashier till. The **store** shares products, orders and shifts. The **merchant gateway** receives BSV and signs invoices and receipts. For a live shop, both services and the app must use the same BSV network.
 
 | What you need | Café demo | Test shop | Mainnet pilot |
@@ -408,7 +410,7 @@ Merchant Tools builds on BitcoinSV Wallet. The Expo app handles the counter and 
 | [Rewards](src/pos/rewards) · [holder client](holder/card.ts) | Card issuance, stamp updates, holder proof and redemption |
 | [Vercel handler](api/store.js) · [standalone server](server/start.ts) | Two ways to host the same store API |
 
-Read the [design and failure modes](docs/design/2026-12-27-merchant-tools-design.md) and [product decisions](docs/design/decisions.md) before changing payment or custody behaviour. For wallet dependency changes, see the [Toolbox version and patch notes](docs/vault-toolbox.md).
+Read the [design and failure modes](docs/design/2026-12-27-merchant-tools-design.md) and [product decisions](docs/design/decisions.md) before changing payment or custody behaviour. For wallet dependency changes, see the [wallet integration and upgrade guide](docs/wallet.md).
 
 ### Run the shared service locally
 
@@ -424,7 +426,7 @@ docker exec merchant-tools-db pg_isready -U postgres -d merchant
 npm run db:migrate
 npm run build:service
 TEST_DATABASE_URL="$DATABASE_URL" npm run test:pos
-TEST_DATABASE_URL="$DATABASE_URL" npx tsx qa/bundle.ts
+TEST_DATABASE_URL="$DATABASE_URL" npm run test:bundle
 ```
 
 For a live till connection, set `MERCHANT_ID` to the gateway merchant's compressed **public** key, then run `npm run store`. The process listens on port 3019 by default. Put it behind HTTPS and route the whole origin to it. `POST /api/store` accepts signed commands. A GET returns 405. The holder page is at `/card.html`. Use a reachable trusted HTTPS origin for mobile, since localhost on a phone points to the phone. Stop the disposable database with `docker stop merchant-tools-db` after testing.
@@ -471,11 +473,12 @@ export TEST_DATABASE_URL="$DATABASE_URL"
 npm run typecheck
 npm test
 npm run build:service
-npx tsx qa/bundle.ts
+npm run test:bundle
+npm audit --omit=dev
 npx expo export --platform ios --platform android --output-dir qa/results/mobile --max-workers 2
 ```
 
-Without `TEST_DATABASE_URL`, the concurrency test is skipped. The [QA record](TESTING.md) explains how to replay the [café walkthrough](qa/split.yaml) with Maestro, recover an interrupted sale and run the gateway and Desktop fixtures.
+Without `TEST_DATABASE_URL`, PostgreSQL tests are skipped and the bundled HTTP test cannot run. The [QA record](TESTING.md) explains how to replay the [café walkthrough](qa/split.yaml) with Maestro, recover an interrupted sale and run the gateway and Desktop fixtures.
 
 ### Troubleshooting
 

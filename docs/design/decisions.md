@@ -1,10 +1,8 @@
 # Merchant Tools decisions
 
-## Project brief
+## Scope
 
-Build the point of sale on the existing Expo wallet at `fb85a57`. Target phones, iPads and Android tablets. Use Scrip's visual language and feature set and the local merchant point-of-sale brief for checkout and reconciliation. Use shared anchored popovers for dropdowns on all form factors.
-
-Keep the private repository at `vincemedia/expo-merchant-tools`. Work in small commits. Complete the interview before implementing the app.
+Merchant Tools is one Expo app for phones and tablets. It takes its visual language from Scrip and uses the [BSV wallet toolbox](../wallet.md) for identity and payment protocols.
 
 ## 1. Payment scope
 

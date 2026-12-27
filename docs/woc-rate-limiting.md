@@ -34,7 +34,7 @@ fetch, or a new WoC API origin, must be integrated explicitly. The limiter does 
 
 ## Verification
 
-`npm test -- --runInBand __tests__/wocFetch.test.ts` checks concurrent mixed traffic, origin matching, response
+`npm run test:app -- __tests__/wocFetch.test.ts` checks concurrent mixed traffic, origin matching, response
 overlap, transport errors, cooldown extensions, server retry hints, suspension, cancellation, POST behavior,
 bootstrap ordering and idempotence. Integration cases use actual `@bsv/wallet-toolbox-mobile` Services and the
 toolbox fetch helper against a mocked transport; they do not send transactions or contact the live API.
