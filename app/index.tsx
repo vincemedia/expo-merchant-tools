@@ -116,6 +116,27 @@ export default function Merchant() {
     const timer = setInterval(sync, 30000)
     return () => clearInterval(timer)
   }, [config, page, t.offline, t.queue, t.busy, t.job, t.ticket, s])
+  const autoSync = React.useRef('')
+  useEffect(() => {
+    if (t.offline || !config || !t.queue.length) {
+      autoSync.current = ''
+      return
+    }
+    const first = t.queue[0]
+    if (
+      t.demo ||
+      t.busy ||
+      t.conflict ||
+      t.ticket ||
+      t.job ||
+      !['Queue', 'Counter'].includes(page) ||
+      autoSync.current === first.id
+    )
+      return
+    if (AppState.currentState !== 'active') return
+    autoSync.current = first.id
+    void t.run(t.flush)
+  }, [config, t.queue, t.offline, t.job, t.ticket, t.busy, t.conflict, page])
   const waiting = s.sales.filter(x => !x.paid && x.tender === 'BSV').length
   const pay = !!t.job || !!t.ticket || ['Payment', 'Checkout', 'Receipt'].includes(page)
   const heading = (

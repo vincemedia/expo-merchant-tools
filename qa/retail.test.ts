@@ -12,7 +12,7 @@ import {
   type Action,
   type Store
 } from '../src/pos/store'
-import { stageCash } from '../src/pos/offline'
+import { cashCommand, cashConflict, stageCash } from '../src/pos/offline'
 import { catalogueCSV, withExtra } from '../src/pos/catalogue'
 import { receiptHTML } from '../src/pos/print'
 import { periodSales, insights, validDay, taxSummary } from '../src/pos/reports'
@@ -158,4 +158,20 @@ test('product save keeps an unsubmitted extra and rejects partial or duplicate d
   assert.equal(withExtra(item, { name: '', price: '' }), item)
   assert.throws(() => withExtra(item, { name: 'oat', price: '' }))
   assert.throws(() => withExtra(item, { name: 'large', price: '1' }))
+})
+
+test('interrupted cash return only replays the cancellation, even after shift close', () => {
+  const s = shop()
+  const one = { id: 'lost-cash', action, device, at }
+  const sold = apply(s, owner, user, { ...one, id: 'sold' }, at)
+  const gone = apply(sold, owner, user, { ...one, id: 'last' }, at)
+  assert.match(cashConflict(gone, one), /0 in shared stock/)
+  const closed = change(gone, 'close', { type: 'close', count: 1000 }, user)
+  const cmd = cashCommand({ ...one, returned: true })
+  const returned = apply(closed, owner, user, cmd, at)
+  assert.equal(apply(returned, owner, user, cmd, at), returned)
+  assert.equal(apply(returned, owner, user, cashCommand(one), at), returned)
+  assert.equal(returned.audit.filter(x => x.order === one.id).length, 1)
+  assert.equal(returned.sales.length, 2)
+  assert.throws(() => apply(closed, owner, owner, cmd, at), /original shift/)
 })

@@ -126,6 +126,7 @@ const event = z.discriminatedUnion('type', [
     note: name.optional()
   }),
   z.object({ type: z.literal('hold'), name, basket }),
+  z.object({ type: z.literal('returnOffline'), shift: id, total: amount.positive() }),
   z.object({ type: z.literal('void'), basket, reason: name }),
   z.object({ type: z.literal('request'), reason: name, amount: amount.positive(), sale: id.optional() }),
   z.object({
@@ -585,6 +586,15 @@ export function apply(
       )
       consume(a.basket)
       s.tabs.unshift({ id, name: a.name, basket: a.basket })
+      break
+    case 'returnOffline':
+      check(
+        s.shifts.some(x => x.id === a.shift && x.user === user),
+        'Check the original shift.'
+      )
+      metadata.shift = a.shift
+      metadata.order = id
+      detail = 'Offline cash returned · ' + money(a.total, s.config.currency) + ' · ' + id
       break
     case 'void':
       active()

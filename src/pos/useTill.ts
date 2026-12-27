@@ -1,7 +1,7 @@
 import { wasReleased, recoverOutstanding, type GatewaySale, type Outcome } from './recovery'
 import React from 'react'
 import { useNetInfo } from '@react-native-community/netinfo'
-import { stageCash, type CashEntry } from './offline'
+import { cashCommand, stageCash, type CashEntry } from './offline'
 import Storage from 'expo-sqlite/kv-store'
 import { useWallet } from '@bsv/expo-wallet-toolbox/core/context/WalletContext'
 import { randomId } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
@@ -66,25 +66,40 @@ export function useTill() {
     save(prefix + '.cashQueue', rows)
     queueState(rows)
   }
-  async function flush() {
+  async function flush(rows = queue) {
     check(config && !demo && !ticket && !job, 'Finish the current payment first')
     revision.current++
-    let rest = queue
-    for (const entry of queue) {
+    let rest = rows
+    flag('')
+    for (const entry of rows) {
+      if (entry.rejected) {
+        rest = [{ ...entry, rejected: false }, ...rest.slice(1)]
+        storeQueue(rest)
+      }
       try {
-        const synced = await api.store(config, { id: entry.id, device: entry.device, action: entry.action })
-        check(
-          synced.sales.some(
-            v => v.paid && v.user === user && v.id === entry.id && v.total === entry.action.offline?.total
-          ),
-          'Check sale in history'
-        )
+        const synced = await api.store(config, cashCommand(entry))
+        if (entry.returned)
+          check(
+            !synced.sales.some(v => v.id === entry.id),
+            'Sale already recorded. Ask the owner to review the cash return.'
+          )
+        else
+          check(
+            synced.sales.some(
+              v => v.paid && v.user === user && v.id === entry.id && v.total === entry.action.offline?.total
+            ),
+            'Check sale in history'
+          )
         cache(synced)
         rest = rest.slice(1)
         storeQueue(rest)
         flag('')
       } catch (e) {
-        if (e instanceof RejectedSale) flag(entry.id)
+        if (e instanceof RejectedSale && !entry.returned) {
+          storeQueue([{ ...entry, rejected: true }, ...rest.slice(1)])
+          flag(entry.id)
+          await refresh().catch(() => undefined)
+        }
         throw e
       }
     }
@@ -199,7 +214,7 @@ export function useTill() {
     C(c)
     const queued: CashEntry[] = read(k + '.cashQueue') || []
     queueState(queued)
-    flag('')
+    flag(queued[0]?.rejected ? queued[0].id : '')
     const draft = read(k + '.basket')
     B(queued.length && draft?.queued === queued[queued.length - 1].id ? empty() : draft || empty())
     // A crash between store commit and clearing the outbox must reopen the receipt.
@@ -436,20 +451,9 @@ export function useTill() {
     device,
     async returnRejected() {
       check(config && queue[0]?.id === conflict && !!conflict, 'Check the saved order first')
-      const entry = queue[0]
-      const next = await api.store(config, {
-        device,
-        // Share the idempotency key with checkout. Only one outcome may win.
-        id: entry.id,
-        action: { type: 'void', basket: entry.action.basket, reason: 'Offline cash returned · ' + entry.id }
-      })
-      cache(next)
-      check(
-        !next.sales.some(x => x.id === entry.id),
-        'Sale already recorded. Sync the till and ask the owner to review it.'
-      )
-      storeQueue(queue.slice(1))
-      flag('')
+      const next = [{ ...queue[0], returned: true, rejected: false }, ...queue.slice(1)]
+      storeQueue(next)
+      await flush(next)
     },
     setOwnerReady: ready,
     outcomes,

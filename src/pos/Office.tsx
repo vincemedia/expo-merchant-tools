@@ -1,3 +1,4 @@
+import { cashConflict } from './offline'
 import { Readiness } from './Readiness'
 import { Payments } from './Payments'
 import { tipTax } from './tax'
@@ -326,21 +327,37 @@ export function Office({
           {t.queue.length + ' cash sales to sync'}
         </T>
         <T>{copy('offlineCashHint')}</T>
+        {!!t.queue.length && (
+          <T bold>
+            {'Unrecorded sales · ' + m(t.queue.reduce((sum, x) => sum + (x.returned ? 0 : x.action.offline!.total), 0))}
+          </T>
+        )}
         <B
           label={copy('posSyncCashSales')}
           disabled={t.busy || t.offline || !t.queue.length}
           on={() => void run(t.flush)}
         />
         <B soft label={copy('posBackToCounter')} on={() => go('Counter')} />
-        {[...t.queue].reverse().map(x => (
+        {t.queue.map(x => (
           <Box key={x.id}>
             <T bold>{'#' + x.id.slice(-6) + ' · ' + m(x.action.offline!.total)}</T>
             <T>{x.action.basket.lines.map(l => l.qty + ' × ' + lineName(l)).join(', ')}</T>
-            <T bold>{'Change · ' + m(x.action.cash - x.action.offline!.total)}</T>
+            <T muted>{new Date(x.at).toLocaleString()}</T>
+            <T bold>
+              {x.returned
+                ? 'Cash returned · sync the cancellation only'
+                : 'Change · ' + m(x.action.cash - x.action.offline!.total)}
+            </T>
             {t.conflict === x.id && (
               <Disclosure label={copy('posStoreRejectedThisOrder')}>
+                <T bold>{cashConflict(s, x)}</T>
                 <T>{copy('cashRetryHint')}</T>
-                <B alert label={copy('posIReturnedTheCashLogCancellation')} on={() => void run(t.returnRejected)} />
+                <B
+                  alert
+                  disabled={t.busy || t.offline}
+                  label={'I returned ' + m(x.action.offline!.total) + ' · log cancellation'}
+                  on={() => void run(t.returnRejected)}
+                />
               </Disclosure>
             )}
           </Box>
