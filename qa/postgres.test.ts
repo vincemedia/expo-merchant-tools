@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { PrivateKey, ProtoWallet } from '@bsv/sdk'
 import { sign, randomId, type Rpc } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { defaults, empty, menu, type Action, type Store } from '../src/pos/store'
+import { readLabel } from '../src/pos/passport'
 test(
   'two clients race for final stock, replay and denied access',
   { skip: !process.env.TEST_DATABASE_URL },
@@ -129,6 +130,21 @@ test(
       await call(a2, other, 'accept', { receipt })
       assert.equal(reads, beforeReplay)
       assert.equal((await call()).sales.filter(x => x.paid && x.txid === txid).length, 1)
+      await t.test('two tills sell the same serial with enough stock for both', async () => {
+        const item = { ...menu[0], stock: 5, barcode: '09522156492290' }
+        await call({ type: 'item', item })
+        const unit = (url: string): Action => ({
+          ...a,
+          basket: { ...empty(), lines: [{ ...item, qty: 1, passport: readLabel(url) }] }
+        })
+        const path = '/01/' + item.barcode + '/21/792B7797E3D8'
+        const race = await Promise.allSettled([call(unit(path)), call(unit('https://dpp.bsvb.net' + path), other)])
+        assert.equal(race.filter(r => r.status === 'fulfilled').length, 1)
+        assert.ok(race.some(r => r.status === 'rejected' && r.reason instanceof OrderRejected))
+        const saved = await call()
+        assert.equal(saved.items[0].stock, 4)
+        assert.equal(saved.sales.filter(x => x.lines[0].passport?.serial === '792B7797E3D8').length, 1)
+      })
     } finally {
       await client.end()
     }

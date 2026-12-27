@@ -55,3 +55,27 @@ test('one serial per item across holds and sales, including equivalent resolver 
   )
   assert.equal(s.items[0].stock, 39)
 })
+test('a voided hold and a cancelled BSV invoice release their unit for resale', () => {
+  let s = fresh(),
+    seq = 0
+  const send = (action: Action) => (s = apply(s, 'owner', 'owner', { id: String(++seq), action }, 100))
+  const item = { ...menu[0], barcode: gtin }
+  send({ type: 'item', item })
+  send({ type: 'open', float: 0 })
+  const basket = { ...empty(), lines: [{ ...item, qty: 1, passport }] }
+  const tab = send({ type: 'hold', name: 'Pickup', basket }).tabs[0].id
+  send({ type: 'void', basket: { ...basket, tab }, reason: 'No pickup' })
+  const sale = send({
+    type: 'checkout',
+    tender: 'BSV',
+    basket,
+    cash: 0,
+    quote: { rate: 5000, expires: 200, source: 'fixture' },
+    invoice: 'sample'
+  }).sales[0].id
+  assert.throws(() => send({ type: 'hold', name: 'Reserved', basket }), /Serial/)
+  send({ type: 'cancel', sale })
+  assert.equal(s.items[0].stock, item.stock)
+  send({ type: 'checkout', tender: 'Cash', basket, cash: item.price })
+  assert.equal(s.items[0].stock, item.stock - 1)
+})
