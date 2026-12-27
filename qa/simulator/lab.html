@@ -1,0 +1,59 @@
+<!doctype html><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>
+  Merchant Tools · Local lab
+</title>
+<style>
+  body {
+    max-width: 28rem;
+    padding: 2rem;
+    margin: 6rem auto;
+    background: #f6f5f2;
+    color: #27262a;
+    font: 18px system-ui;
+  }
+  button {
+    padding: 1rem 2rem;
+    border: 0;
+    border-radius: 26px;
+    background: #ffaf00;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+</style>
+<strong>Merchant Tools · Local lab</strong>
+<h1>Practice café · €10.80</h1>
+<p>Simulated testnet payment. No wallet or real funds.</p>
+<button>Create order</button>
+<pre aria-live="polite"></pre>
+<script>
+  const button = document.querySelector('button'),
+    output = document.querySelector('pre')
+  function render() {
+    button.textContent = location.hash ? 'Simulate approval' : 'Create order'
+    button.disabled = false
+  }
+  render()
+  button.onclick = async () => {
+    button.disabled = true
+    const key = location.hash.slice(1)
+    try {
+      const r = await fetch(key ? '/demo/pay' : '/demo/create', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ key })
+      })
+      if (!r.ok) throw Error()
+      const result = await r.json()
+      output.textContent = JSON.stringify(result.payment || result, null, 2)
+      if (result.url) location.hash = new URL(result.url).hash
+      else if (result.status === 'accepted') history.replaceState(null, '', '/')
+    } catch {
+      output.textContent = 'Check your local store and try again.'
+    }
+    render()
+  }
+</script>

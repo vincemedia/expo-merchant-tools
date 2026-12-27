@@ -33,3 +33,9 @@ Serve the script from your checkout origin. Add this to the shop cart page.
 ```
 
 Wire the shop route to [beginCheckout](../examples/storefront.ts). Pass the configured shop origin, an authenticated cart loader and a function that persists the payment ID on the order. The button posts an empty JSON object with a custom header, disables duplicate clicks and only opens a checkout at the script's origin. Apply your existing CSRF protection and keep cross-origin requests disabled on the cart route.
+
+## Local checkout lab
+
+With Node 22, dependencies installed and Docker running, run `npm run dev:commerce`. Open the printed loopback address, create an order and simulate approval. Set LAB_PORT to change port 3377. Ctrl+C removes the disposable database. Run `npm run dev:commerce -- --smoke` for the automated round trip.
+
+The lab runs a real PostgreSQL store, a local HTTP payment API and an in-process testnet gateway simulator. It generates disposable identities, pairs a cashier and validates the output, signed receipt, network gate and webhook. Rates, buyer funding, network visibility and delivery are simulated. No wallet is connected and no transaction is broadcast. The production server never imports the lab. For the external gateway controller test use `npm run sandbox -- ../bsv-merchant`.

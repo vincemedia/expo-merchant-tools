@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim()
@@ -13,10 +13,12 @@ const id = docker(
   'POSTGRES_PASSWORD=' + password,
   'postgres:16-alpine'
 )
+let child
 let stopped = false
 function cleanup() {
   if (!stopped) {
     stopped = true
+    child?.kill()
     docker('stop', '-t', '1', id)
   }
 }
@@ -50,10 +52,18 @@ try {
   }
   console.log('Isolated testnet protocol lab. Wallet funding, rate, network and delivery responses are simulated.')
   run('db:migrate')
-  const gateway = process.argv[2] || 'qa/simulator'
-  run('test:recovery', '--', gateway, '--store', '--integrated')
-  run('test:recovery', '--', gateway, '--store')
-  run('test:app', '--', 'merchantLoyaltyLifecycle')
+  if (process.argv.includes('--serve')) {
+    child = spawn('node', ['--import', 'tsx', 'qa/simulator/commerce.ts', ...process.argv.slice(3)], {
+      stdio: 'inherit',
+      env: { ...env, MT_DISPOSABLE: '1' }
+    })
+    process.exitCode = await new Promise(resolve => child.once('exit', code => resolve(code ?? 1)))
+  } else {
+    const gateway = process.argv[2] || 'qa/simulator'
+    run('test:recovery', '--', gateway, '--store', '--integrated')
+    run('test:recovery', '--', gateway, '--store')
+    run('test:app', '--', 'merchantLoyaltyLifecycle')
+  }
 } finally {
   cleanup()
 }

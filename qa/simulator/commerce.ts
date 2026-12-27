@@ -1,0 +1,200 @@
+// This process is only launched by the disposable local sandbox. No production imports it.
+import { createServer } from 'node:http'
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import assert from 'node:assert/strict'
+import { ProtoWallet, PrivateKey, Transaction, P2PKH, PublicKey } from '@bsv/sdk'
+import { decodePaymentRequest, type Invite, type Signed } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
+import { FRAME_VERSION, sealFrame } from '@bsv/expo-wallet-toolbox/core/localpay/codec'
+import { PosService } from './service/controller'
+import { makeClient } from '../../src/pos/transport'
+import { fresh } from '../../src/pos/store'
+import { createMerchant } from '../../packages/payments'
+import { readCommand } from '../../server/request'
+import { readFileSync } from 'node:fs'
+
+async function main() {
+  assert(
+    process.env.BSV_NETWORK === 'testnet' &&
+      process.env.DATABASE_URL === process.env.TEST_DATABASE_URL &&
+      process.env.DATABASE_URL?.includes('@127.0.0.1:') &&
+      process.env.MT_DISPOSABLE === '1'
+  )
+  const merchantWallet = new ProtoWallet(PrivateKey.fromRandom()),
+    buyer = new ProtoWallet(PrivateKey.fromRandom())
+  const merchant = (await merchantWallet.getPublicKey({ identityKey: true })).publicKey
+  const origin = 'http://127.0.0.1:' + Number(process.env.LAB_PORT || 3377)
+  const url = 'https://gateway.invalid'
+  Object.assign(process.env, {
+    MERCHANT_ID: merchant,
+    MERCHANT_GATEWAY_URL: url,
+    CHECKOUT_SECRET: randomUUID(),
+    CHECKOUT_ORIGIN: origin,
+    CHECKOUT_CASHIER_KEY: PrivateKey.fromRandom().toHex(),
+    CHECKOUT_RETURN_ORIGINS: origin,
+    POS_API_TOKEN: randomUUID(),
+    BSV_BROADCASTER_URL: 'https://network.invalid',
+    RATE_URL: 'https://rates.invalid',
+    WEBHOOK_SECRET: randomUUID(),
+    WEBHOOK_URL: 'https://events.invalid/'
+  })
+  delete process.env.SECOND_RATE_URL
+  const { client, db, stores } = await import('../../server/db')
+  const { checkoutClient } = await import('../../server/hosted')
+  const { default: handle } = await import('../../server/handler')
+  const shop = createMerchant({
+    url: origin,
+    token: process.env.POS_API_TOKEN!,
+    webhookSecret: process.env.WEBHOOK_SECRET
+  })
+  const events = new Set<string>(),
+    seen = new Set<string>()
+  shop.on('payment.accepted', async p => {
+    events.add(p.id)
+  })
+  const gateway = new PosService({
+    merchant,
+    wallet: merchantWallet,
+    url,
+    chain: 'test',
+    name: 'Practice café',
+    accept: async (frame, n) => {
+      const { publicKey } = await merchantWallet.getPublicKey({
+        protocolID: [2, '3241645161d8'],
+        keyID: frame.derivationPrefix + ' ' + frame.derivationSuffix,
+        counterparty: frame.senderIdentityKey,
+        forSelf: true
+      })
+      const tx = Transaction.fromAtomicBEEF(frame.transaction),
+        output = tx.outputs[frame.outputIndex]
+      assert.equal(output.satoshis, n)
+      assert.equal(output.lockingScript.toHex(), new P2PKH().lock(PublicKey.fromString(publicKey).toAddress()).toHex())
+      seen.add(tx.id('hex'))
+      return tx.id('hex')
+    }
+  })
+  const realFetch = global.fetch
+  global.fetch = async (input, init) => {
+    const path = String(input)
+    if (path.startsWith(origin + '/api/')) return realFetch(input, init)
+    if (path === url + '/rpc') return Response.json({ result: await gateway.call(JSON.parse(String(init?.body))) })
+    if (path.startsWith('https://rates.invalid/'))
+      return Response.json({ 'bitcoin-cash-sv': { eur: 50, last_updated_at: Math.floor(Date.now() / 1000) } })
+    if (path.startsWith('https://network.invalid/tx/')) {
+      const txid = path.split('/').pop()!
+      return seen.has(txid) ? Response.json({ txid, txStatus: 'SEEN_ON_NETWORK' }) : new Response(null, { status: 404 })
+    }
+    if (path === 'https://events.invalid/') {
+      const h = new Headers(init?.headers)
+      await shop.handleWebhook(String(init?.body), h.get('x-mt-time')!, h.get('x-mt-signature')!)
+      return new Response(null, { status: 204 })
+    }
+    throw Error('Sandbox blocks external requests')
+  }
+  const admin = makeClient(
+    Object.assign(merchantWallet, { getNetwork: async () => ({ network: 'testnet' as const }) }),
+    'localhost',
+    'test',
+    'test',
+    'ios'
+  )
+  const cashier = checkoutClient()
+  const invite = await admin.gateway<Signed<Invite>>(url, 'invite')
+  await cashier.gateway(url, 'enroll', { invite: invite.payload.id, name: 'Web' })
+  await admin.gateway(url, 'approve', { cashier: await cashier.identity() })
+  await db.insert(stores).values({ owner: merchant, data: fresh() })
+  async function pay(key: string) {
+    const call = async (data: object) => {
+      const r = await fetch(origin + '/api/v1/checkout', { method: 'POST', body: JSON.stringify({ key, ...data }) })
+      assert(r.ok)
+      return r.json()
+    }
+    const r = await call({})
+    if (r.submitted) return r
+    const s = await decodePaymentRequest(r.code)
+    assert(s.network === 'test' && s.identityKey === merchant && s.amount)
+    const { derivationPrefix, derivationSuffix } = s
+    const dest = await buyer.getPublicKey({
+      protocolID: [2, '3241645161d8'],
+      keyID: derivationPrefix + ' ' + derivationSuffix,
+      counterparty: merchant,
+      forSelf: false
+    })
+    const tx = new Transaction()
+    tx.addOutput({
+      satoshis: s.amount,
+      lockingScript: new P2PKH().lock(PublicKey.fromString(dest.publicKey).toAddress())
+    })
+    const frame = sealFrame(
+      {
+        kind: 'bsv',
+        version: FRAME_VERSION,
+        transaction: Uint8Array.from(tx.toAtomicBEEF()),
+        outputIndex: 0,
+        derivationPrefix,
+        derivationSuffix,
+        senderIdentityKey: (await buyer.getPublicKey({ identityKey: true })).publicKey
+      },
+      s.psk
+    )
+    const result = await call({ invoice: r.invoice, frame: Buffer.from(frame).toString('base64') })
+    await shop.dispatch()
+    return result
+  }
+  const server = createServer(async (req, res) => {
+    res.setHeader('cache-control', 'no-store')
+    res.setHeader('referrer-policy', 'no-referrer')
+    if ('http://' + req.headers.host !== origin || (req.headers.origin && req.headers.origin !== origin)) {
+      res.writeHead(403).end()
+      return
+    }
+    try {
+      if (req.url?.startsWith('/api/')) return await handle(req, res)
+      if (req.method === 'GET' && (req.url === '/' || req.url === '/pay.html')) {
+        res.setHeader('content-type', 'text/html; charset=utf-8')
+        return res.end(readFileSync('qa/simulator/lab.html'))
+      }
+      if (req.method === 'POST' && req.headers['content-type'] === 'application/json') {
+        const b = (await readCommand(req)) as { key: string }
+        res.setHeader('content-type', 'application/json')
+        if (req.url === '/demo/create')
+          return res.end(
+            JSON.stringify(
+              await shop.createCheckout({
+                locationId: 'web',
+                externalOrderId: randomUUID(),
+                currency: 'EUR',
+                amount: 1080
+              })
+            )
+          )
+        if (req.url === '/demo/pay') return res.end(JSON.stringify(await pay(b.key)))
+      }
+      res.writeHead(404).end()
+    } catch {
+      res.writeHead(400).end()
+    }
+  })
+  server.listen(Number(new URL(origin).port), '127.0.0.1')
+  await once(server, 'listening')
+  console.log('Disposable checkout lab at ' + origin + ' · simulated BSV, no real wallet. Ctrl+C removes the store.')
+  if (process.argv.includes('--smoke')) {
+    const order = await shop.createCheckout({
+      locationId: 'web',
+      externalOrderId: 'smoke',
+      currency: 'EUR',
+      amount: 1080
+    })
+    const key = new URL(order.url).hash.slice(1)
+    assert.equal((await pay(key)).status, 'accepted')
+    assert.equal((await pay(key)).status, 'accepted')
+    assert(events.has(order.payment.id) && seen.size === 1)
+    console.log('One hosted payment, one simulated credit and one signed accepted event.')
+    server.close()
+    await client.end()
+  }
+}
+main().catch(() => {
+  console.error('Local checkout lab failed. Check the port and PostgreSQL.')
+  process.exitCode = 1
+})
