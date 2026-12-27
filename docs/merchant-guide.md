@@ -295,6 +295,18 @@ Finish or hold the basket, sync saved cash sales and resolve pending payments. G
 - **Reports** groups sales by period and tax rate. Open **Sales breakdown** for tax, tips and totals, or **Export files** to download the records. **Accounts** shows the journal. **BSV sales** shows accepted BSV at the original sale rates. Check the merchant wallet for current holdings and confirmation status.
 - **Requests** shows past requests. Owners can open **New withdrawal request** to record one. Owners can approve, decline or resolve a request with a review note. No request sends money. The [staff payout proposal](design/staff-payouts.md) explains the deferred workflow.
 
+### Invoices, credits and closing the books
+
+**Before the first sale**, open **More → Settings → Business and tax details**. Add the legal name and address needed for invoices. Set your registration, jurisdiction and reporting code if needed. A product’s code labels its tax treatment. Set the numeric rate separately. Choose whether a voluntary extra is a staff tip or business revenue with tax included. Confirm the shop time zone before saving.
+
+**For a customer invoice**, the owner can open a paid receipt and choose **Create a customer invoice**. Check the buyer details before issuing. An invoice can be saved as a PDF and reprinted with its original number. It records an existing sale and never collects a second payment.
+
+**For a refund**, review the request under **More → Requests**. After approval, choose **Record a credit** only when a price reduction or refund is confirmed. Choose the original line or spread the amount across the remaining lines. Review the tax adjustment and enter a unique reference. Choose **This drawer** only for cash already paid from the owner's open drawer. Skip the separate cash withdrawal so the refund is counted once. Use **External** for amounts settled elsewhere. Save the credit note PDF. Record returned goods separately.
+
+**For the end of a period**, sync every till and close each shift. Open **More → Accounts**. Check the period, counts, credits and outstanding requests. Review the account codes, save the journal and archive securely, then close through the last completed day. A close covers all earlier days and cannot be undone in the app. **BSV sales** lets you compare recorded amounts with your wallet statement and log conversions completed elsewhere.
+
+See [the accounting guide](accounting.md) for a worked example, file formats and local requirements to check before trading.
+
 ## Loyalty
 
 <table>

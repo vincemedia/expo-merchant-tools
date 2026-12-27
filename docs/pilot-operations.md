@@ -6,6 +6,8 @@ Use a separate gateway, database and build for each network. Start with the demo
 
 Deploy the store service before updating the tills. Owner setup uses the signed `mt.setup` method. With an older service the connection check fails. Keep the existing merchant identity, database and network. Shift notes, return records and archived flags use the existing JSON records. Upgrade all tills together so older clients cannot edit products without their archive status.
 
+The [accounting upgrade](accounting.md#upgrading-an-existing-shop) adds `shop_books`. Apply the schema before serving new requests. Update the service and all tills together. Older clients omit accounting fields when saving settings.
+
 1. Close shifts after syncing cash. Make sure no device has an unfinished payment or loyalty update. Schedule downtime and stop writes to the old service.
 2. Back up PostgreSQL and rehearse a restore into an empty, isolated database. Use your provider’s protected backup storage or a restricted encrypted volume. The following commands assume local PostgreSQL connection profiles named `merchant` and `merchant_drill`. Keep passwords out of command history.
 

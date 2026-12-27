@@ -17,7 +17,7 @@
 
 Fork the Expo and React Native app to build a branded till, add a mobile checkout alongside a shop's existing POS, or reuse the TypeScript pricing and reporting code in your own tools. The same app runs on phones and tablets, with separate owner and cashier permissions. A self-hostable Node.js service shares shop data through Drizzle and PostgreSQL.
 
-You can try a complete shift offline, import a catalogue and inspect the resulting journal without setting up a payment gateway. The starter imports products from CSV and exports sales, journal entries and tax summaries. You write the adapter for your vendor's API, identifiers and chart of accounts.
+You can try a complete shift offline, import a catalogue and inspect the resulting journal without setting up a payment gateway. The starter imports products from CSV and exports sales, journal entries and tax summaries through the app or a [read-only batch job](docs/accounting.md#run-an-export). You write the adapter for your vendor's API, identifiers and chart of accounts.
 
 <a href="docs/images/merchant-tools.mp4"><img src="docs/images/merchant-tools.gif" width="100%" alt="A cashier rings up three drinks, splits the bill between cash and BSV and awards two loyalty stamps."></a>
 
@@ -139,9 +139,11 @@ The [till client](src/pos/transport.ts) signs requests to `POST /api/store`. It 
 
 ## Connect an accounting system
 
+[Export guide](docs/accounting.md) · [Integration boundaries](docs/accounting.md#choose-an-integration-boundary) · [Localisation checklist](docs/accounting.md#adapting-a-fork-to-a-market) · [Upgrading an existing shop](docs/accounting.md#upgrading-an-existing-shop)
+
 ### Start with a journal export
 
-As the owner, select a reporting period and open **Reports → Export files**. Import `merchant-journal.csv` into a staging ledger. Join its `order` column to `id` in `merchant-sales.csv` for currency, tender and exchange-rate details. Use `merchant-tax.csv` for the breakdown by rate. The [export code](src/pos/Office.tsx) defines the headers.
+As the owner, select a reporting period and open **Reports → Export files**. Import `merchant-journal.csv` into a staging ledger. Join its `order` column to `id` in `merchant-sales.csv` for currency, tender and exchange-rate details. Use `merchant-tax.csv` for the breakdown by rate. Use `merchant-lines.csv` to match products and credits. Practice files have a `merchant-practice-` prefix. See the [journal and tax formatters](src/pos/exports.ts) and [sales register](src/pos/Office.tsx).
 
 For the €10.80 demo sale, the journal should balance like this. All values below are **euro cents**.
 
@@ -153,36 +155,35 @@ For the €10.80 demo sale, the journal should balance like this. All values bel
 | Tax | | 89 |
 | **Total** | **1080** | **1080** |
 
-Map these names to the merchant's chart of accounts. The journal adds a separate `Tips` credit when applicable. A cash and BSV split sale has tender `BSV` with a cash component. For cash-only sales, `cash` includes the money handed over, so subtract change before posting.
+Map roles to the merchant’s codes and names under **Accounts → Account mapping**. The journal adds a separate `Tips` credit when applicable. A cash and BSV split sale has tender `BSV` with a cash component. For cash-only sales, `cash` includes the money handed over, so subtract change before posting.
 
 ### Automate delivery
 
-Here is a starting point for a **server-side adapter**. Pass it a verified store sale. It preserves the original currency and tax bands, excludes pending orders and separates fiat amounts from satoshis.
+For file-based integrations run the [read-only export command](docs/accounting.md#run-an-export) against a configured database. To connect a proprietary API, supply one function that posts a balanced group. Use a worker with access to the intended shop database and its public merchant ID.
 
 ```ts
-import { taxBands, type Sale } from './src/pos/store'
+import { readBooks } from './server/books'
+import { postingGroups } from './src/pos/exports'
 
-export function toPosting(sale: Sale) {
-  if (!sale.paid || sale.tender === 'Card') return
-  const cash = Math.min(sale.cash, sale.total)
-  return {
-    order: sale.id,
-    time: new Date(sale.at).toISOString(),
-    currency: sale.config.currency,
-    debits: { cash, bsv: sale.total - cash },
-    credits: { revenue: sale.subtotal, tax: sale.tax, tips: sale.tip },
-    bands: taxBands(sale, sale.config),
-    payment: { invoice: sale.invoice, txid: sale.txid, sats: sale.sats }
+type Posting = ReturnType<typeof postingGroups>[number]
+
+export async function syncPeriod(
+  from: string,
+  to: string,
+  upsert: (key: string, entry: Posting) => Promise<void>
+) {
+  const snapshot = await readBooks(from, to)
+  for (const entry of postingGroups(snapshot)) {
+    await upsert(entry.key, entry)
   }
 }
 ```
 
-- **Units.** Fiat amounts use integer hundredths. Tax rates use basis points (`900` means 9%). Use the sale's stored values for historical postings. The journal time is Unix milliseconds and the sales CSV date is ISO 8601. Use the [shop's reporting time zone](src/pos/reports.ts) when closing a day.
-- **Delivery.** For automatic sync, add an outbox table to the [schema](server/schema.sql). In the same [transaction as the store write](server/service.ts), enqueue a posting when a sale first becomes paid. Have a worker deliver committed rows and record the remote ID. The outbox and worker are extensions you implement.
-- **Retries.** Use network, merchant ID and sale ID together as a unique posting key. Reuse it for retries at the destination. An invoice, a QR scan or a local practice receipt is insufficient evidence of payment.
-- **Corrections.** A refund request does not settle money. A returned item can change stock independently. Record the financial reversal when your settlement system confirms it and reference the original sale.
+- **Dates and units.** Both dates are inclusive in the shop time zone. Fiat amounts are integer hundredths and tax rates are basis points. The accounting job reads a consistent snapshot from PostgreSQL.
+- **Retries.** Use the same key at the destination for each retry. A credit gets its own key and links back to the original order. Keep the receiving API credentials on the server.
+- **Corrections.** An approved request and a stock return leave the journal unchanged. Owners can record a separate credit for a confirmed reduction. This creates a credit note and reverses the corresponding revenue and tax without sending BSV.
 
-Test a split payment, cash with change, a mixed-tax discount, a duplicate delivery and a cancelled invoice. Compare the imported journal totals to **Accounts** for the same period.
+Test a split payment, cash with change, a mixed-tax discount, a duplicate delivery and a credit in a later period. Compare the imported journal totals to **Accounts**. The [accounting guide](docs/accounting.md#reconcile-a-shift) walks through the numbers and the [Scrip comparison](docs/accounting.md#comparison-with-the-scrip-prototype) explains the design choices.
 
 ## Run the shared service locally
 
