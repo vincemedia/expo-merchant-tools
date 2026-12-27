@@ -21,7 +21,11 @@ appId: com.vincemedia.merchanttools
     id: 'input-Extra price'
 - inputText: '0.50'
 - tapOn: 'Done editing'
+- scrollUntilVisible:
+    element: 'Add extra'
+    direction: DOWN
 - tapOn: 'Add extra'
+- assertVisible: 'Remove Oat.*0.50'
 - tapOn: 'Save product'
 - tapOn: 'Back'
 - tapOn: 'Counter'

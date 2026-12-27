@@ -13,7 +13,7 @@ import {
   type Store
 } from '../src/pos/store'
 import { stageCash } from '../src/pos/offline'
-import { catalogueCSV } from '../src/pos/catalogue'
+import { catalogueCSV, withExtra } from '../src/pos/catalogue'
 import { receiptHTML } from '../src/pos/print'
 import { periodSales, insights, validDay, taxSummary } from '../src/pos/reports'
 import { readReport } from '../src/pos/evidence'
@@ -148,4 +148,11 @@ test('two distinct fresh rate sources must agree', async t => {
   } finally {
     process.env = env
   }
+})
+
+test('product save keeps an unsubmitted extra and rejects partial or duplicate drafts', () => {
+  assert.deepEqual(withExtra(item, { name: 'Oat', price: '0.50' }).options?.at(-1), { name: 'Oat', price: 50 })
+  assert.equal(withExtra(item, { name: '', price: '' }), item)
+  assert.throws(() => withExtra(item, { name: 'oat', price: '' }))
+  assert.throws(() => withExtra(item, { name: 'large', price: '1' }))
 })

@@ -4,8 +4,8 @@ import { Image, View } from 'react-native'
 import { Camera, ImagePlus, FileUp, Star, Plus, Trash2 } from 'lucide-react-native'
 import { randomId } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { B, T, Box, Field, Row, Disclosure, Sheet, Pick } from './ui'
-import { money, check, parseAmount, type Item } from './store'
-import { catalogueCSV } from './catalogue'
+import { money, check, type Item } from './store'
+import { catalogueCSV, withExtra, type ExtraDraft } from './catalogue'
 import type { Till } from './useTill'
 
 export function Photo({ value, set }: { value?: string; set: (v?: string) => void }) {
@@ -95,10 +95,21 @@ export function ImportProducts({ t }: { t: Till }) {
   )
 }
 
-export function Details({ t, item, set }: { t: Till; item: Item; set: (item: Item) => void }) {
-  const [name, N] = useState(''),
-    [price, P] = useState(''),
-    [tax, TAX] = useState(item.tax === undefined ? '' : String(item.tax / 100)),
+export function Details({
+  t,
+  item,
+  set,
+  draft,
+  editDraft
+}: {
+  t: Till
+  item: Item
+  set: (item: Item) => void
+  draft: ExtraDraft
+  editDraft: (draft: ExtraDraft) => void
+}) {
+  const { name, price } = draft
+  const [tax, TAX] = useState(item.tax === undefined ? '' : String(item.tax / 100)),
     [message, error] = useState('')
   const update = (patch: Partial<Item>) => set({ ...item, ...patch })
   return (
@@ -130,8 +141,13 @@ export function Details({ t, item, set }: { t: Till; item: Item; set: (item: Ite
             on={() => update({ options: item.options?.filter((_, j) => i !== j) })}
           />
         ))}
-        <Field label={copy('posExtraName')} value={name} set={N} placeholder={copy('posOatMilk')} />
-        <Field label={copy('posExtraPrice')} numeric value={price} set={P} />
+        <Field
+          label={copy('posExtraName')}
+          value={name}
+          set={v => editDraft({ ...draft, name: v })}
+          placeholder={copy('posOatMilk')}
+        />
+        <Field label={copy('posExtraPrice')} numeric value={price} set={v => editDraft({ ...draft, price: v })} />
         <B
           icon={Plus}
           soft
@@ -139,13 +155,8 @@ export function Details({ t, item, set }: { t: Till; item: Item; set: (item: Ite
           disabled={!name.trim() || !price || (item.options || []).length >= 12}
           on={() => {
             try {
-              check(
-                name.trim().length <= 80 && !item.options?.some(o => o.name === name.trim()),
-                'Choose a unique, shorter name.'
-              )
-              update({ options: [...(item.options || []), { name: name.trim(), price: parseAmount(price) }] })
-              N('')
-              P('')
+              set(withExtra(item, draft))
+              editDraft({ name: '', price: '' })
               error('')
             } catch (e) {
               error((e as Error).message)

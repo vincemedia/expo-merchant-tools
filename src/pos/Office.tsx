@@ -1,3 +1,4 @@
+import { withExtra } from './catalogue'
 import { Kitchen, CashLog, Review, Overview, Health } from './Operations'
 import { calendar, periodSales, taxSummary, validDay } from './reports'
 import { lineName } from './store'
@@ -66,6 +67,7 @@ export async function csv(name: string, rows: unknown[][]) {
 function Stock({ t }: { t: Till }) {
   const [scanning, scan] = useState(false),
     [movement, move] = useState<'Delivery' | 'Damage' | 'Waste' | 'Correction'>('Correction')
+  const [draft, editDraft] = useState({ name: '', price: '' })
   const [item, I] = useState<Item>(),
     [original, remember] = useState<Item>(),
     [filter, filterBy] = useState<keyof ReturnType<typeof stockList>>('All'),
@@ -81,6 +83,7 @@ function Stock({ t }: { t: Till }) {
   const stale = t.error.startsWith('Product changed')
   function edit(i: Item, existing = true) {
     t.fail('')
+    editDraft({ name: '', price: '' })
     move('Correction')
     remember(existing ? i : undefined)
     I(i)
@@ -175,7 +178,12 @@ function Stock({ t }: { t: Till }) {
                       type: 'item',
                       expected: original,
                       movement,
-                      item: { ...item, barcode: catalogueCode(item.barcode), price: parseAmount(price), stock: count }
+                      item: {
+                        ...withExtra(item, draft),
+                        barcode: catalogueCode(item.barcode),
+                        price: parseAmount(price),
+                        stock: count
+                      }
                     })
                     I(undefined)
                   })
@@ -228,7 +236,7 @@ function Stock({ t }: { t: Till }) {
             </T>
           )}
           <B soft icon={ScanLine} label={copy('posScanProductBarcode')} on={() => scan(true)} />
-          <Details item={item} set={I} t={t} />
+          <Details item={item} set={I} t={t} draft={draft} editDraft={editDraft} />
 
           {stale && (
             <B

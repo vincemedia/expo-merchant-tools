@@ -67,3 +67,18 @@ export function suggestions(
       .slice(0, 12)
   return [...items].sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity))
 }
+
+export type ExtraDraft = { name: string; price: string }
+export function withExtra(item: Item, draft: ExtraDraft) {
+  const name = draft.name.trim(),
+    price = draft.price.trim(),
+    options = item.options || []
+  if (!name && !price) return item
+  check(name && price, 'Fill in the extra name and price, or clear both fields.')
+  check(options.length < 12, 'A product can have up to 12 extras.')
+  check(
+    name.length <= 80 && !options.some(o => o.name.toLowerCase() === name.toLowerCase()),
+    'Choose a unique, shorter name.'
+  )
+  return { ...item, options: [...options, { name, price: parseAmount(price) }] }
+}
