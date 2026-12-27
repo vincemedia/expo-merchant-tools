@@ -212,3 +212,20 @@ export function encodeCSV(rows: unknown[][]) {
     )
     .join('\r\n')
 }
+
+// A connector can upsert each group independently, even when two export windows overlap.
+// Only pass journal lines to the destination. Billing details stay in the local archive.
+export function postingGroups(data: AccountingExport) {
+  const grouped = new Map<string, AccountingExport['entries']>()
+  for (const entry of data.entries) {
+    const group = grouped.get(entry.key) ?? []
+    group.push(entry)
+    grouped.set(entry.key, group)
+  }
+  return [...grouped]
+    .map(([key, lines]) => {
+      if (lines.reduce((sum, e) => sum + e.debit - e.credit, 0) !== 0) throw Error('Unbalanced journal entry')
+      return { key, currency: data.currency, day: lines[0].day, lines }
+    })
+    .sort((a, b) => a.day.localeCompare(b.day))
+}

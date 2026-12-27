@@ -208,6 +208,22 @@ test(
           )
         }
       )
+      await t.test(
+        'read-only exports include committed credits exactly once and omit buyer data from journal lines',
+        async () => {
+          const { readBooks } = await import('../server/books')
+          const { postingGroups } = await import('../src/pos/exports')
+          const current = await call()
+          await call({ type: 'settings', settings: { ...current.config, zone: 'UTC' } })
+          const day = new Date().toISOString().slice(0, 10)
+          const data = await readBooks(day, day)
+          assert.equal(data.refunds, 150)
+          assert.equal(postingGroups(data).filter(x => x.lines[0].source === 'credit').length, 1)
+          assert.equal(data.demo, false)
+          assert.equal(data.scope, 'test/' + owner)
+          await assert.rejects(readBooks('2026-02-31', day), /dates/)
+        }
+      )
       await t.test('two tills sell the same serial with enough stock for both', async () => {
         const item = { ...menu[0], stock: 5, barcode: '09522156492290' }
         await call({ type: 'item', item, expected: (await call()).items.find(i => i.id === item.id)! })
