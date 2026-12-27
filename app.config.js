@@ -77,6 +77,7 @@ module.exports = {
       }
     ],
     './plugins/withSharedNativePods',
+    './plugins/withShiftWidget',
     [
       'expo-camera',
       {

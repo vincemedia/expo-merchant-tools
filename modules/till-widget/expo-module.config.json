@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["TillWidgetModule"] },
+  "android": { "modules": ["tools.merchant.widget.TillWidgetModule"] }
+}

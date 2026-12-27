@@ -5,6 +5,7 @@ node_modules/
 .DS_Store
 /ios
 /android
+/modules/*/android/build/
 .expo/
 expo-env.d.ts
 dist/

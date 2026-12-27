@@ -1,0 +1,10 @@
+<resources>
+    <string name="shift_title">My Shift</string>
+    <string name="shift_description">See your shift at a glance and jump back into the till.</string>
+    <string name="shift_brand">Merchant Tools</string>
+    <string name="shift_hint">See your latest shift</string>
+    <string name="shift_open">Open till ↗</string>
+    <color name="shift_paper">#F7F6F1</color>
+    <color name="shift_ink">#1C1B18</color>
+    <color name="shift_muted">#605D57</color>
+</resources>
