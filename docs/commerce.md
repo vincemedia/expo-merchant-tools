@@ -1,0 +1,24 @@
+# Online checkout
+
+The storefront owns the basket, taxes, stock and order. The shared store issues a BSV invoice via the merchant gateway and verifies a receipt without an open mobile app. The database and gateway must stay available. An uploaded response, return URL or browser message cannot authorise fulfilment.
+
+1. Run the [store migration](../README.md#run-the-shared-service-locally). Configure a shop, gateway, rate provider and broadcaster on the same network. Set `BSV_NETWORK=testnet` first. Use a separate database per network.
+2. On the store service set `CHECKOUT_ORIGIN` to its public HTTPS origin and `CHECKOUT_RETURN_ORIGINS` to a comma-separated list of exact HTTPS storefront origins. Set `CHECKOUT_SECRET` to an independent high-entropy secret of at least 32 characters. Keep links private. Rotating this secret invalidates links.
+3. Provision a dedicated **unfunded** cashier signing identity in a secret manager. Supply its 64-character hexadecimal private key only to the backend and enrolment process as `CHECKOUT_CASHIER_KEY`. Never reuse a receiving wallet, owner or staff key. With a fresh gateway invitation in `CHECKOUT_INVITE`, run `npm run checkout:enroll` and approve the printed public identity in the merchant gateway. Remove the invitation. The identity can issue and submit invoices, never withdraw. The gateway holds the merchant funds.
+4. Configure a separate location-scoped API token for your storefront and webhook delivery as in the [integration guide](integrations.md#server-configuration). Schedule `npm run checkout:recover` and `npm run pos:dispatch` independently, for example once a minute. Recovery checks up to 20 due submissions. Alert on persistent pending payments. Never replace an uncertain order.
+
+```ts
+// Server only. Read prices and order identity from your shop database.
+const { payment, url } = await merchant.createCheckout({
+  locationId: 'web', externalOrderId: 'order-1042', amount: 1080, currency: 'EUR',
+  successUrl: 'https://shop.example.com/orders/1042',
+  cancelUrl: 'https://shop.example.com/orders/1042'
+})
+// Save payment.id before redirecting the buyer to url.
+```
+
+Retry identical terms with the same location and external ID. A changed order returns 409. An expired, unsubmitted quote can be refreshed by repeating creation. A submitted order keeps its original transaction. Use `refreshCheckout(id)` for recovery and `cancel(id)` to close an unsubmitted checkout. The return link alone never cancels an order. Always check the signed event and re-read the payment on the server. Match its ID, order, network, location, amount, currency and accepted status before fulfilling once. See [webhook example](../examples/webhook.ts). Retain external receipts and accounting entries in your existing system.
+
+## Payment trust
+
+Customers approve a BRC-29 output through their own BRC-100 wallet. The served page can exercise granted permissions, so protect the publishing account and origin. The store saves the submitted frame before contacting the gateway. A retry asks for the existing receipt first and can submit only the saved frame. Acceptance requires a signed receipt from the pinned merchant for the same invoice, satoshis and transaction, plus an independent BSV Broadcaster read of that transaction at SEEN_ON_NETWORK or later with no competing transaction. This zero-confirmation policy excludes miner collusion. Review the [wallet and recovery limits](integrations.md#wallet-compatibility) before piloting.

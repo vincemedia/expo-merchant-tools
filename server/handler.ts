@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { hosted } from './hosted'
 import { present } from './presentation'
 import { paymentApi } from './payments'
 import { ready } from './readiness'
@@ -20,6 +21,7 @@ export default async function handle(req: IncomingMessage & { body?: unknown }, 
   const url = new URL(req.url || '/api/store', 'http://localhost')
   if (url.pathname === '/api/store' && url.searchParams.has('mtRoute'))
     url.pathname = '/api/v1/' + url.searchParams.get('mtRoute')
+  if (url.pathname === '/api/v1/checkout') return hosted(req, res)
   if (url.pathname === '/api/v1/present') return present(req, res)
   if (url.pathname.startsWith('/api/v1/')) return paymentApi(req, res, url)
   if (req.method === 'HEAD') {

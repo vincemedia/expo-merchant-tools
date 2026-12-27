@@ -47,3 +47,11 @@ CREATE TABLE IF NOT EXISTS mt_presentations (
  capability text UNIQUE NOT NULL, expires bigint NOT NULL, request jsonb,
  amount integer NOT NULL, currency text NOT NULL, response text, closed boolean NOT NULL DEFAULT false
 );
+
+-- A hosted order belongs to the external register. It never mutates a till shift.
+CREATE TABLE IF NOT EXISTS mt_checkouts (
+ payment_id uuid PRIMARY KEY REFERENCES mt_payments(id) ON DELETE CASCADE,
+ terms jsonb NOT NULL, expires bigint NOT NULL, request jsonb,
+ frame text, expected_txid text UNIQUE, next_check bigint NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS mt_checkout_due ON mt_checkouts(next_check) WHERE frame IS NOT NULL;

@@ -8,6 +8,39 @@ servers:
 security:
   - token: []
 paths:
+  /checkouts:
+    post:
+      operationId: createCheckout
+      description: Create or recover a hosted BSV checkout from a trusted backend.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CheckoutOrder'}
+      responses:
+        '200':
+          description: Private checkout URL, payment and quote expiry
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [payment, url, expires]
+                properties:
+                  payment: {$ref: '#/components/schemas/Payment'}
+                  url: {type: string, format: uri}
+                  expires: {type: integer}
+        default: {$ref: '#/components/responses/Failure'}
+  /checkouts/refresh:
+    post:
+      operationId: refreshCheckout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [id], properties: {id: {type: string, format: uuid}}}
+      responses:
+        '200': {$ref: '#/components/responses/Payment'}
+        default: {$ref: '#/components/responses/Failure'}
   /payments:
     post:
       operationId: createPayment
@@ -157,6 +190,18 @@ components:
         application/json:
           schema: {type: object, properties: {error: {type: string}}}
   schemas:
+    CheckoutOrder:
+      type: object
+      required: [externalOrderId, locationId, amount, currency]
+      additionalProperties: false
+      properties:
+        locationId: {type: string, pattern: '^[A-Za-z0-9-]{1,80}$'}
+        externalOrderId: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$'}
+        amount: {type: integer, minimum: 1, maximum: 100000000}
+        currency: {enum: [EUR, USD, GBP, CHF, CAD, AUD]}
+        productIds: {type: array, maxItems: 200, items: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$'}}
+        successUrl: {type: string, format: uri}
+        cancelUrl: {type: string, format: uri}
     Order:
       type: object
       required: [externalOrderId, locationId, amount, currency]
@@ -173,7 +218,7 @@ components:
       properties:
         id: {type: string, format: uuid}
         status: {enum: [requested, pending, accepted, cancelled]}
-        mode: {enum: [terminal, integrated]}
+        mode: {enum: [terminal, integrated, hosted]}
         network: {enum: [main, test]}
         locationId: {type: string}
         externalOrderId: {type: string}

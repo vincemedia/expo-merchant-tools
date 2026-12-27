@@ -25,7 +25,8 @@ import { empty, fresh, menu } from '../src/pos/store'
 async function main() {
   const { PosService, emptyState } = await import(pathToFileURL(resolve(process.argv[2], 'service/controller.ts')).href)
   const owner = new ProtoWallet(PrivateKey.fromRandom()),
-    cashier = new ProtoWallet(PrivateKey.fromRandom()),
+    cashierKey = PrivateKey.fromRandom(),
+    cashier = new ProtoWallet(cashierKey),
     buyer = new ProtoWallet(PrivateKey.fromRandom())
   const merchant = (await owner.getPublicKey({ identityKey: true })).publicKey
   const url = 'https://gateway.invalid'
@@ -263,31 +264,36 @@ async function main() {
     )
     const code = encodePos(ticket.invoice)
     QRCode.create(code, { errorCorrectionLevel: 'Q' })
-    const session = await decodePaymentRequest(code)
+    const makeFrame = async (code: string) => {
+      const session = await decodePaymentRequest(code)
+      const { derivationPrefix, derivationSuffix } = session
+      const dest = await buyer.getPublicKey({
+        protocolID: [2, '3241645161d8'],
+        keyID: derivationPrefix + ' ' + derivationSuffix,
+        counterparty: merchant,
+        forSelf: false
+      })
+      const tx = new Transaction()
+      tx.addOutput({
+        satoshis: session.amount!,
+        lockingScript: new P2PKH().lock(PublicKey.fromString(dest.publicKey).toAddress())
+      })
+      const frame = sealFrame(
+        {
+          kind: 'bsv',
+          version: FRAME_VERSION,
+          transaction: Uint8Array.from(tx.toAtomicBEEF()),
+          outputIndex: 0,
+          derivationPrefix,
+          derivationSuffix,
+          senderIdentityKey: (await buyer.getPublicKey({ identityKey: true })).publicKey
+        },
+        session.psk
+      )
+      return { tx, frame, session }
+    }
+    const { tx, frame, session } = await makeFrame(code)
     const { derivationPrefix, derivationSuffix } = session
-    const dest = await buyer.getPublicKey({
-      protocolID: [2, '3241645161d8'],
-      keyID: derivationPrefix + ' ' + derivationSuffix,
-      counterparty: merchant,
-      forSelf: false
-    })
-    const tx = new Transaction()
-    tx.addOutput({
-      satoshis: session.amount!,
-      lockingScript: new P2PKH().lock(PublicKey.fromString(dest.publicKey).toAddress())
-    })
-    const frame = sealFrame(
-      {
-        kind: 'bsv',
-        version: FRAME_VERSION,
-        transaction: Uint8Array.from(tx.toAtomicBEEF()),
-        outputIndex: 0,
-        derivationPrefix,
-        derivationSuffix,
-        senderIdentityKey: (await buyer.getPublicKey({ identityKey: true })).publicKey
-      },
-      session.psk
-    )
     const saved = receive(ticket, frame)
     const store = lab
       ? await till.store(cfg, { id: ticket.id, device: 'register', action: ticket.action }, ticket)
@@ -440,6 +446,55 @@ async function main() {
     assert.ok(result)
     assert.equal(result.receipt.payload.txid, tx.id('hex'))
     assert.equal(credits, 1)
+    if (pos && server) {
+      process.env.CHECKOUT_CASHIER_KEY = cashierKey.toHex()
+      process.env.CHECKOUT_ORIGIN = 'https://store.invalid'
+      process.env.CHECKOUT_SECRET = randomUUID()
+      process.env.CHECKOUT_RETURN_ORIGINS = 'https://cart.invalid'
+      const terms = {
+        externalOrderId: 'WEB-1',
+        currency: 'EUR',
+        amount: 650,
+        locationId: 'cafe',
+        successUrl: 'https://cart.invalid/done'
+      }
+      await assert.rejects(pos.createCheckout({ ...terms, successUrl: 'https://other.invalid' }))
+      const [a, b] = await Promise.all([pos.createCheckout(terms), pos.createCheckout(terms)])
+      assert.equal(a.url, b.url)
+      await assert.rejects(pos.createCheckout({ ...terms, amount: 660 }))
+      const endpoint = 'http://127.0.0.1:' + (server.address() as { port: number }).port + '/api/v1/checkout'
+      const key = new URL(a.url).hash.slice(1)
+      const poll = async (body = {}) => original(endpoint, { method: 'POST', body: JSON.stringify({ key, ...body }) })
+      assert.equal((await poll({ key: key + 'a' })).status, 404)
+      const web = await (await poll()).json()
+      assert.equal(web.amount, 650)
+      const payment = await makeFrame(web.code)
+      const payload = { frame: Buffer.from(payment.frame).toString('base64'), invoice: web.invoice }
+      assert.equal((await poll({ ...payload, invoice: 'wrong' })).status, 400)
+      delayed = true
+      assert.equal((await (await poll(payload)).json()).status, 'pending')
+      assert.equal(credits, 2)
+      await assert.rejects(pos.cancel(a.payment.id))
+      const due = async () => {
+        const { client } = await import('../server/db')
+        await client`UPDATE mt_checkouts SET next_check=0 WHERE payment_id=${a.payment.id}`
+      }
+      await due()
+      assert.equal((await pos.refreshCheckout(a.payment.id)).status, 'pending')
+      delayed = false
+      await due()
+      const paid = await (await poll()).json()
+      assert.equal(paid.status, 'accepted')
+      assert.equal(paid.returnUrl, terms.successUrl)
+      assert.equal((await pos.getPayment(a.payment.id)).txid, payment.tx.id('hex'))
+      assert.equal((await (await poll(payload)).json()).status, 'accepted')
+      assert.equal(credits, 2)
+      const abandoned = await pos.createCheckout({ ...terms, externalOrderId: 'WEB-2' })
+      assert.equal((await pos.cancel(abandoned.payment.id)).status, 'cancelled')
+      console.log(
+        'Hosted checkout verified once after lost settlement reply, delayed visibility, duplicate create and upload.'
+      )
+    }
     console.log('Passed signed pairing, QR invoice, BRC-29 output and lost-response settlement recovery')
   } finally {
     server?.close()

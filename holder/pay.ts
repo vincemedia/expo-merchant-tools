@@ -2,6 +2,8 @@ import { WalletClient } from '@bsv/sdk'
 import { authorizePurchase, inspectInvoice } from './customer'
 const wallet = new WalletClient('auto', location.hostname)
 const key = location.hash.slice(1)
+const hosted = key.includes('.')
+let invoice: string | undefined
 const $ = (id: string) => document.getElementById(id)!
 const button = $('proceed') as HTMLButtonElement
 const status = (text: string) => {
@@ -22,15 +24,36 @@ function action(label: string, fn: () => Promise<void>) {
   }
 }
 async function send(frame?: string) {
-  const res = await fetch('/api/v1/present', {
+  const res = await fetch(hosted ? '/api/v1/checkout' : '/api/v1/present', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ key, frame }),
+    body: JSON.stringify({ key, frame, invoice }),
     redirect: 'error',
-    signal: AbortSignal.timeout(12000)
+    signal: AbortSignal.timeout(hosted ? 28000 : 12000)
   })
   if (!res.ok) throw Error('Check invoice.')
   return res.json()
+}
+let checks = 0
+async function showResult(r: Awaited<ReturnType<typeof send>>) {
+  if (!hosted || !(r.submitted || r.status === 'expired' || r.status === 'cancelled')) return false
+  button.hidden = true
+  $('handoff')?.remove()
+  const paid = r.status === 'accepted'
+  if (paid || !r.submitted) {
+    $('name').textContent = paid ? 'Payment verified' : r.status === 'expired' ? 'Quote expired' : 'Checkout cancelled'
+    status(paid ? 'The shop has received your payment.' : 'Return to the shop to check this order before trying again.')
+    if (r.returnUrl) action('Return to shop', async () => location.assign(r.returnUrl))
+  } else {
+    status('Payment submitted. Waiting for verification. Do not pay again.')
+    const update = async () => {
+      await showResult(await send())
+    }
+    action('Check payment', update)
+    if (++checks <= 12)
+      setTimeout(() => void update().catch(() => status('Check the original payment again. Do not pay twice.')), 5000)
+  }
+  return true
 }
 async function start() {
   if (!key) {
@@ -50,16 +73,20 @@ async function start() {
     })
     return
   }
-  if (!/^[a-f0-9]{64}$/.test(key)) throw Error()
+  if (!hosted && !/^[a-f0-9]{64}$/.test(key)) throw Error()
   const r = await send()
-  const s = await inspectInvoice(r.code)
-  $('name').textContent = s.merchantName || 'BSV payment'
+  invoice = r.invoice
+  if (hosted) $('help').textContent = 'Use your BSV wallet. Never share your recovery words.'
+
   $('amount').textContent = new Intl.NumberFormat(undefined, { style: 'currency', currency: r.currency }).format(
     r.amount / 100
   )
+  if (await showResult(r)) return
+  const s = await inspectInvoice(r.code)
+  $('name').textContent = s.merchantName || 'BSV payment'
   $('network').textContent = s.network === 'main' ? 'Mainnet' : 'Testnet'
   $('detail').textContent = (s.amount / 1e8).toFixed(8) + ' BSV · ' + s.identityKey.slice(-10)
-  const store = 'mt.response.' + key
+  const store = 'mt.response.' + key + (invoice || '')
   function submitted() {
     button.hidden = true
     status('Response sent. Wait for the cashier to confirm payment. Do not pay again.')
@@ -70,7 +97,12 @@ async function start() {
     if (!frame) throw Error()
     action('Retry the same response', retry)
     status('Sending your response…')
-    if ((await send(frame)).received) submitted()
+    const result = await send(frame)
+    if (await showResult(result)) {
+      sessionStorage.removeItem(store)
+      return
+    }
+    if (result.received) submitted()
   }
   if (r.submitted) return submitted()
   if (sessionStorage.getItem(store)) {
@@ -84,7 +116,11 @@ async function start() {
     open.href = scheme + '?url=' + encodeURIComponent(location.href)
     button.after(open)
   }
-  status('Compare the shop and both amounts with the till. Your wallet may charge a network fee.')
+  status(
+    hosted
+      ? 'Check the shop and total. Your wallet may charge a network fee.'
+      : 'Compare the shop and both amounts with the till. Your wallet may charge a network fee.'
+  )
   action('Check wallet', async () => {
     const { network } = await wallet.getNetwork({})
     if (network !== (s.network === 'test' ? 'testnet' : 'mainnet'))
@@ -92,6 +128,7 @@ async function start() {
     status('Review the amount and fee in your wallet before approving.')
     action('Approve ' + s.amount + ' sat in wallet', async () => {
       const fresh = await send()
+      if (await showResult(fresh)) return
       if (fresh.submitted) return submitted()
       if (fresh.code !== r.code || Date.now() + 10000 >= r.expires || sessionStorage.getItem(store)) throw Error()
       await authorizePurchase(wallet, r.code, frame => sessionStorage.setItem(store, frame))

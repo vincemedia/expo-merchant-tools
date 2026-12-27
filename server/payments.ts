@@ -6,18 +6,9 @@ import { db } from './db'
 import { readCommand, BodyTooLarge } from './request'
 import { signature, type Payment, type PaymentEvent } from '../packages/payments'
 import { check, type Sale } from '../src/pos/store'
+import { Failure, fail, record, location, order, ref } from './paymentRecords'
+import { createCheckout, refreshHosted, cancelHosted } from './hosted'
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
-const location = z.string().regex(/^[A-Za-z0-9-]{1,80}$/)
-const ref = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$/)
-const order = z
-  .object({
-    locationId: location,
-    externalOrderId: ref,
-    amount: z.number().int().min(1).max(100000000),
-    currency: z.string().regex(/^[A-Z]{3}$/),
-    productIds: z.array(ref).max(200).optional()
-  })
-  .strict()
 const uuid = z.string().uuid()
 const network = process.env.BSV_NETWORK === 'mainnet' ? 'main' : 'test'
 export function authorizeLocation(user: string, place: string) {
@@ -30,19 +21,6 @@ export async function waiting(tx: Tx, owner: string, user: string, place: string
     sql`SELECT payload FROM mt_payments WHERE owner=${owner} AND location=${authorizeLocation(user, place)} AND payload->>'status'='requested' AND payload->>'network'=${network} ORDER BY (payload->>'createdAt')::bigint,id LIMIT 50`
   )
   return { orders: rows.map(r => r.payload) }
-}
-async function record(tx: Tx, owner: string, p: Payment, create = false) {
-  const e: PaymentEvent = { version: 1, id: randomUUID(), type: `payment.${p.status}`, payment: p }
-  if (create)
-    await tx.execute(
-      sql`INSERT INTO mt_payments(id,owner,location,external_id,payload) VALUES (${p.id},${owner},${p.locationId},${p.externalOrderId},${JSON.stringify(p)}::jsonb)`
-    )
-  else
-    await tx.execute(
-      sql`UPDATE mt_payments SET payload=${JSON.stringify(p)}::jsonb WHERE owner=${owner} AND id=${p.id}`
-    )
-  await tx.execute(sql`INSERT INTO mt_events(id,payment_id,event) VALUES (${e.id},${p.id},${JSON.stringify(e)}::jsonb)`)
-  return p
 }
 export async function transition(
   tx: Tx,
@@ -78,6 +56,7 @@ export async function transition(
     p = row?.payload
     check(
       p &&
+        p.mode !== 'hosted' &&
         p.network === network &&
         p.amount === sale.total &&
         p.currency === sale.config.currency &&
@@ -120,17 +99,6 @@ function matches(token: string, secret?: string) {
     Buffer.byteLength(secret) === Buffer.byteLength(token) &&
     timingSafeEqual(Buffer.from(secret), Buffer.from(token))
   )
-}
-class Failure extends Error {
-  constructor(
-    public code: number,
-    msg: string
-  ) {
-    super(msg)
-  }
-}
-function fail(code: number, msg: string): never {
-  throw new Failure(code, msg)
 }
 export async function dispatch(owner: string) {
   const secret = process.env.WEBHOOK_SECRET,
@@ -201,6 +169,11 @@ export async function paymentApi(req: IncomingMessage, res: ServerResponse, url:
       return location.parse(s)
     }
     if (post && path === 'dispatch' && admin) return send(await dispatch(owner))
+    if (post && path === 'checkouts') return send(await createCheckout(owner, await readCommand(req), at))
+    if (post && path === 'checkouts/refresh') {
+      const { id } = z.object({ id: uuid }).parse(await readCommand(req))
+      return send(await refreshHosted(owner, id, scope))
+    }
     if (post && path === 'payments') {
       const o = order.parse(await readCommand(req))
       at(o.locationId)
@@ -215,6 +188,7 @@ export async function paymentApi(req: IncomingMessage, res: ServerResponse, url:
           if (r) {
             const p = r.payload
             if (
+              p.mode !== 'integrated' ||
               p.amount !== o.amount ||
               p.currency !== o.currency ||
               JSON.stringify(p.productIds) !== JSON.stringify(o.productIds)
@@ -301,6 +275,7 @@ export async function paymentApi(req: IncomingMessage, res: ServerResponse, url:
           )
           if (!r) fail(404, 'Unknown payment.')
           if (!post || r.payload.status === 'cancelled') return r.payload
+          if (r.payload.mode === 'hosted') return cancelHosted(tx, owner, r.payload)
           if (r.payload.status !== 'requested') fail(409, 'Check this invoice on the till before cancelling.')
           return record(tx, owner, { ...r.payload, status: 'cancelled', updatedAt: Date.now() })
         })
