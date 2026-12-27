@@ -1,3 +1,4 @@
+import { Demo, type SetupRole } from '../src/pos/Demo'
 import React, { useEffect, useState } from 'react'
 import {
   View,
@@ -16,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { StatusBar } from 'expo-status-bar'
 import {
   CircleAlert,
+  ChevronDown,
   X,
   House,
   Store,
@@ -40,6 +42,19 @@ export default function Merchant() {
   const t = useTill(),
     { s, config, go, page } = t
   const [guided, guide] = useState(false)
+  const [exploring, explore] = useState(false)
+  const [setupRole, setSetupRole] = useState<SetupRole>('')
+  const canExplore = t.demo && !t.job && !t.ticket && !t.busy && page !== 'Checkout'
+  function leavePractice(role: SetupRole) {
+    if (!canExplore) return
+    setSetupRole(role)
+    guide(false)
+    t.lock()
+  }
+  useEffect(() => {
+    if (config) setSetupRole('')
+    if (!canExplore) explore(false)
+  }, [config, canExplore])
   const walkthrough = t.demo && ['Counter', 'Basket', 'Checkout', 'Payment', 'Receipt'].includes(page)
   useEffect(() => {
     if (!walkthrough) guide(false)
@@ -80,6 +95,27 @@ export default function Merchant() {
     return () => clearInterval(timer)
   }, [config, t.offline, t.queue, t.busy, t.job, t.ticket, s])
   const pay = !!t.job || !!t.ticket || ['Payment', 'Checkout', 'Receipt'].includes(page)
+  const heading = (
+    <View style={{ flex: 1 }}>
+      <T heading size={page === 'Counter' ? 20 : 24} bold lines={!short && (width < 380 || fontScale > 1.15) ? 2 : 1}>
+        {page === 'Counter' ? s.config.name : (title[page] ?? page)}
+      </T>
+      {t.demo ? (
+        <Row
+          style={{ gap: 4, alignSelf: 'flex-start', borderRadius: 9, backgroundColor: c.wash, paddingHorizontal: 7 }}
+        >
+          <T bold size={13} color={c.accentText} lines={1}>
+            {copy('demoBadge')}
+          </T>
+          {canExplore && <ChevronDown color={c.accentText} size={15} />}
+        </Row>
+      ) : (
+        <T muted size={13} lines={1}>
+          {chain === 'main' ? 'Mainnet' : 'Testnet'} · {t.owner ? 'Owner' : config?.name}
+        </T>
+      )}
+    </View>
+  )
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <StatusBar style={c === dark ? 'light' : 'dark'} />
@@ -98,19 +134,19 @@ export default function Merchant() {
                 style={{ width: 44, height: 44, borderRadius: 14 }}
               />
             )}
-            <View style={{ flex: 1 }}>
-              <T
-                heading
-                size={page === 'Counter' ? 20 : 24}
-                bold
-                lines={!short && (width < 380 || fontScale > 1.15) ? 2 : 1}
+            {canExplore ? (
+              <B
+                quiet
+                label={copy('exploreDemo')}
+                hint={page === 'Counter' ? s.config.name : (title[page] ?? page)}
+                style={{ flex: 1, paddingHorizontal: 0, paddingVertical: 0, justifyContent: 'flex-start' }}
+                on={() => explore(true)}
               >
-                {page === 'Counter' ? s.config.name : (title[page] ?? page)}
-              </T>
-              <T muted size={13} lines={1}>
-                {t.demo ? 'Demo café' : chain === 'main' ? 'Mainnet' : 'Testnet'} · {t.owner ? 'Owner' : config.name}
-              </T>
-            </View>
+                {heading}
+              </B>
+            ) : (
+              heading
+            )}
             {['Counter', 'Basket', 'Checkout'].includes(page) && !t.job && !t.ticket && (
               <SaleHelp demo={t.demo} start={guided ? undefined : () => guide(true)} />
             )}
@@ -149,6 +185,9 @@ export default function Merchant() {
             )}
           </Row>
         )}
+        {exploring && canExplore && (
+          <Demo t={t} close={() => explore(false)} start={() => guide(true)} setup={leavePractice} />
+        )}
         {guided && walkthrough && <Guide t={t} stop={() => guide(false)} />}
         {!!config && !t.demo && (t.offline || t.queue.length > 0) && (
           <B
@@ -178,15 +217,15 @@ export default function Merchant() {
           </View>
         )}
         {!config ? (
-          <Setup t={t} />
+          <Setup t={t} initial={setupRole} />
         ) : pay ? (
-          <Payment key={page} t={t} />
+          <Payment key={page} t={t} explore={() => explore(true)} />
         ) : page === 'Counter' || page === 'Basket' ? (
           <Counter t={t} />
         ) : page === 'Loyalty' ? (
           <Loyalty t={t} />
         ) : (
-          <Office key={page} t={t} theme={theme} setTheme={setTheme} />
+          <Office explore={() => explore(true)} key={page} t={t} theme={theme} setTheme={setTheme} />
         )}
         {config && isRoot && !t.job && !t.ticket && (
           <Row

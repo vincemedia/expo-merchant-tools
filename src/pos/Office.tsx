@@ -1,3 +1,4 @@
+import { ResetDemo } from './Demo'
 import { productPhoto } from './productPhoto'
 import { ShiftReport } from './ShiftReport'
 import { withExtra } from './catalogue'
@@ -20,6 +21,7 @@ import * as Sharing from 'expo-sharing'
 import { randomId } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import {
   ChefHat,
+  Coffee,
   Monitor,
   Moon,
   Sun,
@@ -309,7 +311,17 @@ function Stock({ t }: { t: Till }) {
     </Page>
   )
 }
-export function Office({ t, theme, setTheme }: { t: Till; theme: string; setTheme: (s: string) => void }) {
+export function Office({
+  t,
+  theme,
+  setTheme,
+  explore
+}: {
+  t: Till
+  explore: () => void
+  theme: string
+  setTheme: (s: string) => void
+}) {
   const { width, fontScale } = useWindowDimensions()
   const { s, shift, owner, go, page, run } = t,
     c = useColors(),
@@ -383,12 +395,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
             values={['BSV', 'Cash']}
             set={t.rememberTender}
           />
-          {t.demo && (
-            <Disclosure label={copy('posResetDemo')}>
-              <T>This deletes practice orders, cards and stock changes on this device.</T>
-              <B alert label={copy('posDeletePracticeData')} on={t.resetDemo} />
-            </Disclosure>
-          )}
+          {t.demo && <ResetDemo t={t} />}
           <Pick
             mark={v => {
               const Icon = v === 'Light' ? Sun : v === 'Dark' ? Moon : Monitor
@@ -916,7 +923,8 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     return (
       <Page style={{ gap: 12, maxWidth: columns ? 1060 : 760 }}>
         <Field search label={copy('setupCounter')} placeholder={copy('toolsHint')} value={raw} set={V} />
-        {!term && tasks.some(x => !x[2]) && (
+        {!term && t.demo && <B icon={Coffee} label={copy('exploreDemo')} on={explore} />}
+        {!term && !t.demo && tasks.some(x => !x[2]) && (
           <Disclosure label={'Getting started · ' + tasks.filter(x => x[2]).length + ' of ' + tasks.length}>
             {tasks.map(([target, title, done]) => (
               <B

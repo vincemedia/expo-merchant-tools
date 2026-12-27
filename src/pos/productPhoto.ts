@@ -26,3 +26,14 @@ export function productPhoto(
   const sample = demo && cafe[item.id]
   if (sample && sample[0] === item.name) return sample[1]
 }
+
+// Show a cross-section of the menu on a phone. Keep the saved product IDs,
+// barcodes, category tabs and any pinned items in their usual order.
+const featured = ['p0', 'p1', 'p8', 'p5', 'p4', 'p7', 'p10', 'p2']
+export function cafeDisplay(items: Item[]) {
+  const priority = (item: Item) => {
+    const index = featured.indexOf(item.id)
+    return index < 0 || cafe[item.id]?.[0] !== item.name ? featured.length : index
+  }
+  return [...items].sort((a, b) => priority(a) - priority(b))
+}

@@ -1,0 +1,40 @@
+appId: com.vincemedia.merchanttools
+---
+# Start at the welcome screen with a fresh, unpaired phone.
+- extendedWaitUntil:
+    visible: "Open demo café"
+    timeout: 90000
+- tapOn: "Open demo café"
+- assertVisible: "Cappuccino"
+- tapOn: "Explore the demo"
+- tapOn: "Guide me through a sale"
+- tapOn: "Cappuccino"
+- tapOn: "Flat white"
+- tapOn: "View basket"
+- tapOn: "Review.*7.30"
+- tapOn: "Request BSV"
+- assertNotVisible: "Explore the demo"
+- tapOn: "Finish practice payment"
+- assertVisible: ".*Paid.*BSV.*"
+- scrollUntilVisible:
+    element: "What else can I try.*"
+    direction: DOWN
+- tapOn: "What else can I try.*"
+- assertVisible: "Find a receipt"
+- tapOn: "Set up my shop"
+- assertVisible: "Return to demo café"
+- assertNotVisible: "Wallet recovery words"
+- tapOn: "Return to demo café"
+- tapOn: "Today"
+- assertVisible: ".*7.30.*"
+- tapOn: "Counter"
+- tapOn: "Cappuccino"
+- tapOn: "Explore the demo"
+- scrollUntilVisible:
+    element: "Join as a cashier"
+    direction: DOWN
+- tapOn: "Join as a cashier"
+- assertVisible: "Create cashier wallet"
+- tapOn: "Return to demo café"
+- tapOn: "View basket"
+- assertVisible: "Review.*3.50"

@@ -17,6 +17,7 @@ import { TenderMark } from './marks'
 import { splitSuggestions, cashSuggestions, tenderAmounts, validTender } from './checkout'
 import {
   Monitor,
+  Coffee,
   PieChart,
   Repeat2,
   QrCode,
@@ -159,7 +160,7 @@ function StatusCheck({ id }: { id: string }) {
 }
 
 const delays = [2000, 3000, 5000, 8000, 12000]
-export function Payment({ t }: { t: Till }) {
+export function Payment({ t, explore }: { t: Till; explore: () => void }) {
   const { s, b, q, demo, ticket, job, page, go, run } = t,
     c = useColors(),
     { width } = useWindowDimensions()
@@ -316,6 +317,7 @@ export function Payment({ t }: { t: Till }) {
             />
           )}
         </Row>
+        {demo && <B soft icon={Coffee} label={copy('demoNext')} on={explore} disabled={t.busy} />}
         {repeat && <RepeatOrder t={t} sale={sale} close={() => showRepeat(false)} />}
         {code && (
           <Sheet title={copy('receiptCode')} close={() => showCode(false)}>

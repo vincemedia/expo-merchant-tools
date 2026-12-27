@@ -423,10 +423,14 @@ export function useTill() {
     rememberTender,
     resetDemo: () => {
       if (demo && !ticket && !job) {
-        for (const k of ['.store', '.basket', '.preferred']) save(prefix + k, null)
+        for (const k of ['.store', '.basket', '.preferred', '.catalogueSize']) Storage.removeItemSync(prefix + k)
         Storage.removeItemSync(['mt', chain, 'owner', 'owner'].join('.'))
         lock()
       }
+    },
+    hasPractice: () => {
+      const sample = Storage.getItemSync(storeKey(demoConfig) + '.store')
+      return !!sample && sample !== 'null'
     },
     stored: read('connection.' + chain) as Config | null,
     demo,

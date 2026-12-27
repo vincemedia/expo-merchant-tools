@@ -1,3 +1,4 @@
+import type { SetupRole } from './Demo'
 import { readInvite, type TillInvite } from './pairing'
 import { Photo } from './CatalogueEditor'
 import { copy } from '../i18n/merchant'
@@ -80,11 +81,12 @@ export function Business({
     </Box>
   )
 }
-export function Setup({ t }: { t: Till }) {
+export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
+  const [resume] = useState(t.hasPractice)
   const c = useColors(),
     deps = useRecoveryDeps(),
     { walletBuilt, selectedNetwork, switchNetwork } = useWallet()
-  const [mode, M] = useState(''),
+  const [mode, M] = useState<SetupRole>(initial),
     [words, W] = useState(''),
     [secret, H] = useState(''),
     [gateway, G] = useState('https://merchant-pos-us-1.bsvblockchain.tech'),
@@ -95,7 +97,7 @@ export function Setup({ t }: { t: Till }) {
     [connection, found] = useState<{ api: string; gateway: string; owner: string; name?: string }>()
   const verified = connection && connection.api === api && connection.gateway === gateway ? connection : undefined
   const { run, connect, stored, busy } = t
-  function choose(role: string) {
+  function choose(role: SetupRole) {
     t.fail('')
     H('')
     I(undefined)
@@ -183,14 +185,25 @@ export function Setup({ t }: { t: Till }) {
                 on={() => void run(() => connect(stored))}
               />
             ))}
-          <Box style={{ backgroundColor: stored ? c.card : c.wash, padding: 20 }}>
+          <Box style={{ backgroundColor: stored ? c.card : c.wash, padding: 16, gap: 10 }}>
+            {!stored && (
+              <Row style={{ gap: 4, borderRadius: 16, overflow: 'hidden' }}>
+                {[
+                  require('../../assets/cafe/cappuccino.jpg'),
+                  require('../../assets/cafe/croissant.jpg'),
+                  require('../../assets/cafe/matcha.jpg')
+                ].map((source, i) => (
+                  <Image key={i} accessible={false} source={source} style={{ flex: 1, height: 82 }} />
+                ))}
+              </Row>
+            )}
             <Row>
-              <Coffee size={24} color={c.accentText} />
-              <T bold size={21}>
-                {copy('practise')}
+              <Coffee size={23} color={c.accentText} />
+              <T bold size={21} style={{ flex: 1 }}>
+                {copy(resume ? 'resumeCafe' : 'practise')}
               </T>
             </Row>
-            <T>{copy('demoHint')}</T>
+            <T size={15}>{copy(resume ? 'resumeHint' : 'demoHint')}</T>
             <B soft={!!stored} label={copy('demoShop')} disabled={busy} on={() => void run(() => connect())} />
           </Box>
           <Box style={{ padding: 20 }}>
@@ -208,7 +221,15 @@ export function Setup({ t }: { t: Till }) {
         </>
       ) : (
         <>
-          {!words && <B quiet label={copy('backSetup')} disabled={busy} on={() => choose('')} />}
+          {!words &&
+            (initial && mode === initial ? (
+              <Box style={{ backgroundColor: c.wash, gap: 6 }}>
+                <T size={15}>{copy('setupFromDemo')}</T>
+                <B soft icon={Coffee} label={copy('backDemo')} disabled={busy} on={() => void run(() => connect())} />
+              </Box>
+            ) : (
+              <B quiet label={copy('backSetup')} disabled={busy} on={() => choose('')} />
+            ))}
           <T bold size={23}>
             {mode === 'Cashier' ? copy('pair') : copy('owner')}
           </T>
@@ -243,9 +264,14 @@ export function Setup({ t }: { t: Till }) {
               ) : (
                 <>
                   <T bold size={19}>
-                    {copy('switchOwner')}
+                    {copy('beforeSetup')}
                   </T>
-                  {restore}
+                  <T>{copy('setupWallet')}</T>
+                  <T>{copy('setupServices')}</T>
+                  <T muted size={15}>
+                    {copy('setupAfter')}
+                  </T>
+                  <Disclosure label={copy('switchOwner')}>{restore}</Disclosure>
                 </>
               )}
             </Box>

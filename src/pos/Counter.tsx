@@ -1,4 +1,4 @@
-import { productPhoto } from './productPhoto'
+import { cafeDisplay, productPhoto } from './productPhoto'
 import Storage from 'expo-sqlite/kv-store'
 import { suggestions } from './catalogue'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
@@ -317,7 +317,7 @@ export function Counter({ t }: { t: Till }) {
           s.sales,
           ''
         )
-      : suggestions(available, s.sales, special)
+      : suggestions(t.demo && cat === 'All' && !special ? cafeDisplay(available) : available, s.sales, special)
   const items = choices.filter(
     i =>
       (special || query.trim() || cat === 'All' || i.category === cat) &&
