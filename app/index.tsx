@@ -20,6 +20,7 @@ import { useTill, type PageName } from '../src/pos/useTill'
 import { chain } from '../src/pos/gateway'
 import { Payment } from '../src/pos/Payment'
 import { Counter } from '../src/pos/Counter'
+import { SaleHelp } from '../src/pos/SaleHelp'
 import { Setup } from '../src/pos/Setup'
 import { Office } from '../src/pos/Office'
 import { Loyalty } from '../src/pos/Loyalty'
@@ -41,6 +42,13 @@ export default function Merchant() {
     ['More', LayoutGrid]
   ] as const
   const isRoot = nav.some(([n]) => n === page)
+  const title: Partial<Record<PageName, string>> = {
+    Tabs: 'Held orders',
+    Payment: 'BSV payment',
+    Books: 'Accounts',
+    Treasury: 'BSV sales',
+    Audit: 'Activity'
+  }
   const back = () =>
     go(
       page === 'Checkout'
@@ -83,14 +91,14 @@ export default function Merchant() {
                 </B>
               )}
               <View style={{ flex: 1 }}>
-                <T script={page !== 'Counter'} size={page === 'Counter' ? 19 : 28} bold>
-                  {page === 'Counter' ? s.config.name : page}
+                <T script={page !== 'Counter'} size={page === 'Counter' ? 19 : 28} bold lines={1}>
+                  {page === 'Counter' ? s.config.name : (title[page] ?? page)}
                 </T>
                 <T muted size={13}>
-                  {t.demo ? 'Demo café' : chain === 'main' ? 'Mainnet' : 'Testnet'} ·{' '}
-                  {t.owner ? 'Merchant' : config.name}
+                  {t.demo ? 'Demo café' : chain === 'main' ? 'Mainnet' : 'Testnet'} · {t.owner ? 'Owner' : config.name}
                 </T>
               </View>
+              {['Counter', 'Basket', 'Checkout'].includes(page) && !t.job && !t.ticket && <SaleHelp demo={t.demo} />}
               {page === 'Counter' && <B label={'Held ' + s.tabs.length} icon={Bookmark} soft on={() => go('Tabs')} />}
               {t.busy ? (
                 <ActivityIndicator />

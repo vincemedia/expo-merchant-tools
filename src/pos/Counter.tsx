@@ -117,7 +117,7 @@ export function Counter({ t }: { t: Till }) {
       return t.fail('This serial is already in a basket, held or sold.')
     const inBasket = b.lines.filter(x => x.id === item.id).reduce((sum, x) => sum + x.qty, 0)
     if (delta > 0 && (inBasket >= (s.items.find(x => x.id === item.id)?.stock ?? Infinity) || qty > 999))
-      return t.fail('No more stock')
+      return t.fail('You’ve added all the stock available for this item.')
     if (delta > 0 && !current && b.lines.length >= 200) return t.fail('Basket limit reached')
     const lines = current
       ? b.lines.map(x => (matches(x) ? { ...x, qty } : x)).filter(x => x.qty > 0)
@@ -149,7 +149,7 @@ export function Counter({ t }: { t: Till }) {
   }
   const pay = (
     <B
-      label={count ? 'Review · ' + m(sum.total) : 'Basket is empty'}
+      label={count ? 'Review order · ' + m(sum.total) : 'Basket is empty'}
       disabled={!count}
       icon={ShoppingBag}
       on={() => go('Checkout')}
@@ -164,7 +164,7 @@ export function Counter({ t }: { t: Till }) {
           {only ? (count === 1 ? '1 item' : count + ' items') : 'Basket · ' + count}
         </T>
         <B label={copy('hold')} soft icon={Bookmark} disabled={!count} on={() => open('Hold order')} />
-        <B label={copy('voidOrder')} quiet disabled={!count} on={() => open('Void order')}>
+        <B label={copy('voidOrder')} quiet disabled={!count} on={() => open('Cancel order')}>
           <Trash2 color={c.red} size={20} />
         </B>
       </Row>
@@ -449,17 +449,27 @@ export function Counter({ t }: { t: Till }) {
           </ScrollView>
         </>
       )}
-      {!wide && (
+      {!wide && !count && (
+        <Row style={{ backgroundColor: c.wash, borderRadius: 20, paddingHorizontal: 16, minHeight: 54 }}>
+          <ShoppingBag size={21} color={c.blue} />
+          <T bold color={c.ink} style={{ flex: 1 }}>
+            {tab === 'Items' ? 'Tap an item to start' : 'Enter a price to start'}
+          </T>
+          <T color={c.ink} bold>
+            {m(0)}
+          </T>
+        </Row>
+      )}
+      {!wide && count > 0 && (
         <B
-          label={count ? 'View basket' : 'Basket is empty'}
-          hint={count + ' items, ' + m(sum.total)}
-          disabled={!count}
+          label="View basket"
+          hint={count + (count === 1 ? ' item, ' : ' items, ') + m(sum.total)}
           on={() => go('Basket')}
           style={{ paddingHorizontal: 18, minHeight: 54 }}
         >
           <ShoppingBag size={21} color={c.inverse} />
           <T style={{ flex: 1 }} bold color={c.inverse}>
-            {count ? count + ' · View basket' : 'Basket is empty'}
+            {'View basket · ' + count}
           </T>
           <T bold size={20} color={c.inverse}>
             {m(sum.total)}
@@ -505,7 +515,19 @@ export function Counter({ t }: { t: Till }) {
         />
       ) : (
         !!dialog && (
-          <Sheet title={dialog} close={() => show('')}>
+          <Sheet
+            title={dialog}
+            close={() => {
+              show('')
+              t.fail('')
+            }}
+          >
+            {dialog === 'Hold order' && (
+              <T>Save this basket without taking payment. Give it a name so you can find it in Held.</T>
+            )}
+            {dialog === 'Cancel order' && (
+              <T>This clears the unpaid order. The owner will see your reason in Activity.</T>
+            )}
             {adjustment && (
               <>
                 <T muted>
@@ -535,8 +557,15 @@ export function Counter({ t }: { t: Till }) {
               </>
             )}
             <Field
-              label={dialog === 'Hold order' ? 'Order name' : dialog === 'Void order' ? 'Reason' : s.config.currency}
-              numeric={['Tip', 'Discount'].includes(dialog)}
+              label={dialog === 'Hold order' ? 'Order name' : dialog === 'Cancel order' ? 'Reason' : s.config.currency}
+              placeholder={
+                dialog === 'Hold order'
+                  ? 'For example, Table 4'
+                  : dialog === 'Cancel order'
+                    ? 'Why are you cancelling?'
+                    : undefined
+              }
+              numeric={!!adjustment}
               value={value}
               set={v => {
                 selectShortcut(undefined)
@@ -561,7 +590,7 @@ export function Counter({ t }: { t: Till }) {
                 )
               ))}
             <B
-              label={copy('apply')}
+              label={adjustment ? copy('apply') : dialog === 'Hold order' ? 'Save for later' : 'Cancel this order'}
               disabled={t.busy || !value.trim() || (!!adjustment && !preview)}
               on={() =>
                 void t.run(async () => {
@@ -581,6 +610,16 @@ export function Counter({ t }: { t: Till }) {
                 })
               }
             />
+            {dialog === 'Cancel order' && (
+              <B
+                quiet
+                label="Keep order"
+                on={() => {
+                  show('')
+                  t.fail('')
+                }}
+              />
+            )}
             {!!t.error && <T color={c.red}>{t.error}</T>}
           </Sheet>
         )
