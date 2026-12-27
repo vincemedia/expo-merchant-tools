@@ -30,7 +30,7 @@ import {
   ChevronRight,
   RefreshCw
 } from 'lucide-react-native'
-import { B, T, Box, Row, Field, Page, useColors, Pick, Sheet, Seg } from './ui'
+import { B, T, Box, Row, Field, Page, useColors, Pick, Sheet, Seg, Disclosure } from './ui'
 import { drawer, money, parseAmount, check, totals, type Item, type Tender } from './store'
 import { Business, Team } from './Setup'
 import type { Till, PageName } from './useTill'
@@ -266,46 +266,76 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
         )}
       </Page>
     )
-  if (page === 'Shift')
+  if (page === 'Shift') {
+    const expected = shift ? drawer(s, shift) : 0
+    const history = s.shifts.filter(x => x.closed)
+    let count: number | undefined
+    try {
+      count = parseAmount(raw || '0')
+    } catch {
+      /* Let staff finish entering the amount. */
+    }
+    const difference = (count ?? 0) - expected
     return (
       <Page>
         <Box>
           <T bold size={24}>
-            {shift ? 'Close shift' : 'Open a shift'}
+            {shift ? 'Count the drawer' : 'Start your shift'}
           </T>
-          {shift && (
+          {shift ? (
             <>
-              <T>Expected drawer · {m(drawer(s, shift))}</T>
-              <T muted>{new Date(shift.at).toLocaleString()}</T>
+              <T>Count all the notes and coins, including the cash you started with.</T>
+              <T muted>Expected drawer · {m(expected)}</T>
             </>
+          ) : (
+            <T>Enter the cash in the drawer before your first sale. Leave it at zero if the drawer is empty.</T>
           )}
-          <Field label={shift ? 'Counted cash' : 'Opening float'} numeric value={raw} set={V} placeholder="0.00" />
+          <Field label={shift ? 'Counted cash' : 'Starting cash'} numeric value={raw} set={V} placeholder="0.00" />
+          {count === undefined ? (
+            <T color={c.red}>{copy('invalidAmount')}</T>
+          ) : (
+            shift &&
+            !!raw && (
+              <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>
+                <T bold color={difference ? c.red : c.green}>
+                  {difference ? m(Math.abs(difference)) + (difference < 0 ? ' short' : ' extra') : 'Your count matches'}
+                </T>
+                <T muted>
+                  {difference
+                    ? 'Count again. If it’s still different, let the owner know. Save the amount you actually counted.'
+                    : 'Closing your shift saves the count and locks this till.'}
+                </T>
+              </View>
+            )
+          )}
           <B
             label={shift ? 'Close and lock' : 'Open shift'}
-            disabled={t.busy || (!!shift && !raw)}
+            disabled={t.busy || count === undefined || (!!shift && !raw)}
             on={() =>
               void run(async () => {
-                await t.submit(
-                  shift ? { type: 'close', count: parseAmount(raw) } : { type: 'open', float: parseAmount(raw || '0') }
-                )
+                if (count === undefined) return
+                await t.submit(shift ? { type: 'close', count } : { type: 'open', float: count })
                 if (shift) t.lock()
                 else go('Counter')
               })
             }
           />
         </Box>
-        {s.shifts
-          .filter(x => x.closed)
-          .map(x => (
-            <Box key={x.id}>
-              <T bold>{new Date(x.closed!).toLocaleString()}</T>
-              <T>
-                Counted {m(x.count!)} · Difference {m(x.count! - drawer(s, x))}
-              </T>
-            </Box>
-          ))}
+        {!!history.length && (
+          <Disclosure label="Previous shifts">
+            {history.map(x => (
+              <Box key={x.id}>
+                <T bold>{new Date(x.closed!).toLocaleString()}</T>
+                <T>
+                  Counted {m(x.count!)} · Difference {m(x.count! - drawer(s, x))}
+                </T>
+              </Box>
+            ))}
+          </Disclosure>
+        )}
       </Page>
     )
+  }
   if (page === 'Tabs')
     return (
       <Page>
@@ -353,16 +383,14 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     return (
       <Page>
         <Box style={{ backgroundColor: c.wash }}>
-          <T muted>Accepted BSV · at sale rates</T>
+          <T muted>BSV payments at the original exchange rate</T>
           <T bold size={34}>
             {m(lots.reduce((a, x) => a + x.total - x.cash, 0))}
           </T>
           <T>{(lots.reduce((a, x) => a + x.sats, 0) / 1e8).toFixed(8)} BSV</T>
-          <T muted>
-            Sales recorded by this store. Your merchant wallet shows current holdings and confirmation status.
-          </T>
+          <T muted>For your current balance, check the shop’s wallet.</T>
         </Box>
-        <B label="Withdrawal requests" on={() => go('Requests')} />
+        <B label="View requests" on={() => go('Requests')} />
         <B
           soft
           label="Export BSV receipts"
@@ -395,23 +423,24 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     return (
       <Page>
         {owner && (
-          <Box>
-            <T bold>Withdrawal request</T>
-            <T muted>No funds will move.</T>
-            <Field label="Amount" numeric value={raw} set={V} />
-            <Field label="Reason" value={reason} set={D} />
-            <B
-              label={copy('request')}
-              disabled={!raw || !reason || t.busy}
-              on={() =>
-                void run(async () => {
-                  await t.submit({ type: 'request', reason, amount: parseAmount(raw) })
-                  V('')
-                  D('')
-                })
-              }
-            />
-          </Box>
+          <Disclosure label="New withdrawal request">
+            <Box>
+              <T muted>This saves a note for the owner. It won’t send any money.</T>
+              <Field label="Amount" numeric value={raw} set={V} />
+              <Field label="Reason" value={reason} set={D} />
+              <B
+                label={copy('request')}
+                disabled={!raw || !reason || t.busy}
+                on={() =>
+                  void run(async () => {
+                    await t.submit({ type: 'request', reason, amount: parseAmount(raw) })
+                    V('')
+                    D('')
+                  })
+                }
+              />
+            </Box>
+          </Disclosure>
         )}
         {owner && s.requests.length > 0 && (
           <B
@@ -437,7 +466,13 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
             }
           />
         )}
-        {!s.requests.length && <T>{copy('noRequests')}</T>}
+        {!s.requests.length && (
+          <Box>
+            <T bold>{copy('noRequests')}</T>
+            <T muted>To ask for a refund, open a paid receipt in Sales and tap Request a refund.</T>
+          </Box>
+        )}
+        {!!s.requests.length && <T muted>These are requests only. No money has been sent.</T>}
         {s.requests.map(x => (
           <Box key={x.id}>
             <T bold>
@@ -445,7 +480,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
             </T>
             <T>{x.reason}</T>
             <T size={13} muted>
-              {new Date(x.at).toLocaleString()} {x.sale}
+              {new Date(x.at).toLocaleString()} {x.sale && '· #' + x.sale.slice(-6)}
             </T>
           </Box>
         ))}
@@ -568,6 +603,12 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     )
   }
   if (page === 'More') {
+    const names: Partial<Record<PageName, string>> = {
+      Tabs: 'Held orders',
+      Books: 'Accounts',
+      Treasury: 'BSV sales',
+      Audit: 'Activity'
+    }
     const restock = s.items.filter(i => i.stock <= lowStock).length
     const stockAlert = restock ? restock + ' to restock' : ''
     const groups = [
@@ -588,14 +629,14 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
                 {entries.map(([v, Icon]) => (
                   <B
                     key={v}
-                    label={v === 'Stock' && stockAlert ? v + ', ' + stockAlert : v}
+                    label={v === 'Stock' && stockAlert ? v + ', ' + stockAlert : (names[v] ?? v)}
                     quiet
                     style={{ paddingVertical: 6 }}
                     on={() => go(v)}
                   >
                     <Mark icon={Icon} tone={group.tone} size={34} />
                     <T style={{ flex: 1 }} bold>
-                      {v}
+                      {names[v] ?? v}
                     </T>
                     {v === 'Shift' && (
                       <T size={14} color={shift ? c.green : c.muted}>
@@ -717,22 +758,24 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
           })}
         </Box>
       </View>
-      <Box>
-        {Object.entries({
-          'Net revenue': m(total - tax - tips),
-          Tax: m(tax),
-          Tips: m(tips),
-          'Open payments': s.sales.filter(x => !x.paid).length,
-          'BSV received': sales.reduce((a, x) => a + x.sats, 0) + ' sat'
-        }).map(([k, v]) => (
-          <Row key={k}>
-            <T muted style={{ flex: 1 }}>
-              {k}
-            </T>
-            <T bold>{v}</T>
-          </Row>
-        ))}
-      </Box>
+      <Disclosure label="Sales breakdown">
+        <Box>
+          {Object.entries({
+            'Sales before tax and tips': m(total - tax - tips),
+            Tax: m(tax),
+            Tips: m(tips),
+            'Open payments': s.sales.filter(x => !x.paid).length,
+            'BSV received': sales.reduce((a, x) => a + x.sats, 0) + ' sat'
+          }).map(([k, v]) => (
+            <Row key={k}>
+              <T muted style={{ flex: 1 }}>
+                {k}
+              </T>
+              <T bold>{v}</T>
+            </Row>
+          ))}
+        </Box>
+      </Disclosure>
       {page === 'Reports' && owner && (
         <Box>
           <T bold size={20}>
@@ -761,7 +804,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
         </Box>
       )}
       {owner && (
-        <>
+        <Disclosure label="Export files">
           <B
             label="Export journal CSV"
             soft
@@ -833,14 +876,14 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
               )
             }
           />
-        </>
+        </Disclosure>
       )}
       {page === 'Books' &&
         ledger.map((r, i) => (
           <Row key={i}>
             <T style={{ flex: 1 }}>{r[6]}</T>
             <T>
-              {r[7] ? 'Dr' : 'Cr'} {m(Number(r[7] || r[8]))}
+              {r[7] ? 'Debit' : 'Credit'} {m(Number(r[7] || r[8]))}
             </T>
           </Row>
         ))}

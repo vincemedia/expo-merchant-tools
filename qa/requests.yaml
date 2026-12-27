@@ -2,16 +2,20 @@ appId: com.vincemedia.merchanttools
 ---
 - tapOn: "Back"
 - scrollUntilVisible:
-    element: "Treasury"
+    element: "BSV sales"
     centerElement: true
     direction: DOWN
-- tapOn: "Treasury"
+- tapOn: "BSV sales"
 - assertVisible: ".*56.50.*"
 - tapOn:
     text: "Receipt .*"
     index: 0
 - scrollUntilVisible:
-    element: "Record request"
+    element: "Request a refund"
+    direction: DOWN
+- tapOn: "Request a refund"
+- scrollUntilVisible:
+    element: "Save refund request"
     direction: DOWN
 - tapOn:
     id: "input-Amount"
@@ -21,8 +25,9 @@ appId: com.vincemedia.merchanttools
     id: "input-Reason"
 - inputText: "Damaged cup"
 - tapOn: "Done editing"
-- tapOn: "Record request"
+- tapOn: "Save refund request"
 - assertVisible: "Refund requested.*1.00"
+- tapOn: "New withdrawal request"
 - tapOn:
     id: "input-Amount"
 - inputText: "2"

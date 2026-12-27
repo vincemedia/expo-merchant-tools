@@ -13,7 +13,9 @@ export function Loyalty({ t }: { t: Till }) {
     [p, P] = useState(s.program),
     [step, S] = useState(String(p.step / 100)),
     [goal, G] = useState(String(p.goal))
-  const names = s.items.map(i => i.name + ' · ' + i.id.slice(-5)),
+  const names = s.items.map(i =>
+      s.items.some(other => other.id !== i.id && other.name === i.name) ? i.name + ' · ' + i.id.slice(-5) : i.name
+    ),
     ix = s.items.findIndex(i => i.id === p.reward)
   const ready =
     ix >= 0 &&

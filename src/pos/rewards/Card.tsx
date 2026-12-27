@@ -4,7 +4,7 @@ import { useWallet } from '@bsv/expo-wallet-toolbox'
 import type { WalletInterface } from '@bsv/sdk'
 import { randomId } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { Scan } from '../Counter'
-import { B, Box, T, Pick, Field, useColors } from '../ui'
+import { B, Box, T, Pick, Field, useColors, Disclosure } from '../ui'
 import { PayQr } from '../../ui/PayQr'
 import { check, money } from '../store'
 import type { Till } from '../useTill'
@@ -99,16 +99,18 @@ export function Cards({
           <B label="Record free product" on={() => void t.run(finish)} />
         ) : (
           <>
-            <Pick
-              label="Card"
-              value={serial ? serial.slice(0, 12) : 'New card'}
-              values={['New card', ...serials.map(k => k.slice(0, 12))]}
-              set={v => {
-                select(serials.find(k => k.startsWith(v)) || '')
-                N('')
-                C('')
-              }}
-            />
+            {!!serials.length && (
+              <Pick
+                label="Card"
+                value={serial ? serial.slice(0, 12) : 'New card'}
+                values={['New card', ...serials.map(k => k.slice(0, 12))]}
+                set={v => {
+                  select(serials.find(k => k.startsWith(v)) || '')
+                  N('')
+                  C('')
+                }}
+              />
+            )}
             {!t.demo && <B soft label="Scan wallet or card" on={() => S('select')} />}
             {card && product && (
               <T muted>
@@ -119,26 +121,44 @@ export function Cards({
                   : p.goal - card.points + ' more for a free ' + product.name}
               </T>
             )}
-            {!t.demo && !card && <Field label="Customer wallet identity" value={recipient} set={R} />}
+            {!t.demo && !card && (
+              <>
+                <T muted>To make a new card, scan the customer’s wallet identity code.</T>
+                <Disclosure label="Enter the wallet code by hand">
+                  <Field label="Customer wallet identity" value={recipient} set={R} />
+                </Disclosure>
+                {!!recipient && (
+                  <T>
+                    Wallet · {recipient.slice(0, 8)}…{recipient.slice(-6)}
+                  </T>
+                )}
+              </>
+            )}
             {sale && earned > 0 ? (
               <>
                 <T>
                   {money(sale.total - sale.tip, sale.config.currency)} · +{earned} {earned === 1 ? 'stamp' : 'stamps'}
                 </T>
                 <B
-                  label={card ? 'Add stamps' : 'Issue and stamp'}
-                  disabled={t.busy || !product || !t.shift}
+                  label={card ? 'Add stamps' : 'Create card and add stamps'}
+                  disabled={t.busy || !product || !t.shift || (!t.demo && !card && !recipient.trim())}
                   on={() => void t.run(() => update())}
                 />
               </>
             ) : note ? (
               <B label={copy('newSale')} on={() => t.go(t.shift ? 'Counter' : 'Shift')} />
             ) : (
-              <T muted>Open an eligible paid receipt to add stamps. Each sale counts once.</T>
+              <T muted>
+                {sale
+                  ? d.seen.includes(sale.id)
+                    ? 'This sale already earned stamps.'
+                    : 'This sale is below ' + money(p.step, s.config.currency) + ' before tips. No stamps earned.'
+                  : 'To add stamps, open a paid receipt in Sales and tap Loyalty card. Each sale counts once.'}
+              </T>
             )}
             {card && card.points >= p.goal && (
               <B
-                label={'Redeem · ' + product?.name}
+                label={'Give free ' + product?.name}
                 disabled={!product?.stock || !t.shift || t.busy}
                 on={() =>
                   t.demo ? void t.run(() => update(undefined, true)) : (expiry(Date.now() + 180000), C(randomId()))
@@ -147,38 +167,46 @@ export function Cards({
             )}
             {!!code && (
               <>
-                <T>Open the holder page or enter this challenge there within 3 minutes. Scan the signed proof.</T>
+                <T>
+                  Ask the customer to scan this code with their wallet within 3 minutes. Then scan the code they show
+                  you.
+                </T>
                 <T bold>{code}</T>
                 <PayQr value={t.config!.api.replace(/\/$/, '') + '/card.html#' + code} />
-                <B label="Scan holder proof" on={() => S('proof')} />
+                <B label="Scan customer confirmation" on={() => S('proof')} />
               </>
             )}
           </>
         )}
       </Box>
       {!t.demo && (
-        <Box>
-          <T bold>Independent loyalty wallet</T>
-          <T>1,500 sat per action · 15,000 sat per UTC day. Fund only a small amount. This device holds the key.</T>
-          <B soft label="Show funding address" on={() => void t.run(async () => show(await w.funding()))} />
-          {!!address && (
-            <>
-              <T>{address}</T>
-              <PayQr value={address} />
-              <Field label="Funding transaction ID and output (txid.0)" value={fund} set={F} />
-              <B
-                label="Use funding output"
-                on={() =>
-                  void t.run(async () => {
-                    await w.funding(fund)
-                    N('Funding verified')
-                    show('')
-                  })
-                }
-              />
-            </>
-          )}
-        </Box>
+        <Disclosure label="Loyalty wallet setup">
+          <Box>
+            <T>
+              This till uses a separate wallet for card fees. Ask the owner before adding funds. Keep only a small
+              amount on this device.
+            </T>
+            <T>Limit per update · 1,500 sat. Daily limit · 15,000 sat. Resets at midnight UTC.</T>
+            <B soft label="Show funding address" on={() => void t.run(async () => show(await w.funding()))} />
+            {!!address && (
+              <>
+                <T>{address}</T>
+                <PayQr value={address} />
+                <Field label="Funding transaction ID and output (txid.0)" value={fund} set={F} />
+                <B
+                  label="Use funding output"
+                  on={() =>
+                    void t.run(async () => {
+                      await w.funding(fund)
+                      N('Funding verified')
+                      show('')
+                    })
+                  }
+                />
+              </>
+            )}
+          </Box>
+        </Disclosure>
       )}
       {!!scan && (
         <Scan
