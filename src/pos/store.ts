@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { passport, gtin, unitKey, sameBarcode } from './passport'
 const id = z.string().regex(/^[a-zA-Z0-9-]{1,80}$/)
 const name = z.string().trim().min(1).max(80)
 const amount = z.number().int().min(0).max(100_000_000)
@@ -7,7 +8,7 @@ const product = z.object({
   name,
   price: amount.positive(),
   stock: amount,
-  barcode: z.string().max(64),
+  barcode: z.string().trim().max(64),
   category: name
 })
 const settings = z.object({
@@ -16,7 +17,13 @@ const settings = z.object({
   tax: amount.max(10000),
   included: z.boolean()
 })
-const line = z.object({ id, name, price: amount.positive(), qty: amount.min(1).max(999) })
+const line = z.object({
+  id,
+  name,
+  price: amount.positive(),
+  qty: amount.min(1).max(999),
+  passport: passport.optional()
+})
 const basket = z.object({ lines: z.array(line).min(1).max(200), discount: amount, tip: amount, tab: id.optional() })
 const tender = z.enum(['BSV', 'Cash', 'Card'])
 export const paymentMethods = (demo: boolean): Tender[] => (demo ? [...tender.options] : ['BSV', 'Cash'])
@@ -182,6 +189,22 @@ export function apply(
       )
       s.tabs = s.tabs.filter(t => t.id !== b.tab)
     }
+    if (a.type !== 'void' && b.lines.some(l => l.passport)) {
+      // The store row is locked during apply. Recheck other tills' sales and
+      // held orders here, even if a device still has an older catalogue.
+      const used = new Set(
+        [...s.sales, ...s.tabs.map(t => t.basket)].flatMap(x => x.lines.map(l => unitKey(l.passport)))
+      )
+      for (const l of b.lines) {
+        if (!l.passport) continue
+        const item = s.items.find(i => i.id === l.id)
+        check(item && gtin(item.barcode) === l.passport.gtin, 'Product code changed. Scan the label again.')
+        const key = unitKey(l.passport)
+        if (!key) continue
+        check(l.qty === 1 && !used.has(key), 'Serial already held, reserved or sold')
+        used.add(key)
+      }
+    }
     const { total } = totals(b, s.config)
     detail += ' ' + id + ' · ' + money(total, s.config.currency) + ' · discount ' + money(b.discount, s.config.currency)
   }
@@ -206,7 +229,7 @@ export function apply(
     case 'item': {
       manager()
       check(
-        a.item.id !== 'custom' && !s.items.some(i => i.id !== a.item.id && i.barcode && i.barcode === a.item.barcode),
+        a.item.id !== 'custom' && !s.items.some(i => i.id !== a.item.id && sameBarcode(i.barcode, a.item.barcode)),
         'Duplicate or reserved product code'
       )
       const i = s.items.findIndex(x => x.id === a.item.id)
