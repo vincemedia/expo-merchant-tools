@@ -1,3 +1,4 @@
+import { productPhoto } from './productPhoto'
 import { ShiftReport } from './ShiftReport'
 import { withExtra } from './catalogue'
 import { Kitchen, CashLog, Review, Overview, Health } from './Operations'
@@ -13,7 +14,7 @@ import { catalogueCode } from './passport'
 import { TenderMark, Mark, ProductMark } from './marks'
 import { copy } from '../i18n/merchant'
 import React, { useState } from 'react'
-import { View, Share, Keyboard, useWindowDimensions } from 'react-native'
+import { View, Image, Share, Keyboard, useWindowDimensions } from 'react-native'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import { randomId } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
@@ -67,6 +68,14 @@ export async function csv(name: string, rows: unknown[][]) {
   file.write(text)
   if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(file.uri, { mimeType: 'text/csv' })
   else await Share.share({ message: text })
+}
+function StockPhoto({ item, demo }: { item: Item; demo: boolean }) {
+  const photo = productPhoto(item, demo)
+  return photo ? (
+    <Image accessible={false} source={photo} style={{ width: 56, height: 48, borderRadius: 13 }} />
+  ) : (
+    <ProductMark name={item.name} category={item.category} />
+  )
 }
 function Stock({ t }: { t: Till }) {
   const [scanning, scan] = useState(false),
@@ -163,7 +172,7 @@ function Stock({ t }: { t: Till }) {
           style={{ backgroundColor: c.card, borderRadius: 18 }}
           on={() => edit(i)}
         >
-          <ProductMark name={i.name} category={i.category} />
+          <StockPhoto item={i} demo={t.demo} />
           <View style={{ flex: 1, gap: 3 }}>
             <T bold>{i.name}</T>
             <T size={14} color={i.stock <= lowStock ? c.red : c.muted}>

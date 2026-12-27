@@ -1,3 +1,4 @@
+import { productPhoto } from './productPhoto'
 import Storage from 'expo-sqlite/kv-store'
 import { suggestions } from './catalogue'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
@@ -202,7 +203,8 @@ export function Counter({ t }: { t: Till }) {
     [undo, restore] = useState<{ before: typeof b; after: typeof b }>(),
     [special, filter] = useState(''),
     [notes, note] = useState(false)
-  const [size, resize] = useState(() => Storage.getItemSync('catalogueSize') || 'Standard')
+  const sizeKey = t.demo ? 'sample.catalogueSize' : 'catalogueSize'
+  const [size, resize] = useState(() => Storage.getItemSync(sizeKey) || 'Standard')
   const compact = size === 'Compact'
   const available = s.items.filter(i => !i.archived)
   function pick(item: Entry) {
@@ -650,7 +652,7 @@ export function Counter({ t }: { t: Till }) {
                 on={() => {
                   const v = compact ? 'Standard' : 'Compact'
                   resize(v)
-                  Storage.setItemSync('catalogueSize', v)
+                  Storage.setItemSync(sizeKey, v)
                 }}
               >
                 {compact ? <Grid2X2 size={20} color={c.ink} /> : <Grid3X3 size={20} color={c.ink} />}
@@ -699,6 +701,8 @@ export function Counter({ t }: { t: Till }) {
             {items.map(i => {
               const n = b.lines.filter(x => x.id === i.id).reduce((sum, x) => sum + x.qty, 0)
               const left = Math.max(0, i.stock - n)
+              const photo = productPhoto(i, t.demo)
+              const large = !!photo && !compact
               return (
                 <B
                   key={i.id}
@@ -724,23 +728,38 @@ export function Counter({ t }: { t: Till }) {
                     minHeight: compact ? 88 : 128,
                     alignItems: 'stretch',
                     flexDirection: 'column',
-                    padding: compact ? 8 : 13,
-                    gap: 5,
+                    paddingHorizontal: compact ? 8 : 12,
+                    paddingTop: large ? 0 : compact ? 8 : 12,
+                    paddingBottom: compact ? 8 : 11,
+                    gap: 4,
                     opacity: i.stock ? 1 : 0.72
                   }}
                 >
-                  <Row style={{ justifyContent: 'space-between', marginBottom: 3, gap: 3, flexWrap: 'wrap' }}>
-                    {i.photo ? (
+                  <Row
+                    style={
+                      large
+                        ? { marginHorizontal: -12, marginBottom: 5 }
+                        : { justifyContent: 'space-between', marginBottom: 3, gap: 3, flexWrap: 'wrap' }
+                    }
+                  >
+                    {photo ? (
                       <Image
-                        source={{ uri: i.photo }}
-                        style={{ width: compact ? 33 : 48, height: compact ? 33 : 48, borderRadius: 14 }}
+                        accessible={false}
+                        source={photo}
+                        resizeMode="cover"
+                        style={
+                          large
+                            ? { width: '100%', aspectRatio: 1.81, borderTopLeftRadius: 19, borderTopRightRadius: 19 }
+                            : { width: 36, height: 36, borderRadius: 12 }
+                        }
                       />
                     ) : (
                       <ProductMark name={i.name} category={i.category} size={compact ? 32 : 42} />
                     )}
                     <View
                       style={{
-                        backgroundColor: n ? c.gold : c.well,
+                        ...(large && { position: 'absolute', top: 7, right: 7 }),
+                        backgroundColor: n ? c.gold : large ? c.card : c.well,
                         borderRadius: 20,
                         minWidth: 29,
                         height: 29,

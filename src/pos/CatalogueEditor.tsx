@@ -1,6 +1,7 @@
+import { productPhoto } from './productPhoto'
 import { copy } from '../i18n/merchant'
 import React, { useState } from 'react'
-import { Image, View } from 'react-native'
+import { Image, View, type ImageSourcePropType } from 'react-native'
 import { Camera, ImagePlus, FileUp, Star, Plus, Trash2 } from 'lucide-react-native'
 import { randomId } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { B, T, Box, Field, Row, Disclosure, Sheet, Pick } from './ui'
@@ -8,7 +9,17 @@ import { money, check, type Item } from './store'
 import { catalogueCSV, withExtra, type ExtraDraft } from './catalogue'
 import type { Till } from './useTill'
 
-export function Photo({ value, set }: { value?: string; set: (v?: string) => void }) {
+export function Photo({
+  value,
+  set,
+  sample,
+  product
+}: {
+  value?: string
+  sample?: ImageSourcePropType
+  product?: boolean
+  set: (v?: string) => void
+}) {
   const [message, error] = useState('')
   async function select(camera: boolean) {
     try {
@@ -22,23 +33,39 @@ export function Photo({ value, set }: { value?: string; set: (v?: string) => voi
       })
       if (result.canceled) return
       const { manipulateAsync, SaveFormat } = await import('expo-image-manipulator')
-      const { base64 } = await manipulateAsync(result.assets[0].uri, [{ resize: { width: 160, height: 160 } }], {
-        compress: 0.62,
-        format: SaveFormat.JPEG,
-        base64: true
-      })
-      check(base64 && base64.length < 31900, 'Choose a simpler photo.')
-      set('data:image/jpeg;base64,' + base64)
+      // Preserve detail in the grid without exceeding the shared store's 32k field.
+      for (const [width, compress] of product
+        ? [
+            [420, 0.78],
+            [300, 0.68],
+            [160, 0.6]
+          ]
+        : [[160, 0.62]]) {
+        const { base64 } = await manipulateAsync(result.assets[0].uri, [{ resize: { width } }], {
+          compress,
+          format: SaveFormat.JPEG,
+          base64: true
+        })
+        if (base64 && base64.length < 31900) {
+          set('data:image/jpeg;base64,' + base64)
+          return
+        }
+      }
+      throw Error('Choose a simpler photo.')
     } catch (e) {
       error((e as Error).message)
     }
   }
   return (
     <>
-      {!!value && (
+      {!!(value || sample) && (
         <Row>
-          <Image source={{ uri: value }} style={{ width: 68, height: 68, borderRadius: 18 }} />
-          <B quiet label={copy('posRemovePhoto')} on={() => set()} />
+          <Image
+            accessible={false}
+            source={value ? { uri: value } : sample}
+            style={{ width: product ? 128 : 68, height: 70, borderRadius: 16 }}
+          />
+          {value && <B quiet label={copy('posRemovePhoto')} on={() => set()} />}
         </Row>
       )}
       <Row>
@@ -114,7 +141,7 @@ export function Details({
   const update = (patch: Partial<Item>) => set({ ...item, ...patch })
   return (
     <Disclosure label={copy('posPhotoExtrasAndProductDetails')}>
-      <Photo value={item.photo} set={photo => update({ photo })} />
+      <Photo product sample={productPhoto(item, t.demo)} value={item.photo} set={photo => update({ photo })} />
       <B
         soft
         icon={Star}
