@@ -1,3 +1,4 @@
+import { encodeSession, mintSession } from '@bsv/expo-wallet-toolbox/core/localpay/session'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PrivateKey, ProtoWallet } from '@bsv/sdk'
@@ -16,13 +17,13 @@ test(
     process.env.BSV_NETWORK = 'testnet'
     const { service } = await import('../server/service'),
       { client } = await import('../server/db')
-    async function call(action?: Action, who = w, id = randomId()) {
+    async function call(action?: Action, who = w, id = randomId(), proof = {}) {
       const req = await sign(who, {
         version: 1,
         method: 'mt.store',
         time: Date.now(),
         nonce: randomId(),
-        body: { owner, chain: 'test', command: action ? { id, action } : undefined }
+        body: { ...proof, owner, chain: 'test', command: action ? { id, action } : undefined }
       } as Rpc)
       return (await service(req)) as Store
     }
@@ -47,6 +48,56 @@ test(
       const replay = await call(a, s.sales[0].user === owner ? w : other, s.sales[0].id)
       assert.equal(replay.sales.length, 1)
       await assert.rejects(call({ type: 'item', item: menu[1] }, other))
+      const quote = { rate: 5000, expires: Date.now() + 100000, source: randomId() }
+      await client`insert into quotes (id,currency,rate,expires) values (${quote.source},'EUR',5000,${quote.expires})`
+      const session = encodeSession(
+        mintSession({
+          identityKey: owner,
+          amount: 7_000_000,
+          derivationPrefix: btoa('abcdefghijklmnop'),
+          derivationSuffix: btoa('qrstuvwxyz123456'),
+          supportsAwdl: false,
+          network: 'test'
+        })
+      )
+      const inv = {
+        kind: 'payment',
+        merchant: owner,
+        cashier: key,
+        invoice: randomId(),
+        session,
+        chain: 'test',
+        expires: quote.expires
+      }
+      const invoice = await sign(w, inv)
+      const checkout: Action = {
+        ...a,
+        basket: { ...empty(), lines: [{ id: 'custom', name: 'Tea', qty: 1, price: 350 }] },
+        tender: 'BSV',
+        cash: 0,
+        quote,
+        invoice: inv.invoice
+      }
+      for (const field of [
+        { chain: 'main' },
+        { cashier: owner },
+        { invoice: randomId() },
+        { merchant: key },
+        { expires: 1 }
+      ]) {
+        await assert.rejects(call(checkout, other, 'order', { invoice: await sign(w, { ...inv, ...field }) }))
+      }
+      await call(checkout, other, 'order', { invoice })
+      const txid = randomId() + randomId()
+      const a2: Action = { type: 'accept', sale: 'order', txid }
+      const payload = { invoice: inv.invoice, txid, amount: 7_000_000, status: 'accepted' }
+      for (const field of [{ amount: 7 }, { txid: 'f'.repeat(64) }, { status: 'pending' }, { invoice: randomId() }]) {
+        await assert.rejects(call(a2, other, 'accept', { receipt: await sign(w, { ...payload, ...field }) }))
+      }
+      await assert.rejects(call(a2, other, 'accept', { receipt: await sign(other, payload) }))
+      const receipt = await sign(w, payload)
+      await Promise.all([call(a2, other, 'accept', { receipt }), call(a2, other, 'accept', { receipt })])
+      assert.equal((await call()).sales.filter(x => x.paid && x.txid === txid).length, 1)
     } finally {
       await client.end()
     }
