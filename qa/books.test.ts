@@ -140,3 +140,57 @@ test('close guards, mapped cash movement, drawer variance and correction in next
   assert.deepEqual(journal(after, periodSales(after, 'Custom', day, day).inRange), j)
   assert.equal(journal(after, periodSales(after, 'Today', '', '', tomorrow).inRange).total, -380)
 })
+
+import { accountingExport, journalRows, lineRows, taxRows, encodeCSV, layouts } from '../src/pos/exports'
+test('adapter preserves stable posting keys, escaped text, dated tax bands and signed numeric credits', () => {
+  const send = fixture()
+  send(cash)
+  const ctx = { owner: 'owner', network: 'testnet', demo: true }
+  const before = send({ type: 'cash', direction: 'In', amount: 1, reason: '=BAD()' })
+  const range = periodSales(before, 'All sales', '', '', at)
+  assert.throws(() => journalRows(accountingExport(before, range, ctx), 'Signed amounts'), /Map/)
+  const state = send({
+    type: 'mapping',
+    accounts: (['Cash', 'Revenue', 'Tax', 'Transfers'] as const).map((role, i) => ({
+      role,
+      name: role,
+      code: '00' + i
+    }))
+  })
+  const data = accountingExport(state, range, ctx)
+  assert.ok(data.entries[0].key.startsWith('practice/owner/sale/'))
+  assert.equal(data.total, 1080)
+  assert.equal(taxRows(data)[1][4], 89)
+  assert.equal(lineRows(data).length, 3)
+  for (const format of layouts) {
+    const rows = journalRows(data, format)
+    assert.ok(rows.every(r => r.length === rows[0].length))
+    assert.equal(rows.length, data.entries.length + 1)
+  }
+  assert.equal(encodeCSV([[-0.5, '-0.5', '=SUM(1,2)', 'a"b']]), `"-0.5","'-0.5","'=SUM(1,2)","a""b"`)
+  assert.match(encodeCSV(journalRows(data, 'Signed amounts')), /"-9.91"/)
+})
+
+import { documentText } from '../src/pos/documents'
+import { receiptHTML } from '../src/pos/print'
+test('invoice and credit show the original seller, buyer and receipt without reusing sale taxes', () => {
+  const send = fixture({ legalName: 'Original seller', address: 'Example road', registration: 'REG' })
+  const sale = send(cash).sales[0]
+  const invoice = send({ type: 'invoice', sale: sale.id, buyer: '<script>', address: 'Billing address' }).books![0]
+  if (invoice.type !== 'invoice') throw Error()
+  const text = documentText(sale, invoice, true)
+  assert.match(text, /R-000001/)
+  assert.match(text, /Original seller/)
+  assert.match(text, /Billing address/)
+  assert.ok(receiptHTML(sale, text).includes('&lt;script&gt;'))
+  const request = send({ type: 'request', sale: sale.id, reason: 'Wrong drink', amount: 380 }).requests[0].id
+  send({ type: 'resolve', request, status: 'Approved', note: 'Verified' })
+  const credit = send({ type: 'credit', request, reference: 'credit-1', method: 'External', line: 1 }).books![0]
+  if (credit.type !== 'credit') throw Error()
+  const note = documentText(sale, credit, false, invoice)
+  assert.match(note, /Original invoice I-000002/)
+  assert.match(note, /Flat white/)
+  assert.doesNotMatch(note, /Cappuccino/)
+  assert.match(note, /0\.31/)
+  assert.doesNotMatch(receiptHTML(sale, note), /0\.89/)
+})

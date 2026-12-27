@@ -61,7 +61,9 @@ export function Guest({ t, close }: { t: Till; close: () => void }) {
           {(options.length > 1 || b.tip > 0) && (
             <Box>
               <T size={21} bold center>
-                {copy('optionalTip')}
+                {s.config.tipRate === undefined
+                  ? copy('optionalTip')
+                  : 'Optional extra for the business (tax included)'}
               </T>
               <Row style={{ flexWrap: 'wrap', gap: 10 }}>
                 {options.map(({ percent: p, amount: tip }) => {
@@ -92,7 +94,9 @@ export function Guest({ t, close }: { t: Till; close: () => void }) {
           )}
           <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>
             <T center muted>
-              {b.tip ? copy('tipAdded') + ' · ' + m(b.tip) : copy('totalWithoutTip')}
+              {b.tip
+                ? (s.config.tipRate === undefined ? copy('tipAdded') : 'Extra added') + ' · ' + m(b.tip)
+                : copy('totalWithoutTip')}
             </T>
             <T size={42} bold center>
               {m(summary.total)}

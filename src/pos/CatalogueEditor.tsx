@@ -99,7 +99,7 @@ export function ImportProducts({ t }: { t: Till }) {
       />
       {items.length > 0 && (
         <Sheet title={copy('posCheckImport')} close={() => set([])}>
-          <T muted>New products only. Check prices and stock before saving.</T>
+          <T muted>{copy('booksNewProductsOnlyCheckPrices')}</T>
           {items.map(i => (
             <T key={i.id}>
               {i.name} · {i.category} · {money(i.price, t.s.config.currency)} × {i.stock} · {i.barcode}
@@ -158,7 +158,7 @@ export function Details({
         />
       )}
       <Box>
-        <T bold>Optional extras</T>
+        <T bold>{copy('booksOptionalExtras')}</T>
         {(item.options || []).map((o, i) => (
           <B
             icon={Trash2}
@@ -204,6 +204,13 @@ export function Details({
           }
         }}
       />
+      <Field
+        label={copy('booksTaxCodeOptional')}
+        value={item.taxCode ?? ''}
+        set={v => update({ taxCode: v || undefined })}
+        placeholder={copy('booksShopDefault')}
+      />
+      <T muted>{copy('booksUseYourAccountingSystemS')}</T>
       <Pick
         label={copy('posSerialNumber')}
         values={['Optional', 'Required']}

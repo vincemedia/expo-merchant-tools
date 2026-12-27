@@ -28,7 +28,8 @@ export function Business({
   locked?: boolean
 }) {
   const [cfg, S] = useState(config),
-    [tax, TAX] = useState(String(config.tax / 100))
+    [tax, TAX] = useState(String(config.tax / 100)),
+    [tipRate, setTipRate] = useState(config.tipRate === undefined ? '' : String(config.tipRate / 100))
   return (
     <Box>
       <Field label={copy('posShopName')} value={cfg.name} set={name => S({ ...cfg, name })} />
@@ -52,6 +53,51 @@ export function Business({
       <T muted size={14}>
         {cfg.included ? 'The price on each item already includes tax.' : 'The till adds tax at checkout.'}
       </T>
+      <Disclosure label={copy('booksBusinessAndTaxDetails')}>
+        <T muted>{copy('booksSavedOnFutureReceiptsA')}</T>
+        <Field
+          label={copy('booksLegalName')}
+          value={cfg.legalName ?? ''}
+          set={v => S({ ...cfg, legalName: v || undefined })}
+        />
+        <Field
+          label={copy('booksBusinessAddress')}
+          value={cfg.address ?? ''}
+          set={v => S({ ...cfg, address: v || undefined })}
+        />
+        <Field
+          label={copy('booksTaxRegistrationID')}
+          value={cfg.registration ?? ''}
+          set={v => S({ ...cfg, registration: v || undefined })}
+        />
+        <Field
+          label={copy('booksTaxJurisdiction')}
+          value={cfg.jurisdiction ?? ''}
+          set={v => S({ ...cfg, jurisdiction: v || undefined })}
+        />
+        <Field
+          label={copy('booksDefaultTaxCode')}
+          value={cfg.taxCode ?? ''}
+          set={v => S({ ...cfg, taxCode: v || undefined })}
+        />
+        <T muted>{copy('booksKeepTipsSeparateOrTreat')}</T>
+        <Pick
+          label={copy('booksOptionalExtra')}
+          values={['Staff tip', 'Business revenue']}
+          value={tipRate === '' ? 'Staff tip' : 'Business revenue'}
+          set={v => setTipRate(v === 'Staff tip' ? '' : tax || '0')}
+        />
+        {tipRate !== '' && (
+          <Field
+            numeric
+            label={copy('booksTaxIncludedInTheExtra')}
+            value={tipRate}
+            set={v => {
+              if (/^\d{0,2}([.,]\d{0,2})?$/.test(v)) setTipRate(v || '0')
+            }}
+          />
+        )}
+      </Disclosure>
       <Disclosure label={copy('posBrandingAndShopPreferences')}>
         <Photo value={cfg.logo} set={logo => S({ ...cfg, logo })} />
         <Field
@@ -73,9 +119,18 @@ export function Business({
       </Disclosure>
       <B
         label={copy('posSaveShop')}
-        disabled={!cfg.name.trim() || !/^\d{1,2}([.,]\d{1,2})?$/.test(tax)}
+        disabled={
+          !cfg.name.trim() ||
+          (tipRate !== '' && !/^\d{1,2}([.,]\d{1,2})?$/.test(tipRate)) ||
+          !/^\d{1,2}([.,]\d{1,2})?$/.test(tax)
+        }
         on={() =>
-          save({ ...cfg, zone: cfg.zone || Intl.DateTimeFormat().resolvedOptions().timeZone, tax: parseAmount(tax) })
+          save({
+            ...cfg,
+            tipRate: tipRate ? parseAmount(tipRate) : undefined,
+            zone: cfg.zone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+            tax: parseAmount(tax)
+          })
         }
       />
     </Box>
@@ -155,7 +210,7 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
         />
       )}
       <T heading bold size={mode ? 30 : 36} center>
-        Merchant Tools
+        {copy('booksMerchantTools')}
       </T>
       {!mode ? (
         <>

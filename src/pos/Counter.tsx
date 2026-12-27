@@ -453,7 +453,7 @@ export function Counter({ t }: { t: Till }) {
               soft
               icon={Heart}
               style={{ flex: 1, backgroundColor: b.tip ? c.wash : wide && !only ? c.card : c.well }}
-              label={'Tip ' + m(b.tip)}
+              label={(s.config.tipRate === undefined ? 'Tip ' : 'Extra ') + m(b.tip)}
               disabled={!count}
               on={() => open('Tip', (b.tip / 100).toFixed(2))}
             />

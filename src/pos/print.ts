@@ -1,4 +1,4 @@
-import { taxBands, type Sale, money } from './store'
+import type { Sale } from './store'
 function escapeText(text: string) {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 }
@@ -10,15 +10,7 @@ export function receiptHTML(s: Sale, text: string, roll = false) {
     '}body{max-width:72mm;margin:auto;font:14px monospace}img{display:block;margin:auto;border-radius:12px;width:62px}pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}</style></head><body>' +
     (logo && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(logo) ? '<img alt="" src="' + logo + '">' : '') +
     '<pre>' +
-    escapeText(
-      [
-        text,
-        ...taxBands(s, s.config).map(b => b.rate / 100 + '% · ' + money(b.tax, s.config.currency)),
-        s.config.footer
-      ]
-        .filter(Boolean)
-        .join('\n')
-    ) +
+    escapeText(text) +
     '</pre></body></html>'
   )
 }

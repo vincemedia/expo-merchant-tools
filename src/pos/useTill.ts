@@ -4,7 +4,7 @@ import { stageCash, type CashEntry } from './offline'
 import Storage from 'expo-sqlite/kv-store'
 import { useWallet } from '@bsv/expo-wallet-toolbox/core/context/WalletContext'
 import { randomId } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
-import { totals, apply, check, empty, fresh, type Action, type Quote, type Store, type Basket } from './store'
+import { defaults, totals, apply, check, empty, fresh, type Action, type Quote, type Store, type Basket } from './store'
 import { chain, client, receive, RejectedSale, type Config, type TillSigner, type Job, type Ticket } from './gateway'
 import * as Auth from 'expo-local-authentication'
 export type PageName =
@@ -157,7 +157,18 @@ export function useTill() {
       k = storeKey(c)
     let state: Store
     if (sample) {
-      state = read(k + '.store') || fresh(undefined, true)
+      state =
+        read(k + '.store') ||
+        fresh(
+          {
+            ...defaults,
+            zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            legalName: 'Caffeine Corner · Demo',
+            address: '1 Example Square',
+            registration: 'DEMO'
+          },
+          true
+        )
       if (!state.shifts.length)
         state = apply(state, c.owner, c.user, { id: randomId(), action: { type: 'open', float: 0 } }, Date.now(), true)
     } else {

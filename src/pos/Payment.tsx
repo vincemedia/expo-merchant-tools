@@ -1,3 +1,5 @@
+import { InvoiceTools } from './BookDocuments'
+import { seller, taxText } from './documents'
 import { requestedAmount } from './store'
 import { Guest, CustomerPayment } from './Guest'
 import { paper } from './print'
@@ -70,7 +72,7 @@ export function Lines({ sale }: { sale: Basket & ReturnType<typeof totals> & { c
       <View style={{ height: 1, backgroundColor: c.edge }} />
       {Object.entries({
         ...(sale.discount ? { Discount: -sale.discount } : {}),
-        ...(sale.tip ? { Tip: sale.tip } : {}),
+        ...(sale.tip ? { [sale.config.tipRate === undefined ? 'Tip' : 'Extra incl. tax']: sale.tip } : {}),
         [sale.config.included ? 'Tax included' : 'Tax']: sale.tax,
         Total: sale.total
       }).map(([k, v]) => (
@@ -100,7 +102,7 @@ function RepeatOrder({ t, sale, close }: { t: Till; sale: Sale; close: () => voi
     <Sheet title={copy('repeat')} close={close}>
       {draft ? (
         <>
-          <T muted>Current prices and tax. Add any discount or tip in the basket.</T>
+          <T muted>{copy('booksCurrentPricesAndTaxAdd')}</T>
           <Lines sale={{ ...draft.basket, ...draft.summary, config: s.config }} />
           <B
             label={copy('reviewBasket')}
@@ -213,7 +215,7 @@ export function Payment({ t, explore }: { t: Till; explore: () => void }) {
     if (!sale)
       return (
         <Page>
-          <T>Receipt unavailable.</T>
+          <T>{copy('booksReceiptUnavailable')}</T>
         </Page>
       )
     const change = Math.max(sale.cash - sale.total, 0)
@@ -229,7 +231,8 @@ export function Payment({ t, explore }: { t: Till; explore: () => void }) {
     const reference = receiptPrefix(t.config!.owner, chain, demo) + sale.id
     const txt = [
       demo ? 'DEMO · No funds moved' : '',
-      sale.config.name,
+      ...seller(sale),
+      sale.receiptNo,
       sale.id,
       sale.service,
       new Date(sale.at).toLocaleString(undefined, { timeZone: sale.config.zone }),
@@ -238,8 +241,9 @@ export function Payment({ t, explore }: { t: Till; explore: () => void }) {
         l.passport && passportLink(l.passport)
       ]),
       'Discount ' + m(sale.discount),
+      ...taxText(sale),
       'Tax ' + m(sale.tax),
-      'Tip ' + m(sale.tip),
+      (sale.config.tipRate === undefined ? 'Tip ' : 'Extra including tax ') + m(sale.tip),
       'Total ' + m(sale.total),
       sale.tender === 'BSV' ? 'BSV · ' + m(sale.total - sale.cash) : sale.tender,
       sale.cash ? 'Cash received ' + m(sale.cash) : '',
@@ -247,6 +251,7 @@ export function Payment({ t, explore }: { t: Till; explore: () => void }) {
       sale.sats ? sale.sats + ' sat' : '',
       sale.invoice,
       sale.txid,
+      sale.config.footer,
       reference
     ]
       .filter(Boolean)
@@ -329,7 +334,7 @@ export function Payment({ t, explore }: { t: Till; explore: () => void }) {
                 <View style={{ flex: 1, gap: 4 }}>
                   <T bold>{sale.config.name}</T>
                   <T muted size={14}>
-                    #{sale.id.slice(-6)}
+                    {sale.receiptNo ?? '#' + sale.id.slice(-6)}
                   </T>
                 </View>
                 <T bold size={20}>
@@ -344,8 +349,9 @@ export function Payment({ t, explore }: { t: Till; explore: () => void }) {
           </Sheet>
         )}
         <Lines sale={sale} />
+        {t.owner && <InvoiceTools t={t} key={sale.id} sale={sale} />}
         <Disclosure label={copy('posPrintOrSavePDF')}>
-          <T muted>Use AirPrint or your installed printer service. Choose 80 mm for a compatible receipt printer.</T>
+          <T muted>{copy('booksUseAirPrintOrYourInstalled')}</T>
           <Row>
             {(['PDF', 'Print', '80 mm'] as const).map(x => (
               <B
@@ -368,7 +374,7 @@ export function Payment({ t, explore }: { t: Till; explore: () => void }) {
               {sale.config.name}
             </T>
             <T muted size={14}>
-              #{sale.id.slice(-6)}
+              {sale.receiptNo ?? '#' + sale.id.slice(-6)}
             </T>
           </Row>
           <T muted size={14}>
@@ -404,8 +410,13 @@ export function Payment({ t, explore }: { t: Till; explore: () => void }) {
                   {(sale.sats / 1e8).toFixed(8)} BSV · {sale.sats} sat
                 </T>
               )}
+              {taxText(sale).map(row => (
+                <T key={row} size={13}>
+                  {row}
+                </T>
+              ))}
               <T size={13}>Order {sale.id}</T>
-              {!!sale.invoice && <T size={13}>Invoice {sale.invoice}</T>}
+              {!!sale.invoice && <T size={13}>Gateway invoice {sale.invoice}</T>}
               {!!sale.txid && <T size={13}>Transaction {sale.txid}</T>}
               {!!sale.txid && !demo && sale.tender === 'BSV' && <StatusCheck id={sale.txid} />}
             </>
@@ -458,8 +469,8 @@ export function Payment({ t, explore }: { t: Till; explore: () => void }) {
     return (
       <Page>
         <Box>
-          <T bold>Check previous sale</T>
-          <T>The store hasn’t confirmed the update. Don’t collect cash again.</T>
+          <T bold>{copy('booksCheckPreviousSale')}</T>
+          <T>{copy('booksTheStoreHasnTConfirmed')}</T>
           <B label={copy('posRetrySameSale')} on={() => void run(() => t.retry())} />
         </Box>
       </Page>
@@ -552,7 +563,7 @@ export function Payment({ t, explore }: { t: Till; explore: () => void }) {
                   <PayQr value={encodePos(ticket.invoice)} level="Q" size={Math.min(330, width - 116)} />
                   <T center>{copy('scanCode')}</T>
                   <T center muted>
-                    Wait for “Paid” on this till before handing over the order.
+                    {copy('waitForPaid')}
                   </T>
                   <B soft label={copy('posShowCustomerQR')} on={() => display(true)} />
                   {guest && (
@@ -659,7 +670,7 @@ export function Payment({ t, explore }: { t: Till; explore: () => void }) {
         <Page fit={wide} style={{ paddingBottom: wide ? 10 : 18, gap: 12 }}>
           {!wide && amountHeader}
           {localCash && (free || !!b.tab || b.lines.some(l => l.passport)) && (
-            <T>Reconnect for free, held or serialised orders.</T>
+            <T>{copy('booksReconnectForFreeHeldOr')}</T>
           )}
           {free ? (
             <Box>
@@ -720,7 +731,7 @@ export function Payment({ t, explore }: { t: Till; explore: () => void }) {
               )}
               {method === 'Card' && (
                 <T muted size={15}>
-                  Practice only. This won’t charge a card.
+                  {copy('booksPracticeOnlyThisWonT')}
                 </T>
               )}
               {!cashOnly && total > 1 && (

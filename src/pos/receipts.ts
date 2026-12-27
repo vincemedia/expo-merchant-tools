@@ -37,6 +37,8 @@ export function searchSales(s: Store, raw: string, filter: Filter, prefix: strin
     return [
       x.id,
       '#' + x.id.slice(-6),
+      x.receiptNo,
+      ...(s.books ?? []).filter(e => 'sale' in e && e.sale === x.id && e.number).map(e => e.number),
       x.invoice,
       x.txid,
       x.tender,

@@ -1,3 +1,4 @@
+import { CreditTools } from './BookDocuments'
 import React, { useState } from 'react'
 import { copy } from '../i18n/merchant'
 import { canRestock, lineName, returned, type Sale, type Store } from './store'
@@ -12,6 +13,7 @@ export function Returns({ t, request }: { t: Till; request: Request }) {
     .filter(({ l, n }) => l.id !== 'custom' && l.qty > n)
   return (
     <>
+      {t.owner && <CreditTools t={t} request={request} sale={sale} />}
       {request.returns?.map((row, i) => (
         <T bold key={i}>
           {row.qty} × {lineName(sale.lines[row.line])} · {row.restock ? 'Restocked' : 'Kept out of stock'}

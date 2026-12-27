@@ -1,9 +1,12 @@
+import { tipTax } from './tax'
+import { csv as saveCSV, Exports, CloseTools, Ledger, TreasuryTools } from './Books'
+import { accountingExport } from './exports'
 import { ResetDemo } from './Demo'
 import { productPhoto } from './productPhoto'
 import { ShiftReport } from './ShiftReport'
 import { withExtra } from './catalogue'
 import { Kitchen, CashLog, Review, Overview, Health } from './Operations'
-import { calendar, periodSales, taxSummary, validDay } from './reports'
+import { calendar, periodSales, validDay } from './reports'
 import { lineName } from './store'
 import { Details, ImportProducts } from './CatalogueEditor'
 import { lowStock, stockList } from './inventory'
@@ -15,9 +18,7 @@ import { catalogueCode } from './passport'
 import { TenderMark, Mark, ProductMark } from './marks'
 import { copy } from '../i18n/merchant'
 import React, { useState } from 'react'
-import { View, Image, Share, Keyboard, useWindowDimensions } from 'react-native'
-import { File, Paths } from 'expo-file-system'
-import * as Sharing from 'expo-sharing'
+import { View, Image, Keyboard, useWindowDimensions } from 'react-native'
 import { randomId } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import {
   ChefHat,
@@ -50,27 +51,6 @@ import { B, T, Box, Row, Field, Page, useColors, Pick, Sheet, Seg, Disclosure } 
 import { drawer, money, parseAmount, check, totals, type Item, type Tender } from './store'
 import { Business, Team } from './Setup'
 import type { Till, PageName } from './useTill'
-export async function csv(name: string, rows: unknown[][]) {
-  const text = rows
-    .map(row =>
-      row
-        .map(
-          v =>
-            '"' +
-            String(v ?? '')
-              .replace(/^([\s]*[=+@-])/, "'$1")
-              .replaceAll('"', '""') +
-            '"'
-        )
-        .join(',')
-    )
-    .join('\r\n')
-  const file = new File(Paths.cache, 'merchant-' + name + '.csv')
-  file.create({ overwrite: true })
-  file.write(text)
-  if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(file.uri, { mimeType: 'text/csv' })
-  else await Share.share({ message: text })
-}
 function StockPhoto({ item, demo }: { item: Item; demo: boolean }) {
   const photo = productPhoto(item, demo)
   return photo ? (
@@ -334,6 +314,7 @@ export function Office({
     paid = s.sales.filter(x => x.paid)
   const [from, F] = useState(() => calendar(s.config.zone)(Date.now()).day),
     [to, U] = useState(from)
+  const csv = (name: string, rows: unknown[][]) => saveCSV(name, rows, t.demo)
   const range = periodSales(s, period, from, to),
     { sales } = range
   if (page === 'Queue')
@@ -342,7 +323,7 @@ export function Office({
         <T bold size={21}>
           {t.queue.length + ' cash sales to sync'}
         </T>
-        <T>Cash already collected. These sales are saved on this till. Sync before closing or switching staff.</T>
+        <T>{copy('booksCashAlreadyCollectedTheseSales')}</T>
         <B
           label={copy('posSyncCashSales')}
           disabled={t.busy || t.offline || !t.queue.length}
@@ -356,7 +337,7 @@ export function Office({
             <T bold>{'Change · ' + m(x.action.cash - x.action.offline!.total)}</T>
             {t.conflict === x.id && (
               <Disclosure label={copy('posStoreRejectedThisOrder')}>
-                <T>Check with the owner. Retry after fixing stock or return the cash before removing it.</T>
+                <T>{copy('booksCheckWithTheOwnerRetry')}</T>
                 <B alert label={copy('posIReturnedTheCashLogCancellation')} on={() => void run(t.returnRejected)} />
               </Disclosure>
             )}
@@ -585,12 +566,12 @@ export function Office({
         ) : (
           <>
             <Box style={{ backgroundColor: c.wash }}>
-              <T muted>BSV payments at the original exchange rate</T>
+              <T muted>{copy('booksBSVPaymentsAtTheOriginal')}</T>
               <T bold size={34}>
                 {m(lots.reduce((a, x) => a + x.total - x.cash, 0))}
               </T>
               <T>{(lots.reduce((a, x) => a + x.sats, 0) / 1e8).toFixed(8)} BSV</T>
-              <T muted>For your current balance, check the shop’s wallet.</T>
+              <T muted>{copy('booksForYourCurrentBalanceCheck')}</T>
             </Box>
             <B
               soft
@@ -606,6 +587,7 @@ export function Office({
             />
           </>
         )}
+        {!!lots.length && <TreasuryTools t={t} />}
         <B soft={!lots.length} label={copy('posViewRequests')} on={() => go('Requests')} />
         {lots.map(x => (
           <B key={x.id} label={'Receipt ' + x.id} soft on={() => t.receipt(x.id)}>
@@ -629,7 +611,7 @@ export function Office({
         {owner && (
           <Disclosure label={copy('newWithdrawal')}>
             <Box>
-              <T muted>This saves a note for the owner. It won’t send any money.</T>
+              <T muted>{copy('booksThisSavesANoteFor')}</T>
               <Field label={copy('posAmount')} numeric value={raw} set={V} />
               <Field label={copy('posReason')} value={reason} set={D} />
               <B
@@ -1037,10 +1019,14 @@ export function Office({
     return (
       <Page>
         {periodPicker}
-        <T muted>Enter two dates in order, for example 2026-01-31.</T>
+        <T muted>{copy('booksEnterTwoDatesInOrder')}</T>
       </Page>
     )
-  if (!sales.length) {
+  const data =
+    owner && page !== 'Today'
+      ? accountingExport(s, range, { demo: t.demo, network: chain, owner: t.config!.owner })
+      : undefined
+  if (!sales.length && page !== 'Books' && !data?.entries.length && !data?.events.length) {
     const canExpand = page !== 'Today' && paid.length > 0
     const pending = s.sales.some(x => !x.paid)
     return (
@@ -1049,9 +1035,7 @@ export function Office({
         <EmptyState
           scene="report"
           title={copy(period === 'Today' ? 'emptyToday' : 'emptyPeriod')}
-          hint={copy(
-            canExpand ? 'otherPeriod' : pending ? 'pendingHint' : page === 'Books' ? 'accountsHint' : 'reportHint'
-          )}
+          hint={copy(canExpand ? 'otherPeriod' : pending ? 'pendingHint' : 'reportHint')}
           action={
             canExpand
               ? { label: copy('allSales'), icon: BarChart3, on: () => Per('All sales') }
@@ -1066,76 +1050,76 @@ export function Office({
     )
   }
   const cash = sales.reduce((a, x) => a + Math.min(x.cash, x.total), 0)
-  const tax = sales.reduce((a, x) => a + x.tax, 0),
-    tips = sales.reduce((a, x) => a + x.tip, 0)
-  const bands = taxSummary(sales)
-  const ledger = sales.flatMap(x =>
-    [
-      ['Cash', Math.min(x.cash, x.total), 0],
-      [x.tender, x.total - Math.min(x.cash, x.total), 0],
-      ['Revenue', 0, x.subtotal],
-      ['Tips', 0, x.tip],
-      ['Tax', 0, x.tax]
-    ]
-      .filter(r => r[1] || r[2])
-      .map(r => [x.id, x.invoice, x.txid, x.at, x.user, x.shift, ...r])
-  )
+  const tax = data?.tax ?? sales.reduce((a, x) => a + x.tax, 0)
+  const tips = data?.tips ?? sales.reduce((a, x) => a + (x.config.tipRate === undefined ? x.tip : 0), 0)
+  const bands = data?.bands ?? []
   return (
     <Page>
       {periodPicker}
       <View style={{ gap: 5 }}>
         <T muted center>
-          {period === 'Today' ? 'Taken today' : period}
+          {data ? 'Sales after credits' : period === 'Today' ? 'Taken today' : period}
         </T>
         <T size={46} bold center>
-          {m(total)}
+          {m(data?.total ?? total)}
         </T>
-        <T center muted>
-          {sales.length} {sales.length === 1 ? 'sale' : 'sales'} · {m(Math.round(total / (sales.length || 1)))} average
-        </T>
+        {sales.length > 0 && (
+          <T center muted>
+            {sales.length} {sales.length === 1 ? 'sale' : 'sales'} · {m(Math.round(total / sales.length))} average
+            before credits
+          </T>
+        )}
+        {!!data?.refunds && (
+          <T center muted>
+            {m(data.gross)} received · {m(data.refunds)} credited
+          </T>
+        )}
       </View>
       <B label={copy('start')} icon={Store} on={() => go(shift ? 'Counter' : 'Shift')} />
       {shiftCard}
-      <View style={{ gap: 6 }}>
-        <Row>
-          <T style={{ flex: 1 }} bold size={19}>
-            {copy('sold')}
-          </T>
-          {page === 'Today' && owner && (
-            <B label={copy('posReports')} quiet on={() => go('Reports')}>
-              <T bold color={c.accentText}>
-                Reports
-              </T>
-            </B>
-          )}
-        </Row>
-        <Box style={{ gap: 18, padding: 20 }}>
-          {[...new Set<Tender>(['BSV', 'Cash', ...sales.map(x => x.tender)])].map(k => {
-            const part =
-              k === 'Cash' ? cash : sales.filter(x => x.tender === k).reduce((a, x) => a + x.total - x.cash, 0)
-            const count = sales.filter(x => (k === 'Cash' ? x.cash > 0 : x.tender === k)).length
-            return (
-              <Row key={k}>
-                <TenderMark tender={k} />
-                <View style={{ flex: 1, gap: 3 }}>
-                  <T bold>{k === 'BSV' ? 'Bitcoin SV' : k}</T>
-                  <T muted size={14}>
-                    {count} {count === 1 ? 'sale' : 'sales'} · {total ? Math.round((part / total) * 100) : 0}%
-                  </T>
-                </View>
-                <T bold size={18}>
-                  {m(part)}
+      {page === 'Books' && data && <CloseTools t={t} data={data} />}
+      {sales.length > 0 && (
+        <View style={{ gap: 6 }}>
+          <Row>
+            <T style={{ flex: 1 }} bold size={19}>
+              {data ? 'Payments before credits' : copy('sold')}
+            </T>
+            {page === 'Today' && owner && (
+              <B label={copy('posReports')} quiet on={() => go('Reports')}>
+                <T bold color={c.accentText}>
+                  {copy('posReports')}
                 </T>
-              </Row>
-            )
-          })}
-        </Box>
-      </View>
-      {page === 'Reports' && owner && <Overview t={t} range={range} />}
+              </B>
+            )}
+          </Row>
+          <Box style={{ gap: 18, padding: 20 }}>
+            {[...new Set<Tender>(['BSV', 'Cash', ...sales.map(x => x.tender)])].map(k => {
+              const part =
+                k === 'Cash' ? cash : sales.filter(x => x.tender === k).reduce((a, x) => a + x.total - x.cash, 0)
+              const count = sales.filter(x => (k === 'Cash' ? x.cash > 0 : x.tender === k)).length
+              return (
+                <Row key={k}>
+                  <TenderMark tender={k} />
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <T bold>{k === 'BSV' ? 'Bitcoin SV' : k}</T>
+                    <T muted size={14}>
+                      {count} {count === 1 ? 'sale' : 'sales'} · {total ? Math.round((part / total) * 100) : 0}%
+                    </T>
+                  </View>
+                  <T bold size={18}>
+                    {m(part)}
+                  </T>
+                </Row>
+              )
+            })}
+          </Box>
+        </View>
+      )}
+      {page === 'Reports' && owner && sales.length > 0 && <Overview t={t} range={range} />}
       <Disclosure label={copy('breakdown')}>
         <Box>
           {Object.entries({
-            'Sales before tax and tips': m(total - tax - tips),
+            'Revenue before tax': m(data?.net ?? total - tax - tips),
             Tax: m(tax),
             Tips: m(tips),
             'Open payments': s.sales.filter(x => !x.paid).length,
@@ -1153,54 +1137,21 @@ export function Office({
       {page === 'Reports' && owner && (
         <Box>
           <T bold size={20}>
-            Tax by rate
+            {copy('booksTaxByRate')}
           </T>
           {bands.map(b => (
-            <Row key={b.rate}>
+            <Row key={JSON.stringify([b.code, b.rate, b.jurisdiction, b.registration])}>
               <T style={{ flex: 1 }}>
-                {b.rate / 100}% · {m(b.net)} net
+                {b.code} · {b.rate / 100}% · {m(b.net)} net
               </T>
               <T bold>{m(b.tax)}</T>
             </Row>
           ))}
-          <B
-            soft
-            label={copy('posExportTaxSummary')}
-            on={() =>
-              void run(() =>
-                csv('tax', [
-                  ['period', 'currency', 'rate bps', 'net minor', 'tax minor'],
-                  ...bands.map(b => [period, s.config.currency, b.rate, b.net, b.tax])
-                ])
-              )
-            }
-          />
         </Box>
       )}
-      {owner && (
+      {data && (
         <Disclosure label={copy('exportFiles')}>
-          <B
-            label={copy('posExportJournalCSV')}
-            soft
-            on={() =>
-              void run(() =>
-                csv('journal', [
-                  [
-                    'order',
-                    'invoice',
-                    'transaction',
-                    'time',
-                    'operator',
-                    'shift',
-                    'account',
-                    'debit minor',
-                    'credit minor'
-                  ],
-                  ...ledger
-                ])
-              )
-            }
-          />
+          <Exports t={t} data={data} />
           <B
             label={copy('posExportSalesCSV')}
             soft
@@ -1223,7 +1174,13 @@ export function Office({
                     'source',
                     'cash received',
                     'tender',
-                    'labelled units'
+                    'labelled units',
+                    'receipt',
+                    'posted',
+                    'scope',
+                    'net revenue',
+                    'business extra net',
+                    'tax on extra'
                   ],
                   ...sales.map(x => [
                     x.id,
@@ -1244,7 +1201,13 @@ export function Office({
                     x.lines
                       .filter(l => l.passport)
                       .map(l => [l.passport!.gtin, l.passport!.serial].filter(Boolean).join('/'))
-                      .join(' | ')
+                      .join(' | '),
+                    x.receiptNo,
+                    new Date(x.postedAt ?? x.at).toISOString(),
+                    data.scope,
+                    x.subtotal,
+                    x.config.tipRate === undefined ? 0 : x.tip - tipTax(x, x.config),
+                    tipTax(x, x.config)
                   ])
                 ])
               )
@@ -1252,15 +1215,7 @@ export function Office({
           />
         </Disclosure>
       )}
-      {page === 'Books' &&
-        ledger.map((r, i) => (
-          <Row key={i}>
-            <T style={{ flex: 1 }}>{r[6]}</T>
-            <T>
-              {r[7] ? 'Debit' : 'Credit'} {m(Number(r[7] || r[8]))}
-            </T>
-          </Row>
-        ))}
+      {page === 'Books' && data && <Ledger data={data} />}
     </Page>
   )
 }
