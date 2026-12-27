@@ -122,17 +122,19 @@ Start with [local PostgreSQL](#run-the-shared-service-locally) or [deploy the st
 
 ### 2. Set up the owner
 
-Choose **Set up my shop** on the owner's trusted device. Restore the wallet identity registered with the gateway. Enter the store and gateway addresses, shop name and tax rate. Choose **EUR**, **GBP**, **USD**, **CAD**, **AUD** or **CHF**. Select **Tax included** or **Add tax**, then **Save shop**. The currency locks after setup.
+Choose **Set up my shop** on the owner's trusted device. Restore the wallet identity registered with the gateway. Enter the HTTPS store and gateway addresses and tap **Check shop connection**. If the owner already has a shop, check its name and tap **Open existing shop**. The app preserves the catalogue, staff and tax settings, even if another device finished setup in the meantime.
 
-Open a shift and choose **More → Stock → Add product**. Enter the name, price and stock count, then **Save product**. If the owner also takes BSV payments, choose **More → Team → Enable BSV on this owner till**.
+For a new shop, enter the shop name and tax rate. Choose **EUR**, **GBP**, **USD**, **CAD**, **AUD** or **CHF**. Select **Tax included** or **Add tax**, then **Save shop**. The currency locks after setup.
+
+Open a shift and choose **More → Stock → Add product**. Enter the name, price and stock count, then **Save product**. If the owner also takes BSV payments, tap **Enable BSV on this owner till** at checkout or in **More → Team**. The app checks approval with the gateway. Cash checkout works without an exchange rate.
 
 ### 3. Pair a cashier
 
 | Owner's device | Cashier's device |
 | --- | --- |
 | Open **More → Team → New cashier invitation**. | Choose **Join as a cashier → Create cashier wallet**. Keep the recovery words private. |
-| Show the invitation and the store address. | Enter the store address and name, scan the invitation and request access. |
-| Refresh Team. Check the displayed identity with the cashier before tapping **Approve**. | Unlock the till, enter the starting cash in the drawer and open a shift. |
+| Show the invitation QR while its countdown is running. | Enter your name, scan the invitation and compare the two addresses with the owner. Tap **Request access**. Older codes may need a shop address. |
+| Refresh Team. Compare the till ID on both screens and verify the cashier before tapping **Approve**. | Unlock the till, enter the starting cash in the drawer and open a shift. |
 
 Use one identity per cashier device. Do not copy the owner's wallet onto a till. An invitation alone does not grant access. Revoke a departing cashier in Team and account for any separate loyalty funds left on their device.
 
@@ -157,6 +159,8 @@ Practise a cash sale, BSV acceptance, an interrupted payment and a drawer count 
 ### Set up the catalogue
 
 In **More → Stock**, open a product and expand **Photo, extras and product details**. Add a picture, pin a favourite or set an item-specific tax rate. Set a size or milk choice as an optional extra with an additional price. Extras can be combined. If two sizes are mutually exclusive or carry separate stock, create two products.
+
+To take a product off the counter, open **Stock**, choose the product, tap **Archive product** and **Save product**. Resolve held orders and pending payments for that item first. If it’s the loyalty reward, choose another reward. The shop keeps the barcode, inventory and receipt history. To bring it back, choose **Archived products → Restore product** and save.
 
 **Import CSV** previews up to 100 new products per file. Use a UTF-8 file up to 64 KB with these columns. Use the shop currency and whole stock counts.
 
@@ -188,7 +192,7 @@ Tap the item, then use **+1**, **+5** or **+10** to add a delivery, or enter the
 | Repeat a sale | With an empty basket and an open shift, go to **Sales**, open the paid receipt and tap **Repeat order → Review basket**. |
 | Cancel an unpaid order | Tap the bin, enter the reason, then tap **Cancel this order**. The owner sees the reason in **Activity**. |
 | Take exact cash | Choose **Cash → Exact** after counting the cash. For a larger note, tap the amount or type it to see change. The till waits for an amount before enabling confirmation. |
-| Finish the shift | **More → Shift**. Enter all the cash you counted, including starting cash. If the count is short or over, count again and tell the owner. Save the actual count with **Close and lock**. |
+| Finish the shift | **More → Shift**. Enter all the cash you counted, including starting cash. If the count is short or over, count again, explain the difference and save the actual count with **Close and lock**. |
 
 <details>
 <summary><strong>What if there’s nothing on the screen yet?</strong></summary>
@@ -265,6 +269,12 @@ If the original device is lost or a payment stays unresolved, ask the owner to r
 
 Owners can open **More → Payments** to check an accepted transaction or recover a signed receipt. This uses the original invoice and never initiates a second charge. An unresolved transaction stays open for investigation.
 
+### Hand over the drawer
+
+Finish or hold the basket, sync saved cash sales and resolve pending payments. Go to **More → Shift → Shift summary**. Check cash sales after change, the BSV portion of split payments and any cash moved in or out. For a €10.80 split paid with €2.80 cash and €8 in BSV, only €2.80 goes into the drawer.
+
+**Share shift summary** opens the system share sheet. Check the recipient before sharing staff names or drawer notes. After closing, unlock the till and open **Previous shifts** to see the saved count and difference. The owner can also inspect other open shifts.
+
 ### Receipts and the day’s takings
 
 - Choose **Print or save PDF** for a digital copy, the system print dialog or an 80 mm layout. Receipt printers need a compatible installed print service. Test margins on the actual printer.
@@ -283,7 +293,8 @@ Owners can open **More → Payments** to check an accepted transaction or recove
 - **Receipt QR** shows a code for a paid order. In **Sales**, scan the code or paste the last line of a shared receipt into **Find receipt**. The code only finds an order the operator can already see in this shop. It cannot authorise a payment or refund.
 - **Filter sales** by payment status, tender, split payments or refund requests. Search by product, GTIN, serial, amount, payment method, order number, invoice or transaction ID.
 - For a live BSV sale, open **Payment details → Check BSV status** to see whether the network has seen or mined the transaction. This leaves the original receipt unchanged.
-- Tap **Request a refund** on a paid receipt, enter the amount and reason, then tap **Save refund request**. This tells the owner and leaves the customer’s money untouched. Open and approved requests count against the available amount. Declining a request releases it. The original sale and totals stay intact.
+- Tap **Request a refund** on a paid receipt, enter the amount and reason, then tap **Save refund request**. This tells the owner and leaves the customer’s money untouched. Pending, approved and resolved requests count against the available amount across tills. Declining a request releases it. The original sale and totals stay intact.
+- When an item actually comes back, the owner can open an approved or resolved request and choose **Record returned items**. Check the original receipt, enter the quantity and choose **Keep out** for damaged goods or **Restock** for items ready to sell. Save each line separately. Archived, tracked, dated and recalled goods stay out for inspection. A return updates inventory only. Record any financial settlement outside Merchant Tools.
 - **Reports** groups sales by period and tax rate. Open **Sales breakdown** for tax, tips and totals, or **Export files** to download the records. **Accounts** shows the journal. **BSV sales** shows accepted BSV at the original sale rates. Check the merchant wallet for current holdings and confirmation status.
 - **Requests** shows past requests. Owners can open **New withdrawal request** to record one. Owners can approve, decline or resolve a request with a review note. No request sends money. The [staff payout proposal](docs/design/staff-payouts.md) explains the deferred workflow.
 

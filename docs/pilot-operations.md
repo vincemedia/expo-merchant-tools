@@ -4,6 +4,8 @@ Use a separate gateway, database and build for each network. Start with the demo
 
 ## Upgrade a shop
 
+Deploy the store service before updating the tills. Owner setup uses the signed `mt.setup` method. With an older service the connection check fails. Keep the existing merchant identity, database and network. Shift notes, return records and archived flags use the existing JSON records. Upgrade all tills together so older clients cannot edit products without their archive status.
+
 1. Close shifts after syncing cash. Make sure no device has an unfinished payment or loyalty update. Schedule downtime and stop writes to the old service.
 2. Back up PostgreSQL and rehearse a restore into an empty, isolated database. Use your provider’s protected backup storage or a restricted encrypted volume. The following commands assume local PostgreSQL connection profiles named `merchant` and `merchant_drill`. Keep passwords out of command history.
 
@@ -16,6 +18,13 @@ Use a separate gateway, database and build for each network. Start with the demo
 3. Compare store and invoice counts. On an already migrated database, compare sale totals, drawer balances, the latest paid receipt and audit entries as well. Test restoration behind a separate test service with live integrations disabled. Never run two writers against the same shop.
 4. Run `DATABASE_URL="$DIRECT_DATABASE_URL" npm run db:migrate` with the direct connection. Switch all writers to the new service together. The first successful write for an older shop moves existing collections into indexed tables in the same transaction. Before that write, the original document remains readable. Once converted, the older service cannot read the full shop. Deploy a compatible fix or restore the pre-upgrade backup before permitting any new sales.
 5. Check signed access with an owner and cashier. Add and edit one product, sell it, replay a saved command and compare stock and reports on both tills. Verify that revoking the cashier blocks their next sync. Keep the pilot small. Changed snapshots still require server-side hydration and initial sync returns the operator’s full visible history. Monitor response sizes and latency as images and receipts accumulate.
+
+## Verify an updated till
+
+1. On a trusted owner device, enter the existing addresses. Confirm that **Check shop connection** offers **Open existing shop**. Stop if it offers a new shop unexpectedly. Check the deployment, database, network and merchant identity.
+2. Scan a new invitation on the cashier device. Compare the shop and payment addresses and the till ID before approval. Revoke a test cashier when its shift is closed and confirm the next online sync locks the till. An offline device cannot learn about a revocation until it reconnects.
+3. On testnet, check the drawer after a split payment. Count it short, leave an explanation and look it up from the owner’s **Previous shifts**. Repeat on a physical till with the intended buyer wallet before accepting live payments.
+4. Check a refund request against its receipt. Approving it must leave the drawer and inventory unchanged. Record the physical goods only after inspecting them. Verify that a second till cannot restock the same quantity again. The decision, inventory record and payment are separate.
 
 ## Check the service
 
