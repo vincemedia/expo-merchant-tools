@@ -23,7 +23,9 @@
     "test": "jest",
     "typecheck": "tsc --noEmit",
     "postinstall": "patch-package",
-    "test:pos": "tsx --test qa/*.test.ts"
+    "test:pos": "tsx --test qa/*.test.ts",
+    "db:migrate": "tsx server/migrate.ts",
+    "store": "tsx server/start.ts"
   },
   "dependencies": {
     "@bacons/apple-targets": "5.0.0",
