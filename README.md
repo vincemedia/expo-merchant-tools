@@ -76,26 +76,29 @@ npx expo run:android --device "<emulator serial>" --port 8197
 
 ### Your first sale
 
+New to the till? Tap **?** on the counter, in the basket or at checkout for a short guide. You can close it without losing the order. The demo uses pretend money. At work, wait for **Paid** on your till before handing over the order. If a payment takes longer than expected, keep the order open and ask the owner for help. Never ask the customer to pay twice.
+
 A customer orders **two cappuccinos and a flat white**. They have €2.80 in change and want to pay the rest with BSV.
 
 | Step | What to tap | What to check |
 | --- | --- | --- |
 | 1 | **Cappuccino** twice, **Flat white** once | Three items. Two at €3.50 plus one at €3.80 makes **€10.80**. |
-| 2 | **View basket** on a phone, then **Review** | Tax is already included. The tablet keeps the basket alongside the catalogue. |
+| 2 | **View basket** on a phone, then **Review order** | Tax is already included. The tablet keeps the basket alongside the catalogue. |
 | 3 | **Split with cash**, enter `2.80`, then **Done** | **€8.00** remains in BSV. The smaller number uses the café's example exchange rate. |
-| 4 | **Request BSV → Simulate acceptance** | **Paid · Cash + BSV**. This demo never asks a customer to send funds. |
-| 5 | **Loyalty card → Issue and stamp** | The card shows **2 / 10 stamps**. Both parts of the sale count. |
+| 4 | **Request BSV → Finish practice payment** | **Paid · Cash + BSV**. This demo never asks a customer to send funds. |
+| 5 | **Loyalty card → Create card and add stamps** | The card shows **2 / 10 stamps**. Both parts of the sale count. |
 
 <table>
 <tr>
-<td width="33%"><img src="docs/images/catalogue.png" alt="Two cappuccinos and one flat white selected in the catalogue."></td>
-<td width="33%"><img src="docs/images/split.png" alt="Checkout showing €2.80 cash and €8.00 still due in BSV."></td>
-<td width="33%"><img src="docs/images/receipt.png" alt="A paid €10.80 split receipt with sharing and loyalty actions."></td>
+<td width="25%"><img src="docs/images/catalogue.png" alt="Two cappuccinos and one flat white selected in the catalogue."></td>
+<td width="25%"><img src="docs/images/checkout.png" alt="Payment choices with BSV selected."></td>
+<td width="25%"><img src="docs/images/split.png" alt="Practice payment for €8 in BSV and €2.80 in cash."></td>
+<td width="25%"><img src="docs/images/receipt.png" alt="A paid €10.80 split receipt with sharing and loyalty actions."></td>
 </tr>
-<tr><th>Build the basket</th><th>Split the payment</th><th>Hand over the receipt</th></tr>
+<tr><th>Build the basket</th><th>Choose how to pay</th><th>Split the payment</th><th>Hand over the receipt</th></tr>
 </table>
 
-**Try giving change.** Tap **New sale → Keypad**, then **5**, **00** and **Add amount**. Review the €5 order. Choose **Cash** under **Payment method** and tap **€10.00**. The till shows €5 change. Confirm only after receiving the note.
+**Try giving change.** Tap **New sale → Keypad**, then **5**, **00** and **Add amount**. Review the €5 order. Tap **Cash** and tap **€10.00**. The till shows €5 change. Confirm only after receiving the note.
 
 Tap **New sale → Today**. With a fresh café, the two receipts total **€15.80**. The drawer should contain **€7.80**, the BSV portion is worth **€8.00** at the sale rate, and the €5 returned to the customer stays out of revenue.
 
@@ -117,7 +120,7 @@ Start with [local PostgreSQL](#run-the-shared-service-locally) or [deploy the st
 
 ### 2. Set up the owner
 
-Choose **Merchant** on the owner's trusted device. Restore the wallet identity registered with the gateway. Enter the store and gateway addresses, shop name and tax rate. Choose **EUR**, **GBP**, **USD**, **CAD**, **AUD** or **CHF**. Select **Tax included** or **Add tax**, then **Save shop**. The currency locks after setup.
+Choose **Set up my shop** on the owner's trusted device. Restore the wallet identity registered with the gateway. Enter the store and gateway addresses, shop name and tax rate. Choose **EUR**, **GBP**, **USD**, **CAD**, **AUD** or **CHF**. Select **Tax included** or **Add tax**, then **Save shop**. The currency locks after setup.
 
 Open a shift and choose **More → Stock → Add product**. Enter the name, price and stock count, then **Save product**. If the owner also takes BSV payments, choose **More → Team → Enable BSV on this owner till**.
 
@@ -125,9 +128,9 @@ Open a shift and choose **More → Stock → Add product**. Enter the name, pric
 
 | Owner's device | Cashier's device |
 | --- | --- |
-| Open **More → Team → New cashier invitation**. | Choose **Pair cashier till**. Create a separate identity and save its recovery words privately. |
+| Open **More → Team → New cashier invitation**. | Choose **Join as a cashier → Create cashier wallet**. Keep the recovery words private. |
 | Show the invitation and the store address. | Enter the store address and name, scan the invitation and request access. |
-| Refresh Team. Check the displayed identity with the cashier before tapping **Approve**. | Unlock the till, enter the actual opening float and open a shift. |
+| Refresh Team. Check the displayed identity with the cashier before tapping **Approve**. | Unlock the till, enter the starting cash in the drawer and open a shift. |
 
 Use one identity per cashier device. Do not copy the owner's wallet onto a till. An invitation alone does not grant access. Revoke a departing cashier in Team and account for any separate loyalty funds left on their device.
 
@@ -139,12 +142,12 @@ Practise a cash sale, BSV acceptance, an interrupted payment and a drawer count 
 
 <table>
 <tr>
-<td width="25%"><img src="docs/images/setup.png" alt="Start as the merchant, pair a cashier till or open the demo."></td>
+<td width="25%"><img src="docs/images/setup.png" alt="Practise a sale, join as a cashier or set up a shop."></td>
 <td width="25%"><img src="docs/images/more.png" alt="More groups the owner's tools by task."></td>
 <td width="25%"><img src="docs/images/stock.png" alt="Stock counts and prices for each café product."></td>
-<td width="25%"><img src="docs/images/dark.png" alt="Two drinks selected in dark mode, with €7.30 in the basket."></td>
+<td width="25%"><img src="docs/images/guide.png" alt="Three steps to take a payment and two common questions."></td>
 </tr>
-<tr><th>Set up a till</th><th>More</th><th>Stock</th><th>Dark mode</th></tr>
+<tr><th>Set up a till</th><th>More</th><th>Stock</th><th>Sale guide</th></tr>
 </table>
 
 **Before opening**, check the float in **More → Shift**. Each device can follow the system theme or choose **Light** or **Dark** in **More → Settings → Appearance**.
@@ -164,12 +167,12 @@ Tap the item, then use **+1**, **+5** or **+10** to add a delivery, or enter the
 | Find an item | Search its name or enter its barcode. The scanner button opens the camera. |
 | Charge an unlisted amount | **Keypad**. Digits enter minor units, so **3 → 5 → 0** enters €3.50. |
 | Change quantity | Tap a tile again or use **−** and **+** in the basket. The tile shows how many are already in the order. |
-| Save an order | **Hold**, give it a name, then **Apply**. Resume it from **Held** with an empty basket. |
+| Save an order | **Hold**, give it a name, then **Save for later**. Resume it from **Held** with an empty basket. |
 | Apply a discount or tip | Enter an amount or choose **5%**, **10%**, **15%** or **20%**. Review the new total and tap **Apply**. Use **Clear → Apply** to remove it. |
 | Repeat a sale | With an empty basket and an open shift, go to **Sales**, open the paid receipt and tap **Repeat order → Review basket**. |
-| Cancel an unpaid order | **Void order**, then give a reason. The owner can review the activity in **Audit**. |
-| Take exact cash | Choose **Cash → Exact**. For a larger note, tap the amount or type it to see change. |
-| Finish the shift | **More → Shift**. Count the drawer, enter the actual amount and tap **Close and lock**. |
+| Cancel an unpaid order | Tap the bin, enter the reason, then tap **Cancel this order**. The owner sees the reason in **Activity**. |
+| Take exact cash | Choose **Cash → Exact** after counting the cash. For a larger note, tap the amount or type it to see change. The till waits for an amount before enabling confirmation. |
+| Finish the shift | **More → Shift**. Enter all the cash you counted, including starting cash. If the count is short or over, count again and tell the owner. Save the actual count with **Close and lock**. |
 
 ### When a regular asks for the same order
 
@@ -197,7 +200,7 @@ The till checks the GTIN check digit and the catalogue match locally. Anyone can
 
 ### Accept BSV
 
-1. Review the fiat total, BSV amount, quote source and countdown. Refresh an expired quote. The amount rounds up to whole satoshis.
+1. Check the total in the shop currency. The smaller number shows how much Bitcoin SV (BSV) the customer will pay. Tap **Exchange rate** to check the price and source. If time runs out, tap **Get a new rate**.
 2. Tap **Request BSV**. The customer scans the signed invoice and approves the purchase in a compatible wallet. **Time left to pay** uses whichever expires first, the quote or the invoice.
 3. Tap **Scan customer payment**. Scan the returned code, keeping the camera steady if the code is animated.
 4. Wait for the paid receipt on the till before handing over goods. The store checks the signed receipt and independently verifies the transaction status. The customer's screen alone cannot confirm merchant acceptance.
@@ -208,10 +211,10 @@ The till checks the GTIN check digit and the catalogue match locally. Anyone can
 
 | What the till shows | What to do |
 | --- | --- |
-| Reservation pending | Retry the reservation. Wait for the invoice before asking the customer to pay. |
-| Quote expired before submission | Cancel the unpaid invoice and review a new quote. |
-| Awaiting merchant confirmation | Keep the till open. It checks up to five times for a signed receipt. These checks never resubmit a payment. **Retry confirmation** checks the original invoice and can resend the saved submission if needed. |
-| Payment received · Till update pending | The gateway accepted the payment. Keep the order open. Retry confirmation to check the network and finish the store update. |
+| The shop hasn’t saved this order yet | Tap **Try saving the order again**. Wait for the invoice before asking the customer to pay. |
+| Time ran out | Tap **Cancel unpaid request**, then review the order again. |
+| Checking the payment | Keep the till open. It checks up to five times for a signed receipt. These checks never resubmit a payment. **Retry confirmation** checks the original invoice and can resend the saved submission if needed. |
+| Payment received. Waiting for the receipt. | The gateway accepted the payment. Keep the order open. Retry confirmation to check the network and finish the store update. |
 | Waiting for network verification | Keep the goods at the counter. Retry confirmation for this transaction. If it persists, have the owner check that the gateway and store use the same broadcaster. |
 | Check transaction with the owner | Pause the sale and reconcile the gateway and network records. Never ask for a replacement payment based on this message. |
 | Check previous sale | Cash may already be recorded. Choose **Retry same sale**. |
@@ -223,19 +226,20 @@ If the original device is lost or a payment stays unresolved, ask the owner to r
 
 <table>
 <tr>
-<td width="33%"><img src="docs/images/cash.png" alt="Quick cash amounts with change calculated for a €10 note."></td>
-<td width="33%"><img src="docs/images/today.png" alt="Today's total, drawer amount and payment breakdown."></td>
-<td width="33%"><img src="docs/images/sales.png" alt="Searchable sales history with the items, tender and total for each receipt."></td>
+<td width="25%"><img src="docs/images/cash.png" alt="Quick cash amounts with change calculated for a €10 note."></td>
+<td width="25%"><img src="docs/images/today.png" alt="Today's total, drawer amount and payment breakdown."></td>
+<td width="25%"><img src="docs/images/count.png" alt="The shift count is 80 cents short and the till suggests counting again."></td>
+<td width="25%"><img src="docs/images/sales.png" alt="Searchable sales history with the items, tender and total for each receipt."></td>
 </tr>
-<tr><th>Cash and change</th><th>Today</th><th>Find a receipt</th></tr>
+<tr><th>Cash and change</th><th>Today</th><th>Count the drawer</th><th>Find a receipt</th></tr>
 </table>
 
 - **Receipt QR** shows a code for a paid order. In **Sales**, scan the code or paste the last line of a shared receipt into **Find receipt**. The code only finds an order the operator can already see in this shop. It cannot authorise a payment or refund.
 - **Filter sales** by payment status, tender, split payments or refund requests. Search by product, GTIN, serial, amount, payment method, order number, invoice or transaction ID.
 - For a live BSV sale, open **Payment details → Check BSV status** to see whether the network has seen or mined the transaction. This leaves the original receipt unchanged.
-- **Request a refund** records an amount and reason against a paid receipt. Previous requests reduce the amount still available to request. The original sale and totals stay intact.
-- **Reports** groups sales by period and tax rate. **Books** shows the journal. **Treasury** shows accepted BSV at the original sale rates. Check the merchant wallet for current holdings and confirmation status.
-- **Requests** records an owner withdrawal request and shows the request history. No request sends money. The [staff payout proposal](docs/design/staff-payouts.md) explains the deferred workflow.
+- Tap **Request a refund** on a paid receipt, enter the amount and reason, then tap **Save refund request**. This tells the owner and leaves the customer’s money untouched. Previous requests reduce the amount still available to request. The original sale and totals stay intact.
+- **Reports** groups sales by period and tax rate. Open **Sales breakdown** for tax, tips and totals, or **Export files** to download the records. **Accounts** shows the journal. **BSV sales** shows accepted BSV at the original sale rates. Check the merchant wallet for current holdings and confirmation status.
+- **Requests** shows past requests. Owners can open **New withdrawal request** to record one. No request sends money. The [staff payout proposal](docs/design/staff-payouts.md) explains the deferred workflow.
 
 ## Loyalty
 
@@ -258,10 +262,10 @@ Stamps earn a product and have no cash redemption value. A customer can collect 
 
 ### Issue, stamp and redeem
 
-1. **Fund a till.** Each approved device has an independent loyalty wallet. Tap **Show funding address** and send a small dedicated output from the merchant wallet. Enter the transaction ID followed by a dot and the output index (for example, `<txid>.0` for the first output). Tap **Use funding output**. Account for existing change before replacing a funding output.
-2. **Issue.** The customer opens `/card.html` on your store origin in a compatible BRC-100 wallet and shows their identity QR. From the paid receipt choose **Loyalty card**, scan the identity and tap **Issue and stamp**. The customer accepts the credential in Desktop Collectibles.
+1. **Fund a till.** Each approved device has an independent loyalty wallet. Tap **Loyalty wallet setup → Show funding address** and send a small dedicated output from the merchant wallet. Enter the transaction ID followed by a dot and the output index (for example, `<txid>.0` for the first output). Tap **Use funding output**. Account for existing change before replacing a funding output.
+2. **Issue.** The customer opens `/card.html` on your store origin in a compatible BRC-100 wallet and shows their identity QR. From the paid receipt choose **Loyalty card**, scan the identity and tap **Create card and add stamps**. The customer accepts the credential in Desktop Collectibles.
 3. **Stamp.** At the issuing till, scan the card QR from the holder page and choose **Add stamps** on a new eligible receipt. Each receipt counts once.
-4. **Redeem.** Select the card and choose **Redeem**. The customer signs the short-lived challenge on the holder page. Scan the proof and wait for **Serve one free…** before handing over the item. If the sale record needs recovery after the chain update, retry **Record free product**.
+4. **Redeem.** Select the card and choose **Give free** followed by the product name. The customer signs the short-lived challenge on the holder page. Scan the proof and wait for **Serve one free…** before handing over the item. If the sale record needs recovery after the chain update, retry **Record free product**.
 
 ### How the card works
 
@@ -293,7 +297,7 @@ A split order has one receipt and appears under both methods. In the walkthrough
 <details>
 <summary><strong>Can a cashier discount or cancel a sale?</strong></summary>
 
-An approved cashier can apply a discount or void an unpaid basket during an unlocked shift. The owner can review the activity in **More → Audit**. Resolve a pending submission first. For a paid sale, open the receipt and record a refund request instead.
+An approved cashier can apply a discount or void an unpaid basket during an unlocked shift. The owner can review the activity in **More → Activity**. Resolve a pending submission first. For a paid sale, open the receipt and record a refund request instead.
 
 </details>
 
