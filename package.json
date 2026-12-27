@@ -39,7 +39,8 @@
     "pos:dispatch": "tsx examples/dispatch.ts",
     "pos:reconcile": "tsx examples/reconcile.ts",
     "sdk:pack": "node scripts/pack-sdk.mjs",
-    "pos:listen": "tsx examples/webhook.ts"
+    "pos:listen": "tsx examples/webhook.ts",
+    "woo:pack": "node scripts/woo.mjs"
   },
   "dependencies": {
     "@bsv/air-gap": "^0.1.4",
