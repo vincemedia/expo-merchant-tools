@@ -60,7 +60,8 @@ Include a self-hostable PostgreSQL service using Drizzle in this repository. Opt
 
 Use [1Sat origin tracking](https://github.com/bsv-blockchain/BRCs/blob/master/tokens/0159.md) and [re-inscription](https://docs.1satordinals.com/) for the actual update. Keep the card as the first input and first one-satoshi output. Verify the final transaction's order. Bind merchant authorization to the previous outpoint and resulting points. Validate provenance back to an authorized mint and reject copied state on a new origin. Displaying an image or reading [MAP fields](https://docs.1satordinals.com/adding-metadata) alone cannot authorize a reward. Release a free item only after the redemption transaction is accepted. Recover interrupted updates by their original transaction.
 
-## Still open
+## Loyalty decisions and QA
 
-- Customer approval experience and merchant fee funding on devices
-- Earning rules and whether rewards follow a transferred card
+Merchant-controlled updates, no customer approval to earn. Each approved till uses a separate merchant-funded wallet with automatic spending limits. One stamp per €5 of qualifying spend, ten per selected free product, configurable. Rewards transfer with the holder. Keep the collectible as the transferable ownership proof and link it to a merchant-controlled on-chain record so the customer need not sign every stamp. Check current control before redemption. Desktop can show the collectible without automatically resolving separate stamp data.
+
+QA both phone platforms on dedicated simulators. Never change other projects' devices or servers. Fix findings and repeat affected checks.

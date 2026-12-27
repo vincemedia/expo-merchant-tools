@@ -42,7 +42,7 @@ const event = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('program'),
     reward: id,
-    qualifier: id,
+    step: amount.positive(),
     goal: amount.min(2).max(30),
     title: name,
     color: z.enum(['Blue', 'Plum', 'Forest'])
@@ -136,7 +136,7 @@ export const fresh = (config = defaults, demo = false): Store => ({
   tabs: [],
   audit: [],
   requests: [],
-  program: { type: 'program', title: 'Roast Rewards', reward: 'p0', qualifier: 'p0', goal: 10, color: 'Blue' }
+  program: { type: 'program', title: 'Roast Rewards', reward: 'p0', step: 500, goal: 10, color: 'Blue' }
 })
 export function drawer(s: Store, shift: Shift) {
   return (
@@ -217,7 +217,7 @@ export function apply(
     case 'program':
       manager()
       check(
-        [a.reward, a.qualifier].every(k => s.items.some(i => i.id === k)),
+        [a.reward].every(k => s.items.some(i => i.id === k)),
         'Choose existing items'
       )
       s.program = a
