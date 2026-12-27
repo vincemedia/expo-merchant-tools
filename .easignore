@@ -1,12 +1,5 @@
-# EAS archive rules. When .easignore exists, eas-cli ignores every .gitignore,
-# so this file repeats them. It exists for one deviation: the gitignored
-# xcframeworks below are build artifacts that MUST be in the archive
-# (EngineNative.podspec / SecpNative.podspec vendor them; pod install fails
-# without them):
-#   packages/react-native-engine-native/ios/EngineNative.xcframework
-#   packages/react-native-secp-native/ios/SecpNative.xcframework
-# Check what an archive will hold with:
-#   git ls-files --exclude-from .easignore --ignored --cached --others
+# iOS resolves signing through the wallet SDK. The optional binary pods are excluded.
+packages/*/ios/*.xcframework/
 node_modules/
 .env
 .env.local

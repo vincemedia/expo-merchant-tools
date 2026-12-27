@@ -1,0 +1,17 @@
+node_modules
+ios
+android
+.expo
+.env*
+temp
+qa/results
+dist
+public/card.js
+GoogleService-Info.plist
+google-services.json
+credentials.json
+*.ipa
+*.apk
+*.aab
+*.log
+packages/*/ios/*.xcframework
