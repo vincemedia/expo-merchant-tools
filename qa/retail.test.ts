@@ -152,6 +152,9 @@ test('two distinct fresh rate sources must agree', async t => {
 
 test('product save keeps an unsubmitted extra and rejects partial or duplicate drafts', () => {
   assert.deepEqual(withExtra(item, { name: 'Oat', price: '0.50' }).options?.at(-1), { name: 'Oat', price: 50 })
+  for (const price of ['.50', ',50', '0.50'])
+    assert.equal(withExtra(item, { name: 'Oat', price }).options?.at(-1)?.price, 50)
+  assert.throws(() => withExtra(item, { name: 'Oat', price: '.' }))
   assert.equal(withExtra(item, { name: '', price: '' }), item)
   assert.throws(() => withExtra(item, { name: 'oat', price: '' }))
   assert.throws(() => withExtra(item, { name: 'large', price: '1' }))

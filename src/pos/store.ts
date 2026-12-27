@@ -210,7 +210,10 @@ export function money(value: number, currency: string) {
   return new Intl.NumberFormat('en-IE', { style: 'currency', currency }).format(value / 100)
 }
 export function parseAmount(raw: string) {
-  const v = raw.trim().replace(',', '.')
+  const v = raw
+    .trim()
+    .replace(',', '.')
+    .replace(/^\.(?=\d)/, '0.')
   check(/^\d{1,7}(\.\d{0,2})?$/.test(v), 'Enter a positive amount with up to two decimals')
   return amount.parse(Math.round(Number(v) * 100))
 }
