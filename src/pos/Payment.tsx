@@ -1,4 +1,4 @@
-import { receiptPrefix } from './receipts'
+import { receiptPrefix, repeatOrder } from './receipts'
 import { Evidence } from './ProductLabel'
 import { passportLink } from './passport'
 import { copy } from '../i18n/merchant'
@@ -11,13 +11,24 @@ import { chain } from './gateway'
 import { broadcasterUrl, transactionStatus, type Verdict } from './broadcaster'
 import { TenderMark } from './marks'
 import { cashSuggestions, tenderAmounts } from './checkout'
-import { QrCode, CheckCircle2, Gift, Share2, ChevronDown, ChevronUp, Clock3, Plus } from 'lucide-react-native'
+import { Repeat2, QrCode, CheckCircle2, Gift, Share2, ChevronDown, ChevronUp, Clock3, Plus } from 'lucide-react-native'
 import { PayQr } from '../ui/PayQr'
 import { B, T, Box, Row, Field, Page, useColors, Pick, Sheet } from './ui'
 import { Scan } from './Counter'
-import { paymentMethods, totals, money, parseAmount, sats, check, type Tender, type Sale } from './store'
+import {
+  paymentMethods,
+  totals,
+  money,
+  parseAmount,
+  sats,
+  check,
+  type Tender,
+  type Sale,
+  type Basket,
+  type Settings
+} from './store'
 import type { Till } from './useTill'
-export function Lines({ sale }: { sale: Sale }) {
+export function Lines({ sale }: { sale: Basket & ReturnType<typeof totals> & { config: Settings } }) {
   const m = (n: number) => money(n, sale.config.currency)
   const c = useColors()
   return (
@@ -55,6 +66,42 @@ export function Lines({ sale }: { sale: Sale }) {
         </Row>
       ))}
     </Box>
+  )
+}
+function RepeatOrder({ t, sale, close }: { t: Till; sale: Sale; close: () => void }) {
+  const { s, b } = t
+  const c = useColors()
+  let draft: ReturnType<typeof repeatOrder> | undefined
+  let reason = ''
+  try {
+    draft = repeatOrder(sale, s, b)
+  } catch (error) {
+    reason = error instanceof Error ? error.message : 'Unable to repeat this order.'
+  }
+  return (
+    <Sheet title={copy('repeat')} close={close}>
+      {draft ? (
+        <>
+          <T muted>Current prices and tax. Add any discount or tip in the basket.</T>
+          <Lines sale={{ ...draft.basket, ...draft.summary, config: s.config }} />
+          <B
+            label={copy('reviewBasket')}
+            icon={Repeat2}
+            disabled={t.busy || !t.shift}
+            on={() => {
+              if (!draft || !t.shift || b.lines.length) return
+              t.basket(draft.basket)
+              t.go('Basket')
+            }}
+          />
+        </>
+      ) : (
+        <>
+          <T color={c.ink}>{reason}</T>
+          <B label="Back to counter" on={() => t.go('Counter')} />
+        </>
+      )}
+    </Sheet>
   )
 }
 function StatusCheck({ id }: { id: string }) {
@@ -108,6 +155,7 @@ export function Payment({ t }: { t: Till }) {
     [refund, H] = useState(''),
     [details, showDetails] = useState(false),
     [code, showCode] = useState(false),
+    [repeat, showRepeat] = useState(false),
     [split, setSplit] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const delay = delays[attempt]
@@ -195,7 +243,25 @@ export function Payment({ t }: { t: Till }) {
           />
           <B soft style={{ flex: 1 }} icon={Gift} label={copy('loyalty')} on={() => go('Loyalty')} />
         </Row>
-        <B quiet icon={QrCode} label={copy('receiptCode')} on={() => showCode(true)} />
+        <Row>
+          <B quiet style={{ flex: 1 }} icon={QrCode} label={copy('receiptCode')} on={() => showCode(true)} />
+          {t.shift && (
+            <B
+              quiet
+              style={{ flex: 1 }}
+              icon={Repeat2}
+              label={copy('repeat')}
+              disabled={t.busy}
+              on={() =>
+                void run(async () => {
+                  if (!demo && !(await t.refresh())) return
+                  showRepeat(true)
+                })
+              }
+            />
+          )}
+        </Row>
+        {repeat && <RepeatOrder t={t} sale={sale} close={() => showRepeat(false)} />}
         {code && (
           <Sheet title={copy('receiptCode')} close={() => showCode(false)}>
             <View style={{ alignSelf: 'center' }}>
@@ -508,7 +574,7 @@ export function Payment({ t }: { t: Till }) {
               <B soft label={copy('refreshQuote')} disabled={t.busy} on={() => void run(t.quote)} />
             ))}
         </Box>
-        <Lines sale={{ ...b, ...totalsNow, config: s.config } as Sale} />
+        <Lines sale={{ ...b, ...totalsNow, config: s.config }} />
       </Page>
       <View
         style={{

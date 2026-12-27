@@ -1,5 +1,5 @@
 import { Hash, Utils } from '@bsv/sdk'
-import { money, type Sale, type Store } from './store'
+import { check, empty, money, totals, type Basket, type Sale, type Store } from './store'
 
 export const filters = ['All sales', 'Paid', 'Pending', 'BSV', 'Cash', 'Split', 'Refund requested'] as const
 export type Filter = (typeof filters)[number]
@@ -44,4 +44,27 @@ export function searchSales(s: Store, raw: string, filter: Filter, prefix: strin
       .toLowerCase()
       .includes(term)
   })
+}
+
+// Rebuild only catalogue quantities. Never copy a tender, discount, tip,
+// held-order reference, unit identifier or past payment into the new basket.
+export function repeatOrder(sale: Sale, store: Store, current: Basket) {
+  check(sale.paid, 'Only paid orders can be repeated.')
+  check(!current.lines.length && !current.tab, 'Hold or finish the current basket before repeating this order.')
+  const basket = empty()
+  for (const line of sale.lines) {
+    check(!line.passport, 'This order includes labelled items. Scan fresh labels for a new sale.')
+    check(line.id !== 'custom', 'This order includes a custom amount. Enter it again at the counter.')
+    const item = store.items.find(i => i.id === line.id)
+    check(item, line.name + ' is no longer in the catalogue.')
+    const previous = basket.lines.find(l => l.id === line.id)
+    const qty = (previous?.qty ?? 0) + line.qty
+    check(qty <= item.stock, item.name + ' · ' + item.stock + ' left, ' + qty + ' needed.')
+    check(qty <= 999, 'Basket limit reached')
+    if (previous) previous.qty = qty
+    else basket.lines.push({ id: item.id, name: item.name, price: item.price, qty })
+  }
+  const summary = totals(basket, store.config)
+  check(summary.gross <= 80000000, 'Basket limit reached')
+  return { basket, summary }
 }

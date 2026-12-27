@@ -34,6 +34,8 @@ const english = {
   hold: 'Hold',
   apply: 'Apply',
   newSale: 'New sale',
+  repeat: 'Repeat order',
+  reviewBasket: 'Review basket',
   share: 'Share receipt',
   loyalty: 'Loyalty card',
   paymentMethod: 'Payment method',
