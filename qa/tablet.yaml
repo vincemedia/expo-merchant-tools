@@ -12,9 +12,8 @@ appId: com.vincemedia.merchanttools
 - tapOn: "Flat white"
 - assertVisible: "Review.*7.30"
 - tapOn: "Review.*7.30"
-- tapOn:
-    id: "pick-Payment method"
 - tapOn: "Cash"
+- tapOn: "Exact"
 - tapOn: "Confirm cash received"
 - assertVisible: ".*Paid.*Cash.*"
 - tapOn: "New sale"

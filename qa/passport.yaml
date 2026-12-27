@@ -48,7 +48,7 @@ appId: com.vincemedia.merchanttools
 - tapOn: "Review.*15.00"
 - tapOn: "Request BSV"
 - assertVisible: "Time left to pay.*"
-- tapOn: "Simulate acceptance"
+- tapOn: "Finish practice payment"
 - tapOn: "Receipt QR"
 - assertVisible: "Scan in Sales.*"
 - assertVisible: "Caffeine Corner"

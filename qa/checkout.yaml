@@ -17,7 +17,7 @@ appId: com.vincemedia.merchanttools
 - tapOn: "Review.*6.50"
 - assertVisible: ".*6.50.*"
 - tapOn: "Request BSV"
-- tapOn: "Simulate acceptance"
+- tapOn: "Finish practice payment"
 - assertVisible: ".*Paid.*BSV.*"
 - tapOn: "New sale"
 - tapOn: "Keypad"
@@ -30,8 +30,8 @@ appId: com.vincemedia.merchanttools
     text: "View basket"
     optional: true
 - tapOn: "Review.*5.00"
-- tapOn: "Payment method.*BSV"
 - tapOn: "Cash"
+- tapOn: "Exact"
 - tapOn: "Confirm cash received"
 - assertVisible: ".*Paid.*Cash.*"
 - tapOn: "New sale"

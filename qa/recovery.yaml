@@ -2,7 +2,7 @@ appId: com.vincemedia.merchanttools
 ---
 - tapOn: "Open demo café"
 - assertVisible: ".*50.00.*"
-- tapOn: "Simulate acceptance"
+- tapOn: "Finish practice payment"
 - assertVisible: ".*Paid.*BSV.*"
 - scrollUntilVisible:
     element: "Loyalty card"

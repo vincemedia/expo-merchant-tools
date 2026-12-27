@@ -74,16 +74,16 @@ test('owner permissions, audit and revocation', () => {
   assert.throws(() => send({ type: 'hold', name: 'test', basket }, key))
 })
 
-import { adjustmentAmount, cashSuggestions, tenderAmounts } from '../src/pos/checkout'
+import { adjustmentAmount, cashSuggestions, tenderAmounts, validTender } from '../src/pos/checkout'
 test('quick cash, exact change and split amounts stay in integer minor units', () => {
   assert.deepEqual(cashSuggestions(650), [1000, 2000])
   assert.deepEqual(cashSuggestions(1000), [1500, 2000])
   assert.deepEqual(cashSuggestions(0), [])
   assert.deepEqual(cashSuggestions(100_000_000), [])
-  assert.deepEqual(tenderAmounts(650, '', true), { cash: 650, due: 0, change: 0 })
-  assert.deepEqual(tenderAmounts(650, '10', true), { cash: 1000, due: 0, change: 350 })
-  assert.deepEqual(tenderAmounts(650, '2,50', false), { cash: 250, due: 400, change: 0 })
-  assert.throws(() => tenderAmounts(650, '-2', true))
+  assert.deepEqual(tenderAmounts(650, ''), { cash: 0, due: 650, change: 0 })
+  assert.deepEqual(tenderAmounts(650, '10'), { cash: 1000, due: 0, change: 350 })
+  assert.deepEqual(tenderAmounts(650, '2,50'), { cash: 250, due: 400, change: 0 })
+  assert.throws(() => tenderAmounts(650, '-2'))
 })
 
 import { paymentMethods, command } from '../src/pos/store'
@@ -139,4 +139,18 @@ test('restocking from a stale product cannot undo a sale or a price edit', () =>
   assert.match(updated.audit[0].detail, /38 → 43/)
   send({ type: 'item', expected: updated.items[0], item: { ...updated.items[0], price: 400 } })
   assert.throws(() => send({ ...save, expected: updated.items[0] }), /Product changed/)
+})
+
+test('cash must be entered or selected and a split requires two positive portions', () => {
+  const total = 650
+  assert.equal(validTender(total, tenderAmounts(total, ' ').cash, true, false), false)
+  assert.equal(validTender(total, 649, true, false), false)
+  assert.equal(validTender(total, 650, true, false), true)
+  assert.equal(validTender(total, 1000, true, false), true)
+  assert.equal(validTender(total, 0, false, false), true)
+  assert.equal(validTender(total, 100, false, false), false)
+  assert.equal(validTender(total, 0, false, true), false)
+  assert.equal(validTender(total, 650, false, true), false)
+  assert.equal(validTender(total, 649, false, true), true)
+  assert.equal(validTender(0, 0, true, false), true)
 })

@@ -7,8 +7,8 @@ export function cashSuggestions(total: number) {
   const higher = notes.map(value => (Math.floor(total / value) + 1) * value)
   return [...new Set(higher)].filter(v => v <= 100_000_000).slice(0, 2)
 }
-export function tenderAmounts(total: number, text: string, cashOnly: boolean) {
-  const cash = text.trim() ? parseAmount(text) : cashOnly ? total : 0
+export function tenderAmounts(total: number, text: string) {
+  const cash = text.trim() ? parseAmount(text) : 0
   return { cash, due: Math.max(total - cash, 0), change: Math.max(cash - total, 0) }
 }
 
@@ -17,4 +17,11 @@ export function tenderAmounts(total: number, text: string, cashOnly: boolean) {
 export function adjustmentAmount(gross: number, discount: number, kind: 'Discount' | 'Tip', percent: number) {
   const basis = kind === 'Discount' ? gross : gross - discount
   return Math.round((basis * percent) / 100)
+}
+
+// A blank field never acknowledges cash. For a split, both portions must
+// be positive so the payment request always matches the chosen method.
+export function validTender(total: number, cash: number, cashOnly: boolean, split: boolean) {
+  if (cashOnly) return cash >= total
+  return cash < total && (split ? cash > 0 : cash === 0)
 }
