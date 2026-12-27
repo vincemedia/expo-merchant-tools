@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS quotes (id text PRIMARY KEY, currency text NOT NULL, 
 DO $$
 DECLARE collection text;
 BEGIN
-  FOREACH collection IN ARRAY ARRAY['items','sales','shifts','audit','requests','tabs','movements','staff']
+  FOREACH collection IN ARRAY ARRAY['items','sales','shifts','audit','requests','tabs','movements','staff','books']
   LOOP
     EXECUTE format('CREATE TABLE IF NOT EXISTS %I (
       owner text NOT NULL REFERENCES stores(owner) ON DELETE CASCADE,

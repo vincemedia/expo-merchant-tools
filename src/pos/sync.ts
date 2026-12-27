@@ -1,5 +1,5 @@
 import { check, type Store } from './store'
-export const collections = ['items', 'sales', 'audit', 'requests', 'tabs', 'movements', 'shifts'] as const
+export const collections = ['items', 'sales', 'audit', 'requests', 'tabs', 'movements', 'shifts', 'books'] as const
 export type Collection = (typeof collections)[number]
 export type Patch = { base: string; state: Store; removed: Partial<Record<Collection, string[]>> }
 export function mergeStore(old: Store | undefined, response: Store | Patch | { unchanged: true }): Store {

@@ -193,6 +193,19 @@ test(
           const results = await Promise.allSettled([call(row), call(row)])
           assert.equal(results.filter(x => x.status === 'fulfilled').length, 1)
           assert.equal((await call()).requests[0].returns?.length, 1)
+          const credit: Action = { type: 'credit', request: req.id, reference: 'Private reference', method: 'External' }
+          await assert.rejects(call(credit, other), /Owner access/)
+          const snapshot = await call()
+          const race = await Promise.allSettled([call(credit), call(credit)])
+          assert.equal(race.filter(r => r.status === 'fulfilled').length, 1)
+          const changes = await call(undefined, w, undefined, { since: snapshot.revision })
+          assert.equal(mergeStore(snapshot, changes).books?.length, 1)
+          assert.deepEqual((await call(undefined, other)).books, [])
+          assert.ok(
+            !JSON.stringify(await call(undefined, other, undefined, { since: before.revision })).includes(
+              'Private reference'
+            )
+          )
         }
       )
       await t.test('two tills sell the same serial with enough stock for both', async () => {

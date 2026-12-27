@@ -1,29 +1,8 @@
-import { taxBands, type Sale, type Store } from './store'
+import type { Sale, Store } from './store'
+import { saleParts } from './accounting'
 
-export function validDay(date: string) {
-  return (
-    /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-    Number.isFinite(Date.parse(date)) &&
-    new Date(date).toISOString().slice(0, 10) === date
-  )
-}
-function offset(day: string, n: number) {
-  return new Date(Date.parse(day) + n * 86400000).toISOString().slice(0, 10)
-}
-export function calendar(zone?: string) {
-  const format = new Intl.DateTimeFormat('en-GB', {
-    timeZone: zone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    hourCycle: 'h23'
-  })
-  return (at: number) => {
-    const d = Object.fromEntries(format.formatToParts(at).map(x => [x.type, x.value]))
-    return { day: [d.year, d.month, d.day].join('-'), hour: Number(d.hour) }
-  }
-}
+import { calendar, offset, validDay } from './calendar'
+export { calendar, validDay }
 export function periodSales(s: Store, period: string, from: string, to: string, now = Date.now()) {
   const local = calendar(s.config.zone),
     today = local(now).day
@@ -41,13 +20,13 @@ export function periodSales(s: Store, period: string, from: string, to: string, 
     const day = local(at).day
     return valid && day >= start && day <= end
   }
-  const sales = s.sales.filter(x => x.paid && inRange(x.at))
+  const sales = s.sales.filter(x => x.paid && inRange(x.postedAt ?? x.at))
   const prevStart =
     valid && period !== 'All sales' ? offset(start, -1 - (Date.parse(end) - Date.parse(start)) / 86400000) : undefined
   let previous = 0
   if (prevStart)
     for (const x of s.sales) {
-      const d = local(x.at).day
+      const d = local(x.postedAt ?? x.at).day
       if (x.paid && d >= prevStart && d < start) previous += x.total
     }
   return { sales, valid, inRange, start, end, previous: prevStart ? previous : undefined }
@@ -55,7 +34,8 @@ export function periodSales(s: Store, period: string, from: string, to: string, 
 export function taxSummary(sales: Sale[]) {
   const rates = new Map<number, { rate: number; tax: number; net: number }>()
   for (const sale of sales)
-    for (const b of taxBands(sale, sale.config)) {
+    for (const b of saleParts(sale)) {
+      if (b.tip && sale.config.tipRate === undefined) continue
       const row = rates.get(b.rate) || { rate: b.rate, tax: 0, net: 0 }
       row.tax += b.tax
       row.net += b.net

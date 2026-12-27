@@ -167,6 +167,7 @@ function view(s: Store, user: string, owner: string): Store {
     ...s,
     staff: { [user]: s.staff[user] },
     audit: [],
+    books: [],
     kitchen: s.sales
       .filter(x => x.user !== user && x.paid && x.stage && x.stage !== 'Collected')
       .map(({ id, at, note, service, stage, lines }) => ({

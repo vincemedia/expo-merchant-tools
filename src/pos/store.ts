@@ -1,3 +1,6 @@
+import { totals } from './tax'
+export { totals, taxBands } from './tax'
+import { drawer, bookActions, recordBook, receipt, type BookEvent, saleParts } from './accounting'
 import { z } from 'zod'
 import { passport, gtin, unitKey, sameBarcode } from './passport'
 const id = z.string().regex(/^[a-zA-Z0-9-]{1,80}$/)
@@ -25,6 +28,7 @@ const product = z
     photo,
     options,
     tax: rate,
+    taxCode: name.optional(),
     archived: z.boolean().optional(),
     serialRequired: z.boolean().optional(),
     rank: amount.optional(),
@@ -39,6 +43,12 @@ const settings = z.object({
   currency: z.enum(['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'AUD']),
   tax: amount.max(10000),
   included: z.boolean(),
+  legalName: name.optional(),
+  address: z.string().trim().min(1).max(240).optional(),
+  registration: name.optional(),
+  jurisdiction: name.optional(),
+  taxCode: name.optional(),
+  tipRate: rate,
   zone: z
     .string()
     .max(64)
@@ -76,6 +86,7 @@ const tender = z.enum(['BSV', 'Cash', 'Card'])
 export const paymentMethods = (demo: boolean): Tender[] => (demo ? [...tender.options] : ['BSV', 'Cash'])
 const quote = z.object({ rate: amount.positive(), source: name, expires: z.number().int().positive() })
 const event = z.discriminatedUnion('type', [
+  ...bookActions,
   z.object({ type: z.literal('settings'), settings }),
   z.object({
     type: z.literal('item'),
@@ -171,38 +182,6 @@ export const menu: Item[] = [
 export function check(value: unknown, message: string): asserts value {
   if (!value) throw Error(message)
 }
-export function taxBands(b: Basket, c: Settings) {
-  const sums = new Map<number, number>()
-  for (const l of b.lines) {
-    const rate = l.tax ?? c.tax
-    sums.set(rate, (sums.get(rate) || 0) + l.price * l.qty)
-  }
-  const gross = [...sums.values()].reduce((a, v) => a + v, 0)
-  check(gross <= 100000000 && b.discount <= gross, 'Check the basket value and discount')
-  // Cumulative proportional allocation puts every discount cent in exactly one band.
-  let running = 0,
-    allocated = 0
-  return [...sums]
-    .sort(([a], [b]) => a - b)
-    .map(([rate, sum]) => {
-      running += sum
-      const through = gross
-        ? Number((2n * BigInt(b.discount) * BigInt(running) + BigInt(gross)) / (2n * BigInt(gross)))
-        : 0
-      const taxable = sum - (through - allocated)
-      allocated = through
-      const tax = Math.round((taxable * rate) / (10000 + (c.included ? rate : 0)))
-      return { rate, net: taxable - (c.included ? tax : 0), tax, gross: sum }
-    })
-}
-export function totals(b: Basket, c: Settings) {
-  const bands = taxBands(b, c)
-  const tax = bands.reduce((a, v) => a + v.tax, 0),
-    gross = bands.reduce((a, v) => a + v.gross, 0)
-  const total = gross - b.discount + (c.included ? 0 : tax) + b.tip
-  check(total <= 100000000, 'Amount over limit')
-  return { gross, tax, total, subtotal: total - tax - b.tip }
-}
 export function lineName(l: Basket['lines'][number]) {
   return [l.name, ...(l.options || []).map(o => o.name)].join(' + ')
 }
@@ -244,6 +223,9 @@ export type Sale = Basket &
     tender: Tender
     cash: number
     paid: boolean
+    receiptNo?: string
+    postedAt?: number
+    parts?: ReturnType<typeof saleParts>
     stage?: 'Preparing' | 'Ready' | 'Collected'
     invoice?: string
     quote?: Quote
@@ -263,6 +245,9 @@ export type Shift = {
 }
 export type Store = {
   revision?: string
+  books?: BookEvent[]
+  sequence?: number
+  closedThrough?: string
   config: Settings
   movements?: {
     id: string
@@ -338,13 +323,7 @@ export function canRestock(item: Item | undefined, line: Sale['lines'][number]) 
     !!item && !item.archived && !item.recall && !item.serialRequired && !item.expiry && !line.passport && !item.batch
   )
 }
-export function drawer(s: Store, shift: Shift) {
-  return (
-    shift.float +
-    (s.movements || []).filter(m => m.shift === shift.id).reduce((a, m) => a + m.amount, 0) +
-    s.sales.filter(x => x.shift === shift.id && x.paid).reduce((a, x) => a + Math.min(x.cash, x.total), 0)
-  )
-}
+export { drawer } from './accounting'
 export function apply(
   old: Store,
   owner: string,
@@ -409,12 +388,28 @@ export function apply(
     detail += ' ' + id + ' · ' + money(total, s.config.currency) + ' · discount ' + money(b.discount, s.config.currency)
   }
   switch (a.type) {
+    case 'credit':
+    case 'invoice':
+    case 'disposal':
+    case 'mapping':
+    case 'closeBooks':
+    case 'reconcile': {
+      manager()
+      const entry = recordBook(s, a, { id, user, at: now }, shift)
+      detail += ' ' + (entry.number ?? '') + ('reference' in a ? ' · ' + a.reference : '')
+      if ('sale' in entry) metadata.order = entry.sale
+      break
+    }
     case 'settings':
       manager()
       check(
         a.settings.currency === s.config.currency ||
           (!s.sales.length && !s.shifts.length && !s.tabs.length && !s.items.length && !s.requests.length),
         'Currency locked after setup'
+      )
+      check(
+        !s.closedThrough || s.config.zone === a.settings.zone,
+        'Check the shop time zone. Closed periods use the original zone.'
       )
       s.config = a.settings
       detail += ' ' + JSON.stringify(a.settings)
@@ -640,7 +635,7 @@ export function apply(
       // Reprints use the current logo. Never duplicate a JPEG on every sale.
       const receiptConfig = { ...s.config }
       delete receiptConfig.logo
-      const sale = {
+      const sale: Sale = {
         device: input.device,
         ...a.basket,
         ...t,
@@ -657,6 +652,8 @@ export function apply(
         invoice: a.invoice,
         sats: bsv ? sats(t.total - a.cash, a.quote!.rate) : 0
       }
+      sale.parts = saleParts(sale, s.items)
+      if (sale.paid) receipt(s, sale, now)
       s.sales.unshift(sale)
       break
     }
@@ -677,6 +674,7 @@ export function apply(
         sale.paid = true
         sale.txid = a.txid
         sale.at = now
+        receipt(s, sale, now)
       }
       metadata.order = sale.id
       detail += ' ' + sale.id
