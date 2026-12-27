@@ -55,7 +55,23 @@ Approve BSV in your own wallet, take a receipt and earn stamps towards a free it
 
 ## Try the café
 
-**Already have the app?** Tap **Open demo café**. The first shift opens automatically at Caffeine Corner, with euro prices, tax included and an empty drawer. A later visit restores your work. If the last shift was closed, tap **Open shift**.
+**Open demo café** takes you straight to the counter at Caffeine Corner. The first shift opens automatically with an empty drawer, tax-inclusive euro prices and 12 products. All photos ship with the app. You can practise offline without creating an account.
+
+Tap **Demo café** under the screen title or choose **More → Explore the demo**. Pick a task or simply start selling. The guide follows your basket through checkout. After a sale, **What else can I try?** opens links to receipts and reports. Try repeating the order, requesting a refund, changing a price or stamping a loyalty card.
+
+<table>
+<tr>
+<td width="25%"><img src="docs/images/tasks.png" alt="The café guide offers a practice sale, menu editing and rewards."></td>
+<td width="25%"><img src="docs/images/catalogue.png" alt="The product grid shows café photos, prices and quantities."></td>
+<td width="25%"><img src="docs/images/compact.png" alt="The compact counter fits three products in a row on a phone."></td>
+<td width="25%"><img src="docs/images/setup-shop.png" alt="Owner setup lists what the shop needs and offers a way back to the café."></td>
+</tr>
+<tr><th>Choose a task</th><th>Browse photos</th><th>Fit more items</th><th>Switch to work</th></tr>
+</table>
+
+**Ready for your own shop?** Open **Demo café → Set up my shop** or **Join as a cashier**. A paired device offers **Return to my till** and requires the usual unlock. Practice products, receipts, stock and cards stay in the café. New shops start empty. Reopening an existing shop keeps its data.
+
+**Come back later.** Choose **Return to demo café** during setup or **Open demo café** on the welcome screen. Your unfinished basket and sales are saved on this device. If the last shift was closed, tap **Open shift**. To start over, tap **Demo café → Reset demo → Delete practice data**.
 
 **Starting from source?** Use Node 22.13 or later in the 22.x line, npm and a native build environment. For iOS use Xcode and CocoaPods on macOS. For Android use JDK 17 and the Android SDK. The app uses native wallet modules that Expo Go does not include.
 
@@ -73,8 +89,6 @@ npx expo run:ios --device "<simulator UDID>" --port 8197
 # Or
 npx expo run:android --device "<emulator serial>" --port 8197
 ```
-
-**Want help as you go?** In the demo, tap **? → Guide me through a sale**. The prompts follow your order from the first tap to the receipt. Open **More → Getting started** for shop setup. To start over, choose **More → Settings → Reset demo**. This clears practice orders, stock changes and cards on this device.
 
 ### Your first sale
 
@@ -124,7 +138,7 @@ Start with [local PostgreSQL](#run-the-shared-service-locally) or [deploy the st
 
 ### 2. Set up the owner
 
-Choose **Set up my shop** on the owner's trusted device. Restore the wallet identity registered with the gateway. Enter the HTTPS store and gateway addresses and tap **Check shop connection**. If the owner already has a shop, check its name and tap **Open existing shop**. The app preserves the catalogue, staff and tax settings, even if another device finished setup in the meantime.
+Choose **Set up my shop** on the owner's trusted device. Check the requirements and choose **Sign in as the shop owner**. Restore the wallet identity registered with the gateway. Enter the HTTPS store and gateway addresses and tap **Check shop connection**. If the owner already has a shop, check its name and tap **Open existing shop**. The app preserves the catalogue, staff and tax settings, even if another device finished setup in the meantime.
 
 For a new shop, enter the shop name and tax rate. Choose **EUR**, **GBP**, **USD**, **CAD**, **AUD** or **CHF**. Select **Tax included** or **Add tax**, then **Save shop**. The currency locks after setup.
 
@@ -162,7 +176,7 @@ Practise a cash sale, BSV acceptance, an interrupted payment and a drawer count 
 
 ### Set up the catalogue
 
-In **More → Stock**, open a product and expand **Photo, extras and product details**. Add a picture, pin a favourite or set an item-specific tax rate. Set a size or milk choice as an optional extra with an additional price. Extras can be combined. If two sizes are mutually exclusive or carry separate stock, create two products.
+In **More → Stock**, open a product and expand **Photo, extras and product details**. Choose **Camera** or **Photos** and keep the product near the centre of the frame. The wide tile and compact thumbnail show different crops. You can also pin a favourite or set an item-specific tax rate. Set a size or milk choice as an optional extra with an additional price. Extras can be combined. If two sizes are mutually exclusive or carry separate stock, create two products.
 
 To take a product off the counter, open **Stock**, choose the product, tap **Archive product** and **Save product**. Resolve held orders and pending payments for that item first. If it’s the loyalty reward, choose another reward. The shop keeps the barcode, inventory and receipt history. To bring it back, choose **Archived products → Restore product** and save.
 
@@ -186,7 +200,7 @@ Tap the item, then use **+1**, **+5** or **+10** to add a delivery, or enter the
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/tablet.png" alt="The iPad catalogue beside a three-drink basket totalling €10.80."></td>
+<td width="50%"><img src="docs/images/tablet.png" alt="The iPad photo catalogue beside a cappuccino and flat white totalling €7.30."></td>
 <td width="50%"><img src="docs/images/tablet-payment.png" alt="A two-drink checkout in dark mode with the order summary beside the BSV payment controls."></td>
 </tr>
 <tr><th>Build the basket</th><th>Check the order while taking payment</th></tr>

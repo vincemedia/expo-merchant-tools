@@ -4,6 +4,20 @@
 
 The local suite uses testnet identities, disposable PostgreSQL data and the demo café. The gateway fixture signs real protocol messages with temporary keys. The café simulates payment and card delivery. No test here spends money or qualifies a live deployment.
 
+## Photo catalogue and practice mode
+
+The café includes 12 photos generated in Magnific and packaged as JPEGs totalling 451,044 bytes. Both production exports contained byte-for-byte copies of all 12 photos. Only the demo resolves the original product IDs and names to bundled photos. An uploaded photo takes precedence. The shared store continues to accept the same JPEG data format.
+
+- On an iPhone 16 and Pixel 7, a simulated BSV sale for €7.30 was still visible in Today after opening owner setup and returning to the café. On both phones, an unfinished €3.50 basket also survived the cashier setup round trip.
+- On an iPad Air 11-inch (M2), the side-by-side counter recorded €10.10 in cash for two drinks and a croissant. The receipt opened the practice guide and its report matched the sale.
+- On iPhone, the reset confirmation was moved out of a scrolling section where the footer could cover it. The repeated test cleared the café, checked the owner sign-in disclosure, switched grid sizes, completed the €10.80 split sale, added two loyalty stamps and verified €15.80 after a second sale.
+- In the iPhone simulator, a photo chosen and cropped in the system picker replaced the bundled photo in both Stock and the standard grid. Camera capture still needs a physical device.
+- The [offline test](__tests__/merchantDemo.test.tsx) preserves a paired till's connection, basket, loyalty data and grid preference through a practice reset. It checks that an open invoice blocks reset and that sign-in and payment services are never called during the sale.
+
+### Design references
+
+[Square’s guided demo](https://squareup.com/us/en/point-of-sale/software/try-it-out) informed the task shortcuts. [Lightspeed Training Mode](https://x-series-support.lightspeedhq.com/hc/en-us/articles/25534085973275-Using-Training-Mode) informed the visible practice indicator and separation from shop reports. Merchant Tools keeps a local session until the user resets it. [Shopify’s test transaction guide](https://help.shopify.com/en/manual/sell-in-person/getting-started/setup-payment-method/test-transaction) highlights the difference between practising and checking real payment hardware. A successful café checkout validates the interaction only. Test the actual gateway separately.
+
 ## Standalone build
 
 The reference is commit `9eec378`. Measurements use the same local build environment, Expo production export and arm64 Android debug variant. Sizes are bytes.
@@ -95,6 +109,7 @@ Start each row at setup with fresh demo data. Reuse the same café throughout a 
 
 | Maestro files in order | What to check |
 | --- | --- |
+| [Try the café](qa/demo.yaml) | On an unpaired phone, complete guided BSV checkout, verify the owner handoff, check the report and return from cashier setup with an intact basket. |
 | [First shift](qa/first-shift.yaml) → [handover](qa/handover.yaml) | Cashier setup and recovery form, guide, €10.80 split, two stamps, cash change, €7.80 drawer, variance reason, close and reopen |
 | [Returns](qa/returns.yaml) → [archive](qa/archive.yaml) | Open the café first. Review a €3.80 request, restock once, check the original receipt, hide and restore a product. These can follow handover. |
 | [Retail](qa/retail.yaml) → [kitchen](qa/kitchen.yaml) | Configure an oat extra, add a takeaway note, check the customer tip and €4.40 receipt, enable tickets, complete a guided sale and collect the order |
