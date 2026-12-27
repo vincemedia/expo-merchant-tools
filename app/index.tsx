@@ -70,12 +70,12 @@ export default function Merchant() {
   useEffect(() => {
     if (!config || t.demo) return
     const sync = () => {
-      if (!t.busy && !t.job && !t.ticket && AppState.currentState === 'active')
+      if (!t.offline && !t.queue.length && !t.busy && !t.job && !t.ticket && AppState.currentState === 'active')
         void t.refresh().catch(() => t.fail('Sync unavailable. Check connection and till access.'))
     }
     const timer = setInterval(sync, 30000)
     return () => clearInterval(timer)
-  }, [config, t.busy, t.job, t.ticket])
+  }, [config, t.offline, t.queue, t.busy, t.job, t.ticket, s])
   if (!loaded && !error) return <ActivityIndicator />
   const pay = !!t.job || !!t.ticket || ['Payment', 'Checkout', 'Receipt'].includes(page)
   return (
@@ -111,6 +111,17 @@ export default function Merchant() {
                 )
               )}
             </Row>
+          )}
+          {!!config && !t.demo && (t.offline || t.queue.length > 0) && (
+            <B
+              soft
+              label={
+                (t.offline ? 'Offline · ' : '') +
+                (t.queue.length ? t.queue.length + ' cash sales to sync' : 'Cash only')
+              }
+              disabled={pay || t.busy || !t.queue.length}
+              on={() => go('Queue')}
+            />
           )}
           {!!t.error && (
             <B label="Dismiss error" quiet on={() => t.fail('')}>

@@ -1,8 +1,10 @@
 import React from 'react'
+import { useNetInfo } from '@react-native-community/netinfo'
+import { stageCash, type CashEntry } from './offline'
 import Storage from 'expo-sqlite/kv-store'
 import { useWallet } from '@bsv/expo-wallet-toolbox'
 import { randomId } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
-import { apply, check, empty, fresh, type Action, type Quote, type Store, type Basket } from './store'
+import { totals, apply, check, empty, fresh, type Action, type Quote, type Store, type Basket } from './store'
 import { chain, client, receive, RejectedSale, type Config, type TillSigner, type Job, type Ticket } from './gateway'
 import * as Auth from 'expo-local-authentication'
 export type PageName =
@@ -16,6 +18,7 @@ export type PageName =
   | 'Treasury'
   | 'Books'
   | 'Loyalty'
+  | 'Queue'
   | 'Kitchen'
   | 'Payments'
   | 'Shift'
@@ -50,6 +53,38 @@ export function useTill() {
     Storage.setItemSync(key, id)
     return id
   })
+  const net = useNetInfo()
+  const offline = config?.owner !== 'owner' && (net.isConnected === false || net.isInternetReachable === false)
+  const [queue, queueState] = React.useState<CashEntry[]>([]),
+    [conflict, flag] = React.useState('')
+  function storeQueue(rows: CashEntry[]) {
+    save(prefix + '.cashQueue', rows)
+    queueState(rows)
+  }
+  async function flush() {
+    check(config && !demo && !ticket && !job, 'Finish the current payment first')
+    revision.current++
+    let rest = queue
+    for (const entry of queue) {
+      try {
+        const synced = await api.store(config, { id: entry.id, device: entry.device, action: entry.action })
+        check(
+          synced.sales.some(
+            v => v.paid && v.user === user && v.id === entry.id && v.total === entry.action.offline?.total
+          ),
+          'Check sale in history'
+        )
+        cache(synced)
+        rest = rest.slice(1)
+        storeQueue(rest)
+        flag('')
+      } catch (e) {
+        if (e instanceof RejectedSale) flag(entry.id)
+        throw e
+      }
+    }
+    go('Counter')
+  }
   const running = React.useRef(false)
   const demo = config?.owner === 'owner',
     user = config?.user || '',
@@ -137,7 +172,11 @@ export function useTill() {
     cache(state, k)
     prefer(read(k + '.preferred') === 'Cash' ? 'Cash' : 'BSV')
     C(c)
-    B(read(k + '.basket') || empty())
+    const queued: CashEntry[] = read(k + '.cashQueue') || []
+    queueState(queued)
+    flag('')
+    const draft = read(k + '.basket')
+    B(queued.length && draft?.queued === queued[queued.length - 1].id ? empty() : draft || empty())
     // A crash between store commit and clearing the outbox must reopen the receipt.
     const committed = state.sales.find(x => x.paid && x.user === c.user && x.id === (t?.id ?? j?.id))
     if (committed) {
@@ -151,7 +190,15 @@ export function useTill() {
     }
     T(t)
     J(j)
-    go(t ? 'Payment' : state.shifts.some(x => x.user === c.user && !x.closed) ? 'Counter' : 'Shift')
+    go(
+      queued.length
+        ? 'Queue'
+        : t
+          ? 'Payment'
+          : state.shifts.some(x => x.user === c.user && !x.closed)
+            ? 'Counter'
+            : 'Shift'
+    )
   }
   function lock() {
     revision.current++
@@ -175,6 +222,7 @@ export function useTill() {
   }
   async function submit(action: Action, id = randomId(), proof?: Ticket) {
     check(config, 'Sign in again')
+    check(!queue.length, 'Sync the saved cash sales first.')
     revision.current++
     const cmd = { id, action, device }
     let next: Store
@@ -219,6 +267,21 @@ export function useTill() {
   }
   async function charge(action: Extract<Action, { type: 'checkout' }>) {
     check(!job && !ticket, 'Resolve the existing sale')
+    if (!demo && (offline || queue.length)) {
+      check(shift && action.tender === 'Cash', 'Only cash is available until the till syncs.')
+      const at = Date.now(),
+        id = randomId(),
+        { total, tax } = totals(action.basket, s.config)
+      const entry = { id, device, at, action: { ...action, offline: { shift: shift.id, at, total, tax } } }
+      stageCash(s, config!.owner, user, queue, entry)
+      // A restart between the durable queue write and clearing the draft must not recreate it.
+      save(prefix + '.basket', { ...b, queued: id })
+      storeQueue([...queue, entry])
+      basket(empty())
+      Q(undefined)
+      go('Queue')
+      return
+    }
     if (action.tender !== 'BSV') {
       const cmd = { id: randomId(), action }
       apply(s, config!.owner, user, cmd, Date.now(), demo)
@@ -281,7 +344,28 @@ export function useTill() {
   }
   return {
     api,
+    offline,
+    queue,
+    flush,
+    conflict,
     device,
+    async returnRejected() {
+      check(config && queue[0]?.id === conflict && !!conflict, 'Check the saved order first')
+      const entry = queue[0]
+      const next = await api.store(config, {
+        device,
+        // Share the idempotency key with checkout. Only one outcome may win.
+        id: entry.id,
+        action: { type: 'void', basket: entry.action.basket, reason: 'Offline cash returned · ' + entry.id }
+      })
+      cache(next)
+      check(
+        !next.sales.some(x => x.id === entry.id),
+        'Sale already recorded. Sync the till and ask the owner to review it.'
+      )
+      storeQueue(queue.slice(1))
+      flag('')
+    },
     async reconcile(x: Store['sales'][number], receipt: NonNullable<Ticket['receipt']>) {
       check(config && owner && !demo && !x.paid, 'Owner access required')
       revision.current++

@@ -1,9 +1,10 @@
+import { mergeStore } from '../src/pos/sync'
 import { encodeSession, mintSession } from '@bsv/expo-wallet-toolbox/core/localpay/session'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PrivateKey, ProtoWallet } from '@bsv/sdk'
 import { sign, randomId, type Rpc } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
-import { defaults, empty, menu, type Action, type Store } from '../src/pos/store'
+import { fresh, defaults, empty, menu, type Action, type Store } from '../src/pos/store'
 import { readLabel } from '../src/pos/passport'
 test(
   'two clients race for final stock, replay and denied access',
@@ -29,7 +30,22 @@ test(
       return (await service(req)) as Store
     }
     try {
-      await call({ type: 'settings', settings: defaults })
+      const legacy = fresh()
+      legacy.items = [menu[2]]
+      await client`insert into stores(owner,data) values (${owner},${JSON.stringify(legacy)}::jsonb)`
+      const start = await call({ type: 'settings', settings: defaults })
+      assert.ok(start.revision)
+      assert.deepEqual((await call()).items, legacy.items)
+      assert.deepEqual(await call(undefined, w, undefined, { since: start.revision }), { unchanged: true })
+      const added = await call({
+        type: 'item',
+        item: { ...menu[2], options: [{ name: 'Large', price: 100 }] },
+        expected: menu[2]
+      })
+      const delta = await call(undefined, w, undefined, { since: start.revision })
+      assert.ok('base' in delta)
+      assert.deepEqual(JSON.parse(JSON.stringify(mergeStore(start, delta))), JSON.parse(JSON.stringify(added)))
+      await call({ type: 'item', item: menu[2], expected: added.items[0] })
       await call({ type: 'item', item: { ...menu[0], stock: 1 } })
       await assert.rejects(call(undefined, other))
       await call({ type: 'staff', key, name: 'Ella', active: true })
@@ -45,12 +61,12 @@ test(
       assert.equal(results.filter(r => r.status === 'fulfilled').length, 1)
       assert.ok(results.some(r => r.status === 'rejected' && r.reason instanceof OrderRejected))
       const s = await call()
-      assert.equal(s.items[0].stock, 0)
+      assert.equal(s.items.find(i => i.id === menu[0].id)!.stock, 0)
       await assert.rejects(
         call({ type: 'item', expected: { ...menu[0], stock: 1 }, item: { ...menu[0], stock: 6 } }),
         /Product changed/
       )
-      assert.equal((await call()).items[0].stock, 0)
+      assert.equal((await call()).items.find(i => i.id === menu[0].id)!.stock, 0)
       assert.equal(s.sales.length, 1)
       const replay = await call(a, s.sales[0].user === owner ? w : other, s.sales[0].id)
       assert.equal(replay.sales.length, 1)
@@ -129,7 +145,7 @@ test(
       await assert.rejects(call(a2, other, 'accept', { receipt }), /Waiting for network/)
       assert.equal((await call()).sales.find(x => x.id === order)?.paid, false)
       status = 'SEEN_ON_NETWORK'
-      await Promise.all([call(a2, other, 'accept', { receipt }), call(a2, other, 'accept', { receipt })])
+      await Promise.all([call(a2, other, 'accept', { receipt }), call(a2, w, 'owner-recover', { receipt })])
       const beforeReplay = reads
       status = 'UNKNOWN'
       await call(a2, other, 'accept', { receipt })
@@ -137,7 +153,7 @@ test(
       assert.equal((await call()).sales.filter(x => x.paid && x.txid === txid).length, 1)
       await t.test('two tills sell the same serial with enough stock for both', async () => {
         const item = { ...menu[0], stock: 5, barcode: '09522156492290' }
-        await call({ type: 'item', item, expected: (await call()).items[0] })
+        await call({ type: 'item', item, expected: (await call()).items.find(i => i.id === item.id)! })
         const unit = (url: string): Action => ({
           ...a,
           basket: { ...empty(), lines: [{ ...item, qty: 1, passport: readLabel(url) }] }
@@ -147,7 +163,7 @@ test(
         assert.equal(race.filter(r => r.status === 'fulfilled').length, 1)
         assert.ok(race.some(r => r.status === 'rejected' && r.reason instanceof OrderRejected))
         const saved = await call()
-        assert.equal(saved.items[0].stock, 4)
+        assert.equal(saved.items.find(i => i.id === item.id)!.stock, 4)
         assert.equal(saved.sales.filter(x => x.lines[0].passport?.serial === '792B7797E3D8').length, 1)
       })
     } finally {

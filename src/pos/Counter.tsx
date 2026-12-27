@@ -1,3 +1,4 @@
+import Storage from 'expo-sqlite/kv-store'
 import { suggestions } from './catalogue'
 import { PanResponder, Image } from 'react-native'
 import { copy } from '../i18n/merchant'
@@ -108,7 +109,7 @@ export function Counter({ t }: { t: Till }) {
     [undo, restore] = useState<typeof b>(),
     [special, filter] = useState(''),
     [notes, note] = useState(false)
-  const [size, resize] = useState('Standard')
+  const [size, resize] = useState(() => Storage.getItemSync('catalogueSize') || 'Standard')
   const compact = size === 'Compact'
   function pick(item: Entry) {
     const product = s.items.find(i => i.id === item.id)
@@ -137,8 +138,7 @@ export function Counter({ t }: { t: Till }) {
       onMoveShouldSetPanResponder: (_, g) => g.dx < -18 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
       onPanResponderRelease: (_, g) => {
         if (g.dx < -62) {
-          restore(b)
-          add(item, -(b.lines.find(l => l === item)?.qty || 1))
+          if (add(item, -(b.lines.find(l => l === item)?.qty || 1))) restore(b)
         }
       }
     }).panHandlers
@@ -184,8 +184,8 @@ export function Counter({ t }: { t: Till }) {
     if (gross + b.tip > 80000000) return t.fail('Basket limit reached')
     if (delta > 0) {
       Keyboard.dismiss()
-      restore(undefined)
     }
+    restore(undefined)
     t.fail('')
     basket(lines.length ? { ...b, lines, discount: Math.min(b.discount, gross) } : empty())
     return true
@@ -469,7 +469,11 @@ export function Counter({ t }: { t: Till }) {
                 <B
                   soft
                   label={compact ? 'Standard grid' : 'Compact grid'}
-                  on={() => resize(compact ? 'Standard' : 'Compact')}
+                  on={() => {
+                    const v = compact ? 'Standard' : 'Compact'
+                    resize(v)
+                    Storage.setItemSync('catalogueSize', v)
+                  }}
                 />
               </ScrollView>
             </View>

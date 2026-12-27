@@ -254,6 +254,30 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     [to, U] = useState(from)
   const range = periodSales(s, period, from, to),
     { sales } = range
+  if (page === 'Queue')
+    return (
+      <Page>
+        <T bold size={21}>
+          {t.queue.length + ' cash sales to sync'}
+        </T>
+        <T>Cash already collected. These sales are saved on this till. Sync before closing or switching staff.</T>
+        <B label="Sync cash sales" disabled={t.busy || t.offline || !t.queue.length} on={() => void run(t.flush)} />
+        <B soft label="Back to counter" on={() => go('Counter')} />
+        {[...t.queue].reverse().map(x => (
+          <Box key={x.id}>
+            <T bold>{'#' + x.id.slice(-6) + ' · ' + m(x.action.offline!.total)}</T>
+            <T>{x.action.basket.lines.map(l => l.qty + ' × ' + lineName(l)).join(', ')}</T>
+            <T bold>{'Change · ' + m(x.action.cash - x.action.offline!.total)}</T>
+            {t.conflict === x.id && (
+              <Disclosure label="Store rejected this order">
+                <T>Check with the owner. Retry after fixing stock or return the cash before removing it.</T>
+                <B alert label="I returned the cash · log cancellation" on={() => void run(t.returnRejected)} />
+              </Disclosure>
+            )}
+          </Box>
+        ))}
+      </Page>
+    )
   if (page === 'Kitchen') return <Kitchen t={t} />
   if (page === 'Payments' && owner) return <Health t={t} />
   const total = sales.reduce((a, x) => a + x.total, 0)

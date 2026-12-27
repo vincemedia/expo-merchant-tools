@@ -103,6 +103,7 @@ const event = z.discriminatedUnion('type', [
     type: z.literal('checkout'),
     basket,
     tender,
+    offline: z.object({ shift: id, total: amount, tax: amount, at: z.number().int().positive() }).optional(),
     cash: amount,
     quote: quote.optional(),
     invoice: id.optional()
@@ -166,7 +167,9 @@ export function taxBands(b: Basket, c: Settings) {
     .sort(([a], [b]) => a - b)
     .map(([rate, sum]) => {
       running += sum
-      const through = gross ? Math.round((b.discount * running) / gross) : 0
+      const through = gross
+        ? Number((2n * BigInt(b.discount) * BigInt(running) + BigInt(gross)) / (2n * BigInt(gross)))
+        : 0
       const taxable = sum - (through - allocated)
       allocated = through
       const tax = Math.round((taxable * rate) / (10000 + (c.included ? rate : 0)))
@@ -425,7 +428,7 @@ export function apply(
       if (a.expected) {
         const previous = a.expected
         check(
-          i >= 0 && (Object.keys(previous) as (keyof Item)[]).every(k => s.items[i][k] === previous[k]),
+          i >= 0 && JSON.stringify(product.parse(s.items[i])) === JSON.stringify(previous),
           'Product changed on another till. Reload the product before saving.'
         )
       }
@@ -505,6 +508,19 @@ export function apply(
       check(paymentMethods(demo).includes(a.tender), 'Demo tender')
       consume(a.basket)
       const t = totals(a.basket, s.config)
+      if (a.offline)
+        check(
+          a.tender === 'Cash' &&
+            t.total > 0 &&
+            x.id === a.offline.shift &&
+            t.total === a.offline.total &&
+            t.tax === a.offline.tax &&
+            a.offline.at >= x.at &&
+            a.offline.at <= now + 60000 &&
+            !a.basket.tab &&
+            !a.basket.lines.some(l => l.passport),
+          'Check the offline shift or total with the owner.'
+        )
       const bsv = a.tender === 'BSV'
       if (a.tender === 'Cash') check(a.cash >= t.total, 'Not enough cash')
       else check(a.cash < t.total, 'Check split amount')
@@ -520,7 +536,7 @@ export function apply(
         id,
         shift: x.id,
         user,
-        at: now,
+        at: a.offline?.at ?? now,
         config: s.config,
         tender: a.tender,
         cash: a.cash,

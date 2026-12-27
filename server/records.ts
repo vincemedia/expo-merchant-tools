@@ -12,6 +12,7 @@ function rows(s: Store, key: Group): { id: string }[] {
   return s[key] ?? []
 }
 export async function hydrate(tx: Tx, owner: string, meta: Store) {
+  const removed = new Set<string>()
   const versions = new Map<string, number>()
   const s = { ...meta }
   if (meta.revision) {
@@ -31,7 +32,11 @@ export async function hydrate(tx: Tx, owner: string, meta: Store) {
       if (key === 'staff') s.staff = Object.fromEntries(list.map(x => [x.id, x.name!]))
       else Object.assign(s, { [key]: key === 'items' ? list.reverse() : list })
     }
-    for (const row of records) versions.set(row.kind + ':' + row.id, Number(row.revision))
+    for (const row of records) {
+      const key = row.kind + ':' + row.id
+      versions.set(key, Number(row.revision))
+      if (!row.payload) removed.add(key)
+    }
   }
   async function write(next: Store) {
     const [epoch, prev] = meta.revision?.split('/') ?? [randomUUID(), '0']
@@ -55,7 +60,12 @@ export async function hydrate(tx: Tx, owner: string, meta: Store) {
         await tx.execute(sql`INSERT INTO ${sql.identifier('shop_' + key)}(owner,id,revision,payload)
  SELECT ${owner},id,${revision},payload FROM jsonb_to_recordset(${JSON.stringify(writes)}::jsonb) AS changes(id text,payload jsonb)
  ON CONFLICT(owner,id) DO UPDATE SET revision=excluded.revision,payload=excluded.payload`)
-        for (const r of writes) versions.set(key + ':' + r.id, revision)
+        for (const r of writes) {
+          const k = key + ':' + r.id
+          versions.set(k, revision)
+          if (!r.payload) removed.add(k)
+          else removed.delete(k)
+        }
       }
       Object.assign(head, { [key]: key === 'staff' ? {} : [] })
     }
@@ -78,7 +88,7 @@ export async function hydrate(tx: Tx, owner: string, meta: Store) {
       const ids = new Set<string>()
       for (const [k, rev] of versions) if (k.startsWith(key + ':') && rev > Number(n)) ids.add(k.slice(key.length + 1))
       const updates = rows(state, key).filter(row => ids.delete(row.id))
-      patch.removed[key] = [...ids]
+      patch.removed[key] = [...ids].filter(id => removed.has(key + ':' + id))
       Object.assign(patch.state, { [key]: updates })
     }
     return patch

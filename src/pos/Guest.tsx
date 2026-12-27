@@ -79,3 +79,40 @@ export function Guest({ t, close }: { t: Till; close: () => void }) {
     </Modal>
   )
 }
+
+export function CustomerPayment({
+  shop,
+  amount,
+  caption,
+  children,
+  close
+}: {
+  shop: string
+  amount: string
+  caption: string
+  children?: React.ReactNode
+  close: () => void
+}) {
+  const c = useColors()
+  return (
+    <Modal visible animationType="fade" onRequestClose={close}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
+        <ScrollView
+          contentContainerStyle={{ alignItems: 'center', justifyContent: 'center', gap: 22, flexGrow: 1, padding: 28 }}
+        >
+          <T script center size={32}>
+            {shop}
+          </T>
+          <T bold center size={48}>
+            {amount}
+          </T>
+          <T center size={22}>
+            {caption}
+          </T>
+          {children}
+          <B label="Back to cashier" on={close} />
+        </ScrollView>
+      </SafeAreaView>
+    </Modal>
+  )
+}

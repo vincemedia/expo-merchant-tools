@@ -1,4 +1,4 @@
-import { Guest } from './Guest'
+import { Guest, CustomerPayment } from './Guest'
 import { paper } from './print'
 import { lineName } from './store'
 import { receiptPrefix, repeatOrder } from './receipts'
@@ -150,6 +150,7 @@ export function Payment({ t }: { t: Till }) {
   const { s, b, q, demo, ticket, job, page, go, run } = t,
     c = useColors(),
     { width } = useWindowDimensions()
+  const localCash = t.offline || t.queue.length > 0
   const free = page === 'Checkout' && totals(b, s.config).total === 0
   const [guest, display] = useState(false),
     [chosen, M] = useState<Tender>(t.preferred),
@@ -184,8 +185,12 @@ export function Payment({ t }: { t: Till }) {
     return () => clearInterval(timer)
   }, [])
   useEffect(() => {
-    if (page === 'Checkout' && !job && !free) void run(t.quote)
-  }, [page])
+    if (page === 'Checkout' && !job && !free && !localCash) void run(t.quote)
+  }, [page, localCash])
+  useEffect(() => {
+    setSplit(false)
+    V('')
+  }, [localCash])
   const m = (n: number) => money(n, s.config.currency)
   if (page === 'Receipt') {
     const sale = s.sales.find(x => x.id === t.sale)
@@ -250,7 +255,25 @@ export function Payment({ t }: { t: Till }) {
             </T>
           )}
         </Box>
+        {guest && (
+          <CustomerPayment
+            shop={sale.config.name}
+            amount={m(sale.total)}
+            caption={
+              (demo ? 'Practice · ' : '') +
+              (sale.total ? 'Paid' : 'Order complete') +
+              (change ? ' · Change ' + m(change) : '')
+            }
+            close={() => display(false)}
+          >
+            <CheckCircle2 size={92} color={c.green} />
+            <T center size={24}>
+              {sale.config.footer || 'Thank you!'}
+            </T>
+          </CustomerPayment>
+        )}
         <B label={copy('newSale')} icon={Plus} on={() => go(t.shift ? 'Counter' : 'Shift')} />
+        <B soft label="Show customer receipt" on={() => display(true)} />
         <Row>
           <B
             soft
@@ -494,6 +517,20 @@ export function Payment({ t }: { t: Till }) {
                   <T center muted>
                     Wait for “Paid” on this till before handing over the order.
                   </T>
+                  <B soft label="Show customer QR" on={() => display(true)} />
+                  {guest && (
+                    <CustomerPayment
+                      shop={stored.config.name}
+                      amount={m(stored.total - stored.cash)}
+                      caption={(stored.sats / 1e8).toFixed(8) + ' BSV'}
+                      close={() => display(false)}
+                    >
+                      <PayQr value={encodePos(ticket.invoice)} level="Q" size={Math.min(360, width - 100)} />
+                      <T center>
+                        {'Scan with your wallet, then show your payment code to the cashier. ' + remaining + 's left.'}
+                      </T>
+                    </CustomerPayment>
+                  )}
                   <B label={copy('scanPayment')} on={() => F(true)} />
                 </>
               )}
@@ -523,7 +560,7 @@ export function Payment({ t }: { t: Till }) {
   }
   const totalsNow = totals(b, s.config),
     total = totalsNow.total
-  const method = free ? 'Cash' : chosen
+  const method = free || localCash ? 'Cash' : chosen
   const cashOnly = method === 'Cash'
   let amounts: ReturnType<typeof tenderAmounts> | undefined
   try {
@@ -535,7 +572,12 @@ export function Payment({ t }: { t: Till }) {
   const remainingMs = q ? Math.max(0, q.expires - Math.max(now, Date.now())) : 0
   const valid = remainingMs > 0
   const seconds = Math.ceil(remainingMs / 1000)
-  const blocked = t.busy || !amounts || !validTender(total, cash, cashOnly, split) || (method === 'BSV' && !valid)
+  const blocked =
+    (localCash && (!cashOnly || split || free || !!b.tab || b.lines.some(l => l.passport))) ||
+    t.busy ||
+    !amounts ||
+    !validTender(total, cash, cashOnly, split) ||
+    (method === 'BSV' && !valid)
   return (
     <>
       <Page style={{ paddingBottom: 18 }}>
@@ -546,6 +588,9 @@ export function Payment({ t }: { t: Till }) {
           </T>
           {method === 'BSV' && valid && q && <T muted>{(sats(due, q.rate) / 1e8).toFixed(8)} BSV</T>}
         </View>
+        {localCash && (free || !!b.tab || b.lines.some(l => l.passport)) && (
+          <T>Reconnect for free, held or serialised orders.</T>
+        )}
         {free ? (
           <Box>
             <T bold center>
@@ -561,37 +606,40 @@ export function Payment({ t }: { t: Till }) {
               {copy('paymentMethod')}
             </T>
             <Row style={{ gap: 8 }}>
-              {paymentMethods(demo).map(option => {
-                const selected = method === option
-                return (
-                  <B
-                    key={option}
-                    selected={selected}
-                    soft={!selected}
-                    label={option}
-                    on={() => {
-                      if (selected) return
-                      Keyboard.dismiss()
-                      M(option)
-                      V('')
-                      setSplit(false)
-                      t.fail('')
-                    }}
-                    style={{ flex: 1, paddingHorizontal: 4, flexDirection: 'column', gap: 4 }}
-                  >
-                    {selected ? (
-                      <View style={{ height: 40, justifyContent: 'center' }}>
-                        <CheckCircle2 size={26} color={c.inverse} />
-                      </View>
-                    ) : (
-                      <TenderMark tender={option} />
-                    )}
-                    <T bold color={selected ? c.inverse : c.ink}>
-                      {option}
-                    </T>
-                  </B>
-                )
-              })}
+              {localCash && <T bold>Cash only · sales stay on this till until synced.</T>}
+              {paymentMethods(demo)
+                .filter(x => !localCash || x === 'Cash')
+                .map(option => {
+                  const selected = method === option
+                  return (
+                    <B
+                      key={option}
+                      selected={selected}
+                      soft={!selected}
+                      label={option}
+                      on={() => {
+                        if (selected) return
+                        Keyboard.dismiss()
+                        M(option)
+                        V('')
+                        setSplit(false)
+                        t.fail('')
+                      }}
+                      style={{ flex: 1, paddingHorizontal: 4, flexDirection: 'column', gap: 4 }}
+                    >
+                      {selected ? (
+                        <View style={{ height: 40, justifyContent: 'center' }}>
+                          <CheckCircle2 size={26} color={c.inverse} />
+                        </View>
+                      ) : (
+                        <TenderMark tender={option} />
+                      )}
+                      <T bold color={selected ? c.inverse : c.ink}>
+                        {option}
+                      </T>
+                    </B>
+                  )
+                })}
             </Row>
             {method === 'BSV' && (
               <T muted size={15}>
@@ -732,7 +780,9 @@ export function Payment({ t }: { t: Till }) {
               : method === 'BSV'
                 ? copy('requestBSV')
                 : cashOnly
-                  ? copy('confirmCash')
+                  ? localCash
+                    ? 'Save cash on this till'
+                    : copy('confirmCash')
                   : 'Finish practice card payment'
           }
           on={() =>

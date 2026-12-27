@@ -1,4 +1,4 @@
-import { eq, lt } from 'drizzle-orm'
+import { eq, lt, sql } from 'drizzle-orm'
 import { hydrate } from './records'
 import { prices } from './rates'
 import { z } from 'zod'
@@ -65,6 +65,15 @@ export async function service(req: Signed<Rpc>) {
         .onConflictDoNothing()
     const [row] = await tx.select().from(stores).where(eq(stores.owner, owner)).for('update')
     check(row, 'Owner must configure the store first')
+    if (row.data.revision && !cmd && (p.method === 'mt.quote' || b.since === row.data.revision)) {
+      if (user !== owner) {
+        const [access] = await tx.execute(
+          sql`SELECT id FROM shop_staff WHERE owner=${owner} AND id=${user} AND payload IS NOT NULL`
+        )
+        check(access, 'Waiting for cashier approval')
+      }
+      return p.method === 'mt.quote' ? { currency: row.data.config.currency } : { unchanged: true }
+    }
     const data = await hydrate(tx, owner, row.data)
     const s = data.s
     check(owner === user || s.staff[user], 'Waiting for cashier approval')
