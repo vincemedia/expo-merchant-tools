@@ -120,3 +120,33 @@ it('settles the moving layers and stops them if Reduce Motion changes', () => {
   tree.rerender(<EmptyArt scene="held" />)
   expect(layers()).toHaveLength(0)
 })
+
+it('rejects a partial double zero and lets staff start again without adding the wrong price', () => {
+  const t = till({ b: empty(), s: fresh(), page: 'Counter', basket: jest.fn(), fail: jest.fn() })
+  const screen = render(<Counter t={t} />)
+  const tap = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
+  tap('Keypad')
+  for (const key of ['1', '2', '3', '4', '5', '6', '00']) tap(key)
+  expect(screen.getByText(/Use up to 7 digits/)).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Add amount' })).toBeDisabled()
+  tap('Clear amount')
+  tap('5')
+  tap('00')
+  tap('Add amount')
+  expect(t.basket).toHaveBeenCalledWith(expect.objectContaining({ lines: [expect.objectContaining({ price: 500 })] }))
+})
+
+it('restores a removed last item with its order notes and adjustments', () => {
+  const original = {
+    ...empty(),
+    note: 'No ice',
+    discount: 20,
+    lines: [{ id: 'custom', name: 'Water', price: 300, qty: 1 }]
+  }
+  const t = till({ b: original, s: fresh(), page: 'Basket', basket: jest.fn(), fail: jest.fn() })
+  const screen = render(<Counter t={t} />)
+  fireEvent.press(screen.getByLabelText('Remove Water'))
+  screen.rerender(<Counter t={{ ...t, b: (t.basket as jest.Mock).mock.calls[0][0] }} />)
+  fireEvent.press(screen.getByLabelText('Undo removal'))
+  expect(t.basket).toHaveBeenLastCalledWith(original)
+})

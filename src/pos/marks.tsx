@@ -64,12 +64,12 @@ const café: Record<string, LucideIcon> = {
   Cookie: Cookie,
   Baguette: Sandwich
 }
-export function ProductMark({ name, category }: { name: string; category: string }) {
+export function ProductMark({ name, category, size = 42 }: { name: string; category: string; size?: number }) {
   const c = useColors()
   const fallback =
     category === 'Food' ? Croissant : category === 'Drinks' ? GlassWater : category === 'Coffee' ? Coffee : Package
   const icon = Object.hasOwn(café, name) ? café[name] : fallback
   const tone =
     category === 'Coffee' ? c.goldDeep : category === 'Drinks' ? c.green : category === 'Food' ? c.purple : c.primary
-  return <Mark icon={icon} tone={tone} size={42} />
+  return <Mark icon={icon} tone={tone} size={size} />
 }

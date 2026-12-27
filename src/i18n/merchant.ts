@@ -2,6 +2,18 @@ import i18n from 'i18next'
 
 // The counter has its own vocabulary. Keep it separate from consumer wallet actions.
 const english = {
+  clearAmount: 'Clear amount',
+  removeDigit: 'Delete last digit',
+  tooManyDigits: 'Use up to 7 digits. Delete a digit or clear the amount.',
+  customPrice: 'Custom price',
+  centsHint: 'For 5.00, tap 5 then 00.',
+  startHint: 'Tap an item to start',
+  openSettings: 'Open settings',
+  cameraDenied: 'Allow camera access in your device settings to scan codes.',
+  cameraUnavailable: 'Can’t start the camera. Close the scanner and try again.',
+  scanHint: 'Centre the barcode or QR code inside the frame.',
+  disabledStock: 'Sold out',
+  selectOptions: 'Choose extras',
   readyBSV: 'This till can accept BSV',
   setupBSV: 'Enable this till to request a BSV payment. You can also take cash.',
   addresses:

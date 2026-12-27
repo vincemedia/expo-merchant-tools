@@ -1,6 +1,6 @@
 import Storage from 'expo-sqlite/kv-store'
 import { suggestions } from './catalogue'
-import { PanResponder, Image } from 'react-native'
+import { PanResponder, Image, Linking } from 'react-native'
 import { copy } from '../i18n/merchant'
 import { EmptyState } from './EmptyState'
 import { lowStock } from './inventory'
@@ -26,6 +26,10 @@ import {
   Package,
   ChevronRight,
   Tag,
+  Undo2,
+  StickyNote,
+  Heart,
+  SlidersHorizontal,
   X
 } from 'lucide-react-native'
 import { CameraView, useCameraPermissions } from 'expo-camera'
@@ -45,6 +49,7 @@ export function Scan({
   review?: React.ReactNode
   continuous?: boolean
 }) {
+  const [failed, setFailed] = useState(false)
   const [p, ask] = useCameraPermissions(),
     lock = React.useRef(false)
   return (
@@ -52,20 +57,42 @@ export function Scan({
       {!!progress && <T>{progress}</T>}
       {review ??
         (!p?.granted ? (
-          <>
-            <T>Camera access is needed to read the code.</T>
-            <B label={copy('posAllowCamera')} on={() => void ask()} />
-          </>
+          p?.canAskAgain === false ? (
+            <>
+              <T>{copy('cameraDenied')}</T>
+              <B label={copy('openSettings')} on={() => void Linking.openSettings().catch(() => setFailed(true))} />
+              {failed && <T>{copy('cameraUnavailable')}</T>}
+            </>
+          ) : (
+            <>
+              <T>Camera access is needed to read the code.</T>
+              <B label={copy('posAllowCamera')} on={() => void ask()} />
+            </>
+          )
+        ) : failed ? (
+          <T>{copy('cameraUnavailable')}</T>
         ) : (
-          <CameraView
-            style={{ height: 320, borderRadius: 18 }}
-            barcodeScannerSettings={{ barcodeTypes: ['qr', 'ean13', 'ean8', 'upc_a', 'code128', 'code39'] }}
-            onBarcodeScanned={({ data }) => {
-              if (lock.current) return
-              lock.current = !continuous
-              on(data)
-            }}
-          />
+          <>
+            <View style={{ overflow: 'hidden', borderRadius: 18 }}>
+              <CameraView
+                style={{ height: 300 }}
+                onMountError={() => setFailed(true)}
+                barcodeScannerSettings={{ barcodeTypes: ['qr', 'ean13', 'ean8', 'upc_a', 'code128', 'code39'] }}
+                onBarcodeScanned={({ data }) => {
+                  if (lock.current) return
+                  lock.current = !continuous
+                  on(data)
+                }}
+              />
+              <View
+                pointerEvents="none"
+                style={{ position: 'absolute', inset: 30, borderWidth: 2, borderColor: '#ffaf00', borderRadius: 18 }}
+              />
+            </View>
+            <T center muted size={14}>
+              {copy('scanHint')}
+            </T>
+          </>
         ))}
     </Sheet>
   )
@@ -82,7 +109,9 @@ export function Counter({ t }: { t: Till }) {
     [dialog, show] = useState(''),
     [value, V] = useState(''),
     [label, inspect] = useState<Passport>(),
-    [keypad, K] = useState('')
+    [keypad, K] = useState(''),
+    [overflow, setOverflow] = useState(false),
+    [searchFocused, setSearchFocused] = useState(false)
   const m = (n: number) => money(n, s.config.currency),
     sum = totals(b, s.config),
     count = b.lines.reduce((a, l) => a + l.qty, 0)
@@ -193,7 +222,7 @@ export function Counter({ t }: { t: Till }) {
       Keyboard.dismiss()
     }
     const next = lines.length ? { ...b, lines, discount: Math.min(b.discount, gross) } : empty()
-    restore(swiped ? { before: b, after: next } : undefined)
+    restore(swiped || (current && qty === 0) ? { before: b, after: next } : undefined)
     t.fail('')
     basket(next)
     return true
@@ -265,7 +294,13 @@ export function Counter({ t }: { t: Till }) {
           <T size={24} bold style={{ flex: 1 }}>
             {only ? (count === 1 ? '1 item' : count + ' items') : 'Basket · ' + count}
           </T>
-          <B label={copy('hold')} soft icon={Bookmark} on={() => open('Hold order')} />
+          <B
+            label={copy('hold')}
+            style={wide && !only ? { backgroundColor: c.card } : undefined}
+            soft
+            icon={Bookmark}
+            on={() => open('Hold order')}
+          />
           <B label={copy('voidOrder')} quiet on={() => open('Cancel order')}>
             <Trash2 color={c.red} size={20} />
           </B>
@@ -285,16 +320,6 @@ export function Counter({ t }: { t: Till }) {
               }
             />
           </View>
-        )}
-        {undo?.after === b && (
-          <B
-            soft
-            label={copy('posUndoRemoval')}
-            on={() => {
-              basket(undo.before)
-              restore(undefined)
-            }}
-          />
         )}
         {b.lines.map(l => (
           <View {...swipe(l)} key={JSON.stringify([l.id, l.price, l.options, l.passport])}>
@@ -328,23 +353,42 @@ export function Counter({ t }: { t: Till }) {
           </View>
         ))}
         {!!count && (
-          <B soft label={[b.service, b.note].filter(Boolean).join(' · ') || 'Order notes'} on={() => note(true)} />
+          <B
+            soft
+            icon={StickyNote}
+            style={wide && !only ? { backgroundColor: c.card } : undefined}
+            label={[b.service, b.note].filter(Boolean).join(' · ') || 'Order notes'}
+            on={() => note(true)}
+          />
         )}
       </ScrollView>
+      {undo?.after === b && (
+        <B
+          quiet
+          icon={Undo2}
+          label={copy('posUndoRemoval')}
+          style={{ backgroundColor: c.wash }}
+          on={() => {
+            basket(undo.before)
+            restore(undefined)
+          }}
+        />
+      )}
       {count > 0 && (
         <>
           <Row>
             <B
               label={b.discount ? '−' + m(b.discount) : 'Discount'}
               icon={Tag}
-              style={{ flex: 1 }}
+              style={{ flex: 1, backgroundColor: b.discount ? c.wash : wide && !only ? c.card : c.well }}
               soft
               disabled={!count}
               on={() => open('Discount', (b.discount / 100).toFixed(2))}
             />
             <B
               soft
-              style={{ flex: 1 }}
+              icon={Heart}
+              style={{ flex: 1, backgroundColor: b.tip ? c.wash : wide && !only ? c.card : c.well }}
               label={'Tip ' + m(b.tip)}
               disabled={!count}
               on={() => open('Tip', (b.tip / 100).toFixed(2))}
@@ -375,44 +419,98 @@ export function Counter({ t }: { t: Till }) {
     >
       <Seg values={['Items', 'Keypad']} value={tab} set={mode} />
       {tab === 'Keypad' ? (
-        <ScrollView contentContainerStyle={{ flexGrow: 1, gap: 12 }}>
-          <Box>
-            <T size={40} center bold>
-              {m(keypadValue)}
-            </T>
-          </Box>
-          <Row style={{ flexWrap: 'wrap', justifyContent: 'space-between', gap: 0 }}>
-            {'1 2 3 4 5 6 7 8 9 00 0 back'.split(' ').map(v => (
-              <B
-                key={v}
-                label={v}
-                soft
-                style={{ width: '31%', height: 60, marginBottom: 12, borderRadius: 16 }}
-                on={() => K(v === 'back' ? keypad.slice(0, -1) : String(Number((keypad + v).slice(0, 7))))}
-              >
-                {v === 'back' ? (
-                  <Delete color={c.ink} />
-                ) : (
-                  <T size={25} bold>
-                    {v}
+        <>
+          <ScrollView contentContainerStyle={{ flexGrow: 1, gap: 12 }}>
+            <Box style={{ gap: 4 }}>
+              <Row>
+                <T muted size={14} style={{ flex: 1 }}>
+                  {copy('customPrice')}
+                </T>
+                <B
+                  quiet
+                  disabled={!keypad && !overflow}
+                  label={copy('clearAmount')}
+                  on={() => {
+                    K('')
+                    setOverflow(false)
+                  }}
+                  style={{ minHeight: 44, paddingVertical: 6 }}
+                >
+                  <X size={18} color={c.ink} />
+                  <T size={15} bold>
+                    {copy('clearAmount')}
                   </T>
+                </B>
+              </Row>
+              <View accessibilityLiveRegion="polite">
+                <T size={keypad.length > 5 ? 32 : 40} center bold>
+                  {m(keypadValue)}
+                </T>
+                {overflow ? (
+                  <T center color={c.red} size={14}>
+                    {copy('tooManyDigits')}
+                  </T>
+                ) : (
+                  !keypadValue && (
+                    <T center muted size={14}>
+                      {copy('centsHint')}
+                    </T>
+                  )
                 )}
-              </B>
-            ))}
-          </Row>
+              </View>
+            </Box>
+            <Row style={{ flexWrap: 'wrap', justifyContent: 'space-between', gap: 0 }}>
+              {'1 2 3 4 5 6 7 8 9 00 0 back'.split(' ').map(v => (
+                <B
+                  key={v}
+                  label={v === 'back' ? copy('removeDigit') : v}
+                  disabled={v === 'back' && !keypad}
+                  soft
+                  style={{
+                    width: '31%',
+                    minHeight: 56,
+                    marginBottom: 12,
+                    borderRadius: 18,
+                    backgroundColor: v === 'back' ? c.well : c.card
+                  }}
+                  on={() => {
+                    if (v !== 'back' && keypad.length + v.length > 7) return setOverflow(true)
+                    setOverflow(false)
+                    K(v === 'back' ? keypad.slice(0, -1) : (keypad + v).replace(/^0+/, ''))
+                  }}
+                >
+                  {v === 'back' ? (
+                    <Delete color={c.ink} />
+                  ) : (
+                    <T size={25} bold>
+                      {v}
+                    </T>
+                  )}
+                </B>
+              ))}
+            </Row>
+          </ScrollView>
           <B
             label={copy('amount')}
-            disabled={!keypadValue}
+            disabled={!keypadValue || overflow}
             on={() => {
-              add({ id: 'custom', price: keypadValue, name: 'Custom amount' })
-              K('')
+              if (add({ id: 'custom', price: keypadValue, name: 'Custom amount' })) K('')
             }}
           />
-        </ScrollView>
+        </>
       ) : (
         <>
           <Row>
-            <Row style={{ backgroundColor: c.card, flex: 1, paddingHorizontal: 14, borderRadius: 28 }}>
+            <Row
+              style={{
+                backgroundColor: c.card,
+                flex: 1,
+                paddingHorizontal: 14,
+                borderRadius: 28,
+                outlineWidth: searchFocused ? 2 : 0,
+                outlineColor: c.ring
+              }}
+            >
               <Search size={18} color={c.muted} />
               <TextInput
                 accessibilityLabel={copy('find')}
@@ -422,6 +520,8 @@ export function Counter({ t }: { t: Till }) {
                 autoCapitalize="none"
                 placeholderTextColor={c.muted}
                 value={query}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setSearchFocused(false)}
                 onChangeText={search}
                 style={{ minHeight: 48, color: c.ink, flex: 1, fontSize: 15, fontFamily: 'Nunito', fontWeight: '500' }}
                 onSubmitEditing={() => {
@@ -495,7 +595,7 @@ export function Counter({ t }: { t: Till }) {
             </Row>
           )}
           <ScrollView
-            key={cat}
+            key={JSON.stringify([cat, special, !!query.trim(), compact])}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{
@@ -542,7 +642,15 @@ export function Counter({ t }: { t: Till }) {
                   label={i.name}
                   soft
                   disabled={!left}
-                  hint={m(i.price) + ', ' + n + ' in basket, ' + left + ' available'}
+                  hint={
+                    m(i.price) +
+                    ', ' +
+                    n +
+                    ' in basket, ' +
+                    left +
+                    ' available' +
+                    (i.options?.length ? ', ' + copy('selectOptions') : '')
+                  }
                   on={() => pick(i)}
                   style={{
                     width: ((100 - 3 * (cols - 1)) / cols + '%') as `${number}%`,
@@ -555,17 +663,17 @@ export function Counter({ t }: { t: Till }) {
                     flexDirection: 'column',
                     padding: compact ? 8 : 13,
                     gap: 5,
-                    opacity: i.stock ? 1 : 0.6
+                    opacity: i.stock ? 1 : 0.72
                   }}
                 >
-                  <Row style={{ justifyContent: 'space-between', marginBottom: 3 }}>
+                  <Row style={{ justifyContent: 'space-between', marginBottom: 3, gap: 3, flexWrap: 'wrap' }}>
                     {i.photo ? (
                       <Image
                         source={{ uri: i.photo }}
                         style={{ width: compact ? 33 : 48, height: compact ? 33 : 48, borderRadius: 14 }}
                       />
                     ) : (
-                      <ProductMark name={i.name} category={i.category} />
+                      <ProductMark name={i.name} category={i.category} size={compact ? 32 : 42} />
                     )}
                     <View
                       style={{
@@ -582,18 +690,22 @@ export function Counter({ t }: { t: Till }) {
                         <T size={15} bold color={c.onGold}>
                           ×{n}
                         </T>
+                      ) : !left ? (
+                        <Minus color={c.muted} size={16} />
+                      ) : i.options?.length ? (
+                        <SlidersHorizontal color={c.ink} size={16} />
                       ) : (
                         <Plus color={c.ink} size={16} />
                       )}
                     </View>
                   </Row>
-                  <T bold size={16}>
+                  <T bold size={compact ? 14 : 16} lines={2}>
                     {i.rank ? '★ ' : ''}
                     {i.name}
                   </T>
                   <Row style={{ gap: 4, flexWrap: 'wrap' }}>
                     <T muted size={15}>
-                      {i.stock ? m(i.price) : 'Sold out'}
+                      {i.stock ? m(i.price) : copy('disabledStock')}
                     </T>
                     {i.stock > 0 && left <= lowStock && (
                       <T size={12} bold color={left ? c.red : c.accentText}>
@@ -607,11 +719,11 @@ export function Counter({ t }: { t: Till }) {
           </ScrollView>
         </>
       )}
-      {!wide && !count && (tab === 'Keypad' || !!items.length) && (
+      {!wide && !count && tab === 'Items' && !!items.length && (
         <Row style={{ backgroundColor: c.wash, borderRadius: 20, paddingHorizontal: 16, minHeight: 54 }}>
           <ShoppingBag size={21} color={c.accentText} />
           <T bold color={c.ink} style={{ flex: 1 }}>
-            {tab === 'Items' ? 'Tap an item to start' : 'Enter a price to start'}
+            {copy('startHint')}
           </T>
           <T color={c.ink} bold>
             {m(0)}
