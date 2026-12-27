@@ -1,4 +1,5 @@
 import { copy } from '../i18n/merchant'
+import { EmptyState } from './EmptyState'
 import { lowStock } from './inventory'
 import { adjustmentAmount } from './checkout'
 import { ProductLabel } from './ProductLabel'
@@ -16,6 +17,8 @@ import {
   Delete,
   Search,
   Store,
+  Calculator,
+  Package,
   ChevronRight,
   Tag,
   X
@@ -147,38 +150,52 @@ export function Counter({ t }: { t: Till }) {
     if (hits.length === 1) add(hits[0])
     else t.fail(hits.length ? copy('ambiguous') : 'Unknown barcode')
   }
-  const pay = (
-    <B
-      label={count ? 'Review order · ' + m(sum.total) : 'Basket is empty'}
-      disabled={!count}
-      icon={ShoppingBag}
-      on={() => go('Checkout')}
-    />
+  const items = s.items.filter(
+    i =>
+      (query.trim() || cat === 'All' || i.category === cat) &&
+      (i.name.toLowerCase().includes(query.trim().toLowerCase()) ||
+        i.barcode.includes(query.trim()) ||
+        sameBarcode(i.barcode, query.trim()))
   )
+  function browse() {
+    Keyboard.dismiss()
+    search('')
+    category('All')
+    mode('Items')
+    if (only) go('Counter')
+  }
+  function showKeypad() {
+    Keyboard.dismiss()
+    mode('Keypad')
+  }
   const list = (
     <View
       style={{ flex: 1, gap: 14, padding: 16, ...(wide && !only && { backgroundColor: c.well, borderRadius: 26 }) }}
     >
-      <Row>
-        <T size={24} bold style={{ flex: 1 }}>
-          {only ? (count === 1 ? '1 item' : count + ' items') : 'Basket · ' + count}
-        </T>
-        <B label={copy('hold')} soft icon={Bookmark} disabled={!count} on={() => open('Hold order')} />
-        <B label={copy('voidOrder')} quiet disabled={!count} on={() => open('Cancel order')}>
-          <Trash2 color={c.red} size={20} />
-        </B>
-      </Row>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, gap: 12 }}>
+      {count > 0 && (
+        <Row>
+          <T size={24} bold style={{ flex: 1 }}>
+            {only ? (count === 1 ? '1 item' : count + ' items') : 'Basket · ' + count}
+          </T>
+          <B label={copy('hold')} soft icon={Bookmark} on={() => open('Hold order')} />
+          <B label={copy('voidOrder')} quiet on={() => open('Cancel order')}>
+            <Trash2 color={c.red} size={20} />
+          </B>
+        </Row>
+      )}
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, gap: 12 }}>
         {!count && (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 16 }}>
-            <ShoppingBag size={36} color={c.muted} strokeWidth={1.5} />
-            <T bold size={19}>
-              {copy('firstOrder')}
-            </T>
-            <T muted center>
-              {copy('firstOrderHint')}
-            </T>
-            {only && <B label={copy('browse')} on={() => go('Counter')} />}
+          <View style={{ flexGrow: 1, justifyContent: 'center' }}>
+            <EmptyState
+              scene="basket"
+              title={copy('firstOrder')}
+              hint={copy(!only && tab === 'Keypad' ? 'keypadHint' : 'firstOrderHint')}
+              action={
+                only || tab === 'Keypad'
+                  ? { label: copy('browse'), icon: Store, on: browse }
+                  : { label: copy('enterPrice'), icon: Calculator, on: showKeypad }
+              }
+            />
           </View>
         )}
         {b.lines.map(l => (
@@ -211,38 +228,35 @@ export function Counter({ t }: { t: Till }) {
           </Box>
         ))}
       </ScrollView>
-      <Row>
-        <B
-          label={b.discount ? '−' + m(b.discount) : 'Discount'}
-          icon={Tag}
-          style={{ flex: 1 }}
-          soft
-          disabled={!count}
-          on={() => open('Discount', (b.discount / 100).toFixed(2))}
-        />
-        <B
-          soft
-          style={{ flex: 1 }}
-          label={'Tip ' + m(b.tip)}
-          disabled={!count}
-          on={() => open('Tip', (b.tip / 100).toFixed(2))}
-        />
-      </Row>
-      <Row>
-        <T muted style={{ flex: 1 }}>
-          Tax {s.config.included ? 'included' : 'added'}
-        </T>
-        <T>{m(sum.tax)}</T>
-      </Row>
-      {pay}
+      {count > 0 && (
+        <>
+          <Row>
+            <B
+              label={b.discount ? '−' + m(b.discount) : 'Discount'}
+              icon={Tag}
+              style={{ flex: 1 }}
+              soft
+              disabled={!count}
+              on={() => open('Discount', (b.discount / 100).toFixed(2))}
+            />
+            <B
+              soft
+              style={{ flex: 1 }}
+              label={'Tip ' + m(b.tip)}
+              disabled={!count}
+              on={() => open('Tip', (b.tip / 100).toFixed(2))}
+            />
+          </Row>
+          <Row>
+            <T muted style={{ flex: 1 }}>
+              Tax {s.config.included ? 'included' : 'added'}
+            </T>
+            <T>{m(sum.tax)}</T>
+          </Row>
+          <B label={'Review order · ' + m(sum.total)} icon={ShoppingBag} on={() => go('Checkout')} />
+        </>
+      )}
     </View>
-  )
-  const items = s.items.filter(
-    i =>
-      (query.trim() || cat === 'All' || i.category === cat) &&
-      (i.name.toLowerCase().includes(query.trim().toLowerCase()) ||
-        i.barcode.includes(query.trim()) ||
-        sameBarcode(i.barcode, query.trim()))
   )
   const cols = wide && width >= 1180 ? 4 : wide && width >= 900 ? 3 : 2
   const keypadValue = Number(keypad)
@@ -361,27 +375,26 @@ export function Counter({ t }: { t: Till }) {
                 <B icon={ScanBarcode} label={copy('reviewLabel')} on={() => scan(query)} />
               </Box>
             ) : (
-              !items.length && (
-                <Box style={{ width: '100%', alignItems: 'center', paddingVertical: 28 }}>
-                  <Store size={30} color={c.muted} />
-                  <T bold>{query ? 'No items found' : 'No products yet'}</T>
-                  {query ? (
-                    <B
-                      soft
-                      label={copy('allItems')}
-                      on={() => {
-                        search('')
-                        category('All')
-                        Keyboard.dismiss()
-                      }}
-                    />
-                  ) : t.owner ? (
-                    <B label={copy('manageStock')} on={() => go('Stock')} />
-                  ) : (
-                    <T muted>{copy('noProducts')}</T>
-                  )}
-                </Box>
-              )
+              !items.length &&
+              (s.items.length ? (
+                <EmptyState
+                  compact
+                  scene="search"
+                  title={copy('noItems')}
+                  action={{ label: copy('allItems'), icon: Store, on: browse }}
+                />
+              ) : (
+                <EmptyState
+                  scene="stock"
+                  title={copy('noStock')}
+                  hint={copy(t.owner ? 'stockHelp' : 'noProducts')}
+                  action={
+                    t.owner
+                      ? { label: copy('manageStock'), icon: Package, on: () => go('Stock') }
+                      : { label: copy('enterPrice'), icon: Calculator, on: showKeypad }
+                  }
+                />
+              ))
             )}
             {items.map(i => {
               const n = b.lines.filter(x => x.id === i.id).reduce((sum, x) => sum + x.qty, 0)
@@ -449,7 +462,7 @@ export function Counter({ t }: { t: Till }) {
           </ScrollView>
         </>
       )}
-      {!wide && !count && (
+      {!wide && !count && (tab === 'Keypad' || !!items.length) && (
         <Row style={{ backgroundColor: c.wash, borderRadius: 20, paddingHorizontal: 16, minHeight: 54 }}>
           <ShoppingBag size={21} color={c.blue} />
           <T bold color={c.ink} style={{ flex: 1 }}>

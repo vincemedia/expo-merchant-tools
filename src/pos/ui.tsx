@@ -54,6 +54,7 @@ type Kids = { children?: ReactNode; style?: ViewStyle }
 export function T({
   children,
   lines,
+  heading,
   size = 16,
   bold,
   muted,
@@ -63,6 +64,7 @@ export function T({
   style
 }: {
   children?: ReactNode
+  heading?: boolean
   lines?: number
   size?: number
   bold?: boolean
@@ -75,6 +77,7 @@ export function T({
   const c = useColors()
   return (
     <Text
+      accessibilityRole={heading ? 'header' : undefined}
       allowFontScaling
       numberOfLines={lines}
       maxFontSizeMultiplier={1.5}
