@@ -68,7 +68,7 @@ A customer orders **two cappuccinos and a flat white**. They have €2.80 in cha
 | 1 | **Cappuccino** twice, **Flat white** once | Three items. Two at €3.50 plus one at €3.80 makes **€10.80**. |
 | 2 | **View basket** on a phone, then **Review order** | Tax is already included. The tablet keeps the basket alongside the catalogue. |
 | 3 | **Split with cash**, enter `2.80`, then **Done** | **€8.00** remains in BSV. The smaller number uses the café's example exchange rate. |
-| 4 | **Request BSV → Finish practice payment** | **Paid · Cash + BSV**. This demo never asks a customer to send funds. |
+| 4 | **Request €8.00 in BSV → Finish practice payment** | **Paid · Cash + BSV**. This demo never asks a customer to send funds. |
 | 5 | **Loyalty card → Create card and add stamps** | The card shows **2 / 10 stamps**. Both parts of the sale count. |
 
 <table>
@@ -168,12 +168,16 @@ Tap the item, then use **+1**, **+5** or **+10** to add a delivery, or enter the
 <table>
 <tr>
 <td width="50%"><img src="images/tablet.png" alt="The iPad photo catalogue beside a cappuccino and flat white totalling €7.30."></td>
-<td width="50%"><img src="images/tablet-payment.png" alt="A two-drink checkout in dark mode with the order summary beside the BSV payment controls."></td>
+<td width="50%"><img src="images/tablet-payment.png" alt="A three-drink checkout in dark mode with the order summary beside the BSV payment controls."></td>
 </tr>
 <tr><th>Build the basket</th><th>Check the order while taking payment</th></tr>
 </table>
 
-On a tablet, the items and total stay beside the payment controls. On a phone, expand **Order summary** to check the items. Tap **Back** to edit the basket before requesting payment.
+At checkout, check the total before choosing how to pay. On a phone, tap the item count to see the order. On a tablet, the order sits beside the payment controls. Use **Customer view** for an optional tip before counting cash. Tap **Back** from checkout to edit the basket.
+
+**Taking part of the payment in cash?** Choose **BSV → Split with cash**. Enter the cash received. On a €10.80 order with €2.80 cash, the button reads **Request €8.00 in BSV**. Check the amount before you tap it. If the cash covers the order, choose **Use cash only** and check the change before confirming.
+
+From **Split payment**, **Back** keeps the cash amount while you review the order or show it to the customer. If they add a tip, tap **Review split** to check the new balance. **Use BSV only** clears the cash amount. Return any cash to the customer before requesting the full amount in BSV.
 
 | When you need to… | Use |
 | --- | --- |
@@ -185,7 +189,7 @@ On a tablet, the items and total stay beside the payment controls. On a phone, e
 | Repeat a sale | With an empty basket and an open shift, go to **Sales**, open the paid receipt and tap **Repeat order → Review basket**. |
 | Cancel an unpaid order | Tap the bin, enter the reason, then tap **Cancel this order**. The owner sees the reason in **Activity**. |
 | Take exact cash | Choose **Cash → Exact** after counting the cash. For a larger note, tap the amount or type it to see change. The till waits for an amount before enabling confirmation. |
-| Split a payment | **BSV → Split with cash**. Tap **Half** or enter the cash portion. Check both amounts above **Request BSV**. For an odd number of cents, the BSV portion gets the extra cent. |
+| Split a payment | **BSV → Split with cash**. Tap **Half** or enter the cash received. For an odd number of cents, the BSV portion gets the extra cent. |
 | Finish the shift | **More → Shift**. Enter all the cash you counted, including starting cash. If the count is short or over, count again, explain the difference and save the actual count with **Close and lock**. |
 
 <details>
@@ -242,8 +246,8 @@ The till checks the GTIN check digit and the catalogue match locally. Anyone can
 
 ### Accept BSV
 
-1. Check the total in the shop currency. The smaller number shows how much Bitcoin SV (BSV) the customer will pay. Tap **Exchange rate** to check the price and source. If time runs out, tap **Get a new rate**.
-2. Tap **Request BSV**. The customer scans the signed invoice and approves the purchase in a compatible wallet. **Time left to pay** uses whichever expires first, the quote or the invoice.
+1. Check the total in the shop currency. The smaller number shows how much Bitcoin SV (BSV) the customer will pay. Tap the smaller BSV amount to check the rate, source and time left. A warning appears in the final 20 seconds. If time runs out, tap **Get a new rate** and review the updated BSV amount. The cash portion stays the same.
+2. Tap **Request** with the amount due in BSV, for example **Request €8.00 in BSV**. The customer scans the signed invoice and approves the purchase in a compatible wallet. **Time left to pay** uses whichever expires first, the quote or the invoice.
 3. Tap **Scan customer payment**. Scan the returned code, keeping the camera steady if the code is animated.
 4. Wait for the paid receipt on the till before handing over goods. The store checks the signed receipt and independently verifies the transaction status. The customer's screen alone cannot confirm merchant acceptance.
 
@@ -319,7 +323,7 @@ See [the accounting guide](accounting.md) for a worked example, file formats and
 Use the **Merchant Tools mobile app** for this exercise. You can [see a sample sale in screenshots](#your-first-sale) before installing anything. To run it yourself, [clone the starter and install its dependencies](../README.md#quick-start), then [build the iOS or Android app](../README.md#run-the-mobile-app). The café works offline. You won’t need an account, wallet, payment gateway or money.
 
 1. Choose **Open demo café**. In the default café, €5 earns one stamp and ten stamps earn a cappuccino. For a single sale that earns all ten, choose **Keypad**, tap **5 → 0 → 00**, check that the amount is **€50.00** and tap **Add amount**.
-2. On a phone, tap **View basket**. On a tablet, use the basket beside the catalogue. Review the €50.00 order. Choose **BSV → Request BSV → Finish practice payment**.
+2. On a phone, tap **View basket**. On a tablet, use the basket beside the catalogue. Review the €50.00 order. Choose **BSV → Request €50.00 in BSV → Finish practice payment**.
 3. On the paid receipt, tap **Loyalty card → Create card and add stamps**. Check for **10 / 10 stamps**. Tap **Give free Cappuccino**. The till records a free item, reduces stock by one and leaves **0 / 10 stamps**.
 4. To earn more on the same card, complete another practice sale of at least €5. On its receipt, choose **Loyalty card**, select your practice card and tap **Add stamps**.
 

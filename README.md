@@ -71,7 +71,7 @@ npx expo run:ios --device "<simulator UDID>" --port 8197
 npx expo run:android --device "<emulator serial>" --port 8197
 ```
 
-Choose **Open demo café**. Add **Cappuccino** twice and **Flat white** once. At checkout choose **Split with cash**, enter **2.80** and finish the **€8.00** practice payment in BSV. Open **Reports → Export files** to inspect the sale. The [guided walkthrough](docs/merchant-guide.md#your-first-sale) shows each screen.
+Choose **Open demo café**. Add **Cappuccino** twice and **Flat white** once. At checkout choose **Split with cash**, enter **2.80** and choose **Request €8.00 in BSV → Finish practice payment**. Open **Reports → Export files** to inspect the sale. The [guided walkthrough](docs/merchant-guide.md#your-first-sale) shows each screen.
 
 Use **Demo café → Set up my shop** when your services are ready. A new shop starts empty. Practice products, receipts and loyalty cards stay on the device in the demo.
 

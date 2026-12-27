@@ -83,6 +83,8 @@ NODE_PATH="$PWD/node_modules" npx tsx qa/gateway.ts ../bsv-merchant
 npx tsx qa/desktop.ts ../bsv-desktop-collectibles
 ```
 
+The [checkout tests](__tests__/merchantCheckout.test.tsx) cover a full BSV request, a changed tip during split review, quote expiry, overpayment, demo card, offline cash and free orders. On a device, try **Back** from a split with an amount entered. **Review split** should reopen that amount. No invoice should exist until you request the remaining balance.
+
 The [claim tests](qa/claim.test.ts) exercise a real SDK message signature against a serialized membership output. The [holder flow](qa/holder-flow.test.ts) exercises the page with wallet and chain fixtures and decodes an encoded till QR with a simulated camera. The [till test](__tests__/merchantRewardClaim.test.tsx) covers expiry, refresh and cancellation. These run with `npm test`.
 
 For a live test, open the hosted card page inside a compatible wallet. Check both the camera and pasted-link paths. Compare the item, cost and six characters. Approve once and scan the returned QR. Check the original till shows **Serve one free…**, stock falls by one and the refreshed card shows the remaining stamps. Repeat with cancellation, an expired code and a transferred card.
@@ -119,12 +121,12 @@ Start each row at setup with fresh demo data. Reuse the same café throughout a 
 | [Returns](qa/returns.yaml) → [archive](qa/archive.yaml) | Open the café first. Review a €3.80 request, restock once, check the original receipt, hide and restore a product. These can follow handover. |
 | [Retail](qa/retail.yaml) → [kitchen](qa/kitchen.yaml) | Configure an oat extra, add a takeaway note, check the customer tip and €4.40 receipt, enable tickets, complete a guided sale and collect the order |
 | [Checkout](qa/checkout.yaml) → [operations](qa/operations.yaml) → [pending](qa/pending.yaml) → restart → [recovery](qa/recovery.yaml) → [requests](qa/requests.yaml) | Discount, cash, held and cancelled orders, stock, dark mode, drawer close, interrupted €50 quote, ten stamps, free cappuccino, refund and withdrawal records, €61.50 sales |
-| [Split](qa/split.yaml) → **Back → Counter** → [loyalty design](qa/loyalty-design.yaml) | Change card colour and select a flat white as the free item |
+| [Split](qa/split.yaml) → **Back → Counter** → [loyalty design](qa/loyalty-design.yaml) | Check the item list, keep €2.80 cash through Back and Customer view, request €8.00 in BSV, then change the card colour and select a flat white as the free item |
 | [Counter and stock](qa/counter-polish.yaml) | Clear a discount, apply a tip, restock, repeat at a changed price and protect an existing basket |
 | [Passport](qa/passport.yaml) → [receipt search](qa/receipt-search.yaml) | Reject a mismatched serial, accept the matching item, check the €15 QR receipt and find the sale by serial |
 | [Empty states](qa/empty-states.yaml) | Follow the actions for an empty basket, held orders, reports, sales, requests, filters and stock |
 | [Counter shortcuts](qa/counter-shortcuts.yaml) | On a phone, undo the last removal, split €3.50 evenly, clear a receipt filter and find Requests by typing `refund` |
-| [Tablet checkout](qa/tablet-checkout.yaml) | Check Back, customer tip preview, exact cash, appearance and navigation from held orders on a tablet |
+| [Tablet checkout](qa/tablet-checkout.yaml) | Check Back, a €5.40 cash split, a 10% tip that changes the remainder to €6.48, exact cash, appearance and navigation from held orders on a tablet |
 | [Tablet](qa/tablet.yaml) | Switch catalogue and keypad, add and remove items in the adjacent basket and complete a €7.30 cash sale |
 
 At **restart**, terminate only com.vincemedia.merchanttools on the chosen phone. Reopen the same installation with the same data and finish recovery within the quote window. Never erase the app between pending and recovery. If a quote has expired, review its status and cancel only when unpaid before trying again.
