@@ -1,0 +1,13 @@
+appId: com.vincemedia.merchanttools
+---
+- tapOn: "Open demo café"
+- tapOn: "Open shift"
+- tapOn: "Keypad"
+- tapOn: "5"
+- tapOn: "0"
+- tapOn: "00"
+- tapOn: "Add amount"
+- tapOn: "View basket"
+- tapOn: "Review.*50.00"
+- tapOn: "Request BSV"
+- assertVisible: "Simulate acceptance"

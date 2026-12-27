@@ -1,0 +1,21 @@
+appId: com.vincemedia.merchanttools
+---
+- tapOn: "Open demo café"
+- assertVisible: ".*50.00.*"
+- tapOn: "Simulate acceptance"
+- assertVisible: ".*Paid.*BSV.*"
+- scrollUntilVisible:
+    element: "Loyalty card"
+    direction: DOWN
+- tapOn: "Loyalty card"
+- scrollUntilVisible:
+    element: "Issue and stamp"
+    direction: DOWN
+- tapOn: "Issue and stamp"
+- assertVisible: ".*10 / 10 stamps.*"
+- scrollUntilVisible:
+    element: "Redeem.*Cappuccino"
+    direction: DOWN
+- tapOn: "Redeem.*Cappuccino"
+- assertVisible: "Serve one free Cappuccino"
+- assertVisible: "0 / 10 stamps"

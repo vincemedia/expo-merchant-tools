@@ -1,0 +1,183 @@
+import { Transaction, Random, Utils } from '@bsv/sdk'
+import {
+  key,
+  randomId,
+  serviceUrl,
+  sign,
+  verify,
+  encodePos,
+  decodePos,
+  type MerchantRequest,
+  type Receipt,
+  type Signed,
+  type Rpc,
+  type Signer
+} from '@bsv/expo-wallet-toolbox/core/pos/protocol'
+import { decodeSession, encodeSession, mintSession } from '@bsv/expo-wallet-toolbox/core/localpay/session'
+import { unsealFrame } from '@bsv/expo-wallet-toolbox/core/localpay/codec'
+import { check, sats, totals, type Store, type Action, type Quote, type Basket } from './store'
+export class RejectedSale extends Error {}
+export type Config = { gateway: string; api: string; owner: string; user: string; name: string }
+export type Ticket = {
+  id: string
+  action: Extract<Action, { type: 'checkout' }>
+  invoice: Signed<MerchantRequest>
+  frame?: Record<string, unknown>
+  txid?: string
+  receipt?: Signed<Receipt>
+}
+export type Job = { id: string; action: Action }
+export function makeClient(
+  wallet: Signer,
+  origin: string,
+  network: string,
+  chain: 'main' | 'test',
+  os: 'ios' | 'android'
+) {
+  async function rpc<T>(url: string, method: string, body: Record<string, unknown> = {}) {
+    check(network === chain, 'Wallet network mismatch')
+    const req = await sign(wallet, { method, version: 1, body, nonce: randomId(), time: Date.now() } as Rpc, origin)
+    const controller = new AbortController(),
+      timer = setTimeout(() => controller.abort(), 15000)
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(req),
+        signal: controller.signal,
+        redirect: 'error'
+      })
+      const response = await res.json()
+      if (method === 'mt.store' && res.status === 409 && response.rejected === true)
+        throw new RejectedSale(response.error)
+      check(res.ok && !response.error, response.error || 'Service unavailable')
+      return response.result as T
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  function gateway<T>(url: string, method: string, body?: Record<string, unknown>) {
+    return rpc<T>(serviceUrl(url) + '/rpc', method, body)
+  }
+  function store(c: Config, command?: Job, ticket?: Ticket) {
+    return rpc<Store>(serviceUrl(c.api) + '/api/store', 'mt.store', {
+      chain,
+      owner: c.owner,
+      command,
+      invoice: ticket?.invoice,
+      receipt: ticket?.receipt
+    })
+  }
+  async function info(gatewayUrl: string) {
+    const result = await gateway<{ name: string; chain: string; merchant: string; cashier?: { state: string } }>(
+      gatewayUrl,
+      'info'
+    )
+    check(result.chain === chain, 'Gateway network mismatch')
+    const user = key((await wallet.getPublicKey({ identityKey: true }, origin)).publicKey)
+    return { ...result, user, owner: key(result.merchant) }
+  }
+  async function issue(c: Config, s: Store, basket: Basket, cash: number, quote: Quote): Promise<Ticket> {
+    const total = totals(basket, s.config).total
+    check(cash < total && quote.expires > Date.now(), 'Refresh the quote')
+    const amount = sats(total - cash, quote.rate)
+    const session = encodeSession(
+      mintSession({
+        identityKey: c.owner,
+        network: chain,
+        amount,
+        derivationPrefix: Utils.toBase64(Random(16)),
+        derivationSuffix: Utils.toBase64(Random(16)),
+        supportsAwdl: false,
+        supportsNearby: false,
+        supportsBle: false,
+        os
+      })
+    )
+    const tip = Math.min(amount - 1, sats(basket.tip, quote.rate))
+    const invoice = await gateway<Signed<MerchantRequest>>(c.gateway, 'invoice', {
+      session,
+      subtotal: amount - tip,
+      tip
+    })
+    const { payload: p } = await decodePos(encodePos(invoice))
+    check(
+      p.kind === 'payment' &&
+        p.merchant === c.owner &&
+        p.cashier === c.user &&
+        p.chain === chain &&
+        p.session === session &&
+        (p.tip ?? 0) === tip,
+      'Invoice mismatch'
+    )
+    return {
+      id: randomId(),
+      invoice,
+      action: { type: 'checkout', basket, tender: 'BSV', cash, invoice: p.invoice, quote }
+    }
+  }
+  async function settle(c: Config, t: Ticket, retry: boolean) {
+    const p = await verify(t.invoice, c.owner)
+    check(
+      p.kind === 'payment' &&
+        p.chain === chain &&
+        p.cashier === c.user &&
+        p.invoice === t.action.invoice &&
+        t.frame &&
+        t.txid,
+      'Invalid saved payment'
+    )
+    const previous =
+      !t.receipt && retry
+        ? (await gateway<{ receipt: Signed<Receipt> | null }>(c.gateway, 'status', { invoice: p.invoice })).receipt
+        : null
+    const receipt =
+      t.receipt ??
+      previous ??
+      (await gateway<Signed<Receipt>>(c.gateway, 'settle', { invoice: p.invoice, frame: t.frame }))
+    const r = await verify(receipt, c.owner)
+    check(
+      r.status === 'accepted' &&
+        r.txid === t.txid &&
+        r.invoice === p.invoice &&
+        r.amount === decodeSession(p.session).amount,
+      'Receipt mismatch. Ask the owner to review.'
+    )
+    return { ...t, receipt }
+  }
+  return {
+    info,
+    gateway,
+    store,
+    issue,
+    settle,
+    quote: (c: Config) => rpc<Quote>(serviceUrl(c.api) + '/api/store', 'mt.quote', { owner: c.owner, chain })
+  }
+}
+export function receive(t: Ticket, bytes: Uint8Array): Ticket {
+  const p = t.invoice.payload,
+    s = decodeSession(p.session)
+  check(!t.frame && Date.now() < p.expires, 'Expired or already submitted')
+  const f = unsealFrame(bytes, s.psk)
+  check(
+    f.kind === 'bsv' &&
+      !f.token &&
+      f.derivationPrefix === s.derivationPrefix &&
+      f.derivationSuffix === s.derivationSuffix,
+    'Wrong payment session'
+  )
+  const tx = Transaction.fromAtomicBEEF(f.transaction)
+  check(tx.outputs[f.outputIndex]?.satoshis === s.amount, 'Wrong payment amount')
+  // The reference gateway uses the v5 BSV JSON shape. The wallet transport has
+  // newer versions for tokens. Only plain BSV fields cross this boundary.
+  const frame = {
+    version: 5,
+    kind: 'bsv',
+    senderIdentityKey: key(f.senderIdentityKey),
+    outputIndex: f.outputIndex,
+    derivationPrefix: f.derivationPrefix,
+    derivationSuffix: f.derivationSuffix,
+    transaction: Array.from(f.transaction)
+  }
+  return { ...t, frame, txid: tx.id('hex') }
+}
