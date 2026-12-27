@@ -158,6 +158,8 @@ Practise a cash sale, BSV acceptance, an interrupted payment and a drawer count 
 
 **Before opening**, check the float in **More → Shift**. Each device can follow the system theme or choose **Light** or **Dark** in **More → Settings → Appearance**.
 
+**Find a tool** in **More** by typing what you need. Try `drawer` for **Shift** or `refund` for **Requests**. Cashiers see only the tools they can use.
+
 ### Set up the catalogue
 
 In **More → Stock**, open a product and expand **Photo, extras and product details**. Add a picture, pin a favourite or set an item-specific tax rate. Set a size or milk choice as an optional extra with an additional price. Extras can be combined. If two sizes are mutually exclusive or carry separate stock, create two products.
@@ -182,18 +184,27 @@ Tap the item, then use **+1**, **+5** or **+10** to add a delivery, or enter the
 
 ### At the counter
 
-<p align="center"><img src="docs/images/tablet.png" width="620" alt="Merchant Tools on iPad with the three-item basket beside the catalogue and a €10.80 review button."></p>
+<table>
+<tr>
+<td width="50%"><img src="docs/images/tablet.png" alt="The iPad catalogue beside a three-drink basket totalling €10.80."></td>
+<td width="50%"><img src="docs/images/tablet-payment.png" alt="A two-drink checkout in dark mode with the order summary beside the BSV payment controls."></td>
+</tr>
+<tr><th>Build the basket</th><th>Check the order while taking payment</th></tr>
+</table>
+
+On a tablet, the items and total stay beside the payment controls. On a phone, expand **Order summary** to check the items. Tap **Back** to edit the basket before requesting payment.
 
 | When you need to… | Use |
 | --- | --- |
 | Find an item | Search its name or enter its barcode. The scanner button opens the camera. |
-| Charge an unlisted amount | **Keypad**. Digits enter minor units, so **3 → 5 → 0** enters €3.50. |
+| Charge an unlisted amount | **Keypad**. Digits enter minor units, so **3 → 5 → 0** enters €3.50. Tap **Clear amount** to start over. |
 | Change quantity | Tap a tile again or use **−** and **+** in the basket. The tile shows how many are already in the order. |
-| Save an order | **Hold**, give it a name, then **Save for later**. Resume it from **Held** with an empty basket. |
+| Save an order | **Hold**, give it a name, then **Save for later**. Resume it from **Held** with an empty basket. When four or more orders are on hold, search by name or item. |
 | Apply a discount or tip | Enter an amount or choose **5%**, **10%**, **15%** or **20%**. Review the new total and tap **Apply**. Use **Clear → Apply** to remove it. |
 | Repeat a sale | With an empty basket and an open shift, go to **Sales**, open the paid receipt and tap **Repeat order → Review basket**. |
 | Cancel an unpaid order | Tap the bin, enter the reason, then tap **Cancel this order**. The owner sees the reason in **Activity**. |
 | Take exact cash | Choose **Cash → Exact** after counting the cash. For a larger note, tap the amount or type it to see change. The till waits for an amount before enabling confirmation. |
+| Split a payment | **BSV → Split with cash**. Tap **Half** or enter the cash portion. Check both amounts above **Request BSV**. For an odd number of cents, the BSV portion gets the extra cent. |
 | Finish the shift | **More → Shift**. Enter all the cash you counted, including starting cash. If the count is short or over, count again, explain the difference and save the actual count with **Close and lock**. |
 
 <details>
@@ -217,9 +228,9 @@ Tap the item, then use **+1**, **+5** or **+10** to add a delivery, or enter the
 ### Serve a busy queue
 
 - Scroll across the categories to find **Pinned**, **Recent** and **Popular**. Tap the grid icon beside them to switch between **Compact grid** and **Standard grid**.
-- Type a barcode and press Enter to add a matching item. Swipe a basket line left to remove the whole line. **Undo removal** stays available for six seconds.
+- Type a barcode and press Enter to add a matching item. Swipe a basket line left to remove the whole line. If you swipe or tap **−** to remove the last unit, **Undo removal** stays available for six seconds or until the next basket edit.
 - Use **Order notes** for takeaway instructions or a name. When kitchen tickets are enabled, a paid order goes to **More → Kitchen**. Tap **Mark ready** and then **Collected** when the order leaves the counter.
-- At checkout, choose **Customer view** to show the order and let the customer choose a tip. Return to the cashier to count cash or request BSV. **Show customer QR** displays a live signed request. **Show customer receipt** displays the final amount. These views share the till screen. Keep the device in staff hands.
+- At checkout, choose **Customer view** to show the order and let the customer choose a tip. The customer sees the amount for each percentage and can choose **No tip**. Return to the cashier to count cash or request BSV. **Show customer QR** displays a live signed request. **Show customer receipt** displays the final amount. These views share the till screen. Keep the device in staff hands.
 - In **Shift → Cash in or out**, record a reason for float changes, cash removed or petty cash. This updates expected cash in the drawer and leaves sales unchanged.
 
 ### When a regular asks for the same order

@@ -1,0 +1,29 @@
+appId: com.vincemedia.merchanttools
+---
+- tapOn: "Open demo café"
+- tapOn: "Cappuccino"
+- tapOn: "View basket"
+- tapOn: "Remove Cappuccino"
+- tapOn: "Undo removal"
+- assertVisible: "Review.*3.50"
+- tapOn: "Review.*3.50"
+- tapOn: "Split with cash"
+- tapOn: "Half.*1.75"
+- assertVisible: ".*Cash.*1.75.*BSV.*1.75.*"
+- tapOn: "Request BSV"
+- tapOn: "Finish practice payment"
+- assertVisible: ".*Paid.*Cash.*BSV.*"
+- tapOn: "New sale"
+- tapOn: "Sales"
+- tapOn:
+    id: pick-Filter sales
+- tapOn: "Pending"
+- assertVisible: "No matching receipts"
+- tapOn: "Clear filter"
+- tapOn: "More"
+- tapOn:
+    id: input-Find a tool
+- inputText: "refund"
+- assertVisible: "Requests"
+- tapOn: "Requests"
+- assertVisible: "No requests yet"

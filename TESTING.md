@@ -103,6 +103,8 @@ Start each row at setup with fresh demo data. Reuse the same café throughout a 
 | [Counter and stock](qa/counter-polish.yaml) | Clear a discount, apply a tip, restock, repeat at a changed price and protect an existing basket |
 | [Passport](qa/passport.yaml) → [receipt search](qa/receipt-search.yaml) | Reject a mismatched serial, accept the matching item, check the €15 QR receipt and find the sale by serial |
 | [Empty states](qa/empty-states.yaml) | Follow the actions for an empty basket, held orders, reports, sales, requests, filters and stock |
+| [Counter shortcuts](qa/counter-shortcuts.yaml) | On a phone, undo the last removal, split €3.50 evenly, clear a receipt filter and find Requests by typing `refund` |
+| [Tablet checkout](qa/tablet-checkout.yaml) | Check Back, customer tip preview, exact cash, appearance and navigation from held orders on a tablet |
 | [Tablet](qa/tablet.yaml) | Switch catalogue and keypad, add and remove items in the adjacent basket and complete a €7.30 cash sale |
 
 At **restart**, terminate only com.vincemedia.merchanttools on the chosen phone. Reopen the same installation with the same data and finish recovery within the quote window. Never erase the app between pending and recovery. If a quote has expired, review its status and cancel only when unpaid before trying again.
