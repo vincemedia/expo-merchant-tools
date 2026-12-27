@@ -1,0 +1,456 @@
+import { checkClaim, matchingCode, readClaim, timeLeft, type RequestCode } from '../src/pos/rewards/claim'
+import type { Card, Session, Stamps } from './wallet'
+import type { scanQR } from './scan'
+
+type Actions = {
+  connect: () => Promise<Session>
+  inspect: (card: Card, network: Session['network']) => Promise<Stamps>
+  sign: (session: Session, card: Card, request: RequestCode, active: () => boolean) => Promise<string>
+  read: (raw: string) => Promise<{ network: Session['network']; state: Stamps }>
+  qr: (canvas: HTMLCanvasElement, text: string) => Promise<void>
+  scan: typeof scanQR
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', style = '') {
+  const node = document.createElement(tag)
+  node.className = style
+  node.textContent = text
+  return node
+}
+function button(label: string, action: () => void, style = '') {
+  const b = el('button', label, style)
+  b.onclick = action
+  return b
+}
+const heading = (text: string) => el('h1', text)
+const note = (text: string) => el('p', text)
+const flag = (text: string) => el('strong', text, 'flag')
+const stampCount = (n: number) => n + (n === 1 ? ' stamp' : ' stamps')
+function progress({ points, goal }: Stamps) {
+  const box = el('div', '', 'stack')
+  const dots = el('div', '', 'stamps')
+  dots.setAttribute('aria-hidden', 'true')
+  for (let i = 0; i < goal; i++) dots.append(el('span', i < points ? '✓' : '', i < points ? 'full' : ''))
+  box.append(
+    el('h2', points + ' / ' + goal + ' stamps'),
+    dots,
+    flag(points >= goal ? 'Enough stamps for a reward' : stampCount(goal - points) + ' to go')
+  )
+  return box
+}
+
+export function mount(actions: Actions, now = Date.now) {
+  const view = document.getElementById('view')!
+  const status = document.getElementById('status')!
+  const badge = document.getElementById('network')!
+  let session: Session | undefined
+  let epoch = 0,
+    timer = 0
+  let stopCamera: (() => void) | undefined
+  let refreshClock: (() => void) | undefined
+  function clear() {
+    epoch++
+    window.clearInterval(timer)
+    refreshClock = undefined
+    stopCamera?.()
+    stopCamera = undefined
+    view.replaceChildren()
+    status.textContent = ''
+    status.className = ''
+  }
+  function message(text: string, error = false) {
+    status.className = error ? 'error' : ''
+    status.textContent = text
+  }
+  function show(...nodes: Node[]) {
+    clear()
+    const panel = el('section')
+    panel.append(...nodes)
+    view.append(panel)
+    const title = panel.querySelector('h1')
+    if (title) {
+      title.tabIndex = -1
+      title.focus()
+    }
+    badge.textContent = session ? (session.network === 'test' ? 'Testnet' : 'Mainnet') : ''
+    return epoch
+  }
+  const back = () => button('Back to my cards', home, 'link')
+  const cancel = () => button('Cancel', home, 'link')
+  const scanButton = () => button('Scan a reward code', scan, 'secondary')
+  const pasteButton = () => button('Use a till link', () => paste(), 'link')
+  function insertQr(value: string, label: string) {
+    const current = epoch
+    const frame = el('canvas')
+    frame.setAttribute('role', 'img')
+    frame.setAttribute('aria-label', label)
+    const spot = view.querySelector('.qr')!
+    spot.textContent = 'Preparing QR…'
+    void actions
+      .qr(frame, value)
+      .then(() => {
+        if (current === epoch) spot.replaceChildren(frame)
+      })
+      .catch(() => {
+        if (current === epoch) spot.replaceChildren(button('Try loading QR again', () => insertQr(value, label)))
+      })
+  }
+  const placeholder = () => el('div', '', 'qr')
+  function copyLink(r: RequestCode) {
+    return button(
+      'Copy link for my wallet',
+      async () => {
+        const current = epoch
+        try {
+          await window.navigator.clipboard.writeText(window.location.origin + '/card.html#' + r.fragment)
+          if (current === epoch) message('Open the card page in your wallet and choose “Use a till link”.')
+        } catch {
+          if (current === epoch) message('Open the card page in your wallet and scan the till QR again.', true)
+        }
+      },
+      'secondary'
+    )
+  }
+  function home() {
+    if (!session) {
+      const art = document.getElementById('art') as HTMLTemplateElement
+      show(
+        art.content.cloneNode(true),
+        heading('My loyalty card'),
+        note(
+          'Open this page in BSV Desktop or a compatible wallet. Show your card to earn stamps. You only sign when claiming a reward.'
+        ),
+        button('Connect wallet', () => connect()),
+        scanButton(),
+        pasteButton(),
+        button('Check stamps without connecting', () => paste(true), 'link')
+      )
+    } else if (!session.cards.length) receive()
+    else
+      show(
+        heading('My cards'),
+        ...session.cards.map(card => cardButton(card)),
+        scanButton(),
+        pasteButton(),
+        button('Receive a new card', receive, 'secondary'),
+        button('Refresh cards', () => connect(), 'secondary'),
+        disconnect()
+      )
+  }
+  function disconnect() {
+    return button(
+      'Close wallet session',
+      () => {
+        session = undefined
+        home()
+      },
+      'link'
+    )
+  }
+  function receive() {
+    if (!session) return
+    show(
+      heading('Receive a new card'),
+      note('Show this wallet QR to the cashier. Accept the new card in Collectibles, then refresh your cards.'),
+      placeholder(),
+      button('Refresh cards', () => connect()),
+      session.cards.length ? back() : disconnect()
+    )
+    insertQr(session.identity, 'Wallet identity for receiving a new card')
+  }
+  function cardButton(card: Card, request?: RequestCode) {
+    const b = button('', () => openCard(card, request), 'card')
+    b.append(el('strong', card.shop), el('span', card.title))
+    return b
+  }
+  function paste(readOnly = false, problem = '') {
+    const field = el('textarea')
+    field.id = 'code'
+    field.maxLength = 1600
+    field.spellcheck = false
+    field.autocapitalize = 'none'
+    field.autocomplete = 'off'
+    const label = el('label', readOnly ? 'Card code starting with mt-card:' : 'Reward link from the cashier')
+    label.htmlFor = field.id
+    show(
+      heading(readOnly ? 'Check stamps' : 'Use a till link'),
+      ...(problem ? [el('strong', problem, 'error')] : []),
+      note(
+        readOnly
+          ? 'You can see the stamp history with a card code. To claim a reward, connect your wallet.'
+          : 'Paste the full link here. Older tills may give you a 32-character code instead.'
+      ),
+      label,
+      field,
+      button(readOnly ? 'Check stamps' : 'Review reward', () => (readOnly ? read(field.value) : begin(field.value))),
+      ...(readOnly ? [] : [scanButton()]),
+      cancel()
+    )
+  }
+  async function read(raw: string) {
+    const current = show(heading('Checking stamps…'), cancel())
+    try {
+      const { network, state } = await actions.read(raw)
+      if (current !== epoch) return
+      show(
+        heading('Stamp balance'),
+        flag(network === 'test' ? 'Testnet' : 'Mainnet'),
+        progress(state),
+        note('Read only. A card code can’t verify the shop or who holds the card.'),
+        button('Check again', () => read(raw)),
+        back()
+      )
+    } catch {
+      if (current === epoch) paste(true, 'Check the full card code and your connection, then try again.')
+    }
+  }
+  function scan() {
+    const video = el('video')
+    video.playsInline = true
+    video.muted = true
+    const current = show(
+      heading('Scan the till QR'),
+      note('Ask the cashier to start your reward. Keep their QR inside the square.'),
+      video,
+      pasteButton(),
+      cancel()
+    )
+    const failed = () => {
+      if (current === epoch) paste(false, 'Camera unavailable. Ask the cashier to share the reward link.')
+    }
+    stopCamera = actions.scan(
+      video,
+      raw => {
+        if (current === epoch) begin(raw)
+      },
+      failed
+    )
+    if (current === epoch) timer = window.setTimeout(failed, 60000)
+  }
+  function problem(detail: string) {
+    show(heading('Let’s try again'), note(detail), scanButton(), pasteButton(), back())
+  }
+  function expired() {
+    problem('Time’s up. If the cashier already scanned your QR, check with them first. Otherwise, ask for a new code.')
+  }
+  function timed(request: RequestCode, ...nodes: Node[]) {
+    const clock = el('span', '', 'timer')
+    const current = show(clock, ...nodes)
+    function tick() {
+      if (epoch !== current) return
+      const left = request.expires - now()
+      if (left <= 0) return expired()
+      clock.className = 'timer' + (left <= 30000 ? ' urgent' : '')
+      clock.textContent =
+        request.serial === undefined
+          ? 'Older till · Check the time at the counter'
+          : 'Time left · ' + timeLeft(request.expires, now())
+    }
+    refreshClock = tick
+    timer = window.setInterval(tick, 500)
+    tick()
+    return current
+  }
+  const match = (r: RequestCode) =>
+    r.serial === undefined
+      ? note('Check the item and stamp cost with the cashier. Older tills don’t show a matching code.')
+      : el('div', 'Code ' + matchingCode(r), 'match')
+  const reward = (r: RequestCode) => heading(r.serial === undefined ? 'Claim a free item' : 'Free ' + r.reward)
+  function begin(raw: string) {
+    let r: RequestCode
+    try {
+      r = readClaim(raw, window.location.origin, now())
+    } catch (e) {
+      return problem((e as Error).message)
+    }
+    if (session) return choose(r)
+    timed(
+      r,
+      reward(r),
+      ...(r.serial ? [flag(stampCount(r.goal))] : []),
+      match(r),
+      note(
+        'Check this request at the till. Connect the wallet that holds your card to review the stamps. Connecting won’t use any stamps.'
+      ),
+      button('Connect wallet', () => connect(r)),
+      copyLink(r),
+      cancel()
+    )
+  }
+  async function connect(r?: RequestCode) {
+    const nodes = [heading('Opening your wallet…'), note('Allow access to Collectibles to find your card.'), cancel()]
+    const current = r ? timed(r, ...nodes) : show(...nodes)
+    try {
+      const next = await actions.connect()
+      if (current !== epoch) return
+      session = next
+      if (r) choose(r)
+      else home()
+    } catch {
+      if (current !== epoch) return
+      const nodes = [
+        heading('Open in your wallet'),
+        note(
+          'Unlock BSV Desktop or a compatible wallet and allow access to Collectibles. If you opened this in a browser, scan again from the card page in your wallet.'
+        ),
+        button('Try again', () => connect(r)),
+        ...(r ? [copyLink(r)] : []),
+        cancel()
+      ]
+      if (r) timed(r, ...nodes)
+      else show(...nodes)
+    }
+  }
+  function choose(r: RequestCode) {
+    if (!session) return home()
+    const wrongNetwork = r.serial !== undefined && r.network !== session.network
+    const cards = session.cards.filter(c => !r.serial || c.serial === r.serial)
+    if (wrongNetwork || !cards.length) {
+      timed(
+        r,
+        heading(wrongNetwork ? 'Different wallet network' : 'Card not found'),
+        note(
+          'Open the wallet that holds this card, then reconnect. If you just received the card, accept it in Collectibles first.'
+        ),
+        button('Reconnect wallet', () => connect(r)),
+        cancel()
+      )
+    } else if (cards.length === 1) void openCard(cards[0], r)
+    else timed(r, heading('Choose your card'), ...cards.map(card => cardButton(card, r)), cancel())
+  }
+  async function openCard(card: Card, r?: RequestCode) {
+    if (!session) return home()
+    const nodes = [heading('Checking the latest stamps…'), cancel()]
+    const current = r ? timed(r, ...nodes) : show(...nodes)
+    try {
+      const state = await actions.inspect(card, session.network)
+      if (current !== epoch) return
+      if (r) return review(session, card, state, r)
+      show(
+        heading(state.shop || card.shop),
+        progress(state),
+        ...(state.points >= state.goal ? [button('Claim a reward', scan), pasteButton()] : []),
+        note('Show this QR to the cashier to collect stamps.'),
+        placeholder(),
+        button('Refresh stamps', () => openCard(card), 'secondary'),
+        back()
+      )
+      insertQr('mt-card:' + session.network + ':' + card.serial + ':' + card.outpoint, 'Card for collecting stamps')
+    } catch {
+      if (current !== epoch) return
+      const nodes = [
+        heading('Couldn’t check your card'),
+        note('Check your connection. If the card moved to another wallet, refresh your cards first.'),
+        button('Try again', () => openCard(card, r)),
+        back()
+      ]
+      if (r) timed(r, ...nodes)
+      else show(...nodes)
+    }
+  }
+  function review(s: Session, card: Card, state: Stamps, r: RequestCode) {
+    try {
+      checkClaim(r, s.network, card.serial, state, now())
+    } catch (e) {
+      return problem((e as Error).message)
+    }
+    const legacy = r.serial === undefined
+    timed(
+      r,
+      flag(state.shop || card.shop),
+      reward(r),
+      note(
+        legacy
+          ? stampCount(state.points) + ' on this card.'
+          : stampCount(state.points) + ' now · ' + stampCount(state.points - r.goal) + ' left after collection.'
+      ),
+      match(r),
+      ...(legacy ? [] : [note('Only approve if the item, cost and code match the till.')]),
+      note('Your wallet signs one message to confirm you hold the card. No payment is requested.'),
+      button(legacy ? 'Approve this reward' : 'Use ' + stampCount(r.goal), () => approve(s, card, state, r)),
+      cancel()
+    )
+  }
+  async function approve(s: Session, card: Card, state: Stamps, r: RequestCode) {
+    const current = timed(
+      r,
+      heading('Approve in your wallet'),
+      note('Then come back here to show the cashier your QR.'),
+      cancel()
+    )
+    const active = () => current === epoch && r.expires > now()
+    try {
+      const proof = await actions.sign(s, card, r, active)
+      if (active()) confirmation(s, card, state, r, proof)
+      else if (current === epoch) expired()
+    } catch {
+      if (current !== epoch) return
+      timed(
+        r,
+        heading('No confirmation created'),
+        note('Approval was cancelled or the card changed. Check the card again before you retry.'),
+        button('Check card again', () => openCard(card, r)),
+        cancel()
+      )
+    }
+  }
+  function confirmation(s: Session, card: Card, state: Stamps, r: RequestCode, proof: string) {
+    const check = button(
+      'Check updated stamps',
+      async () => {
+        check.disabled = true
+        message('Checking stamps…')
+        try {
+          const latest = await actions.inspect(card, s.network)
+          if (current !== epoch) return
+          if (latest.txid === state.txid) message('Still waiting. Keep this QR open and check with the cashier.')
+          else
+            show(
+              heading('Your stamps changed'),
+              progress(latest),
+              note('Ask the cashier to confirm your free item before you collect it.'),
+              back()
+            )
+        } catch {
+          if (current === epoch) message('Couldn’t refresh yet. Ask the cashier to check their till.', true)
+        } finally {
+          check.disabled = false
+        }
+      },
+      'secondary'
+    )
+    const current = timed(
+      r,
+      heading('Show this QR to the cashier'),
+      match(r),
+      placeholder(),
+      note('Only show it at this till. Wait for the cashier to confirm your free item.'),
+      check,
+      button('Hide QR and close', home, 'link'),
+      el(
+        'small',
+        'Closing this page won’t cancel a QR you’ve already shared. Ask the cashier to cancel it at the till.'
+      )
+    )
+    if (current === epoch) insertQr(proof, 'One-time reward confirmation for the cashier')
+  }
+  function route() {
+    const hash = window.location.hash
+    if (!hash) return home()
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    begin(hash)
+  }
+  window.addEventListener('hashchange', route)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && stopCamera) home()
+    if (!document.hidden) refreshClock?.()
+  })
+  window.addEventListener('pagehide', () => {
+    clear()
+    session = undefined
+  })
+  window.addEventListener('pageshow', e => {
+    if (e.persisted) route()
+  })
+  route()
+}

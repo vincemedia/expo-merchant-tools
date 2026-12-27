@@ -1,10 +1,90 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>My loyalty card · Merchant Tools</title>
-<link rel="stylesheet" href="./card.css">
-<main><h1>My loyalty card</h1>
-<p>Open with BSV Desktop. Show your wallet code to receive a card, then choose the card to collect stamps.</p>
-<button id="connect">Connect wallet</button><div id="cards"></div>
-<p role="status" id="status"></p><section><strong id="label">Wallet code</strong><canvas id="qr" hidden></canvas><label for="challenge">Redemption challenge from the till</label><input id="challenge" autocomplete="off" placeholder="Only needed to claim a free item"><button id="redeem" disabled>Prove I hold this card</button>
-<small>This signs a single challenge. It never requests a payment. Only share the proof at the till where you want to collect your reward.</small></section><section><label for="reference">Check stamps without connecting</label><input id="reference" autocomplete="off" placeholder="mt-card:…"><small>The code includes the card’s public transaction reference. Checking it sends transaction IDs to WhatsOnChain. Anyone with this code can see the stamps.</small><button id="read">Check stamps</button></section></main>
-<script src="./card.js" defer></script></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <title>My loyalty card · Merchant Tools</title>
+    <link rel="stylesheet" href="./card.css" />
+    <script src="./card.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="10" fill="#ffaf00" />
+          <path d="M7 12h18v13H7zM6 12l3-6h14l3 6c0 4-5 5-6.7 2-1.6 3-5 3-6.6 0C11 17 6 16 6 12" fill="#262628" />
+          <path d="M13 25v-6h6v6" fill="#ffaf00" />
+        </svg>
+        <strong>Merchant Tools</strong>
+        <span id="network"></span>
+      </header>
+      <div id="view">
+        <h1>My loyalty card</h1>
+        <p>Opening your card…</p>
+        <noscript>Enable JavaScript in your wallet to check your card.</noscript>
+      </div>
+      <p role="status" id="status" aria-live="polite"></p>
+      <footer>
+        <details>
+          <summary>How does this work?</summary>
+          <p>Show your card QR to earn stamps. You don’t need to sign anything to collect them.</p>
+          <p>
+            For a free item, scan the till QR, compare the code and approve in your wallet. Show your new QR to the
+            cashier. Only that till can use it for this request.
+          </p>
+          <p>
+            Your wallet signs a one-time message to show you hold the card. This never asks for a payment. Never share
+            your recovery words.
+          </p>
+          <p>
+            Checking stamps sends public transaction IDs to WhatsOnChain. Anyone with your card code can see its stamp
+            history.
+          </p>
+        </details>
+      </footer>
+    </main>
+    <template id="art">
+      <svg viewBox="0 0 314 150" class="art" aria-hidden="true">
+        <g transform="translate(21 7)">
+          <path
+            d="M17 49l42-4M23 18l33 12M40 1l22 17M230 106l26 10M233 92l36 1"
+            stroke="currentColor"
+            stroke-width="4"
+            stroke-linecap="round"
+          />
+          <g transform="rotate(-8 135 72)">
+            <rect x="54" y="23" width="166" height="105" rx="18" fill="#262628" />
+            <rect x="54" y="16" width="166" height="105" rx="18" fill="#ffaf00" stroke="#262628" stroke-width="3" />
+            <path d="M54 46h166v16H54z" fill="#262628" />
+            <g fill="#fff5da" stroke="#262628" stroke-width="2.5">
+              <circle cx="82" cy="89" r="13" />
+              <circle cx="118" cy="89" r="13" />
+              <circle cx="154" cy="89" r="13" />
+            </g>
+            <path
+              d="m76 89 4 4 8-9m24 5 4 4 8-9"
+              fill="none"
+              stroke="#262628"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="3"
+            />
+          </g>
+          <path
+            d="M213 1q2 30 33 32-31 2-33 33-3-31-33-33 30-2 33-32Z"
+            fill="#fffef6"
+            stroke="#262628"
+            stroke-width="3"
+          />
+          <path
+            d="M40 77q1 18 18 19-17 1-18 19-2-18-19-19 17-1 19-19Z"
+            fill="#ffaf00"
+            stroke="#262628"
+            stroke-width="2"
+          />
+        </g>
+      </svg>
+    </template>
+  </body>
+</html>

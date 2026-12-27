@@ -80,9 +80,9 @@ test('a wallet signs a matching one-time message that the till verifies against 
   let signatures = 0
   const adapter: Wallet = {
     getNetwork: async () => ({ network: 'testnet' }),
-    listOutputs: async () => ({
+    listOutputs: async ({ offset }) => ({
       totalOutputs: 2,
-      outputs: [{ ...member, lockingScript: '00' }, member].map(o => ({
+      outputs: (offset ? [member] : [{ ...member, outpoint: tip + '.3', lockingScript: '00' }]).map(o => ({
         ...o,
         tags: [],
         labels: [],

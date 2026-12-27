@@ -10,72 +10,152 @@
   font-display: swap;
   src: url('@expo-google-fonts/nunito/700Bold/Nunito_700Bold.ttf') format('truetype');
 }
+
 :root {
   color-scheme: light dark;
   --canvas: #f4f3f0;
-  --card: #fff;
+  --surface: #fff;
   --ink: #262628;
   --muted: #636368;
-  --well: #e8e7e4;
+  --well: #ededea;
+  --edge: #dcdbd5;
+  --gold: #ffaf00;
+  --accent: #126449;
+  --danger: #ac391a;
+  --focus: #874900;
+  --shadow: #dcdad4;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --canvas: #0b0b0d;
-    --card: #161619;
+    --surface: #1a1a1e;
     --ink: #f3f3f1;
-    --muted: #98989c;
-    --well: #252528;
+    --muted: #b6b6bf;
+    --well: #29292f;
+    --edge: #393941;
+    --accent: #7edfb7;
+    --danger: #ffa487;
+    --focus: #ffbd45;
+    --shadow: #08080b;
   }
 }
 * {
   box-sizing: border-box;
 }
 body {
-  background: var(--canvas);
+  margin: 0;
   color: var(--ink);
+  background: var(--canvas);
   font:
-    16px/1.5 Nunito,
+    16px/1.48 Nunito,
     system-ui,
     sans-serif;
-  margin: 0;
-  padding: clamp(16px, 5vw, 32px);
+  overflow-wrap: anywhere;
 }
 main {
-  max-width: 440px;
+  max-width: 492px;
+  padding: calc(18px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom));
   margin: auto;
 }
-h1 {
-  font-size: 30px;
-  line-height: 36px;
+header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 6px 20px;
 }
-section {
+header span {
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--muted);
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(25px, 6vw, 32px);
+  line-height: 1.13;
+  letter-spacing: -0.7px;
+}
+h1:focus {
+  outline: none;
+}
+h2 {
+  font-size: 20px;
+  line-height: 1.2;
+}
+p,
+small,
+footer {
+  color: var(--muted);
+}
+small,
+footer {
+  font-size: 14px;
+}
+#view,
+section,
+.stack,
+details[open] > *:not(summary) {
   display: grid;
   gap: 14px;
-  padding: 24px;
-  border-radius: 24px;
-  background: var(--card);
-  margin: 20px auto;
-}
-button,
-input {
-  border: 0;
-  border-radius: 24px;
-  padding: 14px 18px;
-  font: inherit;
-  width: 100%;
   min-width: 0;
 }
-input {
-  background: var(--well);
+section {
+  padding: clamp(16px, 5vw, 25px);
+  background: var(--surface);
+  border-radius: 26px;
+  box-shadow: 0 3px 0 var(--shadow);
+}
+.art {
+  max-height: 150px;
+  width: 100%;
+  margin: auto;
+}
+.center {
+  text-align: center;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  border: 0;
+  width: 100%;
+  min-width: 0;
   color: inherit;
+  padding: 13px 15px;
   border-radius: 16px;
+  min-height: 48px;
 }
 button {
-  background: #ffaf00;
-  color: #2d2d31;
+  background: var(--gold);
+  color: #242426;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 3px #c78100;
+  box-shadow: 0 3px 0 #c98900;
+  border-radius: 24px;
+  line-height: 1.25;
+}
+button.secondary,
+input,
+textarea {
+  background: var(--well);
+  color: inherit;
+  box-shadow: none;
+}
+button.link {
+  color: inherit;
+  background: transparent;
+  box-shadow: none;
+  padding: 9px;
+}
+button:hover:enabled {
+  filter: brightness(0.94);
+}
+button:active:enabled {
+  transform: translateY(2px);
+  box-shadow: none;
 }
 button:disabled {
   background: var(--well);
@@ -83,30 +163,139 @@ button:disabled {
   box-shadow: none;
   cursor: default;
 }
-button:active:enabled {
-  background: #f0a300;
+button.card {
+  text-align: left;
+  border-radius: 18px;
+  padding: 18px 20px;
+  display: grid;
+  gap: 4px;
+  background: var(--ink);
+  color: var(--canvas);
   box-shadow: none;
-  transform: translateY(2px);
 }
-canvas {
-  max-width: 100%;
-  margin: auto;
-  background: white;
-  border-radius: 12px;
+button.card strong {
+  font-size: 19px;
 }
-p {
-  overflow-wrap: anywhere;
-}
-small {
+button.card span {
   font-size: 14px;
-  line-height: 20px;
-  color: var(--muted);
+}
+textarea {
+  resize: vertical;
+  min-height: 86px;
+}
+summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 0;
+  font-weight: 700;
+}
+details[open] > *:not(summary) {
+  margin-top: 10px;
+}
+footer {
+  padding: 10px 8px;
 }
 :focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
-
+#status:empty {
+  display: none;
+}
+#status:not(:empty) {
+  padding: 12px 16px;
+  background: var(--surface);
+  border-radius: 16px;
+  margin-top: 12px;
+  font-weight: 700;
+}
+.error {
+  color: var(--danger);
+}
+strong.flag {
+  font-size: 14px;
+  color: var(--accent);
+  letter-spacing: 0.015em;
+}
+.qr {
+  min-width: 0;
+  text-align: center;
+}
+canvas,
+video {
+  display: block;
+  width: min(100%, 324px);
+  margin: auto;
+  height: auto;
+  border-radius: 17px;
+  background: #fff;
+}
+video {
+  background: #151519;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.match {
+  font-size: 23px;
+  background: var(--well);
+  border-radius: 18px;
+  padding: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-align: center;
+}
+.timer {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--accent);
+  font-size: 15px;
+}
+.timer.urgent {
+  color: var(--danger);
+}
+.stamps {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+}
+.stamps span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 100%;
+  background: var(--well);
+  font-weight: bold;
+  font-size: clamp(12px, 4vw, 18px);
+}
+.stamps span.full {
+  background: var(--gold);
+  color: #292929;
+}
+@media (max-height: 740px) {
+  main {
+    padding-top: 10px;
+  }
+  header {
+    margin-bottom: 10px;
+  }
+  section {
+    gap: 10px;
+  }
+  canvas {
+    width: min(100%, 260px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  section {
+    animation: appear 0.18s ease-out;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0.5;
+      transform: translateY(4px);
+    }
+  }
+}
 /*!
 Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 

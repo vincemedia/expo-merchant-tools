@@ -19,38 +19,47 @@ export async function connect(wallet: Wallet): Promise<Session> {
   if (network !== 'mainnet' && network !== 'testnet') throw Error('Use a mainnet or testnet wallet.')
   const { publicKey: identity } = await wallet.getPublicKey({ identityKey: true })
   const cards: Card[] = []
-  const { outputs } = await wallet.listOutputs({
-    basket: 'collectibles',
-    includeCustomInstructions: true,
-    include: 'locking scripts',
-    limit: 1000
-  })
-  for (const o of outputs) {
-    if (
-      !o.spendable ||
-      o.satoshis !== 1 ||
-      !o.customInstructions ||
-      !o.lockingScript ||
-      !/^([a-f0-9]{64})\.(0|[1-9]\d{0,7})$/.test(o.outpoint)
-    )
-      continue
-    try {
-      const script = Script.fromHex(o.lockingScript)
-      cardLock(script)
-      const fields = metadata(script)
-      if (fields.app !== 'Merchant Tools' || !/^([a-f0-9]{32})$/.test(fields.card) || fields.stamps !== undefined)
+  const seen = new Set<string>()
+  for (let offset = 0; ;) {
+    const { outputs, totalOutputs } = await wallet.listOutputs({
+      basket: 'collectibles',
+      includeCustomInstructions: true,
+      include: 'locking scripts',
+      limit: 100,
+      offset
+    })
+    const before = seen.size
+    for (const o of outputs) {
+      if (seen.has(o.outpoint)) continue
+      seen.add(o.outpoint)
+      if (
+        !o.spendable ||
+        o.satoshis !== 1 ||
+        !o.customInstructions ||
+        !o.lockingScript ||
+        !/^([a-f0-9]{64})\.(0|[1-9]\d{0,7})$/.test(o.outpoint)
+      )
         continue
-      cards.push({
-        serial: fields.card,
-        shop: fields.collection?.slice(0, 80) || 'Loyalty card',
-        title: fields.name?.slice(0, 100) || fields.card.slice(0, 8),
-        outpoint: o.outpoint,
-        script: o.lockingScript.toLowerCase(),
-        instructions: o.customInstructions
-      })
-    } catch {
-      /* Unrelated or malformed collectibles must not hide valid cards. */
+      try {
+        const script = Script.fromHex(o.lockingScript)
+        cardLock(script)
+        const fields = metadata(script)
+        if (fields.app !== 'Merchant Tools' || !/^([a-f0-9]{32})$/.test(fields.card) || fields.stamps !== undefined)
+          continue
+        cards.push({
+          serial: fields.card,
+          shop: fields.collection?.slice(0, 80) || 'Loyalty card',
+          title: fields.name?.slice(0, 100) || fields.card.slice(0, 8),
+          outpoint: o.outpoint,
+          script: o.lockingScript.toLowerCase(),
+          instructions: o.customInstructions
+        })
+      } catch {
+        /* Unrelated or malformed collectibles must not hide valid cards. */
+      }
     }
+    offset += outputs.length
+    if (offset >= totalOutputs || seen.size === before) break
   }
   return { network: network === 'mainnet' ? 'main' : 'test', identity, cards }
 }
