@@ -1,3 +1,17 @@
+// Static weights let Android and iOS select the same face without a runtime font download.
+function family(fontFamily, weights) {
+  const pkg = '@expo-google-fonts/' + fontFamily.toLowerCase()
+  const fontDefinitions = Object.entries(weights).map(([weight, name]) => ({
+    path: './node_modules/' + pkg + '/' + weight + name + '/' + fontFamily + '_' + weight + name + '.ttf',
+    weight: Number(weight)
+  }))
+  return { fontFamily, fontDefinitions }
+}
+const fonts = [
+  family('Nunito', { 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold' }),
+  family('Caveat', { 600: 'SemiBold', 700: 'Bold' })
+]
+
 const id = 'com.vincemedia.merchanttools'
 const network = process.env.BSV_NETWORK || 'testnet'
 if (!['mainnet', 'testnet'].includes(network)) throw Error('Invalid BSV_NETWORK')
@@ -47,7 +61,13 @@ module.exports = {
     'expo-secure-store',
     'expo-sqlite',
     'expo-localization',
-    'expo-font',
+    [
+      'expo-font',
+      {
+        ios: { fonts: fonts.flatMap(f => f.fontDefinitions.map(d => d.path)) },
+        android: { fonts }
+      }
+    ],
     [
       'expo-image-picker',
       {

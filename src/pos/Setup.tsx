@@ -144,7 +144,7 @@ export function Setup({ t }: { t: Till }) {
           style={{ width: 70, height: 70, borderRadius: 19, alignSelf: 'center' }}
         />
       )}
-      <T script size={mode ? 36 : 43} center>
+      <T heading bold size={mode ? 30 : 36} center>
         Merchant Tools
       </T>
       {!mode ? (
@@ -176,7 +176,7 @@ export function Setup({ t }: { t: Till }) {
             ))}
           <Box style={{ backgroundColor: c.wash, padding: 20 }}>
             <Row>
-              <Coffee size={24} color={c.blue} />
+              <Coffee size={24} color={c.accentText} />
               <T bold size={21}>
                 {copy('practise')}
               </T>

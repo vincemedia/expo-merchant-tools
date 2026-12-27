@@ -239,18 +239,18 @@ export function Payment({ t }: { t: Till }) {
     return (
       <Page>
         <Box style={{ backgroundColor: c.green, alignItems: 'center', padding: 22, gap: 6 }}>
-          <CheckCircle2 size={37} color={c.bg} />
-          <T center bold size={39} color={c.bg}>
+          <CheckCircle2 size={37} color={c.onGreen} />
+          <T center bold size={39} color={c.onGreen}>
             {m(sale.total)}
           </T>
-          <T color={c.bg} bold>
+          <T color={c.onGreen} bold>
             {demo ? 'Demo · ' : ''}
             {sale.total === 0
               ? 'Complete · No payment needed'
               : 'Paid · ' + (sale.cash && sale.tender !== 'Cash' ? 'Cash + ' : '') + sale.tender}
           </T>
           {!!change && (
-            <T color={c.bg} bold size={23}>
+            <T color={c.onGreen} bold size={23}>
               Give {m(change)} change
             </T>
           )}
@@ -650,12 +650,12 @@ export function Payment({ t }: { t: Till }) {
                     >
                       {selected ? (
                         <View style={{ height: 40, justifyContent: 'center' }}>
-                          <CheckCircle2 size={26} color={c.inverse} />
+                          <CheckCircle2 size={26} color={c.onGold} />
                         </View>
                       ) : (
                         <TenderMark tender={option} />
                       )}
-                      <T bold color={selected ? c.inverse : c.ink}>
+                      <T bold color={selected ? c.onGold : c.ink}>
                         {option}
                       </T>
                     </B>
@@ -800,7 +800,7 @@ export function Payment({ t }: { t: Till }) {
         }}
       >
         {demo && (
-          <T center size={14} color={c.blue}>
+          <T center size={14} color={c.accentText}>
             {copy('demo')}
           </T>
         )}

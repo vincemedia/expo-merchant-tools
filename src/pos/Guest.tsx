@@ -31,7 +31,7 @@ export function Guest({ t, close }: { t: Till; close: () => void }) {
               style={{ width: 72, height: 72, borderRadius: 18, alignSelf: 'center' }}
             />
           )}
-          <T script size={34} center>
+          <T bold size={34} center>
             {s.config.name}
           </T>
           {t.demo && (
@@ -101,7 +101,7 @@ export function CustomerPayment({
         <ScrollView
           contentContainerStyle={{ alignItems: 'center', justifyContent: 'center', gap: 22, flexGrow: 1, padding: 28 }}
         >
-          <T script center size={32}>
+          <T bold center size={32}>
             {shop}
           </T>
           <T bold center size={48}>

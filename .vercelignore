@@ -7,6 +7,7 @@ temp
 qa/results
 dist
 public/card.js
+public/card.css
 GoogleService-Info.plist
 google-services.json
 credentials.json

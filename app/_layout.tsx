@@ -4,7 +4,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { configureToolbox } from '@bsv/expo-wallet-toolbox/core/toolboxConfig'
 import { LanguageProvider } from '@bsv/expo-wallet-toolbox/core/i18n/translations'
-import { ThemeProvider } from '@bsv/expo-wallet-toolbox/core/theme/ThemeContext'
+import { TillAppearance } from '../src/pos/Appearance'
 import LocalStorageProvider from '@bsv/expo-wallet-toolbox/core/context/LocalStorageProvider'
 import { UserContextProvider } from '@bsv/expo-wallet-toolbox/core/context/UserContext'
 import { WalletContextProvider } from '@bsv/expo-wallet-toolbox/core/context/WalletContext'
@@ -24,12 +24,12 @@ export default function Layout() {
             <LocalStorageProvider>
               <UserContextProvider nativeHandlers={handlers} appName="Merchant Tools" appVersion="0.1.0">
                 <WalletContextProvider>
-                  <ThemeProvider>
+                  <TillAppearance>
                     <Stack screenOptions={{ headerShown: false }} />
                     <PermissionSheet />
                     <AlertHost />
                     <ToastHost />
-                  </ThemeProvider>
+                  </TillAppearance>
                 </WalletContextProvider>
               </UserContextProvider>
             </LocalStorageProvider>

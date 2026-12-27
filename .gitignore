@@ -28,5 +28,6 @@ credentials.json
 !.env.example
 qa/results/
 /public/card.js
+/public/card.css
 
 .vercel/

@@ -826,9 +826,9 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
         ['Loyalty', 'Choose a reward', s.items.some(x => x.id === s.program.reward)]
       )
     const groups = [
-      { name: 'At the counter', items: [...links.slice(0, 5), links[11]], tone: '#2368cb' },
-      { name: 'Business', items: [...links.slice(5, 9), links[12]], tone: '#18794e' },
-      { name: 'Manage', items: links.slice(9, 11), tone: '#7843aa' }
+      { name: 'At the counter', items: [...links.slice(0, 5), links[11]], tone: c.goldDeep },
+      { name: 'Business', items: [...links.slice(5, 9), links[12]], tone: c.green },
+      { name: 'Manage', items: links.slice(9, 11), tone: c.purple }
     ]
     return (
       <Page>
@@ -915,14 +915,14 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
       on={() => go('Shift')}
       style={{ padding: 18, backgroundColor: c.wash, borderRadius: 22 }}
     >
-      <Mark icon={Wallet} tone={c.blue} />
+      <Mark icon={Wallet} tone={c.accentText} />
       <View style={{ flex: 1, gap: 4 }}>
         <T bold>{m(drawer(s, shift))} in the drawer</T>
         <T size={14} muted>
           Shift opened {new Date(shift.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
         </T>
       </View>
-      <ChevronRight color={c.blue} size={20} />
+      <ChevronRight color={c.accentText} size={20} />
     </B>
   )
   if (!range.valid)
@@ -995,7 +995,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
           </T>
           {page === 'Today' && owner && (
             <B label={copy('posReports')} quiet on={() => go('Reports')}>
-              <T bold color={c.blue}>
+              <T bold color={c.accentText}>
                 Reports
               </T>
             </B>

@@ -486,7 +486,7 @@ Without `TEST_DATABASE_URL`, PostgreSQL tests are skipped and the bundled HTTP t
 | --- | --- |
 | Store responds with 405 in a browser | Expected for a GET to `/api/store`. Run the signed handler test above. A login page or redirect will prevent the till from connecting. |
 | Phone cannot reach the local service | Use an HTTPS origin the phone can reach and trust. Check that the store address omits `/api/store`. |
-| Holder page loads but stays blank | Build the service and verify that `/card.js` loads from the same origin. Open the page inside a compatible wallet. |
+| Holder page loads but stays blank | Build the service and verify that `/card.js` and `/card.css` load from the same origin. Open the page inside a compatible wallet. |
 | BSV checkout is unavailable | Check till approval, the merchant identity and network on each service, the availability of a fresh quote for the shop currency and the broadcaster tracking the merchant gateway. |
 | Stamps will not update | Verify the original issuing till, the funding output, the fee limit and chain service availability. Check any pending submission before retrying. |
 

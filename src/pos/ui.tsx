@@ -19,38 +19,8 @@ import {
 import { Check, ChevronDown, ChevronUp, X, type LucideIcon } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { haptics } from '../ui/haptics'
-export const light = {
-  bg: '#f6f6f7',
-  card: '#fff',
-  well: '#eeeef0',
-  edge: '#dddde0',
-  ink: '#19191c',
-  muted: '#666871',
-  primary: '#27272a',
-  inverse: '#fff',
-  shade: '#09090b',
-  blue: '#0666eb',
-  wash: '#e4ecfc',
-  green: '#117744',
-  red: '#b52a25'
-}
-export const dark = {
-  bg: '#0a0a0c',
-  card: '#1b1b1e',
-  well: '#252529',
-  edge: '#36363a',
-  ink: '#f6f6f7',
-  muted: '#acacb4',
-  primary: '#fff',
-  inverse: '#151517',
-  shade: '#aaaab0',
-  blue: '#78aeff',
-  wash: '#172c49',
-  green: '#64da9e',
-  red: '#ff9385'
-}
-export const Palette = createContext(light)
-export const useColors = () => useContext(Palette)
+import { typeStyle, useColors } from './theme'
+export { light, dark, useColors } from './theme'
 type Kids = { children?: ReactNode; style?: ViewStyle }
 export function T({
   children,
@@ -84,12 +54,9 @@ export function T({
       maxFontSizeMultiplier={1.5}
       style={[
         {
-          fontFamily: script ? 'Story' : bold ? 'Strong' : 'Geist',
-          fontSize: size,
+          ...typeStyle(size, bold || heading, script),
           color: color ?? (muted ? c.muted : c.ink),
-          textAlign: center ? 'center' : 'auto',
-          letterSpacing: script ? 0 : -size * 0.019,
-          fontVariant: ['tabular-nums']
+          textAlign: center ? 'center' : 'auto'
         },
         style
       ]}
@@ -154,7 +121,7 @@ export function B({
 } & Kids) {
   const c = useColors(),
     [focus, set] = useState(false),
-    fg = alert ? c.red : soft || quiet ? c.ink : c.inverse
+    fg = alert ? c.red : soft || quiet ? c.ink : c.onGold
   return (
     <Pressable
       accessibilityRole="button"
@@ -179,14 +146,14 @@ export function B({
           paddingHorizontal: 12,
           paddingVertical: 10,
           borderRadius: 28,
-          backgroundColor: quiet ? 'transparent' : soft ? c.well : c.primary,
+          backgroundColor: quiet ? 'transparent' : soft ? c.well : alert ? c.card : pressed ? c.goldHover : c.gold,
           opacity: disabled ? 0.4 : 1
         },
         style,
         {
           outlineWidth: focus ? 2 : 0,
-          outlineColor: c.blue,
-          boxShadow: quiet || pressed ? 'none' : '2px 3px 0px ' + (soft ? c.edge : c.shade),
+          outlineColor: c.ring,
+          boxShadow: quiet || pressed ? 'none' : '2px 3px 0px ' + (soft || alert ? c.edge : c.shade),
           transform: [{ translateY: pressed ? 2 : 0 }]
         }
       ]}
@@ -287,7 +254,7 @@ export function Field({
             hitSlop={9}
             onPress={() => input.current?.blur()}
           >
-            <T size={14} color={c.blue} bold>
+            <T size={14} color={c.accentText} bold>
               Done
             </T>
           </Pressable>
@@ -313,11 +280,12 @@ export function Field({
           borderRadius: 15,
           padding: 13,
           minHeight: 50,
-          fontFamily: 'Geist',
+          fontFamily: 'Nunito',
+          fontWeight: '500',
           fontSize: 17,
           color: c.ink,
           borderWidth: 2,
-          borderColor: focus ? c.blue : 'transparent'
+          borderColor: focus ? c.ring : 'transparent'
         }}
       />
     </View>
@@ -491,7 +459,7 @@ export function Pick({
           padding: 14,
           borderRadius: 18,
           outlineWidth: ring ? 2 : 0,
-          outlineColor: c.blue
+          outlineColor: c.ring
         }}
       >
         <Row>
@@ -539,7 +507,7 @@ export function Pick({
                   onPress={() => choose(i)}
                   style={{
                     opacity: disabled.includes(v) ? 0.35 : 1,
-                    backgroundColor: active === i ? c.wash : c.card,
+                    backgroundColor: active === i ? c.wash : c.popover,
                     borderRadius: 14,
                     minHeight: 48,
                     padding: 12
@@ -551,7 +519,7 @@ export function Pick({
                       <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: colors[v] }} />
                     )}
                     <T style={{ flex: 1 }}>{v}</T>
-                    {v === value && <Check size={18} color={c.blue} />}
+                    {v === value && <Check size={18} color={c.accentText} />}
                   </Row>
                 </Pressable>
               ))}

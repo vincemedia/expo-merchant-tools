@@ -36,7 +36,7 @@ Unlock once per shift. Allow discounts up to the order value and voids of unpaid
 
 ## 5. Merchant Tools and loyalty
 
-Use Scrip’s Geist and Story Script typefaces, raised buttons and tiles, and light and dark themes. Owners choose currency and tax treatment during setup. Provide a euro café demo.
+Use Bitcoin SV Wallet’s paper and charcoal themes, gold actions and Nunito type. Reserve Caveat for handwritten guidance. Keep the raised buttons and tiles. Owners choose currency and tax treatment during setup. Provide a euro café demo.
 
 Open the counter on the item catalogue with a keypad toggle. Show the basket alongside items on tablets and keep the basket total visible on phones. Lead with the fiat value and show the BSV amount in smaller type. Keep BSV and cash on the live till. Treat other provider simulations as demo-only unless revised.
 

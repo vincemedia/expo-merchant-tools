@@ -12,6 +12,8 @@ import React, { useState } from 'react'
 import { View, ScrollView, useWindowDimensions, TextInput, Keyboard } from 'react-native'
 import {
   Bookmark,
+  Grid2X2,
+  Grid3X3,
   ScanBarcode,
   Minus,
   Plus,
@@ -421,7 +423,7 @@ export function Counter({ t }: { t: Till }) {
                 placeholderTextColor={c.muted}
                 value={query}
                 onChangeText={search}
-                style={{ minHeight: 48, color: c.ink, flex: 1, fontSize: 15, fontFamily: 'Geist' }}
+                style={{ minHeight: 48, color: c.ink, flex: 1, fontSize: 15, fontFamily: 'Nunito', fontWeight: '500' }}
                 onSubmitEditing={() => {
                   if (looksLikeLink(query)) return scan(query)
                   const exact = query.trim() && items.find(i => sameBarcode(i.barcode, query.trim()))
@@ -442,8 +444,13 @@ export function Counter({ t }: { t: Till }) {
             </B>
           </Row>
           {!query.trim() && !!available.length && (
-            <View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+            <Row style={{ gap: 6 }}>
+              <ScrollView
+                horizontal
+                style={{ flex: 1 }}
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 6 }}
+              >
                 {['All', ...new Set(available.map(x => x.category))].map(x => (
                   <B
                     key={x}
@@ -472,17 +479,20 @@ export function Counter({ t }: { t: Till }) {
                 ].map(v => (
                   <B key={v} label={v} soft={special !== v} selected={special === v} on={() => filter(v)} />
                 ))}
-                <B
-                  soft
-                  label={compact ? 'Standard grid' : 'Compact grid'}
-                  on={() => {
-                    const v = compact ? 'Standard' : 'Compact'
-                    resize(v)
-                    Storage.setItemSync('catalogueSize', v)
-                  }}
-                />
               </ScrollView>
-            </View>
+              <B
+                quiet
+                style={{ backgroundColor: c.well, paddingHorizontal: 10 }}
+                label={compact ? 'Standard grid' : 'Compact grid'}
+                on={() => {
+                  const v = compact ? 'Standard' : 'Compact'
+                  resize(v)
+                  Storage.setItemSync('catalogueSize', v)
+                }}
+              >
+                {compact ? <Grid2X2 size={20} color={c.ink} /> : <Grid3X3 size={20} color={c.ink} />}
+              </B>
+            </Row>
           )}
           <ScrollView
             key={cat}
@@ -539,7 +549,7 @@ export function Counter({ t }: { t: Till }) {
                     backgroundColor: n ? c.wash : c.card,
                     borderRadius: 21,
                     borderWidth: 1.5,
-                    borderColor: n ? c.blue : 'transparent',
+                    borderColor: n ? c.gold : 'transparent',
                     minHeight: compact ? 88 : 128,
                     alignItems: 'stretch',
                     flexDirection: 'column',
@@ -559,7 +569,7 @@ export function Counter({ t }: { t: Till }) {
                     )}
                     <View
                       style={{
-                        backgroundColor: n ? c.blue : c.well,
+                        backgroundColor: n ? c.gold : c.well,
                         borderRadius: 20,
                         minWidth: 29,
                         height: 29,
@@ -569,7 +579,7 @@ export function Counter({ t }: { t: Till }) {
                       }}
                     >
                       {n ? (
-                        <T size={15} bold color={c.bg}>
+                        <T size={15} bold color={c.onGold}>
                           ×{n}
                         </T>
                       ) : (
@@ -586,7 +596,7 @@ export function Counter({ t }: { t: Till }) {
                       {i.stock ? m(i.price) : 'Sold out'}
                     </T>
                     {i.stock > 0 && left <= lowStock && (
-                      <T size={12} bold color={left ? c.red : c.blue}>
+                      <T size={12} bold color={left ? c.red : c.accentText}>
                         {left ? '· ' + left + ' left' : '· All added'}
                       </T>
                     )}
@@ -599,7 +609,7 @@ export function Counter({ t }: { t: Till }) {
       )}
       {!wide && !count && (tab === 'Keypad' || !!items.length) && (
         <Row style={{ backgroundColor: c.wash, borderRadius: 20, paddingHorizontal: 16, minHeight: 54 }}>
-          <ShoppingBag size={21} color={c.blue} />
+          <ShoppingBag size={21} color={c.accentText} />
           <T bold color={c.ink} style={{ flex: 1 }}>
             {tab === 'Items' ? 'Tap an item to start' : 'Enter a price to start'}
           </T>
@@ -615,14 +625,14 @@ export function Counter({ t }: { t: Till }) {
           on={() => go('Basket')}
           style={{ paddingHorizontal: 18, minHeight: 54 }}
         >
-          <ShoppingBag size={21} color={c.inverse} />
-          <T style={{ flex: 1 }} bold color={c.inverse}>
+          <ShoppingBag size={21} color={c.onGold} />
+          <T style={{ flex: 1 }} bold color={c.onGold}>
             {'View basket · ' + count}
           </T>
-          <T bold size={20} color={c.inverse}>
+          <T bold size={20} color={c.onGold}>
             {m(sum.total)}
           </T>
-          <ChevronRight size={17} color={c.inverse} />
+          <ChevronRight size={17} color={c.onGold} />
         </B>
       )}
     </View>

@@ -86,8 +86,8 @@ function Ground() {
     <Layer>
       <Defs>
         <RadialGradient id="halo">
-          <Stop stopColor={c.blue} stopOpacity={0.17} />
-          <Stop offset="1" stopColor={c.blue} stopOpacity={0} />
+          <Stop stopColor={c.accentText} stopOpacity={0.17} />
+          <Stop offset="1" stopColor={c.accentText} stopOpacity={0} />
         </RadialGradient>
         <RadialGradient id="floor">
           <Stop stopColor="#0d1934" stopOpacity={c === dark ? 0.9 : 0.22} />
@@ -178,7 +178,7 @@ function Drawing({ scene, still }: { scene: Scene; still: boolean }) {
             <Rect x={100} y={51} width={20} height={23} fill={enamel} />
           </Layer>
           <Layer>
-            <Badge x={151} y={106} color={c === dark ? '#346ace' : c.blue}>
+            <Badge x={151} y={106} color={c === dark ? '#346ace' : c.accentText}>
               <Path d="M0 9L-8 1C-14-6-5-12 0-5C5-12 14-6 8 1Z" strokeWidth={2.5} fill="#fff" />
             </Badge>
           </Layer>
@@ -310,7 +310,7 @@ function Drawing({ scene, still }: { scene: Scene; still: boolean }) {
           <Layer motion={move(sweep)}>
             <Path d="M151 94l22 24" stroke={c.ink} strokeWidth={12} />
             <Circle cx={132} cy={74} r={30} fill={c.card} fillOpacity={0.74} stroke={c.ink} strokeWidth={6} />
-            <Path d="M113 72q2-14 16-17" stroke={c.blue} opacity={0.38} strokeWidth={4} fill="none" />
+            <Path d="M113 72q2-14 16-17" stroke={c.accentText} opacity={0.38} strokeWidth={4} fill="none" />
             <Path d="M124 74h16" stroke={c.ink} strokeWidth={4} />
           </Layer>
         </>
@@ -332,7 +332,7 @@ function Drawing({ scene, still }: { scene: Scene; still: boolean }) {
                 width={16}
                 height={h}
                 rx={5}
-                fill={i === 3 ? c.blue : enamel}
+                fill={i === 3 ? c.accentText : enamel}
                 opacity={i === 3 ? 1 : 0.45 + i * 0.2}
               />
             </Layer>
@@ -362,7 +362,7 @@ export function EmptyArt({ scene, compact }: { scene: Scene; compact?: boolean }
       <Layer motion={still ? undefined : twinkle}>
         <Path
           d="M43 32q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11M178 24q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8"
-          fill={c.blue}
+          fill={c.accentText}
           opacity={0.72}
         />
         <Circle cx={32} cy={66} r={2.5} opacity={0.28} />

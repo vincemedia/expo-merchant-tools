@@ -157,7 +157,7 @@ export function Overview({ t, range }: { t: Till; range: ReturnType<typeof perio
               flex: 1,
               borderRadius: 6,
               height: 4 + (80 * n) / (peak || 1),
-              backgroundColor: n ? c.blue : c.well
+              backgroundColor: n ? c.gold : c.well
             }}
           />
         ))}

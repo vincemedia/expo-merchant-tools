@@ -74,7 +74,7 @@ export function Loyalty({ t }: { t: Till }) {
                   <T color="#ffffffd9" size={14} bold>
                     {s.config.name}
                   </T>
-                  <T color="#fff" script size={33}>
+                  <T color="#fff" bold size={33}>
                     {current.title}
                   </T>
                 </View>
@@ -133,7 +133,7 @@ export function Loyalty({ t }: { t: Till }) {
       {t.owner && editing && (
         <Sheet title={copy('design')} close={reset}>
           <Box style={{ backgroundColor: colors[p.color] }}>
-            <T script color="#fff" size={28}>
+            <T bold color="#fff" size={28}>
               {p.title || 'Loyalty card'}
             </T>
             <T color="#fff">

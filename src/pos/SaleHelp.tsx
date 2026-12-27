@@ -18,8 +18,12 @@ export function SaleHelp({ demo, start }: { demo: boolean; start?: () => void })
         <CircleHelp color={c.ink} size={22} />
       </B>
       {open && (
-        <Sheet title={copy('saleGuide')} close={() => show(false)}>
-          <Box>
+        <Sheet
+          title={copy('saleGuide')}
+          close={() => show(false)}
+          footer={<B label={copy('dismissHelp')} on={() => show(false)} />}
+        >
+          <Box style={{ padding: 12, gap: 10 }}>
             {steps.map(([title, detail], i) => (
               <Row key={title} style={{ alignItems: 'flex-start' }}>
                 <View
@@ -32,13 +36,15 @@ export function SaleHelp({ demo, start }: { demo: boolean; start?: () => void })
                     justifyContent: 'center'
                   }}
                 >
-                  <T color={c.blue} bold>
+                  <T color={c.accentText} bold>
                     {i + 1}
                   </T>
                 </View>
                 <View style={{ flex: 1, gap: 4 }}>
-                  <T bold>{title}</T>
-                  <T muted>{detail}</T>
+                  <T script bold size={23}>
+                    {title}
+                  </T>
+                  <T muted size={15}>{detail}</T>
                 </View>
               </Row>
             ))}
@@ -60,7 +66,6 @@ export function SaleHelp({ demo, start }: { demo: boolean; start?: () => void })
               }}
             />
           )}
-          <B label={copy('dismissHelp')} on={() => show(false)} />
         </Sheet>
       )}
     </>
@@ -81,7 +86,7 @@ export function Guide({ t, stop }: { t: import('./useTill').Till; stop: () => vo
   return (
     <Row style={{ backgroundColor: c.wash, paddingHorizontal: 14, paddingVertical: 4 }}>
       <View style={{ flex: 1 }} accessibilityLiveRegion="polite">
-        <T bold color={c.blue}>
+        <T script size={22} bold color={c.accentText}>
           {step + 1 + ' / 5 · Practice'}
         </T>
         <T size={14}>{tips[step]}</T>

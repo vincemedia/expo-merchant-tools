@@ -5,7 +5,7 @@ import { headers } from '../vercel.json'
 createServer((req, res) => {
   if (req.url === '/api/store') return void handle(req, res)
   const asset = headers.find(entry => entry.source === req.url)
-  if (req.method === 'GET' && asset && ['/card.html', '/card.js', '/manifest.json'].includes(asset.source)) {
+  if (req.method === 'GET' && asset && ['/card.html', '/card.js', '/card.css', '/manifest.json'].includes(asset.source)) {
     try {
       const file = readFileSync('public' + asset.source)
       res.setHeader('content-type', asset.source.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/javascript')

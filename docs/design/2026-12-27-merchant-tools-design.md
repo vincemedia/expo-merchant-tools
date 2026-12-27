@@ -8,7 +8,7 @@ The Expo entry point mounts the wallet providers once. The [wallet dependency](.
 
 Device authentication unlocks the live till. Close and count the drawer at handover. Use a distinct device identity for each cashier in this pilot. The identity doubles as the till identifier. Shared-device rotation between several retained cashier identities needs a separate login and key isolation design. Do not copy a till identity to another device.
 
-The catalogue appears first. Tablets from 760 logical pixels show the basket beside the items. Narrow windows retain a fixed basket total. Totals use Geist and tabular digits, titles use Story Script, raised controls compress on touch and matching light and dark palettes preserve status colours. Form controls share the same anchored menu. Practice data is local and separate from live data.
+The catalogue appears first. Tablets from 760 logical pixels show the basket beside the items. Narrow windows retain a fixed basket total. Nunito uses tabular figures and extra-bold totals. Caveat marks the practice guide. Raised controls compress on touch. Gold actions keep charcoal labels in both themes. Form controls share the same anchored menu. Practice data is local and separate from live data.
 
 ## Taking payment
 

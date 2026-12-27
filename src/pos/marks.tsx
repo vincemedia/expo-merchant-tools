@@ -19,60 +19,57 @@ import {
   IceCreamBowl,
   type LucideIcon
 } from 'lucide-react-native'
-import { dark, useColors } from './ui'
+import { useColors } from './ui'
 import type { Tender } from './store'
 
 export function Mark({ icon: Icon, tone, size = 40 }: { icon: LucideIcon; tone: string; size?: number }) {
-  const night = useColors() === dark
+  const c = useColors()
   return (
     <View
       style={{
         width: size,
         height: size,
-        backgroundColor: tone + (night ? '36' : '1c'),
+        backgroundColor: tone === c.goldDeep ? c.wash : tone + '1c',
         borderRadius: size / 2,
         alignItems: 'center',
         justifyContent: 'center'
       }}
     >
-      <Icon color={night ? '#fff' : tone} size={Math.round(size * 0.54)} strokeWidth={1.9} />
+      <Icon color={tone} size={Math.round(size * 0.54)} strokeWidth={1.9} />
     </View>
   )
 }
-const tenders: Record<Tender, [LucideIcon, string]> = {
-  Cash: [Banknote, '#108553'],
-  BSV: [Bitcoin, '#b46602'],
-  Card: [CreditCard, '#3654c4']
+const tenders: Record<Tender, [LucideIcon, 'green' | 'goldDeep' | 'purple']> = {
+  Cash: [Banknote, 'green'],
+  BSV: [Bitcoin, 'goldDeep'],
+  Card: [CreditCard, 'purple']
 }
 export function TenderMark({ tender }: { tender: Tender }) {
   // Older practice receipts can still contain a retired method.
   const [icon, tone] = tenders[tender] ?? tenders.Card
-  return <Mark icon={icon} tone={tone} />
+  return <Mark icon={icon} tone={useColors()[tone]} />
 }
 
-const café: Record<string, [LucideIcon, string]> = {
-  Cappuccino: [Coffee, '#9b4c29'],
-  'Flat white': [Milk, '#3b67bf'],
-  Espresso: [Bean, '#844424'],
-  Latte: [Coffee, '#c26512'],
-  'Iced coffee': [CupSoda, '#295dbe'],
-  Matcha: [IceCreamBowl, '#30814c'],
-  'Mint tea': [Leaf, '#217958'],
-  'Orange juice': [Citrus, '#c46205'],
-  Croissant: [Croissant, '#bc5d00'],
-  'Banana bread': [CakeSlice, '#85549e'],
-  Cookie: [Cookie, '#a35724'],
-  Baguette: [Sandwich, '#a77909']
+const café: Record<string, LucideIcon> = {
+  Cappuccino: Coffee,
+  'Flat white': Milk,
+  Espresso: Bean,
+  Latte: Coffee,
+  'Iced coffee': CupSoda,
+  Matcha: IceCreamBowl,
+  'Mint tea': Leaf,
+  'Orange juice': Citrus,
+  Croissant: Croissant,
+  'Banana bread': CakeSlice,
+  Cookie: Cookie,
+  Baguette: Sandwich
 }
 export function ProductMark({ name, category }: { name: string; category: string }) {
-  const fallback: [LucideIcon, string] =
-    category === 'Food'
-      ? [Croissant, '#ad5910']
-      : category === 'Drinks'
-        ? [GlassWater, '#197967']
-        : category === 'Coffee'
-          ? [Coffee, '#954719']
-          : [Package, '#1766ce']
-  const [icon, tone] = Object.hasOwn(café, name) ? café[name] : fallback
+  const c = useColors()
+  const fallback =
+    category === 'Food' ? Croissant : category === 'Drinks' ? GlassWater : category === 'Coffee' ? Coffee : Package
+  const icon = Object.hasOwn(café, name) ? café[name] : fallback
+  const tone =
+    category === 'Coffee' ? c.goldDeep : category === 'Drinks' ? c.green : category === 'Food' ? c.purple : c.primary
   return <Mark icon={icon} tone={tone} size={42} />
 }
