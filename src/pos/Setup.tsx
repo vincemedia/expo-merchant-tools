@@ -54,7 +54,7 @@ export function Business({
         {cfg.included ? 'The price on each item already includes tax.' : 'The till adds tax at checkout.'}
       </T>
       <Disclosure label={copy('booksBusinessAndTaxDetails')}>
-        <T muted>{copy('booksSavedOnFutureReceiptsA')}</T>
+        <T muted>{copy('sellerDetailsHint')}</T>
         <Field
           label={copy('booksLegalName')}
           value={cfg.legalName ?? ''}
@@ -80,7 +80,7 @@ export function Business({
           value={cfg.taxCode ?? ''}
           set={v => S({ ...cfg, taxCode: v || undefined })}
         />
-        <T muted>{copy('booksKeepTipsSeparateOrTreat')}</T>
+        <T muted>{copy('tipTreatmentHint')}</T>
         <Pick
           label={copy('booksOptionalExtra')}
           values={['Staff tip', 'Business revenue']}
@@ -210,7 +210,7 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
         />
       )}
       <T heading bold size={mode ? 30 : 36} center>
-        {copy('booksMerchantTools')}
+        {copy('merchantAppName')}
       </T>
       {!mode ? (
         <>

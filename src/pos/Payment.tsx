@@ -102,7 +102,7 @@ function RepeatOrder({ t, sale, close }: { t: Till; sale: Sale; close: () => voi
     <Sheet title={copy('repeat')} close={close}>
       {draft ? (
         <>
-          <T muted>{copy('booksCurrentPricesAndTaxAdd')}</T>
+          <T muted>{copy('repeatPricingHint')}</T>
           <Lines sale={{ ...draft.basket, ...draft.summary, config: s.config }} />
           <B
             label={copy('reviewBasket')}
@@ -351,7 +351,7 @@ export function Payment({ t, explore }: { t: Till; explore: () => void }) {
         <Lines sale={sale} />
         {t.owner && <InvoiceTools t={t} key={sale.id} sale={sale} />}
         <Disclosure label={copy('posPrintOrSavePDF')}>
-          <T muted>{copy('booksUseAirPrintOrYourInstalled')}</T>
+          <T muted>{copy('receiptPrinterHint')}</T>
           <Row>
             {(['PDF', 'Print', '80 mm'] as const).map(x => (
               <B
@@ -470,7 +470,7 @@ export function Payment({ t, explore }: { t: Till; explore: () => void }) {
       <Page>
         <Box>
           <T bold>{copy('booksCheckPreviousSale')}</T>
-          <T>{copy('booksTheStoreHasnTConfirmed')}</T>
+          <T>{copy('cashConfirmationPending')}</T>
           <B label={copy('posRetrySameSale')} on={() => void run(() => t.retry())} />
         </Box>
       </Page>
@@ -669,9 +669,7 @@ export function Payment({ t, explore }: { t: Till; explore: () => void }) {
       <View style={{ flex: wide ? 1.24 : 1 }}>
         <Page fit={wide} style={{ paddingBottom: wide ? 10 : 18, gap: 12 }}>
           {!wide && amountHeader}
-          {localCash && (free || !!b.tab || b.lines.some(l => l.passport)) && (
-            <T>{copy('booksReconnectForFreeHeldOr')}</T>
-          )}
+          {localCash && (free || !!b.tab || b.lines.some(l => l.passport)) && <T>{copy('reconnectOrderHint')}</T>}
           {free ? (
             <Box>
               <T bold center>
@@ -731,7 +729,7 @@ export function Payment({ t, explore }: { t: Till; explore: () => void }) {
               )}
               {method === 'Card' && (
                 <T muted size={15}>
-                  {copy('booksPracticeOnlyThisWonT')}
+                  {copy('practiceCardHint')}
                 </T>
               )}
               {!cashOnly && total > 1 && (

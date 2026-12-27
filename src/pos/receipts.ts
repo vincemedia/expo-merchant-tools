@@ -20,6 +20,10 @@ export function receiptFor(sales: Sale[], prefix: string, value: string) {
 export function searchSales(s: Store, raw: string, filter: Filter, prefix: string) {
   const term = raw.trim().toLowerCase()
   const ref = term.startsWith('mt-receipt:') ? receiptFor(s.sales, prefix, raw) : undefined
+  const matchedDocuments = new Set<string>()
+  if (term)
+    for (const e of s.books ?? [])
+      if ('sale' in e && e.number?.toLowerCase().includes(term)) matchedDocuments.add(e.sale)
   return s.sales.filter(x => {
     if (filter === 'Paid' && !x.paid) return false
     if (filter === 'Pending' && x.paid) return false
@@ -32,13 +36,12 @@ export function searchSales(s: Store, raw: string, filter: Filter, prefix: strin
       !s.requests.some(r => r.sale === x.id && r.status !== 'Declined')
     )
       return false
-    if (!term) return true
+    if (!term || matchedDocuments.has(x.id)) return true
     if (term.startsWith('mt-receipt:')) return x === ref
     return [
       x.id,
       '#' + x.id.slice(-6),
       x.receiptNo,
-      ...(s.books ?? []).filter(e => 'sale' in e && e.sale === x.id && e.number).map(e => e.number),
       x.invoice,
       x.txid,
       x.tender,

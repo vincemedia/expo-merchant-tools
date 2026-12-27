@@ -24,17 +24,17 @@ const english = {
   booksConversionReference: 'Conversion reference',
   booksRecordCompletedConversion: 'Record completed conversion',
   booksComparisonsAndConversions: 'Comparisons and conversions',
-  booksIncludesBuyerDetailsOnInvoices:
+  archivePrivacyHint:
     'Includes buyer details on invoices, activity history and settlement references. Store this file privately. It cannot restore a till.',
-  booksUseYourBookkeeperSCodes:
+  accountMappingHint:
     'Use your bookkeeper’s codes and names. A saved mapping applies to the next export, including older sales.',
   booksCheckTheBooks: 'Check the books',
-  booksNoClosedShiftsInThis: 'No closed shifts in this period.',
+  noClosedShifts: 'No closed shifts in this period.',
   booksSaveYourShopTimeZone: 'Save your shop time zone in Settings first.',
   booksBSVReconciliation: 'BSV reconciliation',
-  booksOnlyIncludesRecordedCustomerPayments:
+  reconcileScope:
     'Only includes recorded customer payments and conversions. Compare with a matching wallet statement. No funds move here.',
-  booksChooseTheOriginalPaymentFor:
+  conversionAllocationHint:
     'Choose the original payment. For a conversion spanning several payments, split the proceeds and fee between them and use distinct references.',
   booksCreateACustomerInvoice: 'Create a customer invoice',
   booksCustomerOrCompany: 'Customer or company',
@@ -45,18 +45,18 @@ const english = {
   booksApplyCreditTo: 'Apply credit to',
   booksHowWasItSettled: 'How was it settled?',
   booksUniqueCreditReference: 'Unique credit reference',
-  booksUseTheBuyerSBilling:
+  invoiceBuyerHint:
     'Use the buyer’s billing details. Issuing a numbered invoice saves them in the owner’s records. This sale is already paid.',
-  booksAddYourLegalNameAnd:
+  invoiceSellerRequired:
     'Add your legal name and address under Settings → Business and tax details before the next sale. This receipt keeps the original shop details.',
-  booksOnlyRecordAConfirmedPrice:
+  recordCreditHint:
     'Only record a confirmed price reduction or refund. This updates sales and tax once. It sends no money and does not change stock.',
   booksCheckTheRemainingLines: 'Check the remaining lines.',
   booksTaxCodeOptional: 'Tax code (optional)',
   booksShopDefault: 'Shop default',
-  booksNewProductsOnlyCheckPrices: 'New products only. Check prices and stock before saving.',
+  importReviewHint: 'New products only. Check prices and stock before saving.',
   booksOptionalExtras: 'Optional extras',
-  booksUseYourAccountingSystemS:
+  productTaxCodeHint:
     'Use your accounting system’s code. For exempt or zero-rated goods, also set the rate to 0%. The code only labels the report.',
   booksBusinessAndTaxDetails: 'Business and tax details',
   booksLegalName: 'Legal name',
@@ -66,24 +66,23 @@ const english = {
   booksDefaultTaxCode: 'Default tax code',
   booksOptionalExtra: 'Optional extra',
   booksTaxIncludedInTheExtra: 'Tax included in the extra (%)',
-  booksSavedOnFutureReceiptsA: 'Saved on future receipts. A customer invoice needs your legal name and address.',
-  booksKeepTipsSeparateOrTreat:
+  sellerDetailsHint: 'Saved on future receipts. A customer invoice needs your legal name and address.',
+  tipTreatmentHint:
     'Keep tips separate or treat the optional extra as business revenue with tax included. Ask your accountant which applies.',
-  booksMerchantTools: 'Merchant Tools',
-  booksCurrentPricesAndTaxAdd: 'Current prices and tax. Add any discount or tip in the basket.',
+  merchantAppName: 'Merchant Tools',
+  repeatPricingHint: 'Current prices and tax. Add any discount or tip in the basket.',
   booksReceiptUnavailable: 'Receipt unavailable.',
-  booksUseAirPrintOrYourInstalled:
-    'Use AirPrint or your installed printer service. Choose 80 mm for a compatible receipt printer.',
+  receiptPrinterHint: 'Use AirPrint or your installed printer service. Choose 80 mm for a compatible receipt printer.',
   booksCheckPreviousSale: 'Check previous sale',
-  booksTheStoreHasnTConfirmed: 'The store hasn’t confirmed the update. Don’t collect cash again.',
-  booksReconnectForFreeHeldOr: 'Reconnect for free, held or serialised orders.',
-  booksPracticeOnlyThisWonT: 'Practice only. This won’t charge a card.',
-  booksCashAlreadyCollectedTheseSales:
+  cashConfirmationPending: 'The store hasn’t confirmed the update. Don’t collect cash again.',
+  reconnectOrderHint: 'Reconnect for free, held or serialised orders.',
+  practiceCardHint: 'Practice only. This won’t charge a card.',
+  offlineCashHint:
     'Cash already collected. These sales are saved on this till. Sync before closing or switching staff.',
-  booksCheckWithTheOwnerRetry: 'Check with the owner. Retry after fixing stock or return the cash before removing it.',
-  booksBSVPaymentsAtTheOriginal: 'BSV payments at the original exchange rate',
-  booksForYourCurrentBalanceCheck: 'For your current balance, check the shop’s wallet.',
-  booksThisSavesANoteFor: 'This saves a note for the owner. It won’t send any money.',
+  cashRetryHint: 'Check with the owner. Retry after fixing stock or return the cash before removing it.',
+  bsvOriginalRate: 'BSV payments at the original exchange rate',
+  walletBalanceHint: 'For your current balance, check the shop’s wallet.',
+  requestOnlyHint: 'This saves a note for the owner. It won’t send any money.',
   booksEnterTwoDatesInOrder: 'Enter two dates in order, for example 2026-01-31.',
   booksTaxByRate: 'Tax by rate',
 

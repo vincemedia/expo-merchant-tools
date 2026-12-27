@@ -49,7 +49,7 @@ export function Exports({ t, data }: { t: Till; data: AccountingExport }) {
       <B soft label={copy('booksExportSalesAndCreditLines')} on={run('lines', () => lineRows(data))} />
       <B soft label={copy('posExportTaxSummary')} on={run('tax', () => taxRows(data))} />
       <Disclosure label={copy('booksAccountingArchive')}>
-        <T muted>{copy('booksIncludesBuyerDetailsOnInvoices')}</T>
+        <T muted>{copy('archivePrivacyHint')}</T>
         <B
           soft
           label={copy('booksSaveAccountingJSON')}
@@ -63,14 +63,15 @@ export function Exports({ t, data }: { t: Till; data: AccountingExport }) {
 }
 
 function AccountMap({ t }: { t: Till }) {
-  const saved = t.s.books?.find(e => e.type === 'mapping')?.accounts ?? []
+  const mapping = t.s.books?.find(e => e.type === 'mapping')
+  const saved = mapping?.accounts ?? []
   const [role, setRole] = useState<Role>('Revenue')
   const current = saved.find(r => r.role === role)
   const [code, C] = useState(current?.code ?? ''),
     [name, N] = useState(current?.name ?? role)
   return (
     <Disclosure label={'Account mapping · ' + saved.length + ' of ' + roles.length}>
-      <T muted>{copy('booksUseYourBookkeeperSCodes')}</T>
+      <T muted>{copy('accountMappingHint')}</T>
       <Pick
         label={copy('booksWhatToPost')}
         values={[...roles]}
@@ -89,7 +90,11 @@ function AccountMap({ t }: { t: Till }) {
         disabled={t.busy || !code.trim() || !name.trim()}
         on={() =>
           void t.run(() =>
-            t.submit({ type: 'mapping', accounts: [...saved.filter(r => r.role !== role), { role, code, name }] })
+            t.submit({
+              type: 'mapping',
+              expected: mapping?.id,
+              accounts: [...saved.filter(r => r.role !== role), { role, code, name }]
+            })
           )
         }
       />
@@ -105,7 +110,8 @@ export function CloseTools({ t, data }: { t: Till; data: AccountingExport }) {
     m = (v: number) => money(v, s.config.currency)
   const today = calendar(s.config.zone)(Date.now()).day
   const [through, set] = useState(offset(today, -1)),
-    [confirm, ask] = useState(false)
+    [reviewed, review] = useState<string>()
+  const confirm = !!reviewed && reviewed === s.audit[0]?.id
   const pending = s.sales.filter(x => !x.paid).length
   const unresolved = s.requests.filter(
     x => x.sale && x.status !== 'Declined' && !s.books?.some(e => e.type === 'credit' && e.request === x.id)
@@ -135,7 +141,7 @@ export function CloseTools({ t, data }: { t: Till; data: AccountingExport }) {
       {!!unresolved && <B soft label={unresolved + ' refund requests to check'} on={() => t.go('Requests')} />}
       {!!pending && <B soft label={pending + ' open payments'} on={() => t.go('Payments')} />}
       <Disclosure label={copy('booksDrawerCounts')}>
-        {!data.closedShifts.length && <T muted>{copy('booksNoClosedShiftsInThis')}</T>}
+        {!data.closedShifts.length && <T muted>{copy('noClosedShifts')}</T>}
         {data.closedShifts.map(x => (
           <T key={x.id}>
             {(x.operator ?? x.user) +
@@ -148,7 +154,7 @@ export function CloseTools({ t, data }: { t: Till; data: AccountingExport }) {
           </T>
         ))}
       </Disclosure>
-      <AccountMap t={t} />
+      <AccountMap key={s.books?.find(e => e.type === 'mapping')?.id ?? 'new'} t={t} />
       <Disclosure label={copy('booksCloseAnAccountingPeriod')}>
         <T muted>
           {s.closedThrough ? 'Closed through ' + s.closedThrough + '. ' : ''}This closes all earlier days too. Sync
@@ -159,7 +165,7 @@ export function CloseTools({ t, data }: { t: Till; data: AccountingExport }) {
           label={copy('booksCloseThroughYYYYMMDD')}
           value={through}
           set={v => {
-            ask(false)
+            review(undefined)
             set(v)
           }}
         />
@@ -178,12 +184,12 @@ export function CloseTools({ t, data }: { t: Till; data: AccountingExport }) {
             confirm
               ? void t.run(async () => {
                   await t.submit({ type: 'closeBooks', through, expected: s.audit[0].id })
-                  ask(false)
+                  review(undefined)
                 })
-              : ask(true)
+              : review(s.audit[0].id)
           }
         />
-        {confirm && <B quiet label={copy('booksCancel')} on={() => ask(false)} />}
+        {confirm && <B quiet label={copy('booksCancel')} on={() => review(undefined)} />}
       </Disclosure>
     </Box>
   )
@@ -232,7 +238,7 @@ export function TreasuryTools({ t }: { t: Till }) {
       <T>
         {expected} sat · {m(balances.reduce((a, l) => a + l.basis, 0))} remaining cost
       </T>
-      <T muted>{copy('booksOnlyIncludesRecordedCustomerPayments')}</T>
+      <T muted>{copy('reconcileScope')}</T>
       <Disclosure label={copy('booksCompareAStatement')}>
         <Field label={copy('booksStatementReference')} value={statement} set={S} />
         <Field numeric label={copy('booksBalanceInSatoshis')} value={actual} set={A} />
@@ -251,7 +257,7 @@ export function TreasuryTools({ t }: { t: Till }) {
       </Disclosure>
       {!!lot && (
         <Disclosure label={copy('booksRecordAnExternalConversion')}>
-          <T muted>{copy('booksChooseTheOriginalPaymentFor')}</T>
+          <T muted>{copy('conversionAllocationHint')}</T>
           <Pick
             label={copy('booksPayment')}
             values={balances.map(label)}

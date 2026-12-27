@@ -29,7 +29,7 @@ export function InvoiceTools({ t, sale }: { t: Till; sale: Sale }) {
     <Disclosure label={copy('booksCreateACustomerInvoice')}>
       {sale.config.legalName && sale.config.address ? (
         <Box>
-          <T muted>{copy('booksUseTheBuyerSBilling')}</T>
+          <T muted>{copy('invoiceBuyerHint')}</T>
           <Field label={copy('booksCustomerOrCompany')} value={buyer} set={setBuyer} />
           <Field label={copy('booksBillingAddress')} value={address} set={setAddress} />
           <Field label={copy('booksCustomerTaxIDOptional')} value={registration} set={setRegistration} />
@@ -50,7 +50,7 @@ export function InvoiceTools({ t, sale }: { t: Till; sale: Sale }) {
           />
         </Box>
       ) : (
-        <T muted>{copy('booksAddYourLegalNameAnd')}</T>
+        <T muted>{copy('invoiceSellerRequired')}</T>
       )}
     </Disclosure>
   )
@@ -83,7 +83,7 @@ export function CreditTools({ t, request, sale }: { t: Till; request: Request; s
   return (
     <Disclosure label={copy('booksRecordACredit')}>
       <Box>
-        <T muted>{copy('booksOnlyRecordAConfirmedPrice')}</T>
+        <T muted>{copy('recordCreditHint')}</T>
         <Pick
           label={copy('booksApplyCreditTo')}
           values={['Across remaining lines', ...labels]}
@@ -123,6 +123,7 @@ export function CreditTools({ t, request, sale }: { t: Till; request: Request; s
               t.submit({
                 type: 'credit',
                 request: request.id,
+                expected: t.s.books?.find(e => e.type === 'credit' && e.sale === sale.id)?.id,
                 reference,
                 line,
                 method: drawer ? 'Drawer' : 'External',

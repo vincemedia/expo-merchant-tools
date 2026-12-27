@@ -74,8 +74,21 @@ test('cent allocation sums to original totals across discounts, zero codes, tips
         send({ type: 'settings', settings: { ...result.config, tax: 2000 } })
         for (const amount of [1, sale.total - 1]) {
           const request = send({ type: 'request', sale: sale.id, amount, reason: 'Partial' }).requests[0].id
-          send({ type: 'resolve', request, status: 'Resolved', note: 'Checked' })
-          const after = journal(send({ type: 'credit', request, method: 'External', reference: 'ref-' + amount }))
+          const before = send({ type: 'resolve', request, status: 'Resolved', note: 'Checked' })
+          if (amount !== 1)
+            assert.throws(
+              () => send({ type: 'credit', request, method: 'External', reference: 'stale' }),
+              /other credits/
+            )
+          const after = journal(
+            send({
+              type: 'credit',
+              expected: before.books?.[0]?.id,
+              request,
+              method: 'External',
+              reference: 'ref-' + amount
+            })
+          )
           if (amount !== 1) assert.deepEqual([after.total, after.net, after.tips, after.tax], [0, 0, 0, 0])
         }
       }
@@ -124,6 +137,7 @@ test('close guards, mapped cash movement, drawer variance and correction in next
   assert.throws(() => send(close, 'owner', 'a', tomorrow), /open shifts/)
   send({ type: 'cash', direction: 'Petty cash', amount: 50, reason: 'Milk' })
   send({ type: 'mapping', accounts: [{ role: 'Cash', name: 'Till', code: '001' }] })
+  assert.throws(() => send({ type: 'mapping', accounts: [] }), /changes to account mapping/)
   const counted = send({ type: 'close', count: 1020, note: 'short' })
   assert.throws(() => send(close, 'owner', 'a', tomorrow), /other tills/)
   const closed = send({ ...close, expected: counted.audit[0].id }, 'owner', 'a', tomorrow)

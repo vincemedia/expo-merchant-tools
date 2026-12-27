@@ -27,6 +27,7 @@ const units = z.number().int().nonnegative().safe()
 export const bookActions = [
   z.object({
     type: z.literal('credit'),
+    expected: id.optional(),
     request: id,
     reference: text,
     method: z.enum(['External', 'Drawer']),
@@ -36,6 +37,7 @@ export const bookActions = [
   z.object({ type: z.literal('invoice'), sale: id, buyer: text, address, registration: text.optional() }),
   z.object({
     type: z.literal('mapping'),
+    expected: id.optional(),
     accounts: z.array(z.object({ role: z.enum(roles), code: text, name: text })).max(roles.length)
   }),
   z.object({
@@ -168,6 +170,10 @@ export function recordBook(s: Store, a: Input, stamp: Stamp, shift?: Shift): Boo
         !events.some(e => e.type === 'credit' && e.request === r.id),
         'this request. Credit already recorded.'
       )
+      requireBook(
+        a.expected === events.find(e => e.type === 'credit' && e.sale === sale.id)?.id,
+        'other credits on this sale. Refresh and review the tax adjustment.'
+      )
       const parts = creditParts(s, sale, r.amount, a.line)
       if (a.method === 'Drawer') {
         requireBook(shift && shift.id === a.shift, 'the active owner drawer.')
@@ -195,6 +201,10 @@ export function recordBook(s: Store, a: Input, stamp: Stamp, shift?: Shift): Boo
       break
     }
     case 'mapping':
+      requireBook(
+        a.expected === events.find(e => e.type === 'mapping')?.id,
+        'changes to account mapping. Refresh before saving.'
+      )
       requireBook(new Set(a.accounts.map(x => x.role)).size === a.accounts.length, 'duplicate account roles.')
       entry = { ...a, ...stamp }
       break

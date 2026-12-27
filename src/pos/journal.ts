@@ -54,6 +54,7 @@ export function journal(s: Store, inRange: (at: number) => boolean = () => true)
     let revenue = 0,
       tip = 0,
       vat = 0
+    const day = local(h.time).day
     const { jurisdiction = '', registration = '' } = sale.config
     for (const p of parts) {
       const line = sale.lines[p.line]
@@ -62,7 +63,7 @@ export function journal(s: Store, inRange: (at: number) => boolean = () => true)
         ...p,
         order: sale.id,
         document: h.document ?? sale.id,
-        day: local(h.time).day,
+        day,
         name: line?.name ?? p.code,
         sku: line?.id ?? '',
         quantity: sign > 0 ? line?.qty : undefined,

@@ -323,7 +323,7 @@ export function Office({
         <T bold size={21}>
           {t.queue.length + ' cash sales to sync'}
         </T>
-        <T>{copy('booksCashAlreadyCollectedTheseSales')}</T>
+        <T>{copy('offlineCashHint')}</T>
         <B
           label={copy('posSyncCashSales')}
           disabled={t.busy || t.offline || !t.queue.length}
@@ -337,7 +337,7 @@ export function Office({
             <T bold>{'Change · ' + m(x.action.cash - x.action.offline!.total)}</T>
             {t.conflict === x.id && (
               <Disclosure label={copy('posStoreRejectedThisOrder')}>
-                <T>{copy('booksCheckWithTheOwnerRetry')}</T>
+                <T>{copy('cashRetryHint')}</T>
                 <B alert label={copy('posIReturnedTheCashLogCancellation')} on={() => void run(t.returnRejected)} />
               </Disclosure>
             )}
@@ -566,12 +566,12 @@ export function Office({
         ) : (
           <>
             <Box style={{ backgroundColor: c.wash }}>
-              <T muted>{copy('booksBSVPaymentsAtTheOriginal')}</T>
+              <T muted>{copy('bsvOriginalRate')}</T>
               <T bold size={34}>
                 {m(lots.reduce((a, x) => a + x.total - x.cash, 0))}
               </T>
               <T>{(lots.reduce((a, x) => a + x.sats, 0) / 1e8).toFixed(8)} BSV</T>
-              <T muted>{copy('booksForYourCurrentBalanceCheck')}</T>
+              <T muted>{copy('walletBalanceHint')}</T>
             </Box>
             <B
               soft
@@ -611,7 +611,7 @@ export function Office({
         {owner && (
           <Disclosure label={copy('newWithdrawal')}>
             <Box>
-              <T muted>{copy('booksThisSavesANoteFor')}</T>
+              <T muted>{copy('requestOnlyHint')}</T>
               <Field label={copy('posAmount')} numeric value={raw} set={V} />
               <Field label={copy('posReason')} value={reason} set={D} />
               <B
