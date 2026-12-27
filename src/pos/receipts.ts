@@ -26,7 +26,12 @@ export function searchSales(s: Store, raw: string, filter: Filter, prefix: strin
     if (filter === 'Cash' && !(x.tender === 'Cash' || x.cash > 0)) return false
     if (filter === 'BSV' && x.tender !== 'BSV') return false
     if (filter === 'Split' && !(x.cash > 0 && x.tender !== 'Cash')) return false
-    if (filter === 'Refund requested' && !s.requests.some(r => r.sale === x.id)) return false
+    if (
+      filter === 'Refund requested' &&
+      !s.otherRefunds?.[x.id] &&
+      !s.requests.some(r => r.sale === x.id && r.status !== 'Declined')
+    )
+      return false
     if (!term) return true
     if (term.startsWith('mt-receipt:')) return x === ref
     return [

@@ -115,9 +115,11 @@ test(
       }
       const invoice = await sign(w, inv),
         order = randomId()
+      const tea = { ...menu[1], id: 'tea', name: 'Tea', price: 350 }
+      await call({ type: 'item', item: tea })
       const checkout: Action = {
         ...a,
-        basket: { ...empty(), lines: [{ id: 'custom', name: 'Tea', qty: 1, price: 350 }] },
+        basket: { ...empty(), lines: [{ ...tea, qty: 1 }] },
         tender: 'BSV',
         cash: 0,
         quote,
@@ -172,6 +174,27 @@ test(
       await call(a2, other, 'accept', { receipt })
       assert.equal(reads, beforeReplay)
       assert.equal((await call()).sales.filter(x => x.paid && x.txid === txid).length, 1)
+      await t.test(
+        'cashier sees remaining refund capacity without owner notes, including incremental sync',
+        async () => {
+          const before = await call(undefined, other)
+          const requested = await call({ type: 'request', sale: order, reason: 'Owner only', amount: 150 })
+          const req = requested.requests[0]
+          const patch = await call(undefined, other, undefined, { since: before.revision })
+          const visible = mergeStore(before, patch)
+          assert.equal(visible.otherRefunds?.[order], 150)
+          assert.ok(!JSON.stringify(visible).includes('Owner only'))
+          await assert.rejects(
+            call({ type: 'request', sale: order, reason: 'Counter', amount: 250 }, other),
+            /remaining/
+          )
+          await call({ type: 'resolve', request: req.id, status: 'Approved', note: 'Checked' })
+          const row: Action = { type: 'return', line: 0, request: req.id, previous: 0, qty: 1, restock: true }
+          const results = await Promise.allSettled([call(row), call(row)])
+          assert.equal(results.filter(x => x.status === 'fulfilled').length, 1)
+          assert.equal((await call()).requests[0].returns?.length, 1)
+        }
+      )
       await t.test('two tills sell the same serial with enough stock for both', async () => {
         const item = { ...menu[0], stock: 5, barcode: '09522156492290' }
         await call({ type: 'item', item, expected: (await call()).items.find(i => i.id === item.id)! })

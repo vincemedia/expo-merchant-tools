@@ -552,7 +552,20 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
             on={() =>
               void run(() =>
                 csv('requests', [
-                  ['id', 'type', 'status', 'sale', 'amount minor', 'currency', 'operator', 'date', 'reason'],
+                  [
+                    'id',
+                    'type',
+                    'status',
+                    'sale',
+                    'amount minor',
+                    'currency',
+                    'operator',
+                    'date',
+                    'reason',
+                    'decision note',
+                    'reviewed at',
+                    'returned goods'
+                  ],
                   ...s.requests.map(x => [
                     x.id,
                     x.sale ? 'refund' : 'withdrawal',
@@ -562,7 +575,19 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
                     s.config.currency,
                     x.user,
                     new Date(x.at).toISOString(),
-                    x.reason
+                    x.reason,
+                    x.note,
+                    x.updated ? new Date(x.updated).toISOString() : '',
+                    x.returns
+                      ?.map(r =>
+                        [
+                          new Date(r.at).toISOString(),
+                          'line ' + (r.line + 1),
+                          r.qty,
+                          r.restock ? 'restocked' : 'held out'
+                        ].join(' ')
+                      )
+                      .join(' / ')
                   ])
                 ])
               )
@@ -586,7 +611,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
               {x.sale ? 'Refund' : 'Withdrawal'} requested · {m(x.amount)}
             </T>
             <T>{x.reason}</T>
-            <Review t={t} x={x} />
+            <Review key={x.status} t={t} x={x} />
             <T size={13} muted>
               {new Date(x.at).toLocaleString()} {x.sale && '· #' + x.sale.slice(-6)}
             </T>

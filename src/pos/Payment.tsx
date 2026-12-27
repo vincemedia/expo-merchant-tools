@@ -1,3 +1,4 @@
+import { requestedAmount } from './store'
 import { Guest, CustomerPayment } from './Guest'
 import { paper } from './print'
 import { lineName } from './store'
@@ -201,9 +202,8 @@ export function Payment({ t }: { t: Till }) {
         </Page>
       )
     const change = Math.max(sale.cash - sale.total, 0)
-    const refundable =
-      sale.total -
-      s.requests.filter(x => x.sale === sale.id && x.status !== 'Declined').reduce((a, r) => a + r.amount, 0)
+    const refundable = sale.total - requestedAmount(s, sale.id)
+    const requests = s.requests.filter(r => r.sale === sale.id)
     let requested = 0
     try {
       if (refund) requested = parseAmount(refund)
@@ -395,6 +395,17 @@ export function Payment({ t }: { t: Till }) {
             </>
           )}
         </Box>
+        {!!requests.length && (
+          <Box>
+            <T bold>{copy('refundHistory')}</T>
+            {requests.map(r => (
+              <T key={r.id}>
+                {m(r.amount)} · {r.status || copy('awaitReview')}
+              </T>
+            ))}
+            <B soft label={copy('posViewRequests')} on={() => go('Requests')} />
+          </Box>
+        )}
         {refundable > 0 ? (
           <Disclosure label={copy('requestRefund')}>
             <Box>
@@ -419,7 +430,7 @@ export function Payment({ t }: { t: Till }) {
               />
             </Box>
           </Disclosure>
-        ) : sale.total > 0 ? (
+        ) : sale.total > 0 && !requests.length ? (
           <T center muted>
             {copy('refundRequested')}
           </T>

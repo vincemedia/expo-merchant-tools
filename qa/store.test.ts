@@ -192,3 +192,32 @@ test('handover reconciles cash after change, split BSV, drawer movements and exp
   assert.match(shiftReport(s, s.shifts[0], true), /Counted twice/)
   assert.match(s.audit[0].detail, /Counted twice/)
 })
+test('physical goods can only be received once across requests and never imply settlement', () => {
+  const send = till()
+  const s = send({ type: 'checkout', tender: 'Cash', cash: 700, basket })
+  const sale = s.sales[0].id
+  const req = send({ type: 'request', sale, reason: 'Wrong order', amount: 325 }).requests[0].id
+  const row = { type: 'return', request: req, line: 0, previous: 0, qty: 1, restock: true } as const
+  assert.throws(() => send(row), /approval/)
+  send({ type: 'resolve', request: req, status: 'Approved', note: 'Checked' })
+  const user = '02' + 'b'.repeat(64)
+  send({ type: 'staff', key: user, name: 'Jo', active: true })
+  assert.throws(() => send(row, user), /Owner/)
+  const restocked = send(row, 'owner', 'unique')
+  assert.equal(restocked.items[0].stock, 39)
+  assert.equal(send(row, 'owner', 'unique').items[0].stock, 39)
+  assert.throws(() => send(row), /already returned/)
+  assert.throws(() => send({ type: 'resolve', request: req, status: 'Declined', note: 'Late' }))
+  const other = send({ type: 'request', sale, reason: 'Second item', amount: 325 }).requests[0].id
+  send({ type: 'resolve', request: other, status: 'Resolved', note: 'Checked' })
+  assert.throws(() => send({ ...row, request: other, qty: 2, previous: 1 }))
+  const current = restocked.items[0]
+  send({ type: 'item', item: { ...current, recall: 'Unsafe' }, expected: current })
+  assert.throws(() => send({ ...row, request: other, previous: 1 }), /separately/)
+  const final = send({ ...row, request: other, previous: 1, restock: false })
+  assert.equal(final.items[0].stock, 39)
+  assert.equal(drawer(final, final.shifts[0]), 1650)
+  assert.deepEqual(final.sales, JSON.parse(JSON.stringify(s.sales)))
+  assert.equal(final.requests[0].returns?.[0].restock, false)
+  assert.throws(() => send({ ...row, previous: 2 }))
+})

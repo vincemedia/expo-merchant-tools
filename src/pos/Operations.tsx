@@ -1,3 +1,4 @@
+import { Returns } from './Returns'
 import { copy } from '../i18n/merchant'
 import React, { useState } from 'react'
 import { View } from 'react-native'
@@ -93,7 +94,7 @@ export function CashLog({ t }: { t: Till }) {
 }
 export function Review({ t, x }: { t: Till; x: Store['requests'][number] }) {
   const [note, N] = useState(''),
-    [status, S] = useState<'Approved' | 'Declined' | 'Resolved'>('Approved')
+    [status, S] = useState<'Approved' | 'Declined' | 'Resolved'>(x.status === 'Approved' ? 'Resolved' : 'Approved')
   return (
     <>
       {!!x.status && (
@@ -101,13 +102,15 @@ export function Review({ t, x }: { t: Till; x: Store['requests'][number] }) {
           {x.status} · {x.note}
         </T>
       )}
+      {!!x.sale && <B quiet label={copy('originalSale')} on={() => t.receipt(x.sale!)} />}
+      {x.sale && (x.status === 'Approved' || x.status === 'Resolved') && <Returns t={t} request={x} />}
       {t.owner && x.status !== 'Resolved' && x.status !== 'Declined' && (
         <Disclosure label={copy('posReviewRequest')}>
           <T muted>This records a decision only. No money moves.</T>
           <Pick
             label={copy('posDecision')}
             value={status}
-            values={['Approved', 'Declined', 'Resolved']}
+            values={x.returns?.length ? ['Resolved'] : ['Approved', 'Declined', 'Resolved']}
             set={v => S(v as typeof status)}
           />
           <Field label={copy('posReviewNote')} value={note} set={N} />

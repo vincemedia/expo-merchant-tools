@@ -156,6 +156,13 @@ export async function service(req: Signed<Rpc>) {
 }
 function view(s: Store, user: string, owner: string): Store {
   if (owner === user) return s
+  const sales = s.sales.filter(x => x.user === user)
+  const visible = new Set(sales.map(x => x.id))
+  const otherRefunds: Record<string, number> = Object.create(null)
+  for (const r of s.requests) {
+    if (r.sale && visible.has(r.sale) && r.user !== user && r.status !== 'Declined')
+      otherRefunds[r.sale] = (otherRefunds[r.sale] ?? 0) + r.amount
+  }
   return {
     ...s,
     staff: { [user]: s.staff[user] },
@@ -178,7 +185,8 @@ function view(s: Store, user: string, owner: string): Store {
       })),
     movements: s.movements?.filter(x => x.user === user),
     requests: s.requests.filter(x => x.user === user),
-    sales: s.sales.filter(x => x.user === user),
+    sales,
+    otherRefunds,
     shifts: s.shifts.filter(x => x.user === user)
   }
 }

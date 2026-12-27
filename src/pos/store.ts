@@ -95,6 +95,14 @@ const event = z.discriminatedUnion('type', [
     status: z.enum(['Approved', 'Declined', 'Resolved']),
     note: name
   }),
+  z.object({
+    type: z.literal('return'),
+    request: id,
+    line: amount.max(199),
+    qty: amount.min(1).max(999),
+    previous: amount.max(999),
+    restock: z.boolean()
+  }),
   z.object({ type: z.literal('kitchen'), sale: id, stage: z.enum(['Ready', 'Collected']) }),
   z.object({ type: z.literal('staff'), key: z.string().regex(/^0[23][a-f0-9]{64}$/), name, active: z.boolean() }),
   z.object({ type: z.literal('open'), float: amount }),
@@ -283,6 +291,8 @@ export type Store = {
     order?: string
     discount?: number
   }[]
+  // Amounts reserved by another operator on this cashier's own receipts.
+  otherRefunds?: Record<string, number>
   requests: {
     id: string
     user: string
@@ -292,6 +302,7 @@ export type Store = {
     reason: string
     status?: 'Approved' | 'Declined' | 'Resolved'
     note?: string
+    returns?: { line: number; qty: number; restock: boolean; at: number; user: string }[]
     reviewer?: string
     updated?: number
   }[]
@@ -308,6 +319,21 @@ export const fresh = (config = defaults, demo = false): Store => ({
   requests: [],
   program: { type: 'program', title: 'Roast Rewards', reward: 'p0', step: 500, goal: 10, color: 'Blue' }
 })
+export function requestedAmount(s: Store, sale: string) {
+  return (
+    (s.otherRefunds?.[sale] ?? 0) +
+    s.requests.filter(r => r.sale === sale && r.status !== 'Declined').reduce((n, r) => n + r.amount, 0)
+  )
+}
+export function returned(s: Store, sale: string, line: number) {
+  return s.requests
+    .filter(r => r.sale === sale)
+    .flatMap(r => r.returns ?? [])
+    .reduce((n, row) => n + (row.line === line ? row.qty : 0), 0)
+}
+export function canRestock(item: Item | undefined, line: Sale['lines'][number]) {
+  return !!item && !item.recall && !item.serialRequired && !item.expiry && !line.passport && !item.batch
+}
 export function drawer(s: Store, shift: Shift) {
   return (
     shift.float +
@@ -426,10 +452,38 @@ export function apply(
       detail += ' · ' + a.direction + ' · ' + money(amount, s.config.currency) + ' · ' + a.reason
       break
     }
+    case 'return': {
+      manager()
+      const request = s.requests.find(x => x.id === a.request)
+      const sale = s.sales.find(x => x.id === request?.sale && x.paid)
+      check(
+        sale && request && (request.status === 'Approved' || request.status === 'Resolved'),
+        'Check the refund approval first.'
+      )
+      const line = sale.lines[a.line]
+      const previous = returned(s, sale.id, a.line)
+      check(
+        line && line.id !== 'custom' && previous === a.previous && previous + a.qty <= line.qty,
+        'Check how many items were already returned.'
+      )
+      const item = s.items.find(x => x.id === line.id)
+      check(item, 'Check the original product.')
+      const before = item.stock
+      if (a.restock) {
+        check(canRestock(item, line), 'Check this product separately. Keep it out of stock.')
+        item.stock = amount.parse(item.stock + a.qty)
+      }
+      ;(request.returns ??= []).push({ line: a.line, qty: a.qty, restock: a.restock, at: now, user })
+      const movement = a.restock ? 'Returned to stock' : 'Kept out of stock'
+      Object.assign(metadata, { product: item.id, order: sale.id, before, after: item.stock, movement })
+      detail += ' · ' + a.qty + ' × ' + lineName(line) + ' · ' + movement + ' · ' + request.id
+      break
+    }
     case 'resolve': {
       manager()
       const r = s.requests.find(x => x.id === a.request)
       check(r && !['Declined', 'Resolved'].includes(r.status || '') && r.status !== a.status, 'Check request status')
+      check(!r.returns?.length || a.status !== 'Declined', 'Check the goods already returned.')
       Object.assign(r, { status: a.status, note: a.note, reviewer: user, updated: now })
       detail += ' · ' + a.request + ' · ' + a.status + ' · ' + a.note
       break
@@ -523,11 +577,7 @@ export function apply(
       if (a.sale) {
         const sale = s.sales.find(x => x.id === a.sale && x.paid)
         check(
-          sale &&
-            (admin || sale.user === user) &&
-            a.amount +
-              s.requests.filter(x => x.sale === a.sale && x.status !== 'Declined').reduce((v, x) => v + x.amount, 0) <=
-              sale.total,
+          sale && (admin || sale.user === user) && a.amount + requestedAmount(s, a.sale) <= sale.total,
           'Check the remaining refundable amount'
         )
       } else manager()
