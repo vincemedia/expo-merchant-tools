@@ -198,14 +198,21 @@ export function Payment({ t }: { t: Till }) {
         <B quiet icon={QrCode} label={copy('receiptCode')} on={() => showCode(true)} />
         {code && (
           <Sheet title={copy('receiptCode')} close={() => showCode(false)}>
-            <Box style={{ alignItems: 'center' }}>
-              <T size={20} bold>
-                {sale.config.name}
-              </T>
-              <T muted>
-                #{sale.id.slice(-6)} · {m(sale.total)}
-              </T>
-              <PayQr value={reference} size={Math.min(290, width - 104)} />
+            <View style={{ alignSelf: 'center' }}>
+              <PayQr value={reference} size={Math.min(290, width - 112)} />
+            </View>
+            <Box>
+              <Row>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <T bold>{sale.config.name}</T>
+                  <T muted size={14}>
+                    #{sale.id.slice(-6)}
+                  </T>
+                </View>
+                <T bold size={20}>
+                  {m(sale.total)}
+                </T>
+              </Row>
               <T center size={14} muted>
                 {copy('receiptHint')}
               </T>
