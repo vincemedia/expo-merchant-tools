@@ -122,6 +122,7 @@ export function Page({ children, style }: Kids) {
 }
 export function B({
   label,
+  hint,
   icon: Icon,
   on,
   soft,
@@ -133,6 +134,7 @@ export function B({
   alert
 }: {
   label: string
+  hint?: string
   icon?: LucideIcon
   on: () => void
   soft?: boolean
@@ -148,6 +150,7 @@ export function B({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={hint}
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
       onFocus={() => set(true)}

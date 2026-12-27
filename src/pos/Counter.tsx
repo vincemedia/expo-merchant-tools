@@ -1,5 +1,6 @@
+import { ProductMark } from './marks'
 import React, { useState } from 'react'
-import { View, ScrollView, useWindowDimensions, TextInput } from 'react-native'
+import { View, ScrollView, useWindowDimensions, TextInput, Keyboard } from 'react-native'
 import {
   Bookmark,
   ScanBarcode,
@@ -9,9 +10,7 @@ import {
   ShoppingBag,
   Delete,
   Search,
-  Coffee,
-  Croissant,
-  GlassWater,
+  Store,
   ChevronRight,
   Tag,
   X
@@ -78,13 +77,15 @@ export function Counter({ t }: { t: Till }) {
     const matches = (x: typeof item) => x.id === item.id && x.price === item.price
     const current = b.lines.find(matches),
       qty = (current?.qty || 0) + delta
-    if (qty > (s.items.find(x => x.id === item.id)?.stock ?? 999) || qty > 999) return t.fail('No more stock')
+    if (delta > 0 && (qty > (s.items.find(x => x.id === item.id)?.stock ?? 999) || qty > 999))
+      return t.fail('No more stock')
     const lines = current
       ? b.lines.map(x => (matches(x) ? { ...x, qty } : x)).filter(x => x.qty > 0)
       : [...b.lines, { id: item.id, name: item.name, price: item.price, qty }]
     const gross = lines.reduce((a, l) => a + l.price * l.qty, 0)
     if (gross + b.tip > 80000000) return t.fail('Basket limit reached')
-    basket({ ...b, lines, discount: Math.min(b.discount, gross), tip: lines.length ? b.tip : 0 })
+    if (delta > 0) Keyboard.dismiss()
+    basket(lines.length ? { ...b, lines, discount: Math.min(b.discount, gross) } : empty())
   }
   const pay = (
     <B
@@ -95,21 +96,30 @@ export function Counter({ t }: { t: Till }) {
     />
   )
   const list = (
-    <View style={{ flex: 1, gap: 12, padding: 12 }}>
+    <View
+      style={{ flex: 1, gap: 14, padding: 16, ...(wide && !only && { backgroundColor: c.well, borderRadius: 26 }) }}
+    >
       <Row>
         <T size={24} bold style={{ flex: 1 }}>
-          Basket · {count}
+          {only ? (count === 1 ? '1 item' : count + ' items') : 'Basket · ' + count}
         </T>
         <B label="Hold" soft icon={Bookmark} disabled={!count} on={() => open('Hold order')} />
         <B label="Void order" quiet disabled={!count} on={() => open('Void order')}>
           <Trash2 color={c.red} size={20} />
         </B>
       </Row>
-      <ScrollView contentContainerStyle={{ gap: 12 }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, gap: 12 }}>
         {!count && (
-          <Box>
-            <T muted>Tap an item or enter an amount to start.</T>
-          </Box>
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 16 }}>
+            <ShoppingBag size={36} color={c.muted} strokeWidth={1.5} />
+            <T bold size={19}>
+              Ready for an order
+            </T>
+            <T muted center>
+              Tap an item or enter an amount to start.
+            </T>
+            {only && <B label="Browse items" on={() => go('Counter')} />}
+          </View>
         )}
         {b.lines.map(l => (
           <Box key={l.id + '-' + l.price}>
@@ -163,16 +173,16 @@ export function Counter({ t }: { t: Till }) {
   )
   const items = s.items.filter(
     i =>
-      (query || cat === 'All' || i.category === cat) &&
-      (i.name.toLowerCase().includes(query.toLowerCase()) || i.barcode.includes(query))
+      (query.trim() || cat === 'All' || i.category === cat) &&
+      (i.name.toLowerCase().includes(query.trim().toLowerCase()) || i.barcode.includes(query.trim()))
   )
-  const cols = wide && width > 1000 ? 3 : 2
+  const cols = wide && width >= 1180 ? 4 : wide && width >= 900 ? 3 : 2
   const keypadValue = Number(keypad)
   const catalogue = (
-    <View style={{ flex: 1, gap: 12, paddingHorizontal: 14, paddingBottom: 12 }}>
+    <View style={{ flex: 1, gap: 10, paddingHorizontal: 16, paddingBottom: 12 }}>
       <Seg values={['Items', 'Keypad']} value={tab} set={mode} />
       {tab === 'Keypad' ? (
-        <ScrollView contentContainerStyle={{ gap: 12 }}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, gap: 12 }}>
           <Box>
             <T size={40} center bold>
               {m(keypadValue)}
@@ -214,13 +224,17 @@ export function Counter({ t }: { t: Till }) {
               <TextInput
                 accessibilityLabel="Find an item"
                 placeholder="Search or enter barcode"
+                returnKeyType="search"
+                autoCorrect={false}
+                autoCapitalize="none"
                 placeholderTextColor={c.muted}
                 value={query}
                 onChangeText={search}
                 style={{ minHeight: 48, color: c.ink, flex: 1, fontSize: 15, fontFamily: 'Geist' }}
                 onSubmitEditing={() => {
-                  if (items.length === 1) {
-                    add(items[0])
+                  const exact = query.trim() && items.find(i => i.barcode === query.trim())
+                  if (exact || items.length === 1) {
+                    add(exact || items[0])
                     search('')
                   }
                 }}
@@ -242,14 +256,18 @@ export function Counter({ t }: { t: Till }) {
                   key={x}
                   quiet
                   label={x}
-                  selected={cat === x}
-                  style={{ backgroundColor: x === cat ? c.primary : c.well, minHeight: 44 }}
+                  selected={!query && cat === x}
+                  style={{
+                    backgroundColor: !query && x === cat ? c.primary : c.well,
+                    minHeight: 44,
+                    paddingHorizontal: 16
+                  }}
                   on={() => {
                     category(x)
                     search('')
                   }}
                 >
-                  <T bold size={14} color={cat === x ? c.inverse : c.muted}>
+                  <T bold size={14} color={!query && cat === x ? c.inverse : c.muted}>
                     {x}
                   </T>
                 </B>
@@ -257,6 +275,7 @@ export function Counter({ t }: { t: Till }) {
             </ScrollView>
           </View>
           <ScrollView
+            key={cat}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{
@@ -264,49 +283,91 @@ export function Counter({ t }: { t: Till }) {
               paddingBottom: 20,
               flexDirection: 'row',
               flexWrap: 'wrap',
-              justifyContent: 'space-between',
+              columnGap: '3%',
               rowGap: 13
             }}
           >
-            {!items.length && <T muted>{query ? 'No items found' : 'Add products in More → Stock.'}</T>}
+            {!items.length && (
+              <Box style={{ width: '100%', alignItems: 'center', paddingVertical: 28 }}>
+                <Store size={30} color={c.muted} />
+                <T bold>{query ? 'No items found' : 'No products yet'}</T>
+                {query ? (
+                  <B
+                    soft
+                    label="Show all items"
+                    on={() => {
+                      search('')
+                      category('All')
+                      Keyboard.dismiss()
+                    }}
+                  />
+                ) : t.owner ? (
+                  <B label="Manage stock" on={() => go('Stock')} />
+                ) : (
+                  <T muted>Ask the owner to add products.</T>
+                )}
+              </Box>
+            )}
             {items.map(i => {
-              const n = b.lines.find(x => x.id === i.id)?.qty ?? 0,
-                Icon = i.category === 'Food' ? Croissant : i.category === 'Drinks' ? GlassWater : Coffee
+              const n = b.lines.find(x => x.id === i.id)?.qty ?? 0
+              const left = Math.max(0, i.stock - n)
               return (
                 <B
                   key={i.id}
                   label={i.name}
                   soft
-                  disabled={i.stock <= n}
+                  disabled={!left}
+                  hint={m(i.price) + ', ' + n + ' in basket, ' + left + ' available'}
                   on={() => add(i)}
                   style={{
-                    width: cols === 3 ? '32%' : '48.5%',
+                    width: cols === 4 ? '22.75%' : cols === 3 ? '31.33%' : '48.5%',
                     backgroundColor: n ? c.wash : c.card,
-                    borderRadius: 22,
-                    minHeight: 125,
+                    borderRadius: 21,
+                    borderWidth: 1.5,
+                    borderColor: n ? c.blue : 'transparent',
+                    minHeight: 128,
                     alignItems: 'stretch',
                     flexDirection: 'column',
-                    padding: 14
+                    padding: 13,
+                    gap: 5,
+                    opacity: i.stock ? 1 : 0.6
                   }}
                 >
-                  <Row style={{ justifyContent: 'space-between' }}>
-                    <View style={{ borderRadius: 24, backgroundColor: n ? c.card : c.well, padding: 9 }}>
-                      <Icon color={n ? c.blue : c.ink} size={21} />
+                  <Row style={{ justifyContent: 'space-between', marginBottom: 3 }}>
+                    <ProductMark name={i.name} category={i.category} />
+                    <View
+                      style={{
+                        backgroundColor: n ? c.blue : c.well,
+                        borderRadius: 20,
+                        minWidth: 29,
+                        height: 29,
+                        paddingHorizontal: 6,
+                        justifyContent: 'center',
+                        alignItems: 'center'
+                      }}
+                    >
+                      {n ? (
+                        <T size={15} bold color={c.bg}>
+                          ×{n}
+                        </T>
+                      ) : (
+                        <Plus color={c.ink} size={16} />
+                      )}
                     </View>
-                    {n ? (
-                      <T bold color={c.blue}>
-                        × {n}
-                      </T>
-                    ) : (
-                      <Plus color={c.muted} size={17} />
-                    )}
                   </Row>
                   <T bold size={16}>
                     {i.name}
                   </T>
-                  <T muted size={14}>
-                    {i.stock ? m(i.price) : 'Sold out'}
-                  </T>
+                  <Row style={{ gap: 4, flexWrap: 'wrap' }}>
+                    <T muted size={15}>
+                      {i.stock ? m(i.price) : 'Sold out'}
+                    </T>
+                    {i.stock > 0 && left <= 3 && (
+                      <T size={12} bold color={left ? c.red : c.blue}>
+                        {left ? '· ' + left + ' left' : '· All added'}
+                      </T>
+                    )}
+                  </Row>
                 </B>
               )
             })}
@@ -314,12 +375,18 @@ export function Counter({ t }: { t: Till }) {
         </>
       )}
       {!wide && (
-        <B label={count ? 'View basket' : 'Basket is empty'} disabled={!count} on={() => go('Basket')}>
+        <B
+          label={count ? 'View basket' : 'Basket is empty'}
+          hint={count + ' items, ' + m(sum.total)}
+          disabled={!count}
+          on={() => go('Basket')}
+          style={{ paddingHorizontal: 18, minHeight: 54 }}
+        >
           <ShoppingBag size={21} color={c.inverse} />
           <T style={{ flex: 1 }} bold color={c.inverse}>
             {count ? count + ' · View basket' : 'Basket is empty'}
           </T>
-          <T bold color={c.inverse}>
+          <T bold size={20} color={c.inverse}>
             {m(sum.total)}
           </T>
           <ChevronRight size={17} color={c.inverse} />
@@ -330,7 +397,11 @@ export function Counter({ t }: { t: Till }) {
   return (
     <View style={{ flex: 1, flexDirection: 'row' }}>
       {!only && catalogue}
-      {(wide || only) && <View style={only ? { flex: 1 } : { width: Math.min(390, width * 0.43) }}>{list}</View>}
+      {(wide || only) && (
+        <View style={only ? { flex: 1 } : { width: Math.min(405, width * 0.43), paddingRight: 14, paddingBottom: 12 }}>
+          {list}
+        </View>
+      )}
       {dialog === 'scan' ? (
         <Scan
           close={() => show('')}
