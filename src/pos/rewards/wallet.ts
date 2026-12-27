@@ -1,3 +1,4 @@
+import { checkClaim, type Claim } from './claim'
 import { PrivateKey, Utils, type WalletInterface, Random, P2PKH } from '@bsv/sdk'
 import { MessageBoxClient } from '@bsv/message-box-client'
 import * as SecureStore from 'expo-secure-store'
@@ -220,7 +221,7 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     recipient: string,
     sale?: Sale,
     proof?: Proof,
-    challenge = ''
+    request?: Claim
   ) {
     const d = db(),
       p = s.program,
@@ -285,8 +286,10 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
       await unspent(prior)
       if (existing.tip !== id) await status(existing.tip)
       if (redeem) {
-        check(proof && challenge && proof.origin === existing.card.serial, 'Scan holder proof')
-        await resolveHolder(existing.origin, proof, challenge)
+        check(proof && request && proof.origin === existing.card.serial, 'Scan the customer’s reward confirmation.')
+        checkClaim(request, chain, serial, { txid: existing.tip, points: existing.points, goal: p.goal })
+        check(request.goal === p.goal && request.reward === item.name, 'Check the reward and start again.')
+        await resolveHolder(existing.origin, proof, request.challenge)
       }
     } else {
       check(sale, 'A paid sale is required')
@@ -317,6 +320,7 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
       rate: Math.max(100, Math.ceil((1000 * satoshis) / bytes)),
       budget: Math.min(1500, 15000 - d.spent)
     })
+    if (redeem) check(request && Date.now() < request.expires, 'This code expired. Start a new reward.')
     updated.tip = tx.id('hex')
     updated.origin ||= updated.tip
     d.pending = {

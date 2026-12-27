@@ -380,6 +380,21 @@ const english = {
   fundHelp:
     'This till uses a separate wallet for card fees. Ask the owner before adding funds. Keep only a small amount on this device.',
   customerCode: 'Scan customer confirmation',
+  rewardStepOne: '1. Ask the customer to scan this QR in their wallet or open it in BSV Desktop.',
+  rewardStepTwo:
+    '2. Compare the six characters on both screens. If they match, scan the QR the customer shows after approval.',
+  rewardScanHelp: 'Scan the new QR shown after the customer approves the reward.',
+  rewardExpired: 'Time’s up. The old code cannot be used. Start again with the customer.',
+  rewardChanged: 'The card, reward or till changed. Check the stock, shift and connection before starting again.',
+  rewardRefresh: 'Get a new code',
+  rewardCancel: 'Back to loyalty card',
+  rewardVerifying: 'Checking the card and recording the reward…',
+  rewardWait: 'Wait for “Serve one free…” on this till before handing over the item.',
+  rewardNoCamera: 'Customer can’t scan?',
+  rewardLinkHelp:
+    'Share the link directly with this customer. They can paste it under “Use a till link” on the card page in their wallet.',
+  rewardShare: 'Share reward link',
+  rewardShareFailed: 'Could not share the link. Try scanning the code.',
   manualCard: 'Enter the wallet code by hand',
   scanWallet: 'Scan wallet or card',
   issue: 'Create card and add stamps',

@@ -1,3 +1,5 @@
+import { claimLifetime, createClaim, type Claim } from './claim'
+import { ClaimPanel } from './ClaimPanel'
 import { cardReference } from './reference'
 import { chain } from '../gateway'
 import { File, Paths } from 'expo-file-system'
@@ -32,8 +34,7 @@ export function Cards({
     [fund, F] = useState(''),
     [recipient, R] = useState(''),
     [scan, S] = useState(''),
-    [code, C] = useState(''),
-    [expires, expiry] = useState(0),
+    [claim, setClaim] = useState<Claim & { itemId: string }>(),
     [note, N] = useState('')
   const d = w.db(),
     p = t.s.program,
@@ -63,26 +64,92 @@ export function Cards({
     )
     w.done()
     N('Serve one free ' + item.name)
-    C('')
+    setClaim(undefined)
   }
   async function update(proof?: string, redeem = false) {
     check(t.shift, 'Open a shift first')
     check(!t.offline && !t.queue.length, 'Sync this till before updating cards.')
-    if (redeem && !t.demo) check(code && Date.now() < expires, 'Start a new redemption challenge')
+    if (redeem && !t.demo)
+      check(
+        claim && claimValid && Date.now() < claim.expires,
+        'Check the reward and start again. This code is no longer valid.'
+      )
     const x = await w.update(
       t.s,
       color,
       serial,
       recipient.trim(),
       redeem ? undefined : sale,
-      proof ? readProof(proof, code, serial) : undefined,
-      code
+      proof && claim ? readProof(proof, claim.challenge, serial) : undefined,
+      redeem ? claim : undefined
     )
     balanceNow(undefined)
     select(x.card.serial)
-    N(x.points === 1 ? 'First stamp added' : 'Card updated · ' + x.points + ' stamps')
+    if (redeem) setClaim(undefined)
+    N(
+      redeem
+        ? 'Stamps used. Record the free item before handing it over.'
+        : x.points === 1
+          ? 'First stamp added'
+          : 'Card updated · ' + x.points + ' stamps'
+    )
     if (redeem) await finish()
   }
+  const ready =
+    !!card &&
+    !!product &&
+    product.stock > 0 &&
+    !product.archived &&
+    !product.recall &&
+    !product.serialRequired &&
+    card.points >= p.goal &&
+    !!t.shift &&
+    !t.offline &&
+    !t.queue.length
+  const claimValid =
+    ready &&
+    claim?.serial === serial &&
+    claim.tip === card.tip &&
+    claim.goal === p.goal &&
+    claim.itemId === product?.id &&
+    claim.reward === product?.name
+  function start() {
+    if (!ready || !product) return
+    t.fail('')
+    try {
+      setClaim({
+        itemId: product.id,
+        ...createClaim({
+          serial,
+          network: chain,
+          tip: card.tip,
+          goal: p.goal,
+          reward: product.name,
+          expires: Date.now() + claimLifetime,
+          nonce: randomId()
+        })
+      })
+    } catch (error) {
+      t.fail((error as Error).message)
+    }
+  }
+  if (claim && !d.pending && !d.fulfil)
+    return (
+      <ClaimPanel
+        key={claim.challenge}
+        request={claim}
+        api={t.config!.api}
+        valid={claimValid}
+        busy={t.busy}
+        start={start}
+        cancel={() => {
+          setClaim(undefined)
+          t.fail('')
+        }}
+        receive={v => void t.run(() => update(v, true))}
+        fail={t.fail}
+      />
+    )
   const serials = Object.keys(d.cards)
   const cardNames = serials.map((key, i) => (t.demo ? 'Practice card ' + (i + 1) : 'Card · ' + key.slice(0, 12)))
   return (
@@ -106,7 +173,8 @@ export function Cards({
                 void t.run(async () => {
                   const r = await w.retry()
                   select(r.card.serial)
-                  N('Update accepted')
+                  setClaim(undefined)
+                  N(w.db().fulfil ? 'Stamps used. Record the free item before handing it over.' : 'Update accepted')
                 })
               }
             />
@@ -123,7 +191,7 @@ export function Cards({
                     select(serials[cardNames.indexOf(v)] ?? '')
                     R('')
                     N('')
-                    C('')
+                    setClaim(undefined)
                   }}
                 />
               )}
@@ -174,33 +242,12 @@ export function Cards({
                       : 'To add stamps, open a paid receipt in Sales and tap Loyalty card. Each sale counts once.'}
                 </T>
               )}
-              {card && card.points >= p.goal && (
+              {card && product && card.points >= p.goal && (
                 <B
-                  label={'Give free ' + product?.name}
-                  disabled={
-                    !product?.stock ||
-                    !!product.recall ||
-                    product.serialRequired ||
-                    !t.shift ||
-                    t.busy ||
-                    t.offline ||
-                    !!t.queue.length
-                  }
-                  on={() =>
-                    t.demo ? void t.run(() => update(undefined, true)) : (expiry(Date.now() + 180000), C(randomId()))
-                  }
+                  label={(t.demo ? 'Give free ' : 'Start reward · ') + product.name}
+                  disabled={!ready || t.busy}
+                  on={() => (t.demo ? void t.run(() => update(undefined, true)) : start())}
                 />
-              )}
-              {!!code && (
-                <>
-                  <T>
-                    Ask the customer to scan this code with their wallet within 3 minutes. Then scan the code they show
-                    you.
-                  </T>
-                  <T bold>{code}</T>
-                  <PayQr value={t.config!.api.replace(/\/$/, '') + '/card.html#' + code} />
-                  <B label={copy('customerCode')} on={() => S('proof')} />
-                </>
               )}
             </>
           )}
@@ -319,7 +366,7 @@ export function Cards({
                 if (ours) check(ours.tip === state.txid, 'Check the card history on its issuing till.')
                 select(ours ? id : '')
                 R('')
-                C('')
+                setClaim(undefined)
                 N(
                   state.points +
                     ' / ' +
@@ -329,11 +376,7 @@ export function Cards({
                 )
                 return
               }
-              if (scan === 'proof') {
-                await update(v, true)
-                return
-              }
-              C('')
+              setClaim(undefined)
               N('')
               if (Object.hasOwn(d.cards, v)) select(v)
               else if (/^0[23][a-f0-9]{64}$/i.test(v)) {

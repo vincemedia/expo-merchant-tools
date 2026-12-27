@@ -144,7 +144,7 @@ export function readProof(raw: string, challenge: string, serial: string) {
   } catch {
     // Never echo scanned material into errors or logs.
   }
-  throw Error('Scan the current holder proof for this card')
+  throw Error('Scan the confirmation shown after the customer approves this reward. Check that the codes match.')
 }
 export function verifyHolder(proof: Proof, challenge: string, output: Coin) {
   check(
