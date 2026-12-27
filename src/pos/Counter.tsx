@@ -1,5 +1,6 @@
 import Storage from 'expo-sqlite/kv-store'
 import { suggestions } from './catalogue'
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { PanResponder, Image, Linking } from 'react-native'
 import { copy } from '../i18n/merchant'
 import { EmptyState } from './EmptyState'
@@ -95,6 +96,67 @@ export function Scan({
           </>
         ))}
     </Sheet>
+  )
+}
+// Keep the grid toggle fixed. A fading edge signals more categories without
+// obscuring either end of a short list or intercepting a swipe.
+function Categories({ children }: { children: React.ReactNode }) {
+  const c = useColors()
+  const [viewport, setViewport] = useState(0)
+  const [content, setContent] = useState(0)
+  const [edges, setEdges] = useState(0)
+  const update = (x: number, w: number, total: number) => setEdges((x > 1 ? 1 : 0) | (x + w < total - 1 ? 2 : 0))
+  const offset = React.useRef(0)
+  React.useEffect(() => update(offset.current, viewport, content), [viewport, content])
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 6, paddingRight: 3 }}
+        onLayout={e => setViewport(e.nativeEvent.layout.width)}
+        onContentSizeChange={w => setContent(w)}
+        onScroll={({ nativeEvent: e }) => {
+          offset.current = e.contentOffset.x
+          update(offset.current, e.layoutMeasurement.width, e.contentSize.width)
+        }}
+        scrollEventThrottle={32}
+      >
+        {children}
+      </ScrollView>
+      {([1, 2] as const).map(
+        edge =>
+          (edges & edge) !== 0 && (
+            <View
+              key={edge}
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: 0,
+                bottom: 0,
+                width: 24,
+                ...(edge === 1 ? { left: 0 } : { right: 0 })
+              }}
+            >
+              <Svg width="100%" height="100%">
+                <Defs>
+                  <LinearGradient
+                    id="veil"
+                    x1={edge === 1 ? '0%' : '100%'}
+                    x2={edge === 1 ? '100%' : '0%'}
+                    y1="0%"
+                    y2="0%"
+                  >
+                    <Stop stopColor={c.bg} />
+                    <Stop offset="1" stopColor={c.bg} stopOpacity={0} />
+                  </LinearGradient>
+                </Defs>
+                <Rect width="100%" height="100%" fill="url(#veil)" />
+              </Svg>
+            </View>
+          )
+      )}
+    </View>
   )
 }
 export function Counter({ t }: { t: Till }) {
@@ -545,13 +607,8 @@ export function Counter({ t }: { t: Till }) {
           </Row>
           {!query.trim() && !!available.length && (
             <Row style={{ gap: 6 }}>
-              <ScrollView
-                horizontal
-                style={{ flex: 1 }}
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: 6 }}
-              >
-                {['All', ...new Set(available.map(x => x.category))].map(x => (
+              <Categories>
+                {[...new Set(['All', ...available.map(x => x.category)])].map(x => (
                   <B
                     key={x}
                     quiet
@@ -577,9 +634,15 @@ export function Counter({ t }: { t: Till }) {
                   ...(available.some(i => i.rank) ? ['Pinned'] : []),
                   ...(s.sales.some(x => x.paid) ? ['Recent', 'Popular'] : [])
                 ].map(v => (
-                  <B key={v} label={v} soft={special !== v} selected={special === v} on={() => filter(v)} />
+                  <B
+                    key={'special:' + v}
+                    label={v}
+                    soft={special !== v}
+                    selected={special === v}
+                    on={() => filter(v)}
+                  />
                 ))}
-              </ScrollView>
+              </Categories>
               <B
                 quiet
                 style={{ backgroundColor: c.well, paddingHorizontal: 10 }}

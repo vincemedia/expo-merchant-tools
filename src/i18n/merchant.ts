@@ -350,7 +350,7 @@ const english = {
   scanReceipt: 'Scan receipt',
   noReceipt: 'No matching paid receipt on this till. Check access and refresh Sales.',
   filterSales: 'Filter sales',
-  receiptHelp: 'Item, amount, serial or receipt code',
+  receiptHelp: 'Item, amount or code',
   emptySales: 'No sales yet',
   salesHint: 'After a sale, you can find the receipt here to share it or request a refund.',
   findPaid: 'Find a receipt',

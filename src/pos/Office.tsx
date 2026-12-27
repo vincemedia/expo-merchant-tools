@@ -872,13 +872,13 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
       )
     const term = raw.trim().toLowerCase()
     const aliases: Partial<Record<PageName, string>> = {
-      Shift: 'drawer cash count float close',
-      Requests: 'refund returns withdrawal',
+      Shift: 'drawer cash count float close money',
+      Requests: 'refunds returns withdrawals',
       Stock: 'products prices inventory catalogue restock barcode',
-      Team: 'staff cashier permissions pair',
+      Team: 'staff cashiers permissions pairing',
       Books: 'exports tax csv',
       Treasury: 'bitcoin payments',
-      Settings: 'appearance dark light theme shop currency tax receipt default',
+      Settings: 'appearance dark light theme shop currency tax receipts default',
       Loyalty: 'cards rewards stamps',
       Audit: 'log history',
       Kitchen: 'preparing tickets',
