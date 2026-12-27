@@ -1,10 +1,14 @@
+import { TenderMark, Mark, ProductMark } from './marks'
+import { copy } from '../i18n/merchant'
 import React, { useState } from 'react'
 import { View, Share } from 'react-native'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import { randomId } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import {
-  ArrowUpRight,
+  Search,
+  ReceiptText,
+  Landmark,
   Package,
   Users,
   History,
@@ -21,7 +25,7 @@ import {
   RefreshCw
 } from 'lucide-react-native'
 import { B, T, Box, Row, Field, Page, useColors, Pick, Sheet } from './ui'
-import { drawer, money, parseAmount, check, totals, type Item } from './store'
+import { drawer, money, parseAmount, check, totals, type Item, type Tender } from './store'
 import { Business, Team } from './Setup'
 import type { Till, PageName } from './useTill'
 export async function csv(name: string, rows: unknown[][]) {
@@ -50,6 +54,10 @@ function Stock({ t }: { t: Till }) {
     [price, P] = useState(''),
     [qty, Q] = useState(''),
     [search, S] = useState('')
+  const c = useColors()
+  const products = t.s.items.filter(i =>
+    [i.name, i.category, i.barcode].join(' ').toLowerCase().includes(search.trim().toLowerCase())
+  )
   function edit(i: Item) {
     I(i)
     P((i.price / 100).toFixed(2))
@@ -58,21 +66,37 @@ function Stock({ t }: { t: Till }) {
   return (
     <Page>
       <B
-        label="Add product"
+        label={copy('stock')}
         on={() => edit({ name: '', price: 0, stock: 0, category: 'Coffee', barcode: '', id: randomId() })}
       />
-      <Field label="Search products" value={search} set={S} />
-      {t.s.items
-        .filter(i => i.name.toLowerCase().includes(search.toLowerCase()))
-        .map(i => (
-          <B key={i.id} quiet label={i.name} on={() => edit(i)}>
-            <T bold style={{ flex: 1 }}>
-              {i.name}
+      <Field label={copy('searchProducts')} value={search} set={S} />
+      {search && !products.length ? (
+        <Box>
+          <T muted center>
+            {copy('emptyStock')}
+          </T>
+          <B label={copy('clearFilter')} soft on={() => S('')} />
+        </Box>
+      ) : null}
+      {products.map(i => (
+        <B
+          key={i.id}
+          quiet
+          label={i.name}
+          hint={i.stock + ' in stock'}
+          style={{ backgroundColor: c.card, borderRadius: 18 }}
+          on={() => edit(i)}
+        >
+          <ProductMark name={i.name} category={i.category} />
+          <View style={{ flex: 1, gap: 3 }}>
+            <T bold>{i.name}</T>
+            <T size={14} color={i.stock <= 3 ? c.red : c.muted}>
+              {i.stock ? i.stock + ' left' : 'Sold out'} · {i.category}
             </T>
-            <T muted>{i.stock} left</T>
-            <T>{money(i.price, t.s.config.currency)}</T>
-          </B>
-        ))}
+          </View>
+          <T>{money(i.price, t.s.config.currency)}</T>
+        </B>
+      ))}
       {item && (
         <Sheet title="Product" close={() => I(undefined)}>
           {(['name', 'category', 'barcode'] as const).map(f => (
@@ -125,12 +149,12 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     ['Stock', Package, true],
     ['Loyalty', Gift],
     ['Requests', ClipboardList],
-    ['Team', Users, true],
     ['Reports', BarChart3, true],
     ['Books', BookOpen, true],
     ['Audit', History, true],
-    ['Settings', Settings],
-    ['Treasury', Wallet, true]
+    ['Treasury', Landmark, true],
+    ['Team', Users, true],
+    ['Settings', Settings]
   ]
   if (page === 'Stock') return <Stock t={t} />
   if (page === 'Team') return <Team t={t} />
@@ -197,7 +221,16 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
   if (page === 'Tabs')
     return (
       <Page>
-        {!s.tabs.length && <T muted>No held orders</T>}
+        {!s.tabs.length && (
+          <Box style={{ alignItems: 'center', padding: 28 }}>
+            <Mark icon={Bookmark} tone={c.blue} />
+            <T bold>{copy('held')}</T>
+            <T muted center>
+              {copy('heldHint')}
+            </T>
+            <B soft label="Back to counter" on={() => go('Counter')} />
+          </Box>
+        )}
         {s.tabs.map(x => (
           <Box key={x.id}>
             <T bold>
@@ -280,7 +313,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
             <Field label="Amount" numeric value={raw} set={V} />
             <Field label="Reason" value={reason} set={D} />
             <B
-              label="Record request"
+              label={copy('request')}
               disabled={!raw || !reason || t.busy}
               on={() =>
                 void run(async () => {
@@ -316,7 +349,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
             }
           />
         )}
-        {!s.requests.length && <T>No requests yet</T>}
+        {!s.requests.length && <T>{copy('noRequests')}</T>}
         {s.requests.map(x => (
           <Box key={x.id}>
             <T bold>
@@ -354,24 +387,50 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
         ))}
       </Page>
     )
-  if (page === 'Sales')
+  if (page === 'Sales') {
+    const term = raw.trim().toLowerCase()
+    const matches = s.sales.filter(x =>
+      [
+        x.id,
+        '#' + x.id.slice(-6),
+        x.invoice,
+        x.txid,
+        x.tender,
+        x.paid ? 'paid' : 'pending',
+        x.cash ? 'cash' : '',
+        m(x.total),
+        ...x.lines.map(l => l.name)
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(term)
+    )
     return (
-      <Page>
-        <Field label="Find receipt" value={raw} set={V} />
-        {!s.sales.length && <T muted>Completed sales will appear here.</T>}
-        {s.sales
-          .filter(x =>
-            [x.id, x.invoice, x.txid, x.tender, ...x.lines.map(l => l.name)]
-              .join(' ')
-              .toLowerCase()
-              .includes(raw.toLowerCase())
-          )
-          .map(x => (
+      <Page style={{ gap: 10 }}>
+        <Field label={copy('receipts')} placeholder={copy('items')} value={raw} set={V} />
+        {!matches.length && (
+          <Box style={{ alignItems: 'center', padding: 26 }}>
+            <Mark icon={term ? Search : ReceiptText} tone={c.blue} />
+            <T center muted>
+              {term ? copy('emptySearch') : copy('emptySales')}
+            </T>
             <B
-              quiet
+              soft
+              label={term ? copy('clearFilter') : copy('start')}
+              on={() => (term ? V('') : go(shift ? 'Counter' : 'Shift'))}
+            />
+          </Box>
+        )}
+        {matches.map(x => {
+          const title = x.lines.map(l => (l.qty > 1 ? l.qty + ' × ' : '') + l.name).join(', ')
+          const tender = x.paid ? (x.cash > 0 && x.tender !== 'Cash' ? 'Cash + ' : '') + x.tender : 'Pending'
+          return (
+            <B
               key={x.id}
+              quiet
               label={'Sale ' + x.id}
-              style={{ backgroundColor: c.card, borderRadius: 18 }}
+              hint={title + ' ' + m(x.total) + ' ' + tender}
+              style={{ backgroundColor: c.card, borderRadius: 20, paddingVertical: 14, gap: 10 }}
               on={() =>
                 x.paid
                   ? t.receipt(x.id)
@@ -380,39 +439,80 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
                     : t.fail('Resolve on the original till')
               }
             >
-              <View style={{ flex: 1 }}>
-                <T bold>
-                  {m(x.total)} · {x.paid ? x.tender : 'Pending'}
-                </T>
-                <T size={13} muted>
-                  {new Date(x.at).toLocaleString()} · {x.id.slice(-6)}
-                </T>
+              <TenderMark tender={x.tender} />
+              <View style={{ flex: 1, gap: 5 }}>
+                <Row>
+                  <T bold style={{ flex: 1 }} lines={1}>
+                    {title}
+                  </T>
+                  <T bold>{m(x.total)}</T>
+                </Row>
+                <Row>
+                  <T style={{ flex: 1 }} size={13} muted>
+                    {new Date(x.at).toLocaleString(undefined, {
+                      month: 'short',
+                      day: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit'
+                    })}{' '}
+                    · #{x.id.slice(-6)}
+                  </T>
+                  <T bold size={13} color={x.paid ? c.muted : c.red}>
+                    {tender}
+                  </T>
+                </Row>
               </View>
-              <ChevronRight color={c.muted} />
             </B>
-          ))}
+          )
+        })}
       </Page>
     )
-  if (page === 'More')
+  }
+  if (page === 'More') {
+    const groups = [
+      { name: 'At the counter', items: links.slice(0, 5), tone: '#2368cb' },
+      { name: 'Business', items: links.slice(5, 9), tone: '#18794e' },
+      { name: 'Manage', items: links.slice(9), tone: '#7843aa' }
+    ]
     return (
       <Page>
-        <Box>
-          {links
-            .filter(x => !x[2] || owner)
-            .map(([v, Icon]) => (
-              <B key={v} label={v} quiet on={() => go(v)}>
-                <Icon size={20} color={c.ink} />
-                <T style={{ flex: 1 }} bold>
-                  {v}
-                </T>
-                <ChevronRight size={17} color={c.muted} />
-              </B>
-            ))}
-        </Box>
-        <B icon={RefreshCw} soft label="Sync store" on={() => void run(t.refresh)} />
+        {groups.map(group => {
+          const entries = group.items.filter(x => !x[2] || owner)
+          return entries.length ? (
+            <View key={group.name} style={{ gap: 7 }}>
+              <T muted bold size={14} style={{ paddingLeft: 8 }}>
+                {group.name}
+              </T>
+              <Box style={{ gap: 0, padding: 6 }}>
+                {entries.map(([v, Icon]) => (
+                  <B key={v} label={v} quiet style={{ paddingVertical: 6 }} on={() => go(v)}>
+                    <Mark icon={Icon} tone={group.tone} size={34} />
+                    <T style={{ flex: 1 }} bold>
+                      {v}
+                    </T>
+                    {v === 'Shift' && (
+                      <T size={14} color={shift ? c.green : c.muted}>
+                        {shift ? 'Open' : 'Closed'}
+                      </T>
+                    )}
+                    {v === 'Tabs' && s.tabs.length > 0 && <T muted>{s.tabs.length}</T>}
+                    {v === 'Settings' && (
+                      <T size={14} muted>
+                        {theme}
+                      </T>
+                    )}
+                    <ChevronRight size={17} color={c.muted} />
+                  </B>
+                ))}
+              </Box>
+            </View>
+          ) : null
+        })}
+        {!t.demo && <B icon={RefreshCw} soft label="Sync store" on={() => void run(t.refresh)} />}
         <B icon={Lock} label={t.demo ? 'Leave demo' : 'Lock till'} on={t.lock} />
       </Page>
     )
+  }
   const cash = sales.reduce((a, x) => a + Math.min(x.cash, x.total), 0)
   const tax = sales.reduce((a, x) => a + x.tax, 0),
     tips = sales.reduce((a, x) => a + x.tip, 0)
@@ -441,30 +541,70 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
           set={Per}
         />
       )}
-      <T muted center>
-        {period === 'Today' ? 'Taken today' : period}
-      </T>
-      <T size={44} bold center>
-        {m(total)}
-      </T>
-      <T center muted>
-        {sales.length} sales · {m(Math.round(total / (sales.length || 1)))} average
-      </T>
-      <B label="Take a payment" icon={Store} on={() => go(shift ? 'Counter' : 'Shift')} />
-      <Box style={{ backgroundColor: c.wash }}>
-        <T bold size={19}>
-          How they paid
+      <View style={{ gap: 5 }}>
+        <T muted center>
+          {period === 'Today' ? 'Taken today' : period}
         </T>
-        {[...new Set(['BSV', 'Cash', ...sales.map(x => x.tender)])].map(k => (
-          <Row key={k}>
-            <ArrowUpRight color={c.blue} />
-            <T style={{ flex: 1 }}>{k}</T>
-            <T bold>
-              {m(k === 'Cash' ? cash : sales.filter(x => x.tender === k).reduce((a, x) => a + x.total - x.cash, 0))}
+        <T size={46} bold center>
+          {m(total)}
+        </T>
+        <T center muted>
+          {sales.length} {sales.length === 1 ? 'sale' : 'sales'} · {m(Math.round(total / (sales.length || 1)))} average
+        </T>
+      </View>
+      <B label={copy('start')} icon={Store} on={() => go(shift ? 'Counter' : 'Shift')} />
+      {page === 'Today' && shift && (
+        <B
+          quiet
+          label="View shift"
+          on={() => go('Shift')}
+          style={{ padding: 18, backgroundColor: c.wash, borderRadius: 22 }}
+        >
+          <Mark icon={Wallet} tone={c.blue} />
+          <View style={{ flex: 1, gap: 4 }}>
+            <T bold>{m(drawer(s, shift))} in the drawer</T>
+            <T size={14} muted>
+              Shift opened {new Date(shift.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
             </T>
-          </Row>
-        ))}
-      </Box>
+          </View>
+          <ChevronRight color={c.blue} size={20} />
+        </B>
+      )}
+      <View style={{ gap: 6 }}>
+        <Row>
+          <T style={{ flex: 1 }} bold size={19}>
+            {copy('sold')}
+          </T>
+          {page === 'Today' && owner && (
+            <B label="Reports" quiet on={() => go('Reports')}>
+              <T bold color={c.blue}>
+                Reports
+              </T>
+            </B>
+          )}
+        </Row>
+        <Box style={{ gap: 18, padding: 20 }}>
+          {[...new Set<Tender>(['BSV', 'Cash', ...sales.map(x => x.tender)])].map(k => {
+            const part =
+              k === 'Cash' ? cash : sales.filter(x => x.tender === k).reduce((a, x) => a + x.total - x.cash, 0)
+            const count = sales.filter(x => (k === 'Cash' ? x.cash > 0 : x.tender === k)).length
+            return (
+              <Row key={k}>
+                <TenderMark tender={k} />
+                <View style={{ flex: 1, gap: 3 }}>
+                  <T bold>{k === 'BSV' ? 'Bitcoin SV' : k}</T>
+                  <T muted size={14}>
+                    {count} {count === 1 ? 'sale' : 'sales'} · {total ? Math.round((part / total) * 100) : 0}%
+                  </T>
+                </View>
+                <T bold size={18}>
+                  {m(part)}
+                </T>
+              </Row>
+            )
+          })}
+        </Box>
+      </View>
       <Box>
         {Object.entries({
           'Net revenue': m(total - tax - tips),

@@ -53,6 +53,7 @@ export const useColors = () => useContext(Palette)
 type Kids = { children?: ReactNode; style?: ViewStyle }
 export function T({
   children,
+  lines,
   size = 16,
   bold,
   muted,
@@ -62,6 +63,7 @@ export function T({
   style
 }: {
   children?: ReactNode
+  lines?: number
   size?: number
   bold?: boolean
   muted?: boolean
@@ -74,6 +76,7 @@ export function T({
   return (
     <Text
       allowFontScaling
+      numberOfLines={lines}
       maxFontSizeMultiplier={1.5}
       style={[
         {
