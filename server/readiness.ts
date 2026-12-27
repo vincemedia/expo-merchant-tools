@@ -1,0 +1,29 @@
+import { client } from './db'
+import { key } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
+import { broadcasterUrl } from '../src/pos/broadcaster'
+import { check } from '../src/pos/store'
+
+export async function ready() {
+  const merchant = key(process.env.MERCHANT_ID || '')
+  const main = process.env.BSV_NETWORK === 'mainnet'
+  broadcasterUrl(main ? 'main' : 'test', process.env.BSV_BROADCASTER_URL)
+  // Read-only check. Detect a missing migration even before the first shop write.
+  await client`SELECT s.data,i.txid,n.nonce,q.expires,a.revision,b.payload,c.position,d.owner,e.id,f.id,g.id,h.id
+ FROM stores s,invoices i,nonces n,quotes q,shop_items a,shop_sales b,shop_staff c,shop_shifts d,shop_audit e,shop_tabs f,shop_requests g,shop_movements h LIMIT 0`
+  const rows = await client`SELECT 1 FROM stores WHERE owner=${merchant} LIMIT 1`
+  return { configured: !!rows.length }
+}
+export function checkPilot() {
+  check(process.env.BSV_NETWORK === 'mainnet', 'Set BSV_NETWORK=mainnet for this check.')
+  check(
+    /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(process.env.EAS_PROJECT_ID || ''),
+    'Missing EAS project ID.'
+  )
+  const store = new URL(process.env.EXPO_PUBLIC_STORE_URL || '')
+  check(store.protocol === 'https:' && store.href === store.origin + '/', 'Expected an HTTPS store origin.')
+  check(
+    broadcasterUrl('main', process.env.EXPO_PUBLIC_BSV_BROADCASTER_URL) ===
+      broadcasterUrl('main', process.env.BSV_BROADCASTER_URL),
+    'Use the same broadcaster for till and store.'
+  )
+}

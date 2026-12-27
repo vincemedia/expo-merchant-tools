@@ -9,7 +9,7 @@ module.exports = {
   version: '0.1.0',
   userInterfaceStyle: 'automatic',
   orientation: 'default',
-  extra: { network },
+  extra: { network, ...(process.env.EAS_PROJECT_ID ? { eas: { projectId: process.env.EAS_PROJECT_ID } } : {}) },
   ios: {
     bundleIdentifier: id,
     supportsTablet: true,

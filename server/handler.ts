@@ -1,9 +1,30 @@
+import { randomUUID } from 'node:crypto'
+import { ready } from './readiness'
 import { readCommand, BodyTooLarge } from './request'
 import { service, OrderRejected } from './service'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 export default async function handle(req: IncomingMessage & { body?: unknown }, res: ServerResponse) {
+  const requestId = randomUUID(),
+    started = Date.now()
+  res.setHeader('x-request-id', requestId)
+  if (process.env.STORE_METRICS === '1')
+    res.once('finish', () =>
+      console.info(
+        JSON.stringify({ event: 'store', requestId, status: res.statusCode, durationMs: Date.now() - started })
+      )
+    )
   res.setHeader('content-type', 'application/json')
   res.setHeader('cache-control', 'no-store')
+  if (req.method === 'HEAD') {
+    try {
+      await ready()
+      res.setHeader('x-store-network', process.env.BSV_NETWORK || 'testnet')
+      res.statusCode = 204
+    } catch {
+      res.statusCode = 503
+    }
+    return res.end()
+  }
   if (req.method !== 'POST') {
     res.statusCode = 405
     return res.end()

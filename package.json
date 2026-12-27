@@ -24,6 +24,8 @@
     "typecheck": "tsc --noEmit",
     "postinstall": "patch-package",
     "test:pos": "tsx --test qa/*.test.ts",
+    "pilot:check": "tsx server/pilot.ts",
+    "test:bundle": "tsx qa/bundle.ts",
     "db:migrate": "tsx server/migrate.ts",
     "store": "tsx server/start.ts",
     "build:holder": "esbuild holder/card.ts --bundle --platform=browser --outfile=public/card.js --minify",
