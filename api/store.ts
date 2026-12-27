@@ -1,4 +1,4 @@
-import { service } from '../server/service'
+import { service, OrderRejected } from '../server/service'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 export default async function handle(req: IncomingMessage & { body?: unknown }, res: ServerResponse) {
   res.setHeader('content-type', 'application/json')
@@ -17,6 +17,10 @@ export default async function handle(req: IncomingMessage & { body?: unknown }, 
     const output = await service(req.body ?? JSON.parse(raw))
     res.end(JSON.stringify({ result: output }))
   } catch (e) {
+    if (e instanceof OrderRejected) {
+      res.statusCode = 409
+      return res.end(JSON.stringify({ rejected: true, error: e.message.slice(0, 160) }))
+    }
     res.statusCode = 400
     const detail = e instanceof Error ? e.message : ''
     res.end(

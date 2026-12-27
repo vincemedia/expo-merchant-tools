@@ -15,7 +15,7 @@ test(
       key = (await other.getPublicKey({ identityKey: true })).publicKey
     process.env.MERCHANT_ID = owner
     process.env.BSV_NETWORK = 'testnet'
-    const { service } = await import('../server/service'),
+    const { service, OrderRejected } = await import('../server/service'),
       { client } = await import('../server/db')
     async function call(action?: Action, who = w, id = randomId(), proof = {}) {
       const req = await sign(who, {
@@ -42,6 +42,7 @@ test(
       }
       const results = await Promise.allSettled([call(a, w, 'one'), call(a, other, 'two')])
       assert.equal(results.filter(r => r.status === 'fulfilled').length, 1)
+      assert.ok(results.some(r => r.status === 'rejected' && r.reason instanceof OrderRejected))
       const s = await call()
       assert.equal(s.items[0].stock, 0)
       assert.equal(s.sales.length, 1)
@@ -69,7 +70,8 @@ test(
         chain: 'test',
         expires: quote.expires
       }
-      const invoice = await sign(w, inv)
+      const invoice = await sign(w, inv),
+        order = randomId()
       const checkout: Action = {
         ...a,
         basket: { ...empty(), lines: [{ id: 'custom', name: 'Tea', qty: 1, price: 350 }] },
@@ -80,16 +82,28 @@ test(
       }
       for (const field of [
         { chain: 'main' },
+        {
+          session: encodeSession(
+            mintSession({
+              identityKey: owner,
+              amount: 7_000_000,
+              derivationPrefix: btoa('abcdefghijklmnop'),
+              derivationSuffix: btoa('qrstuvwxyz123456'),
+              supportsAwdl: false,
+              network: 'main'
+            })
+          )
+        },
         { cashier: owner },
         { invoice: randomId() },
         { merchant: key },
         { expires: 1 }
       ]) {
-        await assert.rejects(call(checkout, other, 'order', { invoice: await sign(w, { ...inv, ...field }) }))
+        await assert.rejects(call(checkout, other, order, { invoice: await sign(w, { ...inv, ...field }) }))
       }
-      await call(checkout, other, 'order', { invoice })
+      await call(checkout, other, order, { invoice })
       const txid = randomId() + randomId()
-      const a2: Action = { type: 'accept', sale: 'order', txid }
+      const a2: Action = { type: 'accept', sale: order, txid }
       const payload = { invoice: inv.invoice, txid, amount: 7_000_000, status: 'accepted' }
       for (const field of [{ amount: 7 }, { txid: 'f'.repeat(64) }, { status: 'pending' }, { invoice: randomId() }]) {
         await assert.rejects(call(a2, other, 'accept', { receipt: await sign(w, { ...payload, ...field }) }))

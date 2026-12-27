@@ -21,6 +21,9 @@ const body = z.object({
   invoice: z.custom<Signed<MerchantRequest>>().optional(),
   receipt: z.custom<Signed<Receipt>>().optional()
 })
+// Only this domain rejection (inside the locked transaction, before writes)
+// tells a cash till that it may safely edit the order and try a fresh command.
+export class OrderRejected extends Error {}
 export async function service(req: Signed<Rpc>) {
   const p = await verify(req)
   const user = key(req.identityKey),
@@ -41,7 +44,7 @@ export async function service(req: Signed<Rpc>) {
   return db.transaction(async tx => {
     await tx.delete(nonces).where(lt(nonces.expires, now))
     await tx.insert(nonces).values({ nonce: user + p.nonce, expires: now + 121000 })
-    if (user === owner && a?.type === 'settings')
+    if (p.method === 'mt.store' && user === owner && a?.type === 'settings')
       await tx
         .insert(stores)
         .values({ owner, data: fresh(a.settings) })
@@ -73,7 +76,12 @@ export async function service(req: Signed<Rpc>) {
     }
     let out = s
     if (cmd && a && !s.audit.some(x => x.id === cmd.id)) {
-      out = apply(s, owner, user, cmd, now)
+      try {
+        out = apply(s, owner, user, cmd, now)
+      } catch (e) {
+        if (a.type === 'checkout' && a.tender === 'Cash' && e instanceof Error) throw new OrderRejected(e.message)
+        throw e
+      }
       if (a.type === 'checkout' && a.tender === 'BSV') {
         const sale = out.sales[0],
           q = sale.quote!
@@ -93,7 +101,10 @@ export async function service(req: Signed<Rpc>) {
           'Invoice mismatch'
         )
         const session = decodeSession(inv.session)
-        check(!session.asset && session.identityKey === owner && session.amount === sale.sats, 'Wrong payment amount')
+        check(
+          session.network === chain && !session.asset && session.identityKey === owner && session.amount === sale.sats,
+          'Wrong payment amount'
+        )
         await tx.insert(invoices).values({ invoice: inv.invoice, owner, order: sale.id })
       }
       if (a.type === 'accept') {
