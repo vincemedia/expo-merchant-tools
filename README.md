@@ -147,7 +147,13 @@ Practise a cash sale, BSV acceptance, an interrupted payment and a drawer count 
 <tr><th>Set up a till</th><th>More</th><th>Stock</th><th>Dark mode</th></tr>
 </table>
 
-**Before opening**, check the float in **More → Shift**. An owner can search **Stock** by name, category or barcode and tap an item to edit its price and quantity. Each device can follow the system theme or choose **Light** or **Dark** in **More → Settings → Appearance**.
+**Before opening**, check the float in **More → Shift**. Each device can follow the system theme or choose **Light** or **Dark** in **More → Settings → Appearance**.
+
+### Restock the shop
+
+Owners can see how many products need restocking in **More → Stock**. Choose **Low** for products with one to three units left or **Out** for sold-out products. Search by name, category or barcode to narrow the list.
+
+Tap the item, then use **+1**, **+5** or **+10** to add a delivery, or enter the new count directly. Check the before and after counts and choose **Save product**. If another till sold an item while you were editing, tap **Reload product** and apply the delivery to the latest count.
 
 ### At the counter
 
@@ -159,10 +165,27 @@ Practise a cash sale, BSV acceptance, an interrupted payment and a drawer count 
 | Charge an unlisted amount | **Keypad**. Digits enter minor units, so **3 → 5 → 0** enters €3.50. |
 | Change quantity | Tap a tile again or use **−** and **+** in the basket. The tile shows how many are already in the order. |
 | Save an order | **Hold**, give it a name, then **Apply**. Resume it from **Held** with an empty basket. |
-| Apply a discount or tip | Open the basket. Discounts are currency amounts. Tips also have percentage shortcuts. |
+| Apply a discount or tip | Enter an amount or choose **5%**, **10%**, **15%** or **20%**. Review the new total and tap **Apply**. Use **Clear → Apply** to remove it. |
+| Repeat a sale | With an empty basket and an open shift, go to **Sales**, open the paid receipt and tap **Repeat order → Review basket**. |
 | Cancel an unpaid order | **Void order**, then give a reason. The owner can review the activity in **Audit**. |
 | Take exact cash | Choose **Cash → Exact**. For a larger note, tap the amount or type it to see change. |
 | Finish the shift | **More → Shift**. Count the drawer, enter the actual amount and tap **Close and lock**. |
+
+### When a regular asks for the same order
+
+<table>
+<tr>
+<td width="25%"><img src="docs/images/discount.png" alt="The cashier previews 10% off €7, bringing the basket to €6.30."></td>
+<td width="25%"><img src="docs/images/repeat-receipt.png" alt="A paid €7.25 demo receipt includes a €0.95 tip."></td>
+<td width="25%"><img src="docs/images/restock.png" alt="Cappuccino now costs €4. Adding five brings stock from two to seven."></td>
+<td width="25%"><img src="docs/images/repeat-order.png" alt="Repeat order shows two cappuccinos at the new price, totalling €8."></td>
+</tr>
+<tr><th>Preview a discount</th><th>Original receipt</th><th>Restock</th><th>Repeat at today’s price</th></tr>
+</table>
+
+Percentage shortcuts set a fixed amount when you tap **Apply**. Apply the discount first so the tip uses the discounted price. For two €3.50 drinks, a 10% discount brings the total to €6.30. A 15% tip adds €0.95 for a total of €7.25. If you change the quantities, tap the percentage again to recalculate.
+
+On the next visit, the drinks cost €4 each. **Repeat order** checks availability and shows the new €8 total before adding anything to the basket. The original receipt stays at €7.25. Only catalogue items and quantities carry over. Enter any new discount or tip before payment. Start a fresh order for custom amounts or passport labels so you can enter the correct amount or scan the new unit.
 
 ### Check a product passport
 
@@ -358,6 +381,8 @@ For a live till connection, set `MERCHANT_ID` to the gateway merchant's compress
 Use the [environment template](.env.example). Never set a signing key, recovery phrase, database URL or credential in an EXPO_PUBLIC variable.
 
 ### Deploy on Vercel
+
+When upgrading an existing shop, update the store service and all tills together. The stock editor sends the original product alongside the update so the service can detect conflicting changes. Older builds lack that check. No database migration is needed for this change.
 
 1. Provision PostgreSQL. From a trusted release environment run `DATABASE_URL="$DIRECT_DATABASE_URL" npm run db:migrate` against the intended database. The schema is idempotent. Verify backup and restore before enrolling tills.
 2. [Import this private repository on Vercel](https://vercel.com/new) with its root as the project directory. Choose **Other**, Node 22.x and `npm ci`. Keep the checked-in [Vercel settings](vercel.json). The build bundles the TypeScript service with esbuild, serves the static holder files from public and packages the Node handler at `/api/store`. Include development dependencies at build time.
