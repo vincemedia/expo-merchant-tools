@@ -29,4 +29,6 @@ jobs:
       - run: npm test
       - run: npm run build:service && npm run test:bundle
       - run: npx expo export --platform ios --platform android --output-dir dist/mobile --max-workers 2
+      - name: Report production Hermes bundle sizes in bytes
+        run: wc -c dist/mobile/_expo/static/js/{ios,android}/*.hbc
       - run: npm audit --audit-level=high

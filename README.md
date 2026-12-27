@@ -474,7 +474,7 @@ npm run typecheck
 npm test
 npm run build:service
 npm run test:bundle
-npm audit --omit=dev
+npm audit
 npx expo export --platform ios --platform android --output-dir qa/results/mobile --max-workers 2
 ```
 
