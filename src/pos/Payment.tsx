@@ -1,3 +1,4 @@
+import { receiptPrefix } from './receipts'
 import { Evidence } from './ProductLabel'
 import { passportLink } from './passport'
 import { copy } from '../i18n/merchant'
@@ -10,9 +11,9 @@ import { chain } from './gateway'
 import { broadcasterUrl, transactionStatus, type Verdict } from './broadcaster'
 import { TenderMark } from './marks'
 import { cashSuggestions, tenderAmounts } from './checkout'
-import { CheckCircle2, Gift, Share2, ChevronDown, ChevronUp, Clock3, Plus } from 'lucide-react-native'
+import { QrCode, CheckCircle2, Gift, Share2, ChevronDown, ChevronUp, Clock3, Plus } from 'lucide-react-native'
 import { PayQr } from '../ui/PayQr'
-import { B, T, Box, Row, Field, Page, useColors, Pick } from './ui'
+import { B, T, Box, Row, Field, Page, useColors, Pick, Sheet } from './ui'
 import { Scan } from './Counter'
 import { paymentMethods, totals, money, parseAmount, sats, check, type Tender, type Sale } from './store'
 import type { Till } from './useTill'
@@ -106,6 +107,7 @@ export function Payment({ t }: { t: Till }) {
     [reason, D] = useState(''),
     [refund, H] = useState(''),
     [details, showDetails] = useState(false),
+    [code, showCode] = useState(false),
     [split, setSplit] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const delay = delays[attempt]
@@ -141,6 +143,7 @@ export function Payment({ t }: { t: Till }) {
       )
     const change = Math.max(sale.cash - sale.total, 0)
     const refundable = sale.total - s.requests.filter(x => x.sale === sale.id).reduce((a, r) => a + r.amount, 0)
+    const reference = receiptPrefix(t.config!.owner, chain, demo) + sale.id
     const txt = [
       demo ? 'DEMO · No funds moved' : '',
       sale.config.name,
@@ -154,12 +157,13 @@ export function Payment({ t }: { t: Till }) {
       'Tax ' + m(sale.tax),
       'Tip ' + m(sale.tip),
       'Total ' + m(sale.total),
-      sale.tender,
+      sale.tender === 'BSV' ? 'BSV · ' + m(sale.total - sale.cash) : sale.tender,
       sale.cash ? 'Cash received ' + m(sale.cash) : '',
       change ? 'Change ' + m(change) : '',
       sale.sats ? sale.sats + ' sat' : '',
       sale.invoice,
-      sale.txid
+      sale.txid,
+      reference
     ]
       .filter(Boolean)
       .join('\n')
@@ -191,6 +195,24 @@ export function Payment({ t }: { t: Till }) {
           />
           <B soft style={{ flex: 1 }} icon={Gift} label={copy('loyalty')} on={() => go('Loyalty')} />
         </Row>
+        <B quiet icon={QrCode} label={copy('receiptCode')} on={() => showCode(true)} />
+        {code && (
+          <Sheet title={copy('receiptCode')} close={() => showCode(false)}>
+            <Box style={{ alignItems: 'center' }}>
+              <T size={20} bold>
+                {sale.config.name}
+              </T>
+              <T muted>
+                #{sale.id.slice(-6)} · {m(sale.total)}
+              </T>
+              <PayQr value={reference} size={Math.min(290, width - 104)} />
+              <T center size={14} muted>
+                {copy('receiptHint')}
+              </T>
+            </Box>
+            <B label={copy('share')} icon={Share2} on={() => void Share.share({ message: txt })} />
+          </Sheet>
+        )}
         <Lines sale={sale} />
         <Box>
           <Row>
@@ -211,7 +233,7 @@ export function Payment({ t }: { t: Till }) {
           )}
           {sale.sats > 0 && (
             <T>
-              {sale.sats} sat · {demo ? 'Simulated' : 'Merchant accepted'}
+              {m(sale.total - sale.cash)} · {sale.sats} sat · {demo ? 'Simulated' : 'Merchant accepted'}
             </T>
           )}
           <B

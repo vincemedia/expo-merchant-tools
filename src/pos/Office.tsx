@@ -1,3 +1,6 @@
+import { Scan } from './Counter'
+import { chain } from './gateway'
+import { receiptPrefix, receiptFor, filters, searchSales, type Filter } from './receipts'
 import { catalogueCode } from './passport'
 import { TenderMark, Mark, ProductMark } from './marks'
 import { copy } from '../i18n/merchant'
@@ -8,6 +11,7 @@ import * as Sharing from 'expo-sharing'
 import { randomId } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import {
   Search,
+  ScanLine,
   ReceiptText,
   Landmark,
   Package,
@@ -136,7 +140,9 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     c = useColors(),
     [raw, V] = useState(''),
     [reason, D] = useState(''),
-    [period, Per] = useState('Today')
+    [period, Per] = useState('Today'),
+    [filter, filterBy] = useState<Filter>('All sales'),
+    [scanning, scan] = useState(false)
   const m = (n: number) => money(n, s.config.currency),
     paid = s.sales.filter(x => x.paid)
   const today = paid.filter(x => new Date(x.at).toDateString() === new Date().toDateString()),
@@ -399,35 +405,46 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     )
   if (page === 'Sales') {
     const term = raw.trim().toLowerCase()
-    const matches = s.sales.filter(x =>
-      [
-        x.id,
-        '#' + x.id.slice(-6),
-        x.invoice,
-        x.txid,
-        x.tender,
-        x.paid ? 'paid' : 'pending',
-        x.cash ? 'cash' : '',
-        m(x.total),
-        ...x.lines.flatMap(l => [l.name, l.passport?.gtin, l.passport?.serial])
-      ]
-        .join(' ')
-        .toLowerCase()
-        .includes(term)
-    )
+    const prefix = receiptPrefix(t.config!.owner, chain, t.demo)
+    const matches = searchSales(s, raw, filter, prefix)
+    const filtered = !!term || filter !== 'All sales'
     return (
       <Page style={{ gap: 10 }}>
-        <Field label={copy('receipts')} placeholder={copy('items')} value={raw} set={V} />
+        <Row>
+          <View style={{ flex: 1 }}>
+            <Field label={copy('receipts')} placeholder={copy('receiptHelp')} value={raw} set={V} />
+          </View>
+          <B soft label={copy('scanReceipt')} style={{ alignSelf: 'flex-end' }} on={() => scan(true)}>
+            <ScanLine color={c.ink} size={22} />
+          </B>
+        </Row>
+        <Pick label={copy('filterSales')} value={filter} values={[...filters]} set={v => filterBy(v as Filter)} />
+        {scanning && (
+          <Scan
+            close={() => scan(false)}
+            on={v => {
+              scan(false)
+              const match = receiptFor(s.sales, prefix, v)
+              if (match) t.receipt(match.id)
+              else t.fail(copy('noReceipt'))
+            }}
+          />
+        )}
         {!matches.length && (
           <Box style={{ alignItems: 'center', padding: 26 }}>
-            <Mark icon={term ? Search : ReceiptText} tone={c.blue} />
+            <Mark icon={filtered ? Search : ReceiptText} tone={c.blue} />
             <T center muted>
-              {term ? copy('emptySearch') : copy('emptySales')}
+              {filtered ? copy('emptySearch') : copy('emptySales')}
             </T>
             <B
               soft
-              label={term ? copy('clearFilter') : copy('start')}
-              on={() => (term ? V('') : go(shift ? 'Counter' : 'Shift'))}
+              label={filtered ? copy('clearFilter') : copy('start')}
+              on={() => {
+                if (filtered) {
+                  V('')
+                  filterBy('All sales')
+                } else go(shift ? 'Counter' : 'Shift')
+              }}
             />
           </Box>
         )}
