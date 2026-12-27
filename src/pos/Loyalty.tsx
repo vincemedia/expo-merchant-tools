@@ -139,24 +139,24 @@ export function Loyalty({ t }: { t: Till }) {
               {goal} stamps · {s.items[ix]?.name ?? 'Choose a product'}
             </T>
           </Box>
-          <Field label="Programme name" value={p.title} set={title => P({ ...p, title })} />
+          <Field label={copy('posProgrammeName')} value={p.title} set={title => P({ ...p, title })} />
           <Pick
-            label="Card colour"
+            label={copy('posCardColour')}
             values={Object.keys(colors)}
             colors={colors}
             value={p.color}
             set={v => P({ ...p, color: v as typeof p.color })}
           />
           <Pick
-            label="Free product"
+            label={copy('posFreeProduct')}
             values={names}
             value={names[ix] || 'Choose an item'}
             set={v => P({ ...p, reward: s.items[names.indexOf(v)].id })}
           />
-          <Field label="Spend per stamp" numeric value={step} set={S} />
-          <Field label="Stamps per reward (2–30)" numeric value={goal} set={G} />
+          <Field label={copy('posSpendPerStamp')} numeric value={step} set={S} />
+          <Field label={copy('posStampsPerReward230')} numeric value={goal} set={G} />
           <B
-            label="Save programme"
+            label={copy('posSaveProgramme')}
             disabled={!ready || t.busy}
             on={() =>
               void t.run(async () => {

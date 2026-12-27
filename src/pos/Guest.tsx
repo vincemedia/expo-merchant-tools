@@ -1,3 +1,4 @@
+import { copy } from '../i18n/merchant'
 import React from 'react'
 import { Image, Modal, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -73,7 +74,7 @@ export function Guest({ t, close }: { t: Till; close: () => void }) {
               )
             })}
           </Row>
-          <B label="Back to cashier" on={close} />
+          <B label={copy('posBackToCashier')} on={close} />
         </ScrollView>
       </SafeAreaView>
     </Modal>
@@ -110,7 +111,7 @@ export function CustomerPayment({
             {caption}
           </T>
           {children}
-          <B label="Back to cashier" on={close} />
+          <B label={copy('posBackToCashier')} on={close} />
         </ScrollView>
       </SafeAreaView>
     </Modal>

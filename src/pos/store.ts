@@ -13,23 +13,26 @@ const options = z
   .array(z.object({ name, price: amount }))
   .max(12)
   .optional()
-const product = z.object({
-  id,
-  name,
-  price: amount.positive(),
-  stock: amount,
-  barcode: z.string().trim().max(64),
-  category: name,
-  photo,
-  options,
-  tax: rate,
-  serialRequired: z.boolean().optional(),
-  rank: amount.optional(),
-  batch: name.optional(),
-  made: name.optional(),
-  expiry: name.optional(),
-  recall: name.optional()
-})
+const day = z.string().date().optional()
+const product = z
+  .object({
+    id,
+    name,
+    price: amount.positive(),
+    stock: amount,
+    barcode: z.string().trim().max(64),
+    category: name,
+    photo,
+    options,
+    tax: rate,
+    serialRequired: z.boolean().optional(),
+    rank: amount.optional(),
+    batch: name.optional(),
+    made: day,
+    expiry: day,
+    recall: name.optional()
+  })
+  .refine(v => !v.made || !v.expiry || v.made <= v.expiry, 'Expiry must follow production')
 const settings = z.object({
   name,
   currency: z.enum(['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'AUD']),

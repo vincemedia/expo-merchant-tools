@@ -7,6 +7,7 @@ import { Loyalty } from '../src/pos/Loyalty'
 import type { Till } from '../src/pos/useTill'
 import type { Scene } from '../src/pos/EmptyArt'
 
+jest.mock('expo-sqlite/kv-store', () => ({ getItemSync: jest.fn(), setItemSync: jest.fn() }))
 jest.mock('expo-camera', () => ({}))
 jest.mock('../src/ui/haptics', () => ({ haptics: { tap: jest.fn() } }))
 jest.mock('../src/ui/motion', () => ({ useReducedMotion: () => true }))

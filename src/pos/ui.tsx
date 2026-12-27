@@ -1,3 +1,4 @@
+import { copy } from '../i18n/merchant'
 import React, { createContext, useContext, useRef, useState, useEffect, type ReactNode } from 'react'
 import {
   Text,
@@ -272,7 +273,7 @@ export function Field({
         {focus && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Done editing"
+            accessibilityLabel={copy('posDoneEditing')}
             hitSlop={9}
             onPress={() => input.current?.blur()}
           >
@@ -338,7 +339,12 @@ export function Seg({ values, value, set }: { values: string[]; value: string; s
     </Row>
   )
 }
-export function Sheet({ title, close, children }: { title: string; close: () => void } & Kids) {
+export function Sheet({
+  title,
+  close,
+  children,
+  footer
+}: { title: string; close: () => void; footer?: React.ReactNode } & Kids) {
   const c = useColors(),
     safe = useSafeAreaInsets(),
     scroll = useRef<ScrollView>(null)
@@ -355,13 +361,13 @@ export function Sheet({ title, close, children }: { title: string; close: () => 
           backgroundColor: '#0007'
         }}
       >
-        <Pressable accessibilityLabel="Dismiss" onPress={close} style={{ position: 'absolute', inset: 0 }} />
+        <Pressable accessibilityLabel={copy('posDismiss')} onPress={close} style={{ position: 'absolute', inset: 0 }} />
         <Box style={{ maxHeight: '100%', width: '100%', maxWidth: 520, alignSelf: 'center', backgroundColor: c.bg }}>
           <Row>
             <T bold size={21} style={{ flex: 1 }}>
               {title}
             </T>
-            <B quiet label="Close" on={close}>
+            <B quiet label={copy('posClose')} on={close}>
               <X color={c.ink} />
             </B>
           </Row>
@@ -374,6 +380,7 @@ export function Sheet({ title, close, children }: { title: string; close: () => 
               {children}
             </ScrollView>
           </FormScroll.Provider>
+          {footer}
         </Box>
       </KeyboardAvoidingView>
     </Modal>
@@ -487,7 +494,11 @@ export function Pick({
       </Pressable>
       {anchor && (
         <Modal transparent onRequestClose={close} visible>
-          <Pressable accessibilityLabel="Close options" onPress={close} style={{ position: 'absolute', inset: 0 }} />
+          <Pressable
+            accessibilityLabel={copy('posCloseOptions')}
+            onPress={close}
+            style={{ position: 'absolute', inset: 0 }}
+          />
           <View
             accessibilityRole="menu"
             style={{

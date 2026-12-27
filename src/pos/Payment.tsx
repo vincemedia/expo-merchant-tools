@@ -102,7 +102,7 @@ function RepeatOrder({ t, sale, close }: { t: Till; sale: Sale; close: () => voi
       ) : (
         <>
           <T color={c.ink}>{reason}</T>
-          <B label="Back to counter" on={() => t.go('Counter')} />
+          <B label={copy('posBackToCounter')} on={() => t.go('Counter')} />
         </>
       )}
     </Sheet>
@@ -273,7 +273,7 @@ export function Payment({ t }: { t: Till }) {
           </CustomerPayment>
         )}
         <B label={copy('newSale')} icon={Plus} on={() => go(t.shift ? 'Counter' : 'Shift')} />
-        <B soft label="Show customer receipt" on={() => display(true)} />
+        <B soft label={copy('posShowCustomerReceipt')} on={() => display(true)} />
         <Row>
           <B
             soft
@@ -328,7 +328,7 @@ export function Payment({ t }: { t: Till }) {
           </Sheet>
         )}
         <Lines sale={sale} />
-        <Disclosure label="Print or save PDF">
+        <Disclosure label={copy('posPrintOrSavePDF')}>
           <T muted>Use AirPrint or your installed printer service. Choose 80 mm for a compatible receipt printer.</T>
           <Row>
             {(['PDF', 'Print', '80 mm'] as const).map(x => (
@@ -390,13 +390,13 @@ export function Payment({ t }: { t: Till }) {
             <Box>
               <T bold>Up to {m(refundable)}</T>
               <T muted>{copy('noFunds')}</T>
-              <Field label="Amount" numeric value={refund} set={H} placeholder={m(refundable)} />
+              <Field label={copy('posAmount')} numeric value={refund} set={H} placeholder={m(refundable)} />
               {!!refund && !canRequest && (
                 <T color={c.red}>
                   Enter an amount from {m(1)} to {m(refundable)}.
                 </T>
               )}
-              <Field label="Reason" value={reason} set={D} placeholder={copy('refundHint')} />
+              <Field label={copy('posReason')} value={reason} set={D} placeholder={copy('refundHint')} />
               <B
                 disabled={!reason.trim() || !canRequest || t.busy}
                 label={copy('saveRefund')}
@@ -423,7 +423,7 @@ export function Payment({ t }: { t: Till }) {
         <Box>
           <T bold>Check previous sale</T>
           <T>The store hasn’t confirmed the update. Don’t collect cash again.</T>
-          <B label="Retry same sale" on={() => void run(() => t.retry())} />
+          <B label={copy('posRetrySameSale')} on={() => void run(() => t.retry())} />
         </Box>
       </Page>
     )
@@ -489,7 +489,7 @@ export function Payment({ t }: { t: Till }) {
                   </T>
                   <T center>{copy('doNotCollect')}</T>
                   <B
-                    label="Retry confirmation"
+                    label={copy('posRetryConfirmation')}
                     disabled={t.busy}
                     on={() => {
                       setAttempt(0)
@@ -517,7 +517,7 @@ export function Payment({ t }: { t: Till }) {
                   <T center muted>
                     Wait for “Paid” on this till before handing over the order.
                   </T>
-                  <B soft label="Show customer QR" on={() => display(true)} />
+                  <B soft label={copy('posShowCustomerQR')} on={() => display(true)} />
                   {guest && (
                     <CustomerPayment
                       shop={stored.config.name}
@@ -744,7 +744,7 @@ export function Payment({ t }: { t: Till }) {
         {!free && (
           <B
             soft
-            label="Customer view"
+            label={copy('posCustomerView')}
             on={() => {
               V('')
               setSplit(false)

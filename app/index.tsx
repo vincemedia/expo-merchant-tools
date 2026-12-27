@@ -20,7 +20,7 @@ import { useTill, type PageName } from '../src/pos/useTill'
 import { chain } from '../src/pos/gateway'
 import { Payment } from '../src/pos/Payment'
 import { Counter } from '../src/pos/Counter'
-import { SaleHelp } from '../src/pos/SaleHelp'
+import { SaleHelp, Guide } from '../src/pos/SaleHelp'
 import { Setup } from '../src/pos/Setup'
 import { Office } from '../src/pos/Office'
 import { Loyalty } from '../src/pos/Loyalty'
@@ -35,6 +35,11 @@ export default function Merchant() {
   const [theme, set] = useState(Storage.getItemSync('appearance') || 'System'),
     scheme = useColorScheme()
   const c = theme === 'Dark' || (theme === 'System' && scheme === 'dark') ? dark : light
+  const [guided, guide] = useState(false)
+  const walkthrough = t.demo && ['Counter', 'Basket', 'Checkout', 'Payment', 'Receipt'].includes(page)
+  useEffect(() => {
+    if (!walkthrough) guide(false)
+  }, [walkthrough])
   const nav = [
     ['Today', House],
     ['Counter', Store],
@@ -98,7 +103,9 @@ export default function Merchant() {
                   {t.demo ? 'Demo café' : chain === 'main' ? 'Mainnet' : 'Testnet'} · {t.owner ? 'Owner' : config.name}
                 </T>
               </View>
-              {['Counter', 'Basket', 'Checkout'].includes(page) && !t.job && !t.ticket && <SaleHelp demo={t.demo} />}
+              {['Counter', 'Basket', 'Checkout'].includes(page) && !t.job && !t.ticket && (
+                <SaleHelp demo={t.demo} start={guided ? undefined : () => guide(true)} />
+              )}
               {page === 'Counter' && <B label={'Held ' + s.tabs.length} icon={Bookmark} soft on={() => go('Tabs')} />}
               {t.busy ? (
                 <ActivityIndicator />
@@ -112,6 +119,7 @@ export default function Merchant() {
               )}
             </Row>
           )}
+          {guided && walkthrough && <Guide t={t} stop={() => guide(false)} />}
           {!!config && !t.demo && (t.offline || t.queue.length > 0) && (
             <B
               soft
@@ -124,11 +132,13 @@ export default function Merchant() {
             />
           )}
           {!!t.error && (
-            <B label="Dismiss error" quiet on={() => t.fail('')}>
-              <T color={c.red} size={14}>
-                {t.error.slice(0, 240)}
-              </T>
-            </B>
+            <View accessibilityRole="alert" accessibilityLiveRegion="assertive">
+              <B label={'Dismiss error · ' + t.error.slice(0, 240)} quiet on={() => t.fail('')}>
+                <T color={c.red} size={14}>
+                  {t.error.slice(0, 240)}
+                </T>
+              </B>
+            </View>
           )}
           {!config ? (
             <Setup t={t} />

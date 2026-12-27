@@ -99,7 +99,7 @@ export function Cards({
           )}
           {d.pending ? (
             <B
-              label="Retry saved update"
+              label={copy('posRetrySavedUpdate')}
               on={() =>
                 void t.run(async () => {
                   const r = await w.retry()
@@ -109,12 +109,12 @@ export function Cards({
               }
             />
           ) : d.fulfil ? (
-            <B label="Record free product" on={() => void t.run(finish)} />
+            <B label={copy('posRecordFreeProduct')} on={() => void t.run(finish)} />
           ) : (
             <>
               {!!serials.length && (
                 <Pick
-                  label="Card"
+                  label={copy('posCard')}
                   value={cardNames[serials.indexOf(serial)] ?? 'New card'}
                   values={['New card', ...cardNames]}
                   set={v => {
@@ -139,7 +139,7 @@ export function Cards({
                 <>
                   <T muted>To make a new card, scan the customer’s wallet identity code.</T>
                   <Disclosure label={copy('manualCard')}>
-                    <Field label="Customer wallet identity" value={recipient} set={R} />
+                    <Field label={copy('posCustomerWalletIdentity')} value={recipient} set={R} />
                   </Disclosure>
                   {!!recipient && (
                     <T>
@@ -206,14 +206,14 @@ export function Cards({
         <Disclosure label={copy('funding')}>
           <Box>
             <T>{copy('fundHelp')}</T>
-            <Disclosure label="Protect this till">
+            <Disclosure label={copy('posProtectThisTill')}>
               <T>
                 Save a new encrypted copy after each update. Restore only with the same cashier wallet on an empty
                 replacement device. Never run two copies.
               </T>
               <B
                 soft
-                label="Save encrypted backup"
+                label={copy('posSaveEncryptedBackup')}
                 disabled={t.busy}
                 on={() =>
                   void t.run(async () => {
@@ -232,7 +232,7 @@ export function Cards({
               />
               <B
                 soft
-                label="Restore encrypted backup"
+                label={copy('posRestoreEncryptedBackup')}
                 disabled={t.busy}
                 on={() =>
                   void t.run(async () => {
@@ -253,7 +253,11 @@ export function Cards({
               {Math.max(0, 15000 - (d.date === new Date().toISOString().slice(0, 10) ? d.spent : 0)) +
                 ' sat left today'}
             </T>
-            <B soft label="Check fee balance" on={() => void t.run(async () => balanceNow(await w.checkBalance()))} />
+            <B
+              soft
+              label={copy('posCheckFeeBalance')}
+              on={() => void t.run(async () => balanceNow(await w.checkBalance()))}
+            />
             {balance !== undefined && (
               <T bold>
                 {balance +
@@ -263,17 +267,21 @@ export function Cards({
                   (balance < 4500 ? ' · Low funds' : '')}
               </T>
             )}
-            <B soft label="Find deposit" on={() => void t.run(async () => balanceNow(await w.findFunding()))} />
-            <B soft label="Scan funding output" on={() => S('fund')} />
-            <B soft label="Show funding address" on={() => void t.run(async () => show(await w.funding()))} />
+            <B
+              soft
+              label={copy('posFindDeposit')}
+              on={() => void t.run(async () => balanceNow(await w.findFunding()))}
+            />
+            <B soft label={copy('posScanFundingOutput')} on={() => S('fund')} />
+            <B soft label={copy('posShowFundingAddress')} on={() => void t.run(async () => show(await w.funding()))} />
             {!!address && (
               <>
                 <T>{address}</T>
                 <PayQr value={address} size={185} />
 
-                <Field label="Funding transaction ID and output (txid.0)" value={fund} set={F} />
+                <Field label={copy('posFundingTransactionIDAndOutputTxid0')} value={fund} set={F} />
                 <B
-                  label="Use funding output"
+                  label={copy('posUseFundingOutput')}
                   on={() =>
                     void t.run(async () => {
                       await w.funding(fund)

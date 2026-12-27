@@ -52,7 +52,7 @@ export function Scan({
         (!p?.granted ? (
           <>
             <T>Camera access is needed to read the code.</T>
-            <B label="Allow camera" on={() => void ask()} />
+            <B label={copy('posAllowCamera')} on={() => void ask()} />
           </>
         ) : (
           <CameraView
@@ -281,7 +281,7 @@ export function Counter({ t }: { t: Till }) {
         {undo && (
           <B
             soft
-            label="Undo removal"
+            label={copy('posUndoRemoval')}
             on={() => {
               basket(undo)
               restore(undefined)
@@ -604,7 +604,7 @@ export function Counter({ t }: { t: Till }) {
       )}
       {!wide && count > 0 && (
         <B
-          label="View basket"
+          label={copy('posViewBasket')}
           hint={count + (count === 1 ? ' item, ' : ' items, ') + m(sum.total)}
           on={() => go('Basket')}
           style={{ paddingHorizontal: 18, minHeight: 54 }}
@@ -630,14 +630,18 @@ export function Counter({ t }: { t: Till }) {
         </View>
       )}
       {notes && (
-        <Sheet title="Order notes" close={() => note(false)}>
+        <Sheet title={copy('posOrderNotes')} close={() => note(false)}>
           <Seg
             values={['No preference', 'Eat in', 'Takeaway']}
             value={b.service || 'No preference'}
             set={v => basket({ ...b, service: v === 'No preference' ? undefined : (v as typeof b.service) })}
           />
-          <Field label="Name or instructions" value={b.note || ''} set={v => basket({ ...b, note: v.slice(0, 240) })} />
-          <B label="Done" on={() => note(false)} />
+          <Field
+            label={copy('posNameOrInstructions')}
+            value={b.note || ''}
+            set={v => basket({ ...b, note: v.slice(0, 240) })}
+          />
+          <B label={copy('posDone')} on={() => note(false)} />
         </Sheet>
       )}
       {customize && (
@@ -794,7 +798,7 @@ export function Counter({ t }: { t: Till }) {
             {dialog === 'Cancel order' && (
               <B
                 quiet
-                label="Keep order"
+                label={copy('posKeepOrder')}
                 on={() => {
                   show('')
                   t.fail('')

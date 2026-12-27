@@ -1,3 +1,4 @@
+import { copy } from '../i18n/merchant'
 import React, { useState } from 'react'
 import { Image, View } from 'react-native'
 import { Camera, ImagePlus, FileUp, Star, Plus, Trash2 } from 'lucide-react-native'
@@ -37,12 +38,12 @@ export function Photo({ value, set }: { value?: string; set: (v?: string) => voi
       {!!value && (
         <Row>
           <Image source={{ uri: value }} style={{ width: 68, height: 68, borderRadius: 18 }} />
-          <B quiet label="Remove photo" on={() => set()} />
+          <B quiet label={copy('posRemovePhoto')} on={() => set()} />
         </Row>
       )}
       <Row>
-        <B icon={Camera} soft label="Camera" on={() => void select(true)} style={{ flex: 1 }} />
-        <B icon={ImagePlus} soft label="Photos" on={() => void select(false)} style={{ flex: 1 }} />
+        <B icon={Camera} soft label={copy('posCamera')} on={() => void select(true)} style={{ flex: 1 }} />
+        <B icon={ImagePlus} soft label={copy('posPhotos')} on={() => void select(false)} style={{ flex: 1 }} />
       </Row>
       {!!message && <T>{message}</T>}
     </>
@@ -56,7 +57,7 @@ export function ImportProducts({ t }: { t: Till }) {
       <B
         icon={FileUp}
         soft
-        label="Import CSV"
+        label={copy('posImportCSV')}
         on={() =>
           void t.run(async () => {
             const { getDocumentAsync } = await import('expo-document-picker')
@@ -70,7 +71,7 @@ export function ImportProducts({ t }: { t: Till }) {
         }
       />
       {items.length > 0 && (
-        <Sheet title="Check import" close={() => set([])}>
+        <Sheet title={copy('posCheckImport')} close={() => set([])}>
           <T muted>New products only. Check prices and stock before saving.</T>
           {items.map(i => (
             <T key={i.id}>
@@ -101,7 +102,7 @@ export function Details({ t, item, set }: { t: Till; item: Item; set: (item: Ite
     [message, error] = useState('')
   const update = (patch: Partial<Item>) => set({ ...item, ...patch })
   return (
-    <Disclosure label="Photo, extras and product details">
+    <Disclosure label={copy('posPhotoExtrasAndProductDetails')}>
       <Photo value={item.photo} set={photo => update({ photo })} />
       <B
         soft
@@ -113,7 +114,7 @@ export function Details({ t, item, set }: { t: Till; item: Item; set: (item: Ite
       {!!item.rank && (
         <Field
           numeric
-          label="Position in favourites"
+          label={copy('posPositionInFavourites')}
           value={String(item.rank)}
           set={v => update({ rank: Number(v.replace(/\D/g, '').slice(0, 5)) })}
         />
@@ -129,12 +130,12 @@ export function Details({ t, item, set }: { t: Till; item: Item; set: (item: Ite
             on={() => update({ options: item.options?.filter((_, j) => i !== j) })}
           />
         ))}
-        <Field label="Extra name" value={name} set={N} placeholder="Oat milk" />
-        <Field label="Extra price" numeric value={price} set={P} />
+        <Field label={copy('posExtraName')} value={name} set={N} placeholder={copy('posOatMilk')} />
+        <Field label={copy('posExtraPrice')} numeric value={price} set={P} />
         <B
           icon={Plus}
           soft
-          label="Add extra"
+          label={copy('posAddExtra')}
           disabled={!name.trim() || !price || (item.options || []).length >= 12}
           on={() => {
             try {
@@ -154,7 +155,7 @@ export function Details({ t, item, set }: { t: Till; item: Item; set: (item: Ite
         {!!message && <T>{message}</T>}
       </Box>
       <Field
-        label="Tax rate (%)"
+        label={copy('posTaxRate')}
         placeholder={'Shop rate · ' + t.s.config.tax / 100 + '%'}
         numeric
         value={tax}
@@ -166,16 +167,20 @@ export function Details({ t, item, set }: { t: Till; item: Item; set: (item: Ite
         }}
       />
       <Pick
-        label="Serial number"
+        label={copy('posSerialNumber')}
         values={['Optional', 'Required']}
         value={item.serialRequired ? 'Required' : 'Optional'}
         set={v => update({ serialRequired: v === 'Required' })}
       />
-      <Field label="Batch" value={item.batch || ''} set={v => update({ batch: v || undefined })} />
-      <Field label="Made (YYYY-MM-DD)" value={item.made || ''} set={v => update({ made: v || undefined })} />
-      <Field label="Expires (YYYY-MM-DD)" value={item.expiry || ''} set={v => update({ expiry: v || undefined })} />
+      <Field label={copy('posBatch')} value={item.batch || ''} set={v => update({ batch: v || undefined })} />
+      <Field label={copy('posMadeYYYYMMDD')} value={item.made || ''} set={v => update({ made: v || undefined })} />
       <Field
-        label="Recall reason · blocks sales"
+        label={copy('posExpiresYYYYMMDD')}
+        value={item.expiry || ''}
+        set={v => update({ expiry: v || undefined })}
+      />
+      <Field
+        label={copy('posRecallReasonBlocksSales')}
         value={item.recall || ''}
         set={v => update({ recall: v || undefined })}
       />

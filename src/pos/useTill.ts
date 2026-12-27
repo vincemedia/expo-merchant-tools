@@ -113,7 +113,12 @@ export function useTill() {
     try {
       await fn()
     } catch (e) {
-      E(e instanceof Error ? e.message : 'Unable to finish. Try again.')
+      const message = e instanceof Error ? e.message : ''
+      if (/network request failed|fetch failed|timed out|aborted|JSON Parse error/i.test(message))
+        E('Can’t reach the service. Check the connection and retry the same order.')
+      else if (!message || message.length > 240 || /https?:|[a-f0-9]{64}|^\s*[[{]/i.test(message))
+        E('Unable to finish. Check the details and try again. Keep any pending payment open.')
+      else E(message)
     } finally {
       L(false)
       running.current = false

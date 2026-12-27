@@ -1,3 +1,4 @@
+import { copy } from '../i18n/merchant'
 import React, { useState } from 'react'
 import { View } from 'react-native'
 import { B, T, Box, Field, Page, Row, Disclosure, Pick, useColors } from './ui'
@@ -18,7 +19,7 @@ export function Kitchen({ t }: { t: Till }) {
       {!tickets.length && (
         <EmptyState
           scene="held"
-          title="No kitchen tickets"
+          title={copy('posNoKitchenTickets')}
           hint={
             t.s.config.kitchen
               ? 'Paid orders appear here until collected.'
@@ -60,17 +61,17 @@ export function CashLog({ t }: { t: Till }) {
     [reason, R] = useState(''),
     [direction, D] = useState<'In' | 'Out' | 'Petty cash'>('In')
   return (
-    <Disclosure label="Cash in or out">
+    <Disclosure label={copy('posCashInOrOut')}>
       <Pick
-        label="Movement"
+        label={copy('posMovement')}
         value={direction}
         values={['In', 'Out', 'Petty cash']}
         set={v => D(v as typeof direction)}
       />
-      <Field label="Cash amount" numeric value={amount} set={A} />
-      <Field label="Reason" value={reason} set={R} />
+      <Field label={copy('posCashAmount')} numeric value={amount} set={A} />
+      <Field label={copy('posReason')} value={reason} set={R} />
       <B
-        label="Record movement"
+        label={copy('posRecordMovement')}
         disabled={t.busy || !reason.trim() || !amount}
         on={() =>
           void t.run(async () => {
@@ -101,17 +102,17 @@ export function Review({ t, x }: { t: Till; x: Store['requests'][number] }) {
         </T>
       )}
       {t.owner && x.status !== 'Resolved' && x.status !== 'Declined' && (
-        <Disclosure label="Review request">
+        <Disclosure label={copy('posReviewRequest')}>
           <T muted>This records a decision only. No money moves.</T>
           <Pick
-            label="Decision"
+            label={copy('posDecision')}
             value={status}
             values={['Approved', 'Declined', 'Resolved']}
             set={v => S(v as typeof status)}
           />
-          <Field label="Review note" value={note} set={N} />
+          <Field label={copy('posReviewNote')} value={note} set={N} />
           <B
-            label="Save decision"
+            label={copy('posSaveDecision')}
             disabled={t.busy || !note.trim() || x.status === status}
             on={() =>
               void t.run(async () => {
@@ -169,7 +170,7 @@ export function Overview({ t, range }: { t: Till; range: ReturnType<typeof perio
       <T>{(count / range.sales.length).toFixed(1) + ' items per order · ' + m(discount) + ' in discounts'}</T>
       <T>{voids + ' cancellations · ' + rewards + ' rewards redeemed'}</T>
       <T>{range.sales.filter(x => seen.has(x.id)).length + ' receipts stamped on this till'}</T>
-      <Disclosure label="Products and stock cover">
+      <Disclosure label={copy('posProductsAndStockCover')}>
         <T muted>Most to least sold. Days left use the selected period’s sales pace.</T>
         {products.map(x => (
           <Row key={x.id}>
@@ -181,7 +182,7 @@ export function Overview({ t, range }: { t: Till; range: ReturnType<typeof perio
           </Row>
         ))}
       </Disclosure>
-      <Disclosure label="Sales by cashier">
+      <Disclosure label={copy('posSalesByCashier')}>
         {[...staff].map(([user, v]) => (
           <T key={user}>
             {user === t.config?.owner ? 'Owner' : s.staff[user] || user.slice(-8)} · {v.count} · {m(v.total)}
@@ -196,13 +197,13 @@ export function Health({ t }: { t: Till }) {
   const sales = t.s.sales.filter(x => x.tender === 'BSV')
   return (
     <Page>
-      {!sales.length && <EmptyState scene="bsv" title="No BSV sales yet" action={orderAction(t)} />}
+      {!sales.length && <EmptyState scene="bsv" title={copy('posNoBSVSalesYet')} action={orderAction(t)} />}
       {sales.map(x => (
         <Box key={x.id}>
           <T bold>{'#' + x.id.slice(-6) + ' · ' + money(x.total - x.cash, t.s.config.currency)}</T>
           <T>{states[x.id] || (x.paid ? 'Network verified at checkout' : 'Pending · do not collect again')}</T>
           {x.paid ? (
-            <B soft label="View receipt" on={() => t.receipt(x.id)} />
+            <B soft label={copy('posViewReceipt')} on={() => t.receipt(x.id)} />
           ) : (
             <T muted>Check the original invoice. Only an accepted receipt can finish this order.</T>
           )}

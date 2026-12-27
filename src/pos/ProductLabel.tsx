@@ -26,7 +26,7 @@ export function Evidence({ label }: { label: Passport }) {
           void Linking.openURL(verificationLink(label)).catch(() => fail(true))
         }}
       />
-      <Disclosure label="Check evidence here">
+      <Disclosure label={copy('posCheckEvidenceHere')}>
         <T muted>
           Send the product code and serial to dpp.bsvb.net. Its report checks digital records. It can’t prove that the
           physical item is genuine.

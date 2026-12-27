@@ -28,9 +28,9 @@ export function Business({
     [tax, TAX] = useState(String(config.tax / 100))
   return (
     <Box>
-      <Field label="Shop name" value={cfg.name} set={name => S({ ...cfg, name })} />
+      <Field label={copy('posShopName')} value={cfg.name} set={name => S({ ...cfg, name })} />
       <Pick
-        label="Currency"
+        label={copy('posCurrency')}
         values={locked ? [cfg.currency] : ['EUR', 'GBP', 'USD', 'CAD', 'AUD', 'CHF']}
         value={cfg.currency}
         set={v => S({ ...cfg, currency: v as Settings['currency'] })}
@@ -40,7 +40,7 @@ export function Business({
           {copy('taxLocked')}
         </T>
       )}
-      <Field label="Tax rate (%)" numeric value={tax} set={TAX} />
+      <Field label={copy('posTaxRate')} numeric value={tax} set={TAX} />
       <Seg
         values={['Tax included', 'Add tax']}
         value={cfg.included ? 'Tax included' : 'Add tax'}
@@ -49,27 +49,27 @@ export function Business({
       <T muted size={14}>
         {cfg.included ? 'The price on each item already includes tax.' : 'The till adds tax at checkout.'}
       </T>
-      <Disclosure label="Branding and shop preferences">
+      <Disclosure label={copy('posBrandingAndShopPreferences')}>
         <Photo value={cfg.logo} set={logo => S({ ...cfg, logo })} />
         <Field
-          label="Receipt message"
+          label={copy('posReceiptMessage')}
           value={cfg.footer || ''}
           set={footer => S({ ...cfg, footer: footer.slice(0, 160) })}
         />
         <Field
-          label="Shop time zone"
+          label={copy('posShopTimeZone')}
           value={cfg.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}
           set={zone => S({ ...cfg, zone })}
         />
         <Pick
-          label="Kitchen tickets"
+          label={copy('posKitchenTickets')}
           value={cfg.kitchen ? 'On' : 'Off'}
           values={['Off', 'On']}
           set={v => S({ ...cfg, kitchen: v === 'On' })}
         />
       </Disclosure>
       <B
-        label="Save shop"
+        label={copy('posSaveShop')}
         disabled={!cfg.name.trim() || !/^\d{1,2}([.,]\d{1,2})?$/.test(tax)}
         on={() =>
           save({ ...cfg, zone: cfg.zone || Intl.DateTimeFormat().resolvedOptions().timeZone, tax: parseAmount(tax) })
@@ -336,7 +336,7 @@ export function Team({ t }: { t: Till }) {
       )}
       <B
         soft
-        label="Enable BSV on this owner till"
+        label={copy('posEnableBSVOnThisOwnerTill')}
         on={() =>
           void t.run(async () => {
             const info = await t.api.info(gateway)
@@ -361,7 +361,7 @@ export function Team({ t }: { t: Till }) {
           <T>{t.config!.api}</T>
         </Box>
       )}
-      <B soft label="Refresh team" on={() => void t.run(load)} />
+      <B soft label={copy('posRefreshTeam')} on={() => void t.run(load)} />
       {people?.map(p => (
         <Box key={p.identity}>
           <T bold>

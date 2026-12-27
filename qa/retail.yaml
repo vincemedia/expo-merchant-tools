@@ -1,0 +1,47 @@
+appId: com.vincemedia.merchanttools
+---
+- tapOn:
+    text: 'Open demo café'
+    optional: true
+- tapOn: 'More'
+- tapOn: 'Stock'
+- tapOn: 'Cappuccino'
+- scrollUntilVisible:
+    element: 'Photo, extras and product details'
+    direction: DOWN
+- tapOn: 'Photo, extras and product details'
+- scrollUntilVisible:
+    element: 'Add extra'
+    direction: DOWN
+- tapOn:
+    id: 'input-Extra name'
+- inputText: 'Oat'
+- tapOn: 'Done editing'
+- tapOn:
+    id: 'input-Extra price'
+- inputText: '0.50'
+- tapOn: 'Done editing'
+- tapOn: 'Add extra'
+- tapOn: 'Save product'
+- tapOn: 'Back'
+- tapOn: 'Counter'
+- tapOn: 'Cappuccino'
+- tapOn: 'Oat.*0.50'
+- tapOn: 'Add to basket.*4.00'
+- tapOn: 'View basket'
+- tapOn: 'Order notes'
+- tapOn: 'Takeaway'
+- tapOn: 'Done'
+- tapOn: 'Review.*4.00'
+- tapOn: 'Customer view'
+- tapOn: '10%'
+- assertVisible: '.*4.40'
+- tapOn: 'Back to cashier'
+- tapOn: 'Cash'
+- tapOn: 'Exact'
+- tapOn: 'Confirm cash received'
+- assertVisible: '.*Paid.*Cash.*'
+- tapOn: 'Show customer receipt'
+- assertVisible: '.*4.40'
+- tapOn: 'Back to cashier'
+- tapOn: 'New sale'

@@ -21,7 +21,7 @@ const pos = byFile
   .reduce((n, [, count]) => n + count, 0)
 const total = byFile.reduce((n, [, count]) => n + count, 0) - pos
 test('track outstanding English POS copy separately from the consumer wallet', () => {
-  expect(pos).toBeLessThanOrEqual(79)
+  expect(pos).toBeLessThanOrEqual(42)
 })
 
 describe('the bundle', () => {

@@ -1,5 +1,5 @@
 import { Kitchen, CashLog, Review, Overview, Health } from './Operations'
-import { calendar, periodSales, taxSummary } from './reports'
+import { calendar, periodSales, taxSummary, validDay } from './reports'
 import { lineName } from './store'
 import { Details, ImportProducts } from './CatalogueEditor'
 import { lowStock, stockList } from './inventory'
@@ -156,6 +156,33 @@ function Stock({ t }: { t: Till }) {
       {item && !scanning && (
         <Sheet
           title={original ? 'Edit product' : 'Add product'}
+          footer={
+            <>
+              {!!t.error && <T color={c.red}>{t.error}</T>}
+              <B
+                label={copy('posSaveProduct')}
+                disabled={!item.name.trim() || !item.category.trim() || t.busy || stale}
+                on={() =>
+                  void t.run(async () => {
+                    check(
+                      (!item.made || validDay(item.made)) &&
+                        (!item.expiry || validDay(item.expiry)) &&
+                        (!item.made || !item.expiry || item.made <= item.expiry),
+                      'Use dates like 2026-03-31. Expiry must follow production.'
+                    )
+                    check(count <= 100000000 && parseAmount(price) > 0, 'Enter whole units and a positive price')
+                    await t.submit({
+                      type: 'item',
+                      expected: original,
+                      movement,
+                      item: { ...item, barcode: catalogueCode(item.barcode), price: parseAmount(price), stock: count }
+                    })
+                    I(undefined)
+                  })
+                }
+              />
+            </>
+          }
           close={() => {
             I(undefined)
             t.fail('')
@@ -170,8 +197,8 @@ function Stock({ t }: { t: Till }) {
               set={v => I({ ...item, [f]: v })}
             />
           ))}
-          <Field label="Price" numeric value={price} set={P} />
-          <Field label="Stock" numeric value={qty} set={Q} />
+          <Field label={copy('posPrice')} numeric value={price} set={P} />
+          <Field label={copy('posStock')} numeric value={qty} set={Q} />
           {original && (
             <Row>
               {[1, 5, 10].map(n => (
@@ -189,7 +216,7 @@ function Stock({ t }: { t: Till }) {
           )}
           {original && count !== original.stock && (
             <Pick
-              label="Stock movement"
+              label={copy('posStockMovement')}
               value={movement}
               values={['Correction', 'Delivery', 'Waste', 'Damage']}
               set={v => move(v as typeof movement)}
@@ -200,30 +227,14 @@ function Stock({ t }: { t: Till }) {
               Stock after saving · {original.stock} → {count}
             </T>
           )}
-          <B
-            label="Save product"
-            disabled={!item.name.trim() || !item.category.trim() || t.busy || stale}
-            on={() =>
-              void t.run(async () => {
-                check(count <= 100000000 && parseAmount(price) > 0, 'Enter whole units and a positive price')
-                await t.submit({
-                  type: 'item',
-                  expected: original,
-                  movement,
-                  item: { ...item, barcode: catalogueCode(item.barcode), price: parseAmount(price), stock: count }
-                })
-                I(undefined)
-              })
-            }
-          />
-          <B soft icon={ScanLine} label="Scan product barcode" on={() => scan(true)} />
+          <B soft icon={ScanLine} label={copy('posScanProductBarcode')} on={() => scan(true)} />
           <Details item={item} set={I} t={t} />
-          {!!t.error && <T color={c.red}>{t.error}</T>}
+
           {stale && (
             <B
               soft
               icon={RefreshCw}
-              label="Reload product"
+              label={copy('posReloadProduct')}
               disabled={t.busy}
               on={() =>
                 void t.run(async () => {
@@ -261,17 +272,21 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
           {t.queue.length + ' cash sales to sync'}
         </T>
         <T>Cash already collected. These sales are saved on this till. Sync before closing or switching staff.</T>
-        <B label="Sync cash sales" disabled={t.busy || t.offline || !t.queue.length} on={() => void run(t.flush)} />
-        <B soft label="Back to counter" on={() => go('Counter')} />
+        <B
+          label={copy('posSyncCashSales')}
+          disabled={t.busy || t.offline || !t.queue.length}
+          on={() => void run(t.flush)}
+        />
+        <B soft label={copy('posBackToCounter')} on={() => go('Counter')} />
         {[...t.queue].reverse().map(x => (
           <Box key={x.id}>
             <T bold>{'#' + x.id.slice(-6) + ' · ' + m(x.action.offline!.total)}</T>
             <T>{x.action.basket.lines.map(l => l.qty + ' × ' + lineName(l)).join(', ')}</T>
             <T bold>{'Change · ' + m(x.action.cash - x.action.offline!.total)}</T>
             {t.conflict === x.id && (
-              <Disclosure label="Store rejected this order">
+              <Disclosure label={copy('posStoreRejectedThisOrder')}>
                 <T>Check with the owner. Retry after fixing stock or return the cash before removing it.</T>
-                <B alert label="I returned the cash · log cancellation" on={() => void run(t.returnRejected)} />
+                <B alert label={copy('posIReturnedTheCashLogCancellation')} on={() => void run(t.returnRejected)} />
               </Disclosure>
             )}
           </Box>
@@ -302,14 +317,14 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     return (
       <Page>
         <Box>
-          <Pick label="Default payment" value={t.preferred} values={['BSV', 'Cash']} set={t.rememberTender} />
+          <Pick label={copy('posDefaultPayment')} value={t.preferred} values={['BSV', 'Cash']} set={t.rememberTender} />
           {t.demo && (
-            <Disclosure label="Reset demo">
+            <Disclosure label={copy('posResetDemo')}>
               <T>This deletes practice orders, cards and stock changes on this device.</T>
-              <B alert label="Delete practice data" on={t.resetDemo} />
+              <B alert label={copy('posDeletePracticeData')} on={t.resetDemo} />
             </Disclosure>
           )}
-          <Pick label="Appearance" value={theme} values={['System', 'Light', 'Dark']} set={setTheme} />
+          <Pick label={copy('posAppearance')} value={theme} values={['System', 'Light', 'Dark']} set={setTheme} />
         </Box>
         {owner && (
           <Business
@@ -405,7 +420,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
             </T>
             <T>{x.basket.lines.map(l => l.qty + ' × ' + lineName(l)).join(', ')}</T>
             <B
-              label="Resume"
+              label={copy('posResume')}
               disabled={!!t.b.lines.length || !shift}
               on={() => {
                 t.basket({ ...x.basket, tab: x.id })
@@ -445,7 +460,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
             </Box>
             <B
               soft
-              label="Export BSV receipts"
+              label={copy('posExportBSVReceipts')}
               on={() =>
                 void run(() =>
                   csv('bsv', [
@@ -457,7 +472,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
             />
           </>
         )}
-        <B soft={!lots.length} label="View requests" on={() => go('Requests')} />
+        <B soft={!lots.length} label={copy('posViewRequests')} on={() => go('Requests')} />
         {lots.map(x => (
           <B key={x.id} label={'Receipt ' + x.id} soft on={() => t.receipt(x.id)}>
             <View style={{ flex: 1 }}>
@@ -481,8 +496,8 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
           <Disclosure label={copy('newWithdrawal')}>
             <Box>
               <T muted>This saves a note for the owner. It won’t send any money.</T>
-              <Field label="Amount" numeric value={raw} set={V} />
-              <Field label="Reason" value={reason} set={D} />
+              <Field label={copy('posAmount')} numeric value={raw} set={V} />
+              <Field label={copy('posReason')} value={reason} set={D} />
               <B
                 label={copy('request')}
                 disabled={!raw || !reason || t.busy}
@@ -500,7 +515,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
         {owner && s.requests.length > 0 && (
           <B
             soft
-            label="Export requests"
+            label={copy('posExportRequests')}
             on={() =>
               void run(() =>
                 csv('requests', [
@@ -553,7 +568,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
           <EmptyState scene="receipts" title={copy('emptyAudit')} hint={copy('auditHint')} action={orderAction(t)} />
         ) : (
           <B
-            label="Export activity"
+            label={copy('posExportActivity')}
             on={() =>
               void run(() =>
                 csv('audit', [
@@ -704,6 +719,17 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     }
     const restock = s.items.filter(i => i.stock <= lowStock).length
     const stockAlert = restock ? restock + ' to restock' : ''
+    const tasks: [PageName, string, boolean][] = [
+      ['Shift', 'Open your shift', !!shift],
+      ['Counter', 'Complete a sale', s.sales.some(x => x.paid && x.user === t.user)]
+    ]
+    if (owner)
+      tasks.unshift(
+        ['Settings', 'Confirm shop details', !!s.config.zone],
+        ['Stock', 'Add products', s.items.length > 0],
+        ['Team', 'Approve a cashier', Object.keys(s.staff).length > 0],
+        ['Loyalty', 'Choose a reward', s.items.some(x => x.id === s.program.reward)]
+      )
     const groups = [
       { name: 'At the counter', items: [...links.slice(0, 5), links[11]], tone: '#2368cb' },
       { name: 'Business', items: [...links.slice(5, 9), links[12]], tone: '#18794e' },
@@ -711,6 +737,11 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     ]
     return (
       <Page>
+        <Disclosure label={'Getting started · ' + tasks.filter(x => x[2]).length + ' of ' + tasks.length}>
+          {tasks.map(([target, title, done]) => (
+            <B key={target} soft label={(done ? '✓ ' : '') + title} on={() => go(target)} />
+          ))}
+        </Disclosure>
         {groups.map(group => {
           const entries = group.items.filter(x => !x[2] || owner)
           return entries.length ? (
@@ -754,7 +785,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
             </View>
           ) : null
         })}
-        {!t.demo && <B icon={RefreshCw} soft label="Sync store" on={() => void run(t.refresh)} />}
+        {!t.demo && <B icon={RefreshCw} soft label={copy('posSyncStore')} on={() => void run(t.refresh)} />}
         <B icon={Lock} label={t.demo ? 'Leave demo' : 'Lock till'} on={t.lock} />
       </Page>
     )
@@ -762,15 +793,15 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
   const periodPicker = page !== 'Today' && (
     <>
       <Pick
-        label="Period"
+        label={copy('posPeriod')}
         values={['Today', 'Last 7 days', 'Last 30 days', 'This month', 'All sales', 'Custom']}
         value={period}
         set={Per}
       />
       {period === 'Custom' && (
         <Box>
-          <Field label="From (YYYY-MM-DD)" value={from} set={F} />
-          <Field label="To (YYYY-MM-DD)" value={to} set={U} />
+          <Field label={copy('posFromYYYYMMDD')} value={from} set={F} />
+          <Field label={copy('posToYYYYMMDD')} value={to} set={U} />
         </Box>
       )}
     </>
@@ -778,7 +809,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
   const shiftCard = page === 'Today' && shift && (
     <B
       quiet
-      label="View shift"
+      label={copy('posViewShift')}
       on={() => go('Shift')}
       style={{ padding: 18, backgroundColor: c.wash, borderRadius: 22 }}
     >
@@ -820,7 +851,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
           }
         />
         {shiftCard}
-        {page === 'Today' && owner && <B soft icon={BarChart3} label="Reports" on={() => go('Reports')} />}
+        {page === 'Today' && owner && <B soft icon={BarChart3} label={copy('posReports')} on={() => go('Reports')} />}
       </Page>
     )
   }
@@ -861,7 +892,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
             {copy('sold')}
           </T>
           {page === 'Today' && owner && (
-            <B label="Reports" quiet on={() => go('Reports')}>
+            <B label={copy('posReports')} quiet on={() => go('Reports')}>
               <T bold color={c.blue}>
                 Reports
               </T>
@@ -924,7 +955,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
           ))}
           <B
             soft
-            label="Export tax summary"
+            label={copy('posExportTaxSummary')}
             on={() =>
               void run(() =>
                 csv('tax', [
@@ -939,7 +970,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
       {owner && (
         <Disclosure label={copy('exportFiles')}>
           <B
-            label="Export journal CSV"
+            label={copy('posExportJournalCSV')}
             soft
             on={() =>
               void run(() =>
@@ -961,7 +992,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
             }
           />
           <B
-            label="Export sales CSV"
+            label={copy('posExportSalesCSV')}
             soft
             on={() =>
               void run(() =>
