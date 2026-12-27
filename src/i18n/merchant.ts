@@ -67,6 +67,11 @@ const english = {
   choiceName: 'Choice name',
   addChoice: 'Add choice',
   saveGroup: 'Save group',
+  widgetTitle: 'My Shift widget',
+  widgetPrivacy: 'Home Screen display',
+  widgetHint:
+    'Add My Shift from your phone’s widget gallery. Anyone who can see your Home Screen can see these figures. The Lock Screen hides amounts and counts.',
+  widgetTotals: 'Totals include paid sales on this shift before refunds. Saved cash sales appear after sync.',
   counterSettings: 'Counter preferences',
   basketSide: 'Tablet basket side',
   basketSize: 'Tablet basket width',

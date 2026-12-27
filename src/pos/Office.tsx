@@ -532,6 +532,16 @@ export function Office({
         </Box>
         {shift && <ShiftReport t={t} x={shift} current />}
         {shift && <CashLog t={t} />}
+        <Disclosure label={copy('widgetTitle')}>
+          <T muted>{copy('widgetHint')}</T>
+          <Pick
+            label={copy('widgetPrivacy')}
+            values={['Shortcut only', 'Payment count', 'Count and total']}
+            value={t.layout.widget || 'Payment count'}
+            set={v => t.setCounter({ widget: v as typeof t.layout.widget })}
+          />
+          {t.layout.widget === 'Count and total' && <T muted>{copy('widgetTotals')}</T>}
+        </Disclosure>
         {owner && !!others.length && (
           <>
             <T bold>{copy('otherShifts')}</T>

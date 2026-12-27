@@ -33,6 +33,7 @@ import {
   RefreshCw
 } from 'lucide-react-native'
 import { useColors, dark, Row, T, B, Sheet } from '../src/pos/ui'
+import { useShiftWidget } from '../src/pos/useShiftWidget'
 import { useTill, type PageName } from '../src/pos/useTill'
 import { money } from '../src/pos/store'
 import { chain } from '../src/pos/gateway'
@@ -48,6 +49,7 @@ export default function Merchant() {
   const c = useColors()
   const t = useTill(),
     { s, config, go, page } = t
+  useShiftWidget(t)
   const [splitOpen, editSplit] = useState(false)
   const splitting = splitOpen && page === 'Checkout' && !t.job && !t.ticket && !t.offline && !t.queue.length
   useEffect(() => {

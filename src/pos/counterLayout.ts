@@ -1,5 +1,6 @@
 export type CounterLayout = {
   mode?: 'Standalone POS' | 'Payment terminal' | 'Integrated checkout'
+  widget?: 'Shortcut only' | 'Payment count' | 'Count and total'
   location?: string
   left?: boolean
   roomy?: boolean
