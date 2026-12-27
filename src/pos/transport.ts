@@ -1,4 +1,4 @@
-import { Transaction, Random, Utils } from '@bsv/sdk'
+import { Transaction, Random, Utils, type WalletInterface } from '@bsv/sdk'
 import {
   key,
   randomId,
@@ -17,6 +17,7 @@ import { decodeSession, encodeSession, mintSession } from '@bsv/expo-wallet-tool
 import { unsealFrame } from '@bsv/expo-wallet-toolbox/core/localpay/codec'
 import { check, sats, totals, type Store, type Action, type Quote, type Basket } from './store'
 export class RejectedSale extends Error {}
+export type TillSigner = Signer & Pick<WalletInterface, 'getNetwork'>
 export type Config = { gateway: string; api: string; owner: string; user: string; name: string }
 export type Ticket = {
   id: string
@@ -28,14 +29,17 @@ export type Ticket = {
 }
 export type Job = { id: string; action: Action }
 export function makeClient(
-  wallet: Signer,
+  wallet: TillSigner,
   origin: string,
   network: string,
   chain: 'main' | 'test',
   os: 'ios' | 'android'
 ) {
   async function rpc<T>(url: string, method: string, body: Record<string, unknown> = {}) {
-    check(network === chain, 'Wallet network mismatch')
+    check(
+      network === chain && (await wallet.getNetwork({}, origin)).network === (chain === 'main' ? 'mainnet' : 'testnet'),
+      'Wallet network mismatch'
+    )
     const req = await sign(wallet, { method, version: 1, body, nonce: randomId(), time: Date.now() } as Rpc, origin)
     const controller = new AbortController(),
       timer = setTimeout(() => controller.abort(), 15000)
@@ -116,17 +120,38 @@ export function makeClient(
       action: { type: 'checkout', basket, tender: 'BSV', cash, invoice: p.invoice, quote }
     }
   }
-  async function settle(c: Config, t: Ticket, retry: boolean) {
+  // A ticket can survive a restart and an expired quote. Recheck its
+  // signed destination and order binding without issuing a new invoice.
+  async function checkTicket(c: Config, t: Ticket, s: Store) {
     const p = await verify(t.invoice, c.owner)
+    const session = decodeSession(p.session)
+    const sale = s.sales.find(x => x.id === t.id)
     check(
       p.kind === 'payment' &&
-        p.chain === chain &&
+        p.merchant === c.owner &&
         p.cashier === c.user &&
+        p.chain === chain &&
+        session.network === chain &&
+        session.identityKey === c.owner &&
+        !session.asset &&
         p.invoice === t.action.invoice &&
-        t.frame &&
-        t.txid,
-      'Invalid saved payment'
+        t.action.tender === 'BSV' &&
+        sale &&
+        sale.user === c.user &&
+        sale.tender === 'BSV' &&
+        sale.invoice === p.invoice &&
+        (!sale.paid || (t.txid && t.txid === sale.txid)) &&
+        sale.sats === session.amount &&
+        sale.cash === t.action.cash &&
+        sale.quote &&
+        sale.sats === sats(sale.total - sale.cash, sale.quote.rate),
+      'Invalid saved invoice'
     )
+    return p
+  }
+  async function settle(c: Config, t: Ticket, retry: boolean, s: Store) {
+    const p = await checkTicket(c, t, s)
+    check(t.frame && t.txid && /^[a-f0-9]{64}$/.test(t.txid), 'Invalid saved payment')
     const previous =
       !t.receipt && retry
         ? (await gateway<{ receipt: Signed<Receipt> | null }>(c.gateway, 'status', { invoice: p.invoice })).receipt
@@ -147,6 +172,7 @@ export function makeClient(
   }
   return {
     info,
+    checkTicket,
     gateway,
     store,
     issue,

@@ -56,8 +56,10 @@ async function main() {
     return Response.json({ result })
   }
   try {
-    const admin = makeClient(owner, 'localhost', 'test', 'test', 'ios'),
-      till = makeClient(cashier, 'localhost', 'test', 'test', 'android')
+    let network: 'mainnet' | 'testnet' = 'testnet'
+    const getNetwork = async () => ({ network })
+    const admin = makeClient(Object.assign(owner, { getNetwork }), 'localhost', 'test', 'test', 'ios'),
+      till = makeClient(Object.assign(cashier, { getNetwork }), 'localhost', 'test', 'test', 'android')
     const info = await till.info(url)
     const cfg = { gateway: url, api: '', user: info.user, owner: info.owner, name: 'Ella' }
     const invitation = await admin.gateway<Signed<Invite>>(url, 'invite')
@@ -97,8 +99,35 @@ async function main() {
       session.psk
     )
     const saved = receive(ticket, frame)
-    await assert.rejects(till.settle(cfg, saved, false), /Simulated network loss/)
-    const result = await till.settle(cfg, JSON.parse(JSON.stringify(saved)), true)
+    const store = fresh()
+    store.sales.push({
+      ...ticket.action.basket,
+      id: ticket.id,
+      user: cfg.user,
+      paid: false,
+      tender: 'BSV',
+      invoice: ticket.action.invoice,
+      sats: session.amount!,
+      quote: ticket.action.quote,
+      total: 650,
+      cash: 0,
+      at: Date.now(),
+      shift: 'fixture',
+      config: store.config,
+      subtotal: 596,
+      tax: 54,
+      gross: 700
+    })
+    network = 'mainnet'
+    await assert.rejects(till.settle(cfg, saved, false, store), /network mismatch/)
+    network = 'testnet'
+    await assert.rejects(
+      till.settle(cfg, saved, false, { ...store, sales: [{ ...store.sales[0], total: 649 }] }),
+      /Invalid saved invoice/
+    )
+    assert.equal(credits, 0)
+    await assert.rejects(till.settle(cfg, saved, false, store), /Simulated network loss/)
+    const result = await till.settle(cfg, JSON.parse(JSON.stringify(saved)), true, store)
     assert.equal(result.receipt.payload.txid, tx.id('hex'))
     assert.equal(credits, 1)
     console.log('Passed signed pairing, QR invoice, BRC-29 output and lost-response settlement recovery')

@@ -1,9 +1,9 @@
 import React from 'react'
 import Storage from 'expo-sqlite/kv-store'
 import { useWallet } from '@bsv/expo-wallet-toolbox'
-import { randomId, type Signer } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
+import { randomId } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { apply, check, empty, fresh, type Action, type Quote, type Store, type Basket } from './store'
-import { chain, client, receive, RejectedSale, type Config, type Job, type Ticket } from './gateway'
+import { chain, client, receive, RejectedSale, type Config, type TillSigner, type Job, type Ticket } from './gateway'
 import * as Auth from 'expo-local-authentication'
 export type PageName =
   | 'Today'
@@ -31,7 +31,7 @@ function storeKey(c: Config) {
 const demoConfig = { owner: 'owner', user: 'owner', name: 'Alex Morgan', api: '', gateway: '' }
 export function useTill() {
   const { managers, adminOriginator, selectedNetwork } = useWallet()
-  const api = client(managers.permissionsManager as Signer, adminOriginator, selectedNetwork)
+  const api = client(managers.permissionsManager as TillSigner, adminOriginator, selectedNetwork)
   const [config, C] = React.useState<Config>(),
     [s, S] = React.useState<Store>(fresh(undefined, true)),
     [b, B] = React.useState(empty),
@@ -116,11 +116,12 @@ export function useTill() {
       )
       save('connection.' + chain, c)
     }
+    const t = read(k + '.payment')
+    const j = read(k + '.job')
+    if (!sample && t && state.sales.some(x => x.id === t.id)) await api.checkTicket(c, t, state)
     cache(state, k)
     C(c)
     B(read(k + '.basket') || empty())
-    const t = read(k + '.payment')
-    const j = read(k + '.job')
     // A crash between store commit and clearing the outbox must reopen the receipt.
     const committed = state.sales.find(x => x.paid && x.user === c.user && x.id === (t?.id ?? j?.id))
     if (committed) {
@@ -160,6 +161,7 @@ export function useTill() {
     let next: Store
     if (demo) next = apply(s, config.owner, user, cmd, Date.now(), true)
     else next = await api.store(config, cmd, proof)
+    if (!demo && proof) await api.checkTicket(config, proof, next)
     cache(next)
     return next
   }
@@ -225,7 +227,7 @@ export function useTill() {
         t = receive(t, bytes)
         saveTicket(t)
       }
-      t = await api.settle(config!, t, !bytes)
+      t = await api.settle(config!, t, !bytes, s)
       saveTicket(t)
     }
     const accepted = await submit(
