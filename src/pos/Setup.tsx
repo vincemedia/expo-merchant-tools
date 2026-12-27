@@ -6,11 +6,12 @@ import { createNewWallet } from '@bsv/expo-wallet-toolbox/core/recovery/createWa
 import { restoreWallet } from '@bsv/expo-wallet-toolbox/core/recovery/restoreWallet'
 import { classifyImportInput } from '@bsv/expo-wallet-toolbox/core/recovery/secret'
 import { encodePos, decodePos, type Invite, type Signed } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
-import { Store as Shop, Coffee, ScanLine } from 'lucide-react-native'
+import { Store as Shop, Coffee, ScanLine, UserPlus } from 'lucide-react-native'
 import { PayQr } from '../ui/PayQr'
 import { B, Box, T, Row, Page, Field, Pick, Seg, useColors, Disclosure } from './ui'
 import { fresh, defaults, check, parseAmount, type Settings } from './store'
 import { chain } from './gateway'
+import { EmptyState, orderAction } from './EmptyState'
 import { Scan } from './Counter'
 import type { Till } from './useTill'
 export function Business({
@@ -277,34 +278,40 @@ export function Setup({ t }: { t: Till }) {
 }
 type Member = { identity: string; name: string; state: string }
 export function Team({ t }: { t: Till }) {
-  const [people, P] = useState<Member[]>([]),
+  const [people, P] = useState<Member[]>(),
     [code, C] = useState('')
   const gateway = t.config!.gateway
   const load = async () => P(await t.api.gateway<Member[]>(gateway, 'cashiers'))
   if (t.demo)
     return (
       <Page>
-        <T>You’re practising as the owner. To invite a cashier, leave the demo and set up your shop first.</T>
+        <EmptyState scene="team" title={copy('teamDemo')} hint={copy('teamDemoHint')} action={orderAction(t)} />
       </Page>
     )
+  function inviteCashier() {
+    void t.run(async () => {
+      const invite = await t.api.gateway<Signed<Invite>>(gateway, 'invite')
+      const text = encodePos(invite)
+      const v = await decodePos(text)
+      check(v.payload.merchant === t.user && v.payload.chain === chain, 'Wrong merchant')
+      C(text)
+    })
+  }
   return (
     <Page>
-      <T>
-        Have the cashier choose Join as a cashier on their device. Show them the shop address and invitation code. Check
-        their name and wallet before you approve them.
-      </T>
-      <B
-        label="New cashier invitation"
-        on={() =>
-          void t.run(async () => {
-            const invite = await t.api.gateway<Signed<Invite>>(gateway, 'invite')
-            const text = encodePos(invite)
-            const v = await decodePos(text)
-            check(v.payload.merchant === t.user && v.payload.chain === chain, 'Wrong merchant')
-            C(text)
-          })
-        }
-      />
+      {people?.length === 0 && !code ? (
+        <EmptyState
+          scene="team"
+          title={copy('teamEmpty')}
+          hint={copy('inviteHint')}
+          action={{ label: copy('inviteCashier'), icon: UserPlus, on: inviteCashier }}
+        />
+      ) : (
+        <>
+          <T>{copy('inviteHint')}</T>
+          <B label={copy('inviteCashier')} on={inviteCashier} />
+        </>
+      )}
       <B
         soft
         label="Enable BSV on this owner till"
@@ -333,7 +340,7 @@ export function Team({ t }: { t: Till }) {
         </Box>
       )}
       <B soft label="Refresh team" on={() => void t.run(load)} />
-      {people.map(p => (
+      {people?.map(p => (
         <Box key={p.identity}>
           <T bold>
             {p.name} · {p.state}

@@ -112,8 +112,8 @@ export const feedbackBlob = (size: number) =>
   })
 
 /** The OS "reduce motion" setting, as the prototype's motion-reduce variants. */
-export function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false)
+export function useReducedMotion(initial = false): boolean {
+  const [reduced, setReduced] = useState(initial)
   useEffect(() => {
     let alive = true
     AccessibilityInfo.isReduceMotionEnabled()

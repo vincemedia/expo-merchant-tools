@@ -75,112 +75,114 @@ export function Cards({
   return (
     <>
       {preview(card?.points)}
-      <Box>
-        <T bold size={20}>
-          {copy('card')}
-        </T>
-        {t.demo && <T muted>{copy('practice')}</T>}
-        {!!note && (
-          <T color={c.green} bold>
-            {note}
+      {(product || d.pending || d.fulfil) && (
+        <Box>
+          <T bold size={20}>
+            {copy('card')}
           </T>
-        )}
-        {d.pending ? (
-          <B
-            label="Retry saved update"
-            on={() =>
-              void t.run(async () => {
-                const r = await w.retry()
-                select(r.card.serial)
-                N('Update accepted')
-              })
-            }
-          />
-        ) : d.fulfil ? (
-          <B label="Record free product" on={() => void t.run(finish)} />
-        ) : (
-          <>
-            {!!serials.length && (
-              <Pick
-                label="Card"
-                value={cardNames[serials.indexOf(serial)] ?? 'New card'}
-                values={['New card', ...cardNames]}
-                set={v => {
-                  select(serials[cardNames.indexOf(v)] ?? '')
-                  R('')
-                  N('')
-                  C('')
-                }}
-              />
-            )}
-            {!t.demo && <B soft label={copy('scanWallet')} on={() => S('select')} />}
-            {card && product && (
-              <T muted>
-                {card.points >= p.goal
-                  ? product.stock
-                    ? 'Reward ready'
-                    : 'Reward out of stock'
-                  : p.goal - card.points + ' more for a free ' + product.name}
-              </T>
-            )}
-            {!t.demo && !card && (
-              <>
-                <T muted>To make a new card, scan the customer’s wallet identity code.</T>
-                <Disclosure label={copy('manualCard')}>
-                  <Field label="Customer wallet identity" value={recipient} set={R} />
-                </Disclosure>
-                {!!recipient && (
-                  <T>
-                    Wallet · {recipient.slice(0, 8)}…{recipient.slice(-6)}
-                  </T>
-                )}
-              </>
-            )}
-            {sale && earned > 0 ? (
-              <>
-                <T>
-                  {money(sale.total - sale.tip, sale.config.currency)} · +{earned} {earned === 1 ? 'stamp' : 'stamps'}
-                </T>
-                <B
-                  label={card ? copy('earn') : copy('issue')}
-                  disabled={t.busy || !product || !t.shift || (!t.demo && !card && !recipient.trim())}
-                  on={() => void t.run(() => update())}
+          {t.demo && <T muted>{copy('practice')}</T>}
+          {!!note && (
+            <T color={c.green} bold>
+              {note}
+            </T>
+          )}
+          {d.pending ? (
+            <B
+              label="Retry saved update"
+              on={() =>
+                void t.run(async () => {
+                  const r = await w.retry()
+                  select(r.card.serial)
+                  N('Update accepted')
+                })
+              }
+            />
+          ) : d.fulfil ? (
+            <B label="Record free product" on={() => void t.run(finish)} />
+          ) : (
+            <>
+              {!!serials.length && (
+                <Pick
+                  label="Card"
+                  value={cardNames[serials.indexOf(serial)] ?? 'New card'}
+                  values={['New card', ...cardNames]}
+                  set={v => {
+                    select(serials[cardNames.indexOf(v)] ?? '')
+                    R('')
+                    N('')
+                    C('')
+                  }}
                 />
-              </>
-            ) : note ? (
-              <B label={copy('newSale')} on={() => t.go(t.shift ? 'Counter' : 'Shift')} />
-            ) : (
-              <T muted>
-                {sale
-                  ? d.seen.includes(sale.id)
-                    ? 'This sale already earned stamps.'
-                    : 'This sale is below ' + money(p.step, t.s.config.currency) + ' before tips. No stamps earned.'
-                  : 'To add stamps, open a paid receipt in Sales and tap Loyalty card. Each sale counts once.'}
-              </T>
-            )}
-            {card && card.points >= p.goal && (
-              <B
-                label={'Give free ' + product?.name}
-                disabled={!product?.stock || !t.shift || t.busy}
-                on={() =>
-                  t.demo ? void t.run(() => update(undefined, true)) : (expiry(Date.now() + 180000), C(randomId()))
-                }
-              />
-            )}
-            {!!code && (
-              <>
-                <T>
-                  Ask the customer to scan this code with their wallet within 3 minutes. Then scan the code they show
-                  you.
+              )}
+              {!t.demo && <B soft label={copy('scanWallet')} on={() => S('select')} />}
+              {card && product && (
+                <T muted>
+                  {card.points >= p.goal
+                    ? product.stock
+                      ? 'Reward ready'
+                      : 'Reward out of stock'
+                    : p.goal - card.points + ' more for a free ' + product.name}
                 </T>
-                <T bold>{code}</T>
-                <PayQr value={t.config!.api.replace(/\/$/, '') + '/card.html#' + code} />
-                <B label={copy('customerCode')} on={() => S('proof')} />
-              </>
-            )}
-          </>
-        )}
-      </Box>
+              )}
+              {!t.demo && !card && (
+                <>
+                  <T muted>To make a new card, scan the customer’s wallet identity code.</T>
+                  <Disclosure label={copy('manualCard')}>
+                    <Field label="Customer wallet identity" value={recipient} set={R} />
+                  </Disclosure>
+                  {!!recipient && (
+                    <T>
+                      Wallet · {recipient.slice(0, 8)}…{recipient.slice(-6)}
+                    </T>
+                  )}
+                </>
+              )}
+              {sale && earned > 0 ? (
+                <>
+                  <T>
+                    {money(sale.total - sale.tip, sale.config.currency)} · +{earned} {earned === 1 ? 'stamp' : 'stamps'}
+                  </T>
+                  <B
+                    label={card ? copy('earn') : copy('issue')}
+                    disabled={t.busy || !product || !t.shift || (!t.demo && !card && !recipient.trim())}
+                    on={() => void t.run(() => update())}
+                  />
+                </>
+              ) : note ? (
+                <B label={copy('newSale')} on={() => t.go(t.shift ? 'Counter' : 'Shift')} />
+              ) : (
+                <T muted>
+                  {sale
+                    ? d.seen.includes(sale.id)
+                      ? 'This sale already earned stamps.'
+                      : 'This sale is below ' + money(p.step, t.s.config.currency) + ' before tips. No stamps earned.'
+                    : 'To add stamps, open a paid receipt in Sales and tap Loyalty card. Each sale counts once.'}
+                </T>
+              )}
+              {card && card.points >= p.goal && (
+                <B
+                  label={'Give free ' + product?.name}
+                  disabled={!product?.stock || !t.shift || t.busy}
+                  on={() =>
+                    t.demo ? void t.run(() => update(undefined, true)) : (expiry(Date.now() + 180000), C(randomId()))
+                  }
+                />
+              )}
+              {!!code && (
+                <>
+                  <T>
+                    Ask the customer to scan this code with their wallet within 3 minutes. Then scan the code they show
+                    you.
+                  </T>
+                  <T bold>{code}</T>
+                  <PayQr value={t.config!.api.replace(/\/$/, '') + '/card.html#' + code} />
+                  <B label={copy('customerCode')} on={() => S('proof')} />
+                </>
+              )}
+            </>
+          )}
+        </Box>
+      )}
       {!t.demo && (
         <Disclosure label={copy('funding')}>
           <Box>

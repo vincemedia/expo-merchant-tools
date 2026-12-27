@@ -5,7 +5,8 @@ import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Re
 import { useReducedMotion } from '../ui/motion'
 import { dark, useColors } from './ui'
 
-export type Scene = 'basket' | 'held' | 'receipts' | 'search' | 'requests' | 'stock' | 'stockOk' | 'report' | 'bsv'
+export type Scene =
+  'basket' | 'held' | 'receipts' | 'search' | 'requests' | 'stock' | 'stockOk' | 'report' | 'bsv' | 'team' | 'reward'
 
 // Only the composited layers move. Each drawing is complete at rest, including the paper above the printer slot.
 // Let the till settle after one pass, even when the basket stays open all shift.
@@ -134,6 +135,55 @@ function Drawing({ scene, still }: { scene: Scene; still: boolean }) {
   const rim = { stroke: c.ink, strokeOpacity: 0.19, strokeWidth: 1.6 }
   const move = (motion: Motion) => (still ? undefined : motion)
   switch (scene) {
+    case 'team':
+      return (
+        <>
+          <Layer>
+            <G rotation={10} origin="120,84">
+              <Rect x={72} y={38} width={104} height={70} rx={13} fill={enamel} />
+              <Path d="M92 52h60" stroke={c.inverse} opacity={0.45} strokeWidth={4} />
+            </G>
+          </Layer>
+          <Layer motion={move(float)}>
+            <G rotation={-7} origin="105,84">
+              <Rect x={48} y={53} width={111} height={71} rx={13} fill={glass} {...rim} />
+              <Circle cx={77} cy={81} r={10} fill={enamel} />
+              <Path d="M60 106q2-13 17-13t17 13Z" fill={enamel} />
+              <Path d="M105 81h36m-36 11h20" stroke={c.ink} opacity={0.5} strokeWidth={5} />
+            </G>
+          </Layer>
+          <Layer>
+            <Badge x={153} y={108}>
+              <Path d="M-8 0h16M0 -8V8" />
+            </Badge>
+          </Layer>
+        </>
+      )
+    case 'reward':
+      return (
+        <>
+          <Layer>
+            <Rect x={64} y={69} width={92} height={58} rx={10} fill={glass} {...rim} />
+            <Path d="M102 70h16v57h-16Z" fill={enamel} />
+            <Path d="M65 70h90v10H65Z" opacity={0.1} />
+          </Layer>
+          <Layer motion={move(float)}>
+            <Path
+              d="M110 52C68 56 77 19 95 30q12 7 15 22C152 56 143 19 125 30q-12 7-15 22Z"
+              fill="none"
+              stroke={c.ink}
+              strokeWidth={5}
+            />
+            <Rect x={56} y={51} width={108} height={23} rx={6} fill={glass} {...rim} />
+            <Rect x={100} y={51} width={20} height={23} fill={enamel} />
+          </Layer>
+          <Layer>
+            <Badge x={151} y={106} color={c === dark ? '#346ace' : c.blue}>
+              <Path d="M0 9L-8 1C-14-6-5-12 0-5C5-12 14-6 8 1Z" strokeWidth={2.5} fill="#fff" />
+            </Badge>
+          </Layer>
+        </>
+      )
     case 'receipts':
     case 'requests':
     case 'bsv':
@@ -293,7 +343,7 @@ function Drawing({ scene, still }: { scene: Scene; still: boolean }) {
 }
 
 export function EmptyArt({ scene, compact }: { scene: Scene; compact?: boolean }) {
-  const still = useReducedMotion()
+  const still = useReducedMotion(true)
   const c = useColors()
   return (
     <View

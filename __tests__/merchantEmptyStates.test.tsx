@@ -1,0 +1,86 @@
+import React from 'react'
+import { fireEvent, render } from '@testing-library/react-native'
+import { EmptyState, orderAction } from '../src/pos/EmptyState'
+import { Loyalty } from '../src/pos/Loyalty'
+import type { Till } from '../src/pos/useTill'
+import type { Scene } from '../src/pos/EmptyArt'
+
+jest.mock('../src/ui/haptics', () => ({ haptics: { tap: jest.fn() } }))
+jest.mock('../src/ui/motion', () => ({ useReducedMotion: () => true }))
+jest.mock('../src/pos/rewards/Card', () => ({
+  Cards: ({ preview }: { preview: () => React.ReactNode }) => preview()
+}))
+
+function till(overrides: object = {}) {
+  return {
+    owner: true,
+    shift: { id: 'open' },
+    b: { lines: [] },
+    s: { items: [], program: { reward: 'missing', step: 500, goal: 10, color: 'Blue' } },
+    go: jest.fn(),
+    ...overrides
+  } as unknown as Till
+}
+
+it.each([
+  ['Shift', 'Start your shift', { shift: undefined }],
+  ['Basket', 'View basket', { b: { lines: [{ qty: 1 }] } }],
+  ['Counter', 'Start an order', {}]
+] as const)('picks the safe next step for %s', (page, label, props) => {
+  const t = till(props)
+  const tree = render(<EmptyState scene="held" title="No held orders" action={orderAction(t)} />)
+  expect(tree.getByRole('header', { name: 'No held orders' })).toBeTruthy()
+  fireEvent.press(tree.getByRole('button', { name: label }))
+  expect(t.go).toHaveBeenCalledWith(page)
+})
+
+it('only offers stock setup to the owner when no reward exists', () => {
+  const owner = till()
+  const tree = render(<Loyalty t={owner} />)
+  fireEvent.press(tree.getByRole('button', { name: 'Manage stock' }))
+  expect(owner.go).toHaveBeenCalledWith('Stock')
+  const cashier = till({ owner: false })
+  tree.rerender(<Loyalty t={cashier} />)
+  expect(tree.queryByRole('button', { name: 'Manage stock' })).toBeNull()
+  fireEvent.press(tree.getByRole('button', { name: 'Start an order' }))
+  expect(cashier.go).toHaveBeenCalledWith('Counter')
+})
+
+it('offers the programme editor once the shop has a product', () => {
+  const t = till()
+  t.s.items.push({ id: 'muffin', name: 'Muffin', price: 300, category: 'Food', stock: 12, barcode: '' })
+  const tree = render(<Loyalty t={t} />)
+  expect(tree.getByRole('button', { name: 'Choose a reward' })).toBeTruthy()
+})
+
+it('keeps the artwork out of the accessibility tree with Reduce Motion on', () => {
+  const scenes: Scene[] = [
+    'basket',
+    'receipts',
+    'held',
+    'stock',
+    'stockOk',
+    'team',
+    'search',
+    'requests',
+    'report',
+    'reward',
+    'bsv'
+  ]
+  const action = orderAction(till())
+  for (const scene of scenes) {
+    const tree = render(<EmptyState scene={scene} title={scene} action={action} />)
+    expect(tree.getAllByRole('button')).toHaveLength(1)
+    expect(
+      tree.UNSAFE_getByProps({ importantForAccessibility: 'no-hide-descendants' }).props.accessibilityElementsHidden
+    ).toBe(true)
+    expect(
+      tree.root.findAll(
+        node =>
+          Array.isArray(node.props.style) &&
+          node.props.style.some((style: { animationName?: unknown } | null) => style?.animationName)
+      )
+    ).toHaveLength(0)
+    tree.unmount()
+  }
+})

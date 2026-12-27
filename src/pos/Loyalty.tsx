@@ -1,8 +1,9 @@
+import { EmptyState, orderAction } from './EmptyState'
 import { Cards } from './rewards/Card'
 import React, { useState } from 'react'
 import { View } from 'react-native'
 import { copy } from '../i18n/merchant'
-import { Coffee, Gift, Pencil, Check } from 'lucide-react-native'
+import { Coffee, Gift, Pencil, Check, Package } from 'lucide-react-native'
 import { B, Box, T, Page, Pick, Field, Row, Sheet } from './ui'
 import { money, parseAmount } from './store'
 import type { Till } from './useTill'
@@ -32,6 +33,7 @@ export function Loyalty({ t }: { t: Till }) {
     G(String(s.program.goal))
     t.fail('')
   }
+  const configured = s.items.some(item => item.id === s.program.reward)
   return (
     <Page>
       <Cards
@@ -40,6 +42,21 @@ export function Loyalty({ t }: { t: Till }) {
         preview={points => {
           const current = s.program,
             reward = s.items.find(x => x.id === current.reward)
+          if (!reward)
+            return (
+              <EmptyState
+                scene="reward"
+                title={copy('rewardEmpty')}
+                hint={copy(!t.owner ? 'rewardCashier' : s.items.length ? 'rewardOwner' : 'rewardStock')}
+                action={
+                  !t.owner
+                    ? orderAction(t)
+                    : s.items.length
+                      ? { label: copy('chooseReward'), icon: Gift, on: () => edit(true) }
+                      : { label: copy('manageStock'), icon: Package, on: () => t.go('Stock') }
+                }
+              />
+            )
           const earned = points ?? 0
           return (
             <Box style={{ backgroundColor: colors[current.color], padding: 22, gap: 16 }}>
@@ -88,14 +105,13 @@ export function Loyalty({ t }: { t: Till }) {
                 </T>
               )}
               <T color="#fff">
-                {money(current.step, s.config.currency)} per stamp · {current.goal} for a free{' '}
-                {reward?.name ?? 'product'}
+                {money(current.step, s.config.currency)} per stamp · {current.goal} for a free {reward.name}
               </T>
             </Box>
           )
         }}
       />
-      {t.owner && <B soft icon={Pencil} label={copy('design')} on={() => edit(true)} />}
+      {configured && t.owner && <B soft icon={Pencil} label={copy('design')} on={() => edit(true)} />}
       {t.owner && editing && (
         <Sheet title={copy('design')} close={reset}>
           <Box style={{ backgroundColor: colors[p.color] }}>
