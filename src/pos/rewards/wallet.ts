@@ -4,7 +4,7 @@ import * as SecureStore from 'expo-secure-store'
 import Storage from 'expo-sqlite/kv-store'
 import { randomId, key } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { chain } from '../gateway'
-import { broadcasterUrl, requireSeen, verdict } from '../broadcaster'
+import { broadcasterUrl, confirmSavedUpdate, requireSeen, verdict } from '../broadcaster'
 import { check, type Sale, type Store } from '../store'
 import { lookup, get, trace } from './chain'
 import { type Proof, type Card, build, transfer, verifyHolder, checkSavedUpdate, type Coin, ordinal } from './token'
@@ -93,21 +93,7 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     check(p, 'No saved transaction')
     const priv = await signer()
     checkSavedUpdate(p, priv.toPublicKey().toString(), d.fund)
-    const id = p.updated.tip
-    let state = await verdict(broadcaster, id)
-    if (state === 'unknown') {
-      // Only a missing transaction needs submitting. A lost POST response is
-      // ambiguous, so always read the same txid before committing any changes.
-      await get(broadcaster + '/tx', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: p.ef }).catch(
-        () => undefined
-      )
-    }
-    for (const delay of [0, 1000, 2500, 4000]) {
-      if (state !== 'unknown' && state !== 'pending') break
-      await new Promise(resolve => setTimeout(resolve, delay))
-      state = await verdict(broadcaster, id)
-    }
-    requireSeen(state)
+    await confirmSavedUpdate(broadcaster, p.updated.tip, p.ef)
     if (p.recipient) {
       const inbox = new MessageBoxClient({ walletClient: wallet, host: 'https://message-box-us-1.bsvb.tech' })
       await inbox.sendMessage({

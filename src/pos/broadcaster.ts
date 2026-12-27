@@ -50,3 +50,39 @@ export function requireSeen(state: Verdict) {
   check(state !== 'conflict' && state !== 'rejected', 'Check transaction with the owner. Do not collect again.')
   check(state === 'seen', 'Waiting for network verification. Retry confirmation.')
 }
+
+// POST can succeed just before a rejection, or time out after acceptance.
+// Keep the signed bytes intact and use only the independent read for success.
+export async function confirmSavedUpdate(base: string, id: string, ef: string) {
+  let state = await verdict(base, id)
+  let refused = false
+  if (state === 'unknown') {
+    const abort = new AbortController()
+    const timer = setTimeout(() => abort.abort(), 10000)
+    try {
+      const res = await fetch(base + '/tx', {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: ef,
+        signal: abort.signal,
+        redirect: 'error'
+      })
+      if (res.status === 400) {
+        const body = await res.json()
+        const reason = [body.error, body.reason, body.detail].join(' ')
+        refused = body.status !== 476 && !/\b(TX_EXISTS|txn-already-known|UNREACHABLE)\b/.test(reason)
+      }
+    } catch {
+      // The response can be lost. Retry the status lookup, never create a new spend.
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  for (const delay of [0, 1000, 2500, 4000]) {
+    if (state !== 'unknown' && state !== 'pending') break
+    if (delay) await new Promise(resolve => setTimeout(resolve, delay))
+    state = await verdict(base, id)
+    if (refused && state === 'unknown') throw Error('Check the saved loyalty transaction with the owner.')
+  }
+  requireSeen(state)
+}

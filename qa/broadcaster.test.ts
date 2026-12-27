@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { broadcasterUrl, requireSeen, verdict } from '../src/pos/broadcaster'
+import { broadcasterUrl, confirmSavedUpdate, requireSeen, verdict } from '../src/pos/broadcaster'
 
 test('only an exact transaction seen without competition is final for the till', async t => {
   const id = 'a'.repeat(64)
@@ -31,4 +31,33 @@ test('only an exact transaction seen without competition is final for the till',
     response = Response.json({ txid: id, txStatus: 'MINED', ...body })
     await assert.rejects(verdict(base, id))
   }
+})
+
+test('saved updates survive a lost response and never advance on POST alone', async t => {
+  const id = 'a'.repeat(64),
+    root = 'https://test.invalid'
+  const calls: string[] = []
+  let responses: (Response | Error)[] = []
+  const missing = () => new Response(null, { status: 404 })
+  const seen = () => Response.json({ txid: id, txStatus: 'SEEN_ON_NETWORK' })
+  const rejected = () => Response.json({ txid: id, txStatus: 'REJECTED' })
+  t.mock.method(global, 'fetch', (url: string, opts: RequestInit) => {
+    calls.push(opts.method === 'POST' ? String(opts.body) : url)
+    const r = responses.shift()
+    if (r instanceof Error) throw r
+    return r
+  })
+  const read = root + '/tx/' + id
+  responses = [missing(), new Error('lost'), seen()]
+  await confirmSavedUpdate(root, id, 'saved')
+  assert.deepEqual(calls.splice(0), [read, 'saved', read])
+  responses = [missing(), seen(), rejected()]
+  await assert.rejects(confirmSavedUpdate(root, id, 'saved'), /owner/)
+  assert.deepEqual(calls.splice(0), [read, 'saved', read])
+  responses = [seen()]
+  await confirmSavedUpdate(root, id, 'saved')
+  assert.deepEqual(calls.splice(0), [read])
+  responses = [rejected()]
+  await assert.rejects(confirmSavedUpdate(root, id, 'saved'), /owner/)
+  assert.deepEqual(calls, [read])
 })
