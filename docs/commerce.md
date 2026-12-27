@@ -43,3 +43,13 @@ The lab runs a real PostgreSQL store, a local HTTP payment API and an in-process
 ## Wallet handoff
 
 Choose **Connect wallet** to wait for BSV Desktop or the wallet in the current browser to unlock. The page checks the network before offering approval and again before signing. **Use another wallet** generates a QR locally and offers a private HTTPS link to open in BSV Browser. Approve on one device only. Keep the link out of analytics, logs and support tickets. For an explicitly trusted app handler see the [wallet link settings](integrations.md#wallet-compatibility). No customer wallet keys or payment frames pass through a pairing relay.
+
+## Match settlement proceeds
+
+Run `npm run settlement:sync -- <from-ms> <until-ms>` on the backend after migration. The optional time range includes the start and excludes the end. Set SETTLEMENT_ORIGIN to your provider adapter's HTTPS origin (without a trailing slash), SETTLEMENT_TOKEN to a dedicated read-only credential, and MERCHANT_ID to the merchant public identity. The [adapter](../packages/accounting/provider.ts) verifies the payment receipt first via [reconcilePayment](../packages/accounting/settlement.ts). Then it requests `GET /v1/settlements/{test|main}/{paymentId}` with a bearer token. Return 404 while unmatched or 200 with a JSON object like this.
+
+```json
+{"paymentId":"b7702146-6bb9-4ebe-9f31-db10ae4257c9","txid":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sats":21600000,"currency":"EUR","gross":1080,"fee":12,"net":1068,"reference":"batch-12-line-7","at":1800000000000}
+```
+
+All amounts except sats are minor units. Use one complete settlement per payment. The database enforces unique references per provider and one match per payment. It retains the fee, net and difference from the original sale. Retry after fixing errors. No currency is sold or withdrawn. The [local lab](../qa/simulator/commerce.ts) includes a working fixture. Its smoke test checks that a second sync finds nothing to post.

@@ -55,3 +55,9 @@ CREATE TABLE IF NOT EXISTS mt_checkouts (
  frame text, expected_txid text UNIQUE, next_check bigint NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS mt_checkout_due ON mt_checkouts(next_check) WHERE frame IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS mt_settlements (
+ payment_id uuid PRIMARY KEY REFERENCES mt_payments(id) ON DELETE CASCADE,
+ provider text NOT NULL, reference text NOT NULL, entry jsonb NOT NULL,
+ UNIQUE(provider,reference)
+);

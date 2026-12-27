@@ -77,6 +77,20 @@ async function main() {
   global.fetch = async (input, init) => {
     const path = String(input)
     if (path.startsWith(origin + '/api/')) return realFetch(input, init)
+    if (path.startsWith('https://settlement.invalid/v1/settlements/test/')) {
+      const p = await shop.getPayment(path.split('/').pop()!)
+      return Response.json({
+        paymentId: p.id,
+        txid: p.txid,
+        sats: p.sats,
+        currency: p.currency,
+        reference: 'demo-' + p.id,
+        gross: p.amount,
+        fee: 12,
+        net: p.amount - 12,
+        at: Date.now()
+      })
+    }
     if (path === url + '/rpc') return Response.json({ result: await gateway.call(JSON.parse(String(init?.body))) })
     if (path.startsWith('https://rates.invalid/'))
       return Response.json({ 'bitcoin-cash-sv': { eur: 50, last_updated_at: Math.floor(Date.now() / 1000) } })
@@ -189,6 +203,12 @@ async function main() {
     assert.equal((await pay(key)).status, 'accepted')
     assert.equal((await pay(key)).status, 'accepted')
     assert(events.has(order.payment.id) && seen.size === 1)
+    process.env.SETTLEMENT_ORIGIN = 'https://settlement.invalid'
+    process.env.SETTLEMENT_TOKEN = randomUUID()
+    const { syncSettlements } = await import('../../server/settlements')
+    assert.equal((await syncSettlements(merchant, 'test')).converted, 1)
+    assert.equal((await syncSettlements(merchant, 'test')).checked, 0)
+    console.log('Provider settlement recorded exactly once.')
     console.log('One hosted payment, one simulated credit and one signed accepted event.')
     server.close()
     await client.end()
