@@ -1,3 +1,4 @@
+import { Cards } from './rewards/Card'
 import React, { useState } from 'react'
 import { View } from 'react-native'
 import { Coffee } from 'lucide-react-native'

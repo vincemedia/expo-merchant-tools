@@ -1,0 +1,1 @@
+{"buildCommand":"npm run build:holder","outputDirectory":"public","functions":{"api/store.ts":{"maxDuration":30}}}

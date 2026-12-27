@@ -225,7 +225,7 @@ export function rewards(user: string, demo: boolean, wallet: WalletInterface, or
       await unspent(prior)
       await status(existing.tip)
       if (redeem) {
-        check(proof && challenge && proof.origin === existing.origin, 'Scan holder proof')
+        check(proof && challenge && proof.origin === existing.card.serial, 'Scan holder proof')
         await resolveHolder(existing.origin, proof, challenge)
       }
     } else {
