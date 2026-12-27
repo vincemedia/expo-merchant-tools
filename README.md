@@ -11,7 +11,7 @@
 **[Watch the silent café walkthrough](docs/images/cafe-shift.mp4)** · [Follow the steps](#your-first-sale) · [See the tablet layout](#at-the-counter)
 
 [![Expo 57](https://img.shields.io/badge/Expo-57-161619?style=flat-square&logo=expo)](package.json)
-[![iOS and Android](https://img.shields.io/badge/iOS_%26_Android-Phones_%26_tablets-175cd3?style=flat-square)](app.config.js)
+[![iOS and Android](https://img.shields.io/badge/iOS_%26_Android-Phones_%26_tablets-865300?style=flat-square)](app.config.js)
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-336791?style=flat-square&logo=postgresql&logoColor=white)](server/schema.sql)
 [![BSV](https://img.shields.io/badge/BSV-1Sat_Ordinals-b45b06?style=flat-square)](#how-the-card-works)
 [![QA record](https://img.shields.io/badge/QA-Test_record-18794e?style=flat-square)](TESTING.md)
@@ -210,11 +210,14 @@ Tap the item, then use **+1**, **+5** or **+10** to add a delivery, or enter the
 
 **Start an order** opens the counter. If you already have items in the basket, **View basket** takes you back to them. **Show all items** clears the search and resets the category. If the shop hasn’t added any products yet, use **Keypad** to enter a price or ask the owner to open **Stock**.
 
+[Watch all eleven illustrations in light and dark themes](docs/images/merchant-scenes.mp4). Each animation plays once. Turn on Reduce Motion in your device settings to keep the illustrations still.
+
 </details>
 
 ### Serve a busy queue
 
-- Scroll across the categories to find **Pinned**, **Recent**, **Popular** and **Compact grid**. Type a barcode and press Enter to add a matching item. Swipe a basket line left to remove the whole line. **Undo removal** stays available for six seconds.
+- Scroll across the categories to find **Pinned**, **Recent** and **Popular**. Tap the grid icon beside them to switch between **Compact grid** and **Standard grid**.
+- Type a barcode and press Enter to add a matching item. Swipe a basket line left to remove the whole line. **Undo removal** stays available for six seconds.
 - Use **Order notes** for takeaway instructions or a name. When kitchen tickets are enabled, a paid order goes to **More → Kitchen**. Tap **Mark ready** and then **Collected** when the order leaves the counter.
 - At checkout, choose **Customer view** to show the order and let the customer choose a tip. Return to the cashier to count cash or request BSV. **Show customer QR** displays a live signed request. **Show customer receipt** displays the final amount. These views share the till screen. Keep the device in staff hands.
 - In **Shift → Cash in or out**, record a reason for float changes, cash removed or petty cash. This updates expected cash in the drawer and leaves sales unchanged.
