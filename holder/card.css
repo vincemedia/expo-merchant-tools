@@ -221,6 +221,9 @@ strong.flag {
   min-width: 0;
   text-align: center;
 }
+.receive-qr canvas {
+  max-width: 192px;
+}
 canvas,
 video {
   display: block;

@@ -73,6 +73,8 @@ function page(t: TestContext, url = 'https://shop.example/card.html') {
       },
       read: async () => ({ network: 'test', state }),
       qr: async (c, text) => {
+        c.width = c.height = 640
+        c.style.width = c.style.height = '640px'
         c.dataset.value = text
       },
       scan: (_v, found, failed) => {
@@ -87,6 +89,21 @@ function page(t: TestContext, url = 'https://shop.example/card.html') {
   )
   return ui
 }
+
+test('the receive QR keeps the full bitmap while the page controls its display size', async t => {
+  const p = page(t)
+  await p.click('Connect wallet')
+  await p.click('Receive a new card')
+  const canvas = document.querySelector<HTMLCanvasElement>('.receive-qr canvas')!
+  assert.equal(p.qr(), p.wallet.identity)
+  assert.equal(canvas.width, 640)
+  assert.equal(canvas.height, 640)
+  assert.equal(canvas.style.width, '')
+  assert.equal(canvas.style.height, '')
+  await p.click('Back to my cards')
+  await p.click('Tea shopRewards')
+  assert.equal(document.querySelector('.receive-qr'), null)
+})
 
 test('collecting stamps never asks for approval and hides redemption until the goal', async t => {
   const p = page(t)

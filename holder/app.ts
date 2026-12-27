@@ -89,7 +89,12 @@ export function mount(actions: Actions, now = Date.now) {
     void actions
       .qr(frame, value)
       .then(() => {
-        if (current === epoch) spot.replaceChildren(frame)
+        if (current !== epoch) return
+        // The QR renderer sets inline dimensions to the bitmap resolution.
+        // Keep the high-resolution pixels and let the page size the square.
+        frame.style.removeProperty('width')
+        frame.style.removeProperty('height')
+        spot.replaceChildren(frame)
       })
       .catch(() => {
         if (current === epoch) spot.replaceChildren(button('Try loading QR again', () => insertQr(value, label)))
@@ -152,7 +157,7 @@ export function mount(actions: Actions, now = Date.now) {
     show(
       heading('Receive a new card'),
       note('Show this wallet QR to the cashier. Accept the new card in Collectibles, then refresh your cards.'),
-      placeholder(),
+      el('div', '', 'qr receive-qr'),
       button('Refresh cards', () => connect()),
       session.cards.length ? back() : disconnect()
     )
