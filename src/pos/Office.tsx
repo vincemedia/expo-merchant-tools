@@ -568,6 +568,8 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     )
   }
   if (page === 'More') {
+    const restock = s.items.filter(i => i.stock <= lowStock).length
+    const stockAlert = restock ? restock + ' to restock' : ''
     const groups = [
       { name: 'At the counter', items: links.slice(0, 5), tone: '#2368cb' },
       { name: 'Business', items: links.slice(5, 9), tone: '#18794e' },
@@ -584,7 +586,13 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
               </T>
               <Box style={{ gap: 0, padding: 6 }}>
                 {entries.map(([v, Icon]) => (
-                  <B key={v} label={v} quiet style={{ paddingVertical: 6 }} on={() => go(v)}>
+                  <B
+                    key={v}
+                    label={v === 'Stock' && stockAlert ? v + ', ' + stockAlert : v}
+                    quiet
+                    style={{ paddingVertical: 6 }}
+                    on={() => go(v)}
+                  >
                     <Mark icon={Icon} tone={group.tone} size={34} />
                     <T style={{ flex: 1 }} bold>
                       {v}
@@ -595,9 +603,9 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
                       </T>
                     )}
                     {v === 'Tabs' && s.tabs.length > 0 && <T muted>{s.tabs.length}</T>}
-                    {v === 'Stock' && s.items.some(i => i.stock <= lowStock) && (
+                    {v === 'Stock' && !!stockAlert && (
                       <T bold size={14} color={c.red}>
-                        {s.items.filter(i => i.stock <= lowStock).length} to restock
+                        {stockAlert}
                       </T>
                     )}
                     {v === 'Settings' && (
