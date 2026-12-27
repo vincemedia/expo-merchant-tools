@@ -1,3 +1,4 @@
+import { mergeStore, type Patch } from './sync'
 import { Transaction, Random, Utils, type WalletInterface } from '@bsv/sdk'
 import {
   key,
@@ -27,7 +28,7 @@ export type Ticket = {
   txid?: string
   receipt?: Signed<Receipt>
 }
-export type Job = { id: string; action: Action }
+export type Job = { device?: string; id: string; action: Action }
 export function makeClient(
   wallet: TillSigner,
   origin: string,
@@ -63,14 +64,18 @@ export function makeClient(
   function gateway<T>(url: string, method: string, body?: Record<string, unknown>) {
     return rpc<T>(serviceUrl(url) + '/rpc', method, body)
   }
-  function store(c: Config, command?: Job, ticket?: Ticket) {
-    return rpc<Store>(serviceUrl(c.api) + '/api/store', 'mt.store', {
-      chain,
-      owner: c.owner,
-      command,
-      invoice: ticket?.invoice,
-      receipt: ticket?.receipt
-    })
+  async function store(c: Config, command?: Job, ticket?: Partial<Ticket>, previous?: Store) {
+    return mergeStore(
+      previous,
+      await rpc<Store | Patch | { unchanged: true }>(serviceUrl(c.api) + '/api/store', 'mt.store', {
+        chain,
+        owner: c.owner,
+        command,
+        invoice: ticket?.invoice,
+        receipt: ticket?.receipt,
+        since: previous?.revision
+      })
+    )
   }
   async function info(gatewayUrl: string) {
     const result = await gateway<{ name: string; chain: string; merchant: string; cashier?: { state: string } }>(

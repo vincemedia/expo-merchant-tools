@@ -3,3 +3,21 @@ CREATE TABLE IF NOT EXISTS invoices (invoice text PRIMARY KEY, order_id text UNI
 CREATE TABLE IF NOT EXISTS nonces (nonce text PRIMARY KEY, expires bigint NOT NULL);
 CREATE INDEX IF NOT EXISTS expiry ON nonces(expires);
 CREATE TABLE IF NOT EXISTS quotes (id text PRIMARY KEY, currency text NOT NULL, rate integer NOT NULL, expires bigint NOT NULL);
+
+-- Each store switches atomically on its first write with the new service.
+-- Preserve the owner row as the per-shop serialization point.
+DO $$
+DECLARE collection text;
+BEGIN
+  FOREACH collection IN ARRAY ARRAY['items','sales','shifts','audit','requests','tabs','movements','staff']
+  LOOP
+    EXECUTE format('CREATE TABLE IF NOT EXISTS %I (
+      owner text NOT NULL REFERENCES stores(owner) ON DELETE CASCADE,
+      id text NOT NULL, position bigint GENERATED ALWAYS AS IDENTITY,
+      revision bigint NOT NULL, payload jsonb, PRIMARY KEY(owner,id))','shop_'||collection);
+    EXECUTE format('CREATE INDEX IF NOT EXISTS %I ON %I(owner,revision)',collection||'_changes','shop_'||collection);
+  END LOOP;
+END $$;
+CREATE INDEX IF NOT EXISTS shop_sales_time ON shop_sales(owner, ((payload->>'at')::bigint));
+CREATE INDEX IF NOT EXISTS shop_sales_operator ON shop_sales(owner,(payload->>'user'));
+CREATE INDEX IF NOT EXISTS shop_products_code ON shop_items(owner,(payload->>'barcode'));

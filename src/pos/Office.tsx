@@ -1,3 +1,6 @@
+import { Kitchen, CashLog, Review, Overview, Health } from './Operations'
+import { calendar, periodSales, taxSummary } from './reports'
+import { lineName } from './store'
 import { Details, ImportProducts } from './CatalogueEditor'
 import { lowStock, stockList } from './inventory'
 import { EmptyState, orderAction } from './EmptyState'
@@ -13,6 +16,8 @@ import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import { randomId } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import {
+  ChefHat,
+  Activity,
   ListRestart,
   Plus,
   ScanLine,
@@ -245,19 +250,12 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     [scanning, scan] = useState(false)
   const m = (n: number) => money(n, s.config.currency),
     paid = s.sales.filter(x => x.paid)
-  const today = paid.filter(x => new Date(x.at).toDateString() === new Date().toDateString()),
-    sales =
-      period === 'Today'
-        ? today
-        : period === 'All sales'
-          ? paid
-          : paid.filter(x => {
-              const start = new Date()
-              start.setHours(0, 0, 0, 0)
-              if (period === 'This month') start.setDate(1)
-              else start.setDate(start.getDate() - (period === 'Last 7 days' ? 6 : 29))
-              return x.at >= start.getTime()
-            })
+  const [from, F] = useState(() => calendar(s.config.zone)(Date.now()).day),
+    [to, U] = useState(from)
+  const range = periodSales(s, period, from, to),
+    { sales } = range
+  if (page === 'Kitchen') return <Kitchen t={t} />
+  if (page === 'Payments' && owner) return <Health t={t} />
   const total = sales.reduce((a, x) => a + x.total, 0)
   const links: [PageName, typeof Store, boolean?][] = [
     ['Shift', Wallet],
@@ -270,7 +268,9 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     ['Audit', History, true],
     ['Treasury', Landmark, true],
     ['Team', Users, true],
-    ['Settings', Settings]
+    ['Settings', Settings],
+    ['Kitchen', ChefHat],
+    ['Payments', Activity, true]
   ]
   if (page === 'Stock') return <Stock t={t} />
   if (page === 'Team') return <Team t={t} />
@@ -352,6 +352,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
             }
           />
         </Box>
+        {shift && <CashLog t={t} />}
         {!!history.length && (
           <Disclosure label={copy('previousShifts')}>
             {history.map(x => (
@@ -378,7 +379,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
             <T bold>
               {x.name} · {m(totals(x.basket, s.config).total)}
             </T>
-            <T>{x.basket.lines.map(l => l.qty + ' × ' + l.name).join(', ')}</T>
+            <T>{x.basket.lines.map(l => l.qty + ' × ' + lineName(l)).join(', ')}</T>
             <B
               label="Resume"
               disabled={!!t.b.lines.length || !shift}
@@ -483,7 +484,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
                   ...s.requests.map(x => [
                     x.id,
                     x.sale ? 'refund' : 'withdrawal',
-                    'requested',
+                    x.status || 'requested',
                     x.sale,
                     x.amount,
                     s.config.currency,
@@ -513,6 +514,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
               {x.sale ? 'Refund' : 'Withdrawal'} requested · {m(x.amount)}
             </T>
             <T>{x.reason}</T>
+            <Review t={t} x={x} />
             <T size={13} muted>
               {new Date(x.at).toLocaleString()} {x.sale && '· #' + x.sale.slice(-6)}
             </T>
@@ -531,8 +533,34 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
             on={() =>
               void run(() =>
                 csv('audit', [
-                  ['event', 'date', 'user', 'shift', 'detail'],
-                  ...s.audit.map(e => [e.id, new Date(e.at).toISOString(), e.user, e.shift, e.detail])
+                  [
+                    'event',
+                    'date',
+                    'user',
+                    'shift',
+                    'detail',
+                    'device',
+                    'order',
+                    'discount',
+                    'product',
+                    'before',
+                    'after',
+                    'movement'
+                  ],
+                  ...s.audit.map(e => [
+                    e.id,
+                    new Date(e.at).toISOString(),
+                    e.user,
+                    e.shift,
+                    e.detail,
+                    e.device,
+                    e.order,
+                    e.discount,
+                    e.product,
+                    e.before,
+                    e.after,
+                    e.movement
+                  ])
                 ])
               )
             }
@@ -597,7 +625,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
           />
         )}
         {matches.map(x => {
-          const title = x.lines.map(l => (l.qty > 1 ? l.qty + ' × ' : '') + l.name).join(', ')
+          const title = x.lines.map(l => (l.qty > 1 ? l.qty + ' × ' : '') + lineName(l)).join(', ')
           const tender = x.paid ? (x.cash > 0 && x.tender !== 'Cash' ? 'Cash + ' : '') + x.tender : 'Pending'
           return (
             <B
@@ -653,9 +681,9 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     const restock = s.items.filter(i => i.stock <= lowStock).length
     const stockAlert = restock ? restock + ' to restock' : ''
     const groups = [
-      { name: 'At the counter', items: links.slice(0, 5), tone: '#2368cb' },
-      { name: 'Business', items: links.slice(5, 9), tone: '#18794e' },
-      { name: 'Manage', items: links.slice(9), tone: '#7843aa' }
+      { name: 'At the counter', items: [...links.slice(0, 5), links[11]], tone: '#2368cb' },
+      { name: 'Business', items: [...links.slice(5, 9), links[12]], tone: '#18794e' },
+      { name: 'Manage', items: links.slice(9, 11), tone: '#7843aa' }
     ]
     return (
       <Page>
@@ -708,12 +736,20 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     )
   }
   const periodPicker = page !== 'Today' && (
-    <Pick
-      label="Period"
-      values={['Today', 'Last 7 days', 'Last 30 days', 'This month', 'All sales']}
-      value={period}
-      set={Per}
-    />
+    <>
+      <Pick
+        label="Period"
+        values={['Today', 'Last 7 days', 'Last 30 days', 'This month', 'All sales', 'Custom']}
+        value={period}
+        set={Per}
+      />
+      {period === 'Custom' && (
+        <Box>
+          <Field label="From (YYYY-MM-DD)" value={from} set={F} />
+          <Field label="To (YYYY-MM-DD)" value={to} set={U} />
+        </Box>
+      )}
+    </>
   )
   const shiftCard = page === 'Today' && shift && (
     <B
@@ -732,6 +768,13 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
       <ChevronRight color={c.blue} size={20} />
     </B>
   )
+  if (!range.valid)
+    return (
+      <Page>
+        {periodPicker}
+        <T muted>Enter two dates in order, for example 2026-01-31.</T>
+      </Page>
+    )
   if (!sales.length) {
     const canExpand = page !== 'Today' && paid.length > 0
     const pending = s.sales.some(x => !x.paid)
@@ -760,10 +803,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
   const cash = sales.reduce((a, x) => a + Math.min(x.cash, x.total), 0)
   const tax = sales.reduce((a, x) => a + x.tax, 0),
     tips = sales.reduce((a, x) => a + x.tip, 0)
-  const bands = [...new Set(sales.map(x => x.config.tax))].map(rate => {
-    const orders = sales.filter(x => x.config.tax === rate)
-    return { rate, net: orders.reduce((sum, x) => sum + x.subtotal, 0), tax: orders.reduce((sum, x) => sum + x.tax, 0) }
-  })
+  const bands = taxSummary(sales)
   const ledger = sales.flatMap(x =>
     [
       ['Cash', Math.min(x.cash, x.total), 0],
@@ -826,6 +866,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
           })}
         </Box>
       </View>
+      {page === 'Reports' && owner && <Overview t={t} range={range} />}
       <Disclosure label={copy('breakdown')}>
         <Box>
           {Object.entries({

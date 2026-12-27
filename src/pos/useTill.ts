@@ -16,6 +16,8 @@ export type PageName =
   | 'Treasury'
   | 'Books'
   | 'Loyalty'
+  | 'Kitchen'
+  | 'Payments'
   | 'Shift'
   | 'Team'
   | 'Audit'
@@ -42,6 +44,12 @@ export function useTill() {
     [ticket, T] = React.useState<Ticket>(),
     [job, J] = React.useState<Job>(),
     [q, Q] = React.useState<Quote>()
+  const [device] = React.useState(() => {
+    const key = 'mt.device'
+    const id = Storage.getItemSync(key) || randomId()
+    Storage.setItemSync(key, id)
+    return id
+  })
   const running = React.useRef(false)
   const demo = config?.owner === 'owner',
     user = config?.user || '',
@@ -159,7 +167,7 @@ export function useTill() {
   async function refresh() {
     if (!config || demo) return
     const current = ++revision.current
-    const state = await api.store(config)
+    const state = await api.store(config, undefined, undefined, s)
     if (current === revision.current) {
       cache(state)
       return state
@@ -168,10 +176,10 @@ export function useTill() {
   async function submit(action: Action, id = randomId(), proof?: Ticket) {
     check(config, 'Sign in again')
     revision.current++
-    const cmd = { id, action }
+    const cmd = { id, action, device }
     let next: Store
     if (demo) next = apply(s, config.owner, user, cmd, Date.now(), true)
-    else next = await api.store(config, cmd, proof)
+    else next = await api.store(config, cmd, proof, s)
     if (!demo && proof) await api.checkTicket(config, proof, next)
     cache(next)
     return next
@@ -273,6 +281,21 @@ export function useTill() {
   }
   return {
     api,
+    device,
+    async reconcile(x: Store['sales'][number], receipt: NonNullable<Ticket['receipt']>) {
+      check(config && owner && !demo && !x.paid, 'Owner access required')
+      revision.current++
+      const next = await api.store(
+        config,
+        { id: 'pay-' + x.id, device, action: { type: 'accept', sale: x.id, txid: receipt.payload.txid } },
+        { receipt }
+      )
+      check(
+        next.sales.some(v => v.id === x.id && v.paid && v.txid === receipt.payload.txid),
+        'Check sale in history'
+      )
+      cache(next)
+    },
     s,
     b,
     page,

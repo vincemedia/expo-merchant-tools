@@ -239,6 +239,7 @@ export type Store = {
   }[]
   items: Item[]
   staff: Record<string, string>
+  kitchen?: Pick<Sale, 'id' | 'at' | 'lines' | 'note' | 'service' | 'stage'>[]
   sales: Sale[]
   shifts: Shift[]
   tabs: { id: string; name: string; basket: Basket }[]
