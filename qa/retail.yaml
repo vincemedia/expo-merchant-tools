@@ -16,11 +16,15 @@ appId: com.vincemedia.merchanttools
 - tapOn:
     id: 'input-Extra name'
 - inputText: 'Oat'
+- waitForAnimationToEnd
 - tapOn: 'Done editing'
+- waitForAnimationToEnd
 - tapOn:
     id: 'input-Extra price'
 - inputText: '0.50'
+- waitForAnimationToEnd
 - tapOn: 'Done editing'
+- waitForAnimationToEnd
 - scrollUntilVisible:
     element: 'Add extra'
     direction: DOWN

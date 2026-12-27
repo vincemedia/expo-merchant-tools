@@ -246,17 +246,27 @@ export function Field({
   useEffect(() => {
     if (!focus) return
     const reveal = () => {
-      if (!input.current?.isFocused() || !scroll?.current) return
-      const top = Keyboard.metrics()?.screenY
-      if (!top) return
-      input.current.measureInWindow((x, y, w, h) => {
-        if (y + h + 12 > top && input.current?.isFocused()) {
-          scroll.current?.getScrollResponder()?.scrollResponderScrollNativeHandleToKeyboard(input.current, 90, true)
-        }
+      const field = input.current
+      const form = scroll?.current
+      const keyboard = Keyboard.metrics()?.screenY
+      if (!field?.isFocused() || !form || !keyboard) return
+      form.getNativeScrollRef()?.measureInWindow((_, top, _width, height) => {
+        if (!height || !field.isFocused()) return
+        // A sheet's header and fixed footer both reduce the space available
+        // to the form. The native responder assumes a full-screen viewport.
+        const bottom = Math.min(keyboard, top + height)
+        field.measureInWindow((_x, y, _w, h) => {
+          if (!field.isFocused() || y + h + 12 <= bottom) return
+          const offset = keyboard - (bottom - top) + 12
+          form.getScrollResponder()?.scrollResponderScrollNativeHandleToKeyboard(field, offset, true)
+        })
       })
     }
     const timer = setTimeout(reveal, 350)
-    const listener = Keyboard.addListener('keyboardDidShow', reveal)
+    const listener = Keyboard.addListener('keyboardDidShow', () => {
+      clearTimeout(timer)
+      requestAnimationFrame(reveal)
+    })
     return () => {
       clearTimeout(timer)
       listener.remove()
