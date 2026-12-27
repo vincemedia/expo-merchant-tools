@@ -210,6 +210,14 @@ test(
         assert.equal(saved.items.find(i => i.id === item.id)!.stock, 4)
         assert.equal(saved.sales.filter(x => x.lines[0].passport?.serial === '792B7797E3D8').length, 1)
       })
+      await t.test('a revoked till cannot read new data, poll a known revision or submit another sale', async () => {
+        const before = await call(undefined, other)
+        const revoked = await call({ type: 'staff', key, name: 'Ella', active: false })
+        for (const since of [before.revision, revoked.revision, undefined]) {
+          await assert.rejects(call(undefined, other, undefined, { since }), /Waiting for cashier approval/)
+        }
+        await assert.rejects(call(a, other), /Waiting for cashier approval/)
+      })
       await t.test('two setup forms create one shop and both return the saved settings', async () => {
         const merchant = new ProtoWallet(PrivateKey.fromRandom())
         const id = (await merchant.getPublicKey({ identityKey: true })).publicKey

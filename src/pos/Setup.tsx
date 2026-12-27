@@ -92,7 +92,7 @@ export function Setup({ t }: { t: Till }) {
     [scan, F] = useState(false),
     [invite, I] = useState<TillInvite>(),
     [connection, found] = useState<{ api: string; gateway: string; owner: string; name?: string }>()
-  const verified = connection?.api === api && connection.gateway === gateway ? connection : undefined
+  const verified = connection && connection.api === api && connection.gateway === gateway ? connection : undefined
   const { run, connect, stored, busy } = t
   function choose(role: string) {
     t.fail('')
