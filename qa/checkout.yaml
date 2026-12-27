@@ -1,9 +1,13 @@
 appId: com.vincemedia.merchanttools
 ---
+- tapOn:
+    text: "Open demo café"
+    optional: true
 - assertVisible: "Cappuccino"
 - tapOn: "Cappuccino"
 - tapOn: "Cappuccino"
-- tapOn: ".*View basket.*"
+- tapOn: "View basket"
+- waitForAnimationToEnd
 - tapOn: "Discount"
 - tapOn: "EUR"
 - eraseText: 6
@@ -19,7 +23,11 @@ appId: com.vincemedia.merchanttools
 - tapOn: "5"
 - tapOn: "00"
 - tapOn: "Add amount"
-- tapOn: ".*View basket.*"
+- tapOn: "View basket"
+- waitForAnimationToEnd
+- tapOn:
+    text: "View basket"
+    optional: true
 - tapOn: "Review.*5.00"
 - tapOn: "Payment method.*BSV"
 - tapOn: "Cash"

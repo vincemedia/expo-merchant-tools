@@ -207,7 +207,8 @@ export function Payment({ t }: { t: Till }) {
           )}
           {!ticket.frame && <B quiet alert label="Cancel unpaid invoice" on={() => void run(t.cancel)} />}
         </Box>
-        {scan && <Scan continuous close={() => F(false)} on={read} />} {!!progress && <T>{progress}</T>}
+        {scan && <Scan continuous close={() => F(false)} on={read} />}
+        {!!progress && <T>{progress}</T>}
       </Page>
     )
   }
