@@ -11,7 +11,8 @@ import {
   type Receipt
 } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { decodeSession } from '@bsv/expo-wallet-toolbox/core/localpay/session'
-import { fresh, check, apply, command, type Store } from '../src/pos/store'
+import { broadcasterUrl, requireSeen, verdict } from '../src/pos/broadcaster'
+import { fresh, check, apply, command, sats, type Store } from '../src/pos/store'
 const chain = process.env.BSV_NETWORK === 'mainnet' ? 'main' : 'test'
 if (!['mainnet', 'testnet'].includes(process.env.BSV_NETWORK ?? 'testnet')) throw Error('Bad network')
 const body = z.object({
@@ -41,6 +42,17 @@ export async function service(req: Signed<Rpc>) {
   check(owner === process.env.MERCHANT_ID?.toLowerCase() && b.chain === chain, 'Wrong store or network')
   const cmd = b.command,
     a = cmd?.action
+  // Verify signed evidence before asking the broadcaster. Keep network I/O
+  // outside the store lock. An already committed retry must work in an outage.
+  let receipt: Receipt | undefined
+  if (p.method === 'mt.store' && a?.type === 'accept') {
+    receipt = await verify(b.receipt!, owner)
+    check(receipt.status === 'accepted' && receipt.txid === a.txid, 'Invalid receipt')
+    const [order] = await db.select().from(invoices).where(eq(invoices.order, a.sale))
+    check(order?.owner === owner && order.invoice === receipt.invoice, 'Invalid receipt')
+    if (order.txid) check(order.txid === receipt.txid, 'Invalid receipt')
+    else requireSeen(await verdict(broadcasterUrl(chain, process.env.BSV_BROADCASTER_URL), a.txid))
+  }
   return db.transaction(async tx => {
     await tx.delete(nonces).where(lt(nonces.expires, now))
     await tx.insert(nonces).values({ nonce: user + p.nonce, expires: now + 121000 })
@@ -97,9 +109,13 @@ export async function service(req: Signed<Rpc>) {
             inv.merchant === owner &&
             inv.cashier === user &&
             inv.invoice === sale.invoice &&
-            inv.expires > now,
+            Number.isSafeInteger(inv.expires) &&
+            inv.expires > Date.now() &&
+            q.expires > Date.now(),
           'Invoice mismatch'
         )
+        const tip = Math.min(sale.sats - 1, sats(sale.tip, q.rate))
+        check((inv.tip ?? 0) === tip && (inv.subtotal ?? sale.sats) === sale.sats - tip, 'Invoice tip mismatch')
         const session = decodeSession(inv.session)
         check(
           session.network === chain && !session.asset && session.identityKey === owner && session.amount === sale.sats,
@@ -109,12 +125,8 @@ export async function service(req: Signed<Rpc>) {
       }
       if (a.type === 'accept') {
         const sale = out.sales.find(x => x.id === a.sale)!
-        const receipt = await verify(b.receipt!, owner)
         check(
-          receipt.status === 'accepted' &&
-            receipt.txid === a.txid &&
-            receipt.invoice === sale.invoice &&
-            receipt.amount === sale.sats,
+          receipt && receipt.txid === a.txid && receipt.invoice === sale.invoice && receipt.amount === sale.sats,
           'Invalid receipt'
         )
         await tx.update(invoices).set({ txid: receipt.txid }).where(eq(invoices.order, sale.id))

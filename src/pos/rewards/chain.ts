@@ -7,7 +7,7 @@ export async function get(url: string, options: RequestInit = {}) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 15000)
   try {
-    const r = await fetch(url, { ...options, signal: controller.signal })
+    const r = await fetch(url, { ...options, signal: controller.signal, redirect: 'error' })
     check(r.ok, 'Chain data unavailable. Try again.')
     return r
   } finally {

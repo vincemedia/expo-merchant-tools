@@ -4,28 +4,22 @@ import * as SecureStore from 'expo-secure-store'
 import Storage from 'expo-sqlite/kv-store'
 import { randomId, key } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { chain } from '../gateway'
+import { broadcasterUrl, requireSeen, verdict } from '../broadcaster'
 import { check, type Sale, type Store } from '../store'
 import { lookup, get, trace } from './chain'
 import { type Proof, type Card, build, transfer, verifyHolder, type Coin, ordinal } from './token'
-const broadcaster =
-  process.env.EXPO_PUBLIC_BSV_BROADCASTER_URL ||
-  (chain === 'main' ? 'https://arcade-us-1.bsvblockchain.tech' : 'https://arcade-v2-testnet-us-1.bsvblockchain.tech')
+const broadcaster = broadcasterUrl(chain, process.env.EXPO_PUBLIC_BSV_BROADCASTER_URL)
 const { load, unspent } = lookup(chain)
 async function status(id: string) {
-  const r = await (await get(broadcaster + '/tx/' + id)).json()
-  check(
-    r.txid === id &&
-      !r.competingTxs?.length &&
-      ['SEEN_ON_NETWORK', 'SEEN_MULTIPLE_NODES', 'STUMP_PROCESSING', 'MINED', 'IMMUTABLE'].includes(r.txStatus),
-    'Awaiting network verification'
-  )
+  requireSeen(await verdict(broadcaster, id))
 }
 async function resolveHolder(origin: string, proof: Proof, challenge: string) {
   const [id, vout] = proof.outpoint.split('.')
   const current = { tx: await load(id), index: Number(vout) }
   verifyHolder(proof, challenge, current)
-  await unspent(current)
   await trace(current, load, c => c.tx.id('hex') === origin && c.index === 1)
+  await status(id)
+  await unspent(current)
 }
 type RecordCard = { card: Card; origin: string; tip: string; points: number }
 type Pending = {
@@ -67,6 +61,10 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     if (outpoint) {
       const d = db()
       check(!d.pending, 'Resolve pending update first')
+      check(
+        /^[0-9a-f]{64}[.:_](0|[1-9]\d{0,8})$/.test(outpoint.trim()),
+        'Use the funding transaction ID and output index'
+      )
       const [id, n] = outpoint.trim().split(/[.:_]/),
         tx = await load(id),
         index = Number(n)
@@ -75,6 +73,7 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
           tx.outputs[index].satoshis! > 2,
         'Check funding output'
       )
+      await status(id)
       await unspent({ tx, index })
       d.fund = id + '.' + index
       save(d)
@@ -86,22 +85,21 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
       p = d.pending
     check(p, 'No saved transaction')
     await signer()
-    const accepted = () =>
-      status(p.updated.tip).then(
-        () => true,
-        () => false
-      )
-    if (!(await accepted())) {
-      // Repost only this exact transaction. A lost HTTP response may mean it already landed.
+    const id = p.updated.tip
+    let state = await verdict(broadcaster, id)
+    if (state === 'unknown') {
+      // Only a missing transaction needs submitting. A lost POST response is
+      // ambiguous, so always read the same txid before committing any changes.
       await get(broadcaster + '/tx', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: p.ef }).catch(
         () => undefined
       )
-      for (const delay of [0, 1000, 2500, 4000]) {
-        await new Promise(resolve => setTimeout(resolve, delay))
-        if (await accepted()) break
-        check(delay !== 4000, 'Awaiting network verification. Retry this saved update.')
-      }
     }
+    for (const delay of [0, 1000, 2500, 4000]) {
+      if (state !== 'unknown' && state !== 'pending') break
+      await new Promise(resolve => setTimeout(resolve, delay))
+      state = await verdict(broadcaster, id)
+    }
+    requireSeen(state)
     if (p.recipient) {
       const inbox = new MessageBoxClient({ walletClient: wallet, host: 'https://message-box-us-1.bsvb.tech' })
       await inbox.sendMessage({
@@ -175,6 +173,7 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     check(d.fund, 'Fund the separate loyalty wallet first')
     const [id, n] = d.fund.split('.'),
       fund = { tx: await load(id), index: Number(n) }
+    await status(id)
     await unspent(fund)
     let prior: Coin | undefined
     const keyID = Utils.toBase64(Random(16))
@@ -187,7 +186,7 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
         'Invalid card state'
       )
       await unspent(prior)
-      await status(existing.tip)
+      if (existing.tip !== id) await status(existing.tip)
       if (redeem) {
         check(proof && challenge && proof.origin === existing.card.serial, 'Scan holder proof')
         await resolveHolder(existing.origin, proof, challenge)
@@ -207,6 +206,10 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
       d.spent = 0
     }
     const { satoshis, bytes } = (await (await get(broadcaster + '/policy')).json()).policy.miningFee
+    check(
+      Number.isSafeInteger(bytes) && bytes > 0 && Number.isSafeInteger(satoshis) && satoshis > 0,
+      'Invalid fee policy'
+    )
     const { tx, cost } = await build({
       key: priv,
       fund,

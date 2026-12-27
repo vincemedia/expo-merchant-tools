@@ -7,7 +7,7 @@ import { defaults, empty, menu, type Action, type Store } from '../src/pos/store
 test(
   'two clients race for final stock, replay and denied access',
   { skip: !process.env.TEST_DATABASE_URL },
-  async () => {
+  async t => {
     process.env.DATABASE_URL = process.env.TEST_DATABASE_URL
     const w = new ProtoWallet(PrivateKey.fromRandom()),
       other = new ProtoWallet(PrivateKey.fromRandom())
@@ -97,7 +97,9 @@ test(
         { cashier: owner },
         { invoice: randomId() },
         { merchant: key },
-        { expires: 1 }
+        { expires: 1 },
+        { tip: 1, subtotal: 6999999 },
+        { subtotal: 10 }
       ]) {
         await assert.rejects(call(checkout, other, order, { invoice: await sign(w, { ...inv, ...field }) }))
       }
@@ -105,12 +107,27 @@ test(
       const txid = randomId() + randomId()
       const a2: Action = { type: 'accept', sale: order, txid }
       const payload = { invoice: inv.invoice, txid, amount: 7_000_000, status: 'accepted' }
+      process.env.BSV_BROADCASTER_URL = 'https://broadcaster.invalid'
+      let status = 'ACCEPTED_BY_NETWORK',
+        reads = 0
+      t.mock.method(global, 'fetch', (url: string) => {
+        assert.equal(url, 'https://broadcaster.invalid/tx/' + txid)
+        reads++
+        return Response.json({ txid, txStatus: status })
+      })
       for (const field of [{ amount: 7 }, { txid: 'f'.repeat(64) }, { status: 'pending' }, { invoice: randomId() }]) {
         await assert.rejects(call(a2, other, 'accept', { receipt: await sign(w, { ...payload, ...field }) }))
       }
       await assert.rejects(call(a2, other, 'accept', { receipt: await sign(other, payload) }))
       const receipt = await sign(w, payload)
+      await assert.rejects(call(a2, other, 'accept', { receipt }), /Waiting for network/)
+      assert.equal((await call()).sales.find(x => x.id === order)?.paid, false)
+      status = 'SEEN_ON_NETWORK'
       await Promise.all([call(a2, other, 'accept', { receipt }), call(a2, other, 'accept', { receipt })])
+      const beforeReplay = reads
+      status = 'UNKNOWN'
+      await call(a2, other, 'accept', { receipt })
+      assert.equal(reads, beforeReplay)
       assert.equal((await call()).sales.filter(x => x.paid && x.txid === txid).length, 1)
     } finally {
       await client.end()
