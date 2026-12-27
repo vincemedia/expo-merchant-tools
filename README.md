@@ -268,6 +268,8 @@ The [QA record](TESTING.md) includes native build commands, gateway and Desktop 
 
 **Which services need to agree?** Use a gateway that broadcasts to the instance the store queries. Before funding a till or accepting a card transfer, verify the loyalty broadcaster can see those transactions too. A missing transaction on that instance leaves the operation pending. The app preserves the original transaction and never automatically collects a replacement payment.
 
+**Why does the customer approve a free item?** Showing a card earns stamps. Spending them requires the current holder’s wallet to sign one message. The customer scans the till QR, checks the item, cost and matching code, then shows the cashier a new QR. The till confirms the deduction and records the free item. There’s no customer payment or loyalty server. See the [counter instructions](docs/merchant-guide.md#issue-stamp-and-redeem) and [wallet integration](docs/wallet.md#redemption-from-a-customer-wallet).
+
 **What can served code do?** The holder page requests grouped access to the wallet's collectibles basket. It requests no spending allowance or blanket signing permission. JavaScript served from that origin can exercise any permissions the customer has granted, including earlier grants. Protect hosting and build access. Revoke wallet permissions if the site is compromised.
 
 **What if a till is lost?** The native app signs loyalty transactions using a separate per-till key stored in SecureStore. The fee limits are enforced locally. A compromised device could spend the funded balance. Revoking a cashier stops store access but cannot reclaim a key or move its existing cards. See the [security review and remaining checks](docs/security-review.md).

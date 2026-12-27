@@ -83,6 +83,10 @@ NODE_PATH="$PWD/node_modules" npx tsx qa/gateway.ts ../bsv-merchant
 npx tsx qa/desktop.ts ../bsv-desktop-collectibles
 ```
 
+The [claim tests](qa/claim.test.ts) exercise a real SDK message signature against a serialized membership output. The [holder flow](qa/holder-flow.test.ts) exercises the page with wallet and chain fixtures and decodes an encoded till QR with a simulated camera. The [till test](__tests__/merchantRewardClaim.test.tsx) covers expiry, refresh and cancellation. These run with `npm test`.
+
+For a live test, open the hosted card page inside a compatible wallet. Check both the camera and pasted-link paths. Compare the item, cost and six characters. Approve once and scan the returned QR. Check the original till shows **Serve one free…**, stock falls by one and the refreshed card shows the remaining stamps. Repeat with cancellation, an expired code and a transferred card.
+
 The gateway check covers signed pairing, QR invoice creation, BRC-29 output and recovery after a lost response. The Desktop check feeds the issued artwork to the Collectibles parser.
 
 ## Native builds and replay
