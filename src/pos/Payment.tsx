@@ -185,8 +185,8 @@ export function Payment({ t }: { t: Till }) {
     return () => clearInterval(timer)
   }, [])
   useEffect(() => {
-    if (page === 'Checkout' && !job && !free && !localCash) void run(t.quote)
-  }, [page, localCash])
+    if (page === 'Checkout' && !job && !free && !localCash && chosen === 'BSV' && t.bsvReady) void run(t.quote)
+  }, [page, localCash, chosen, t.bsvReady])
   useEffect(() => {
     setSplit(false)
     V('')
@@ -587,7 +587,7 @@ export function Payment({ t }: { t: Till }) {
     t.busy ||
     !amounts ||
     !validTender(total, cash, cashOnly, split) ||
-    (method === 'BSV' && !valid)
+    (method === 'BSV' && (!valid || !t.bsvReady))
   return (
     <>
       <Page style={{ paddingBottom: 18 }}>
@@ -726,7 +726,18 @@ export function Payment({ t }: { t: Till }) {
               </>
             )}
             {method === 'BSV' &&
-              (valid && q ? (
+              (!t.bsvReady ? (
+                <>
+                  <T>{copy('setupBSV')}</T>
+                  {t.owner && (
+                    <B
+                      disabled={t.busy}
+                      label={copy('posEnableBSVOnThisOwnerTill')}
+                      on={() => void run(t.enableOwner)}
+                    />
+                  )}
+                </>
+              ) : valid && q ? (
                 <Disclosure
                   label={
                     'Exchange rate · ' +

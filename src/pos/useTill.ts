@@ -42,6 +42,7 @@ export function useTill() {
     [b, B] = React.useState(empty),
     [page, P] = React.useState<PageName>('Counter'),
     [sale, R] = React.useState(''),
+    [bsvReady, ready] = React.useState(false),
     [busy, L] = React.useState(false),
     [error, E] = React.useState(''),
     [ticket, T] = React.useState<Ticket>(),
@@ -114,7 +115,10 @@ export function useTill() {
       await fn()
     } catch (e) {
       const message = e instanceof Error ? e.message : ''
-      if (/network request failed|fetch failed|timed out|aborted|JSON Parse error/i.test(message))
+      if (message === 'Waiting for cashier approval' && config && !owner) {
+        lock()
+        E('This till no longer has access. Ask the owner to check Team.')
+      } else if (/network request failed|fetch failed|timed out|aborted|JSON Parse error/i.test(message))
         E('Can’t reach the service. Check the connection and retry the same order.')
       else if (!message || message.length > 240 || /https?:|[a-f0-9]{64}|^\s*[[{]/i.test(message))
         E('Unable to finish. Check the details and try again. Keep any pending payment open.')
@@ -165,6 +169,7 @@ export function useTill() {
         info.user === c.user && info.owner === c.owner && (c.owner === c.user || info.cashier?.state === 'active'),
         'Check your registration and network'
       )
+      ready(info.cashier?.state === 'active')
       state = initial ? await api.create(c, initial.config, device) : await api.store(c)
       c = { ...c, name: c.user === c.owner ? state.config.name : c.name }
       save('connection.' + chain, c)
@@ -217,8 +222,20 @@ export function useTill() {
   async function refresh() {
     if (!config || demo) return
     const current = ++revision.current
-    const state = await api.store(config, undefined, undefined, s)
-    if (current === revision.current) {
+    const state = await api.store(config, undefined, undefined, s).catch(e => {
+      if (
+        current === revision.current &&
+        !owner &&
+        e instanceof Error &&
+        e.message === 'Waiting for cashier approval'
+      ) {
+        lock()
+        E('This till no longer has access. Ask the owner to check Team.')
+        return
+      }
+      throw e
+    })
+    if (state && current === revision.current) {
       cache(state)
       return state
     }
@@ -270,6 +287,9 @@ export function useTill() {
   }
   async function charge(action: Extract<Action, { type: 'checkout' }>) {
     check(!job && !ticket, 'Resolve the existing sale')
+    check(shift, 'Open a shift first')
+    const shown = totals(action.basket, s.config)
+    action = { ...action, expected: { shift: shift.id, total: shown.total, tax: shown.tax } }
     if (!demo && (offline || queue.length)) {
       check(shift && action.tender === 'Cash', 'Only cash is available until the till syncs.')
       const at = Date.now(),
@@ -295,6 +315,7 @@ export function useTill() {
     const t: Ticket = demo
       ? { id: randomId(), invoice: null!, action: { ...action, invoice: randomId() } }
       : await api.issue(config!, s, action.basket, action.cash, action.quote!)
+    t.action.expected = action.expected
     apply(s, config!.owner, user, { id: t.id, action: t.action }, Date.now(), demo)
     saveTicket(t)
     go('Payment')
@@ -390,6 +411,12 @@ export function useTill() {
     config,
     remember: (cfg: Config) => save('connection.' + chain, cfg),
     preferred,
+    bsvReady: demo || bsvReady,
+    enableOwner: async () => {
+      check(config && owner && !demo, 'Owner access required')
+      await api.enableOwner(config, s.config.name)
+      ready(true)
+    },
     rememberTender,
     resetDemo: () => {
       if (demo && !ticket && !job) {

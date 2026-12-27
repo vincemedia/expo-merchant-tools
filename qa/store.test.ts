@@ -154,3 +154,11 @@ test('cash must be entered or selected and a split requires two positive portion
   assert.equal(validTender(total, 649, false, true), true)
   assert.equal(validTender(0, 0, true, false), true)
 })
+test('a concurrent shift or tax change cannot silently alter a reviewed sale', () => {
+  const send = till()
+  const checkout = { type: 'checkout', basket, tender: 'Cash', cash: 900 } as const
+  const expected = { shift: '1', total: 650, tax: 54 }
+  for (const change of [{ shift: 'old' }, { tax: 19 }, { total: 599 }])
+    assert.throws(() => send({ ...checkout, expected: { ...expected, ...change } }), /shift and totals/)
+  assert.equal(send({ ...checkout, expected }).sales.length, 1)
+})

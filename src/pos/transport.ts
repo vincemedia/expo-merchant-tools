@@ -1,4 +1,4 @@
-import { pairCode } from './pairing'
+import { pairCode, readInvite } from './pairing'
 import { mergeStore, type Patch } from './sync'
 import { Transaction, Random, Utils, type WalletInterface } from '@bsv/sdk'
 import {
@@ -181,6 +181,26 @@ export function makeClient(
   }
   return {
     info,
+    async enableOwner(c: Config, name: string) {
+      const current = await info(c.gateway)
+      check(current.user === c.owner && current.owner === c.owner && c.user === c.owner, 'Owner wallet required')
+      if (current.cashier?.state === 'active') return
+      if (current.cashier?.state !== 'pending') {
+        const invitation = await gateway<Signed<import('@bsv/expo-wallet-toolbox/core/pos/protocol').Invite>>(
+          c.gateway,
+          'invite'
+        )
+        const v = await readInvite(encodePos(invitation), chain)
+        check(v.merchant === c.owner && v.service === serviceUrl(c.gateway), 'Check the merchant invitation')
+        await gateway(c.gateway, 'enroll', { invite: v.id, name })
+      }
+      await gateway(c.gateway, 'approve', { cashier: c.user })
+      const verified = await info(c.gateway)
+      check(
+        verified.owner === c.owner && verified.cashier?.state === 'active',
+        'Check approval in Team before taking BSV.'
+      )
+    },
     async invitation(c: Config) {
       const raw = await gateway<Signed<import('@bsv/expo-wallet-toolbox/core/pos/protocol').Invite>>(
         c.gateway,

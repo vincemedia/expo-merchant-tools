@@ -72,6 +72,10 @@ async function main() {
     const shop = { gateway: url, api: 'https://store.invalid/', user: merchant, owner: merchant, name: 'Café' }
     assert.equal((await readInvite(encodePos(invitation), 'test')).store, undefined)
     await assert.rejects(pairCode(invitation, shop, 'test', cashier, 'localhost'))
+    await assert.rejects(till.enableOwner(shop, 'Café'), /Owner wallet/)
+    await admin.enableOwner(shop, 'Café')
+    await admin.enableOwner(shop, 'Café')
+    assert.equal((await admin.info(url)).cashier?.state, 'active')
     const { code: pair } = await admin.invitation(shop)
     QRCode.create(pair, { errorCorrectionLevel: 'Q' })
     const parsed = await readInvite(pair, 'test')

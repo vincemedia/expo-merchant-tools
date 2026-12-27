@@ -2,6 +2,8 @@ import i18n from 'i18next'
 
 // The counter has its own vocabulary. Keep it separate from consumer wallet actions.
 const english = {
+  readyBSV: 'This till can accept BSV',
+  setupBSV: 'Enable this till to request a BSV payment. You can also take cash.',
   addresses:
     'Enter the HTTPS addresses of your store and payment service. We’ll check that both use this owner wallet.',
   checkShop: 'Check shop connection',

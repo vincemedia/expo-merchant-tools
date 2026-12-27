@@ -106,6 +106,7 @@ const event = z.discriminatedUnion('type', [
     type: z.literal('checkout'),
     basket,
     tender,
+    expected: z.object({ shift: id, total: amount, tax: amount }).optional(),
     offline: z.object({ shift: id, total: amount, tax: amount, at: z.number().int().positive() }).optional(),
     cash: amount,
     quote: quote.optional(),
@@ -517,6 +518,11 @@ export function apply(
       check(paymentMethods(demo).includes(a.tender), 'Demo tender')
       consume(a.basket)
       const t = totals(a.basket, s.config)
+      if (a.expected)
+        check(
+          a.expected.shift === x.id && a.expected.total === t.total && a.expected.tax === t.tax,
+          'Check the shift and totals again before accepting payment.'
+        )
       if (a.offline)
         check(
           a.tender === 'Cash' &&

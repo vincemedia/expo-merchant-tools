@@ -7,7 +7,7 @@ import { useWallet, useRecoveryDeps } from '@bsv/expo-wallet-toolbox'
 import { createNewWallet } from '@bsv/expo-wallet-toolbox/core/recovery/createWallet'
 import { restoreWallet } from '@bsv/expo-wallet-toolbox/core/recovery/restoreWallet'
 import { classifyImportInput } from '@bsv/expo-wallet-toolbox/core/recovery/secret'
-import { serviceUrl, encodePos, decodePos, type Invite, type Signed } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
+import { serviceUrl } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { Store as Shop, Coffee, ScanLine, UserPlus } from 'lucide-react-native'
 import { PayQr } from '../ui/PayQr'
 import { B, Box, T, Row, Page, Field, Pick, Seg, useColors, Disclosure } from './ui'
@@ -426,27 +426,21 @@ export function Team({ t }: { t: Till }) {
           <B label={copy('inviteCashier')} on={inviteCashier} />
         </>
       )}
-      <B
-        soft
-        label={copy('posEnableBSVOnThisOwnerTill')}
-        on={() =>
-          void t.run(async () => {
-            const info = await t.api.info(gateway)
-            check(info.user === t.user && info.owner === t.user, 'Owner wallet required')
-            if (info.cashier?.state !== 'active') {
-              const invite = await t.api.gateway<Signed<Invite>>(gateway, 'invite')
-              const v = await decodePos(encodePos(invite))
-              check(
-                v.payload.kind === 'invite' && v.payload.merchant === t.user && v.payload.chain === chain,
-                'Invalid invite'
-              )
-              await t.api.gateway(gateway, 'enroll', { invite: v.payload.id, name: t.s.config.name })
-              await t.api.gateway(gateway, 'approve', { cashier: t.user })
-            }
-            await load()
-          })
-        }
-      />
+      {t.bsvReady ? (
+        <T bold>{copy('readyBSV')}</T>
+      ) : (
+        <B
+          soft
+          disabled={t.busy}
+          label={copy('posEnableBSVOnThisOwnerTill')}
+          on={() =>
+            void t.run(async () => {
+              await t.enableOwner()
+              await load()
+            })
+          }
+        />
+      )}
       {!!code && (
         <Box style={{ alignItems: 'center' }}>
           {now < expiry ? (
