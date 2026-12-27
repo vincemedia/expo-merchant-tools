@@ -112,6 +112,18 @@ Choose **Open demo café**. Add **Cappuccino** twice and **Flat white** once. At
 
 Use **Demo café → Set up my shop** when your services are ready. A new shop starts empty. Practice products, receipts and loyalty cards stay on the device in the demo.
 
+### Add My Shift
+
+Install a new native build, open the till once, then find **Merchant Tools → My Shift** in the widget picker. Choose **Medium** on iPhone or iPad, or start at **4 × 2** on Android. On the iOS Lock Screen choose the rectangle. Android Lock Screen availability and size depend on the device and launcher.
+
+Tap to return to the till. An active payment, saved cash or an unfinished order takes priority over a new sale. A locked till still requires the usual unlock. The widget cannot take a payment, issue a refund or approve an order.
+
+- In **Shift → My Shift widget**, choose **Shortcut only**, **Payment count** (default) or **Count and total**. The setting is local to this operator and till. Lock Screen layouts omit counts and money.
+- The total covers paid sales on the current shift before refunds. Split sales count once. Free items and unpaid orders are excluded. Offline cash appears after sync. Look for **Demo** or **Test** when practising.
+- The timestamp is the last local snapshot. Opening the app refreshes the data. Locking the till clears the shared snapshot. After two hours the widget falls back to **Open till** on its next refresh. The OS can delay updates and cache the last image. Choose **Shortcut only** for shared displays.
+
+For a fork, the [summary and action rules](src/pos/shiftWidget.ts) feed the [native module and widget layouts](modules/till-widget). The [Expo plugin](plugins/withShiftWidget.js) creates the iOS extension at prebuild. Provision the app and its `.MyShift` extension with the same App Group, `group.<app bundle ID>.widgets`. If you change the URL scheme, update the widget URL in both native layouts, the [intent handler](app/+native-intent.tsx) and [till listener](src/pos/useShiftWidget.ts). Rebuild after native changes. The widget uses no backend credentials or background network polling.
+
 ## Customise the app
 
 Start with shop settings when a change should vary by merchant. Owners can configure a logo, receipt footer, currency, tax treatment, product photos, prices, extras and rewards without editing source. [Shop setup](docs/merchant-guide.md#set-up-a-shop) covers the owner and cashier flows.
