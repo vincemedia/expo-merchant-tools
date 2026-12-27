@@ -33,7 +33,7 @@ Approve BSV in your own wallet, take a receipt and earn stamps towards a free it
 </table>
 
 > [!IMPORTANT]
-> **Pilot build.** You can try the entire sample sale without a wallet, server or money. Live checkout requires an existing merchant gateway and a shared store. The [QA record](../TESTING.md) separates simulator and protocol tests from the [physical-device checks still needed](../README.md#before-taking-real-payments). Refunds and withdrawals are requests only. Staff payouts are deferred.
+> **Pilot build.** You can try the entire sample sale without a wallet, server or money. Live BSV checkout needs a shared store and [a receiving gateway](first-payment.md). A cash-only shop can run without the gateway. The [QA record](../TESTING.md) separates simulator and protocol tests from the [physical-device checks still needed](../README.md#before-taking-real-payments). Refunds and withdrawals are requests only. Staff payouts are deferred.
 
 ## Try the café
 

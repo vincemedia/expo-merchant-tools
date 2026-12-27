@@ -1,5 +1,7 @@
 # Online checkout
 
+[Try checkout](https://merchant-tools-docs.vercel.app/checkout.html) · [Connect a cart](checkout.md) · [First testnet payment](first-payment.md)
+
 The storefront owns the basket, taxes, stock and order. The shared store issues a BSV invoice via the merchant gateway and verifies a receipt without an open mobile app. The database and gateway must stay available. An uploaded response, return URL or browser message cannot authorise fulfilment.
 
 1. Run the [store migration](../README.md#run-the-shared-service-locally). Configure a shop, gateway, rate provider and broadcaster on the same network. Set `BSV_NETWORK=testnet` first. Use a separate database per network.
@@ -38,7 +40,7 @@ Wire the shop route to [beginCheckout](../examples/storefront.ts). Pass the conf
 
 With Node 22, dependencies installed and Docker running, run `npm run dev:commerce`. Open the printed loopback address, create an order and simulate approval. Set LAB_PORT to change port 3377. Ctrl+C removes the disposable database. Run `npm run dev:commerce -- --smoke` for the automated round trip.
 
-The lab runs a real PostgreSQL store, a local HTTP payment API and an in-process testnet gateway simulator. It generates disposable identities, pairs a cashier and validates the output, signed receipt, network gate and webhook. Rates, buyer funding, network visibility and delivery are simulated. No wallet is connected and no transaction is broadcast. The production server never imports the lab. For the external gateway controller test use `npm run sandbox -- ../bsv-merchant`.
+The lab runs a real PostgreSQL store, a local HTTP payment API and an in-process testnet gateway simulator. It generates disposable identities, pairs a cashier and validates the output, signed receipt, network gate and webhook. Rates, buyer funding, network visibility and delivery are simulated. No wallet is connected and no transaction is broadcast. The production server never imports the lab. If you have the separate TypeScript reference controller checkout, use `npm run sandbox -- ../bsv-merchant`.
 
 ## Wallet handoff
 

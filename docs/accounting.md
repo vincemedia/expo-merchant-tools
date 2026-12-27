@@ -43,7 +43,7 @@ Store amounts in hundredths of the shop currency. The rate `900` means 9%. A BSV
 
 ### Implement a connector
 
-Start with the [adapter example](../README.md#automate-delivery). Give the connector a dedicated service identity on the accounting platform. Do not copy wallet recovery words or merchant signing keys into a worker.
+Start with the [adapter example](connectors.md#automate-delivery). Give the connector a dedicated service identity on the accounting platform. Do not copy wallet recovery words or merchant signing keys into a worker.
 
 1. Read the selected period. Keep `main`, `test` and `practice` data separate. Reject practice data at a live destination.
 2. Use `group.key` for retries. It contains the environment, shop identity, event kind and ID. A credit has its own key even when several credits refer to the same sale. Treat the key as opaque. If your vendor limits its length, persist a stable lookup.

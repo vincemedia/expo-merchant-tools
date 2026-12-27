@@ -1,5 +1,9 @@
 # WooCommerce
 
+WooCommerce keeps the cart, tax, inventory and order history. Merchant Tools verifies the BSV payment. [Try the hosted flow](https://merchant-tools-docs.vercel.app/checkout.html) before [setting up the store and gateway](first-payment.md).
+
+## Install and configure
+
 Build the installable ZIP with `npm run woo:pack` (Docker and zip). Upload `dist/merchant-tools-bsv.zip` in WordPress and activate WooCommerce, then Merchant Tools BSV. The [fork](../integrations/woocommerce/merchant-tools-bsv) is separately licensed GPL-2.0-or-later. WordPress needs PHP 8.1+ and access to a public HTTPS store service.
 
 1. Complete [hosted checkout setup](commerce.md). Give this WooCommerce site a unique location in POS_LOCATION_KEYS. Set CHECKOUT_RETURN_ORIGINS to its exact HTTPS origin. Match the shop currencies. Prices have two decimal places.
@@ -16,6 +20,12 @@ define('MTBSV_SECRET', getenv('WEBHOOK_SECRET'));
 
 4. Enable **WooCommerce → Settings → Payments → Merchant Tools · BSV**. Test classic and Blocks checkout with a compatible testnet wallet. Verify the signed notification and order transaction ID before shipping. A late payment on a cancelled order needs manual reconciliation. Review rejected deliveries and replay only after resolving discrepancies.
 5. For a live deployment switch both the store and plugin to their respective mainnet settings (`mainnet` and `main`). Use fresh credentials. Finish old SendBSV orders in their original gateway and disable the old payment option for new orders. No historical address or key import is performed.
+
+## Verify one order
+
+Use a new low-value testnet order. Check that the customer reaches your HTTPS checkout origin, approves once and returns to the correct order. Wait for the authenticated callback. Compare the WooCommerce transaction ID with the accepted payment at your web location. Replay the delivery and check that stock and fulfilment changed once.
+
+If the order stays unpaid, inspect [delivery history](integrations.md#webhooks), the configured network, saved payment ID, currency and total before retrying. Leave a late payment on a cancelled order for manual review. Handle [refund approval](commerce.md#owner-approved-returns) separately from the actual reimbursement.
 
 ## BSV guardrail review
 

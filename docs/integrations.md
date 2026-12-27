@@ -1,5 +1,7 @@
 # Connect an existing register
 
+[See how an order reaches your ledger](proprietary.md) · [Prepare a testnet gateway](first-payment.md) · [Test an interruption](recovery-lab.md)
+
 Use [OpenAPI v1](openapi.yaml), the [Node SDK](../packages/payments/index.ts) or the [example POS](../examples/pos.ts). Keep every API token, database connection and webhook secret on a trusted server. The mobile app uses its wallet identity and signed store requests.
 
 ## Run the complete local exercise
@@ -8,7 +10,7 @@ With Node 22, npm and Docker running, run `npm ci` and `npm run sandbox`. The [l
 
 The [lab](../qa/gateway.ts) connects an example POS over HTTP, exercises two signed device identities, a simulated buyer and a testnet gateway, and deliberately loses replies. Look for the duplicate-till and webhook retry messages, followed by the standalone split-payment recovery and loyalty tests. The default [simulator](../qa/simulator/service/controller.ts) verifies signatures and produces signed invoices and receipts. Its funding, rates, network visibility, delivery and browser signing responses are fixtures. The lab tests protocol behaviour. It cannot prove a particular wallet's permissions, miner acceptance, finality or physical scanner performance.
 
-To run the same exercise with the reference gateway controller, use `npm run sandbox -- ../bsv-merchant`. For a live testnet rehearsal, [deploy the store](../README.md#deploy-on-vercel) against your own testnet gateway, use a funded testnet customer wallet and complete [the pilot checks](../README.md#commission-a-till-and-rehearse-recovery).
+If you already have the separate TypeScript reference controller, run `npm run sandbox -- ../bsv-merchant`. For a live testnet rehearsal, [deploy the store](../README.md#deploy-on-vercel) against your own testnet gateway, use a funded testnet customer wallet and complete [the pilot checks](../README.md#commission-a-till-and-rehearse-recovery).
 
 ## Bring up one location
 
