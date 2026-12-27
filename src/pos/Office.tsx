@@ -1,3 +1,4 @@
+import { ShiftReport } from './ShiftReport'
 import { withExtra } from './catalogue'
 import { Kitchen, CashLog, Review, Overview, Health } from './Operations'
 import { calendar, periodSales, taxSummary, validDay } from './reports'
@@ -351,6 +352,10 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
   if (page === 'Shift') {
     const expected = shift ? drawer(s, shift) : 0
     const history = s.shifts.filter(x => x.closed)
+    const others = s.shifts.filter(x => !x.closed && x.user !== t.user)
+    const pending = shift && s.sales.some(x => x.shift === shift.id && !x.paid)
+    const blocked = !!shift && (t.queue.length > 0 || !!pending || !!t.b.lines.length)
+    const blockedPage = t.queue.length ? 'Queue' : pending ? 'Payments' : 'Basket'
     let count: number | undefined
     try {
       count = parseAmount(raw || '0')
@@ -386,29 +391,49 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
               </View>
             )
           )}
+          {!!shift && !!raw && count !== undefined && !!difference && (
+            <Field label={copy('differenceNote')} value={reason} set={v => D(v.slice(0, 80))} />
+          )}
+          {blocked && (
+            <B
+              soft
+              label={copy(t.queue.length ? 'syncBeforeClose' : pending ? 'pendingBeforeClose' : 'basketBeforeClose')}
+              on={() => go(blockedPage)}
+            />
+          )}
           <B
             label={shift ? 'Close and lock' : 'Open shift'}
-            disabled={t.busy || count === undefined || (!!shift && !raw)}
+            disabled={
+              t.busy || count === undefined || blocked || (!!shift && (!raw || (!!difference && !reason.trim())))
+            }
             on={() =>
               void run(async () => {
                 if (count === undefined) return
-                await t.submit(shift ? { type: 'close', count } : { type: 'open', float: count })
+                await t.submit(
+                  shift
+                    ? { type: 'close', count, expected, shift: shift.id, note: difference ? reason : undefined }
+                    : { type: 'open', float: count }
+                )
                 if (shift) t.lock()
                 else go('Counter')
               })
             }
           />
         </Box>
+        {shift && <ShiftReport t={t} x={shift} current />}
         {shift && <CashLog t={t} />}
+        {owner && !!others.length && (
+          <>
+            <T bold>{copy('otherShifts')}</T>
+            {others.map(x => (
+              <ShiftReport t={t} key={x.id} x={x} />
+            ))}
+          </>
+        )}
         {!!history.length && (
           <Disclosure label={copy('previousShifts')}>
             {history.map(x => (
-              <Box key={x.id}>
-                <T bold>{new Date(x.closed!).toLocaleString()}</T>
-                <T>
-                  Counted {m(x.count!)} · Difference {m(x.count! - drawer(s, x))}
-                </T>
-              </Box>
+              <ShiftReport key={x.id} t={t} x={x} />
             ))}
           </Disclosure>
         )}

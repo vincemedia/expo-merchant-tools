@@ -98,7 +98,13 @@ const event = z.discriminatedUnion('type', [
   z.object({ type: z.literal('kitchen'), sale: id, stage: z.enum(['Ready', 'Collected']) }),
   z.object({ type: z.literal('staff'), key: z.string().regex(/^0[23][a-f0-9]{64}$/), name, active: z.boolean() }),
   z.object({ type: z.literal('open'), float: amount }),
-  z.object({ type: z.literal('close'), count: amount }),
+  z.object({
+    type: z.literal('close'),
+    count: amount,
+    shift: id.optional(),
+    expected: z.number().int().nonnegative().safe().optional(),
+    note: name.optional()
+  }),
   z.object({ type: z.literal('hold'), name, basket }),
   z.object({ type: z.literal('void'), basket, reason: name }),
   z.object({ type: z.literal('request'), reason: name, amount: amount.positive(), sale: id.optional() }),
@@ -235,7 +241,16 @@ export type Sale = Basket &
     txid?: string
     config: Settings
   }
-type Shift = { id: string; user: string; at: number; float: number; closed?: number; count?: number }
+export type Shift = {
+  operator?: string
+  note?: string
+  id: string
+  user: string
+  at: number
+  float: number
+  closed?: number
+  count?: number
+}
 export type Store = {
   revision?: string
   config: Settings
@@ -477,14 +492,21 @@ export function apply(
       break
     case 'open':
       check(!shift, 'Shift already open')
-      s.shifts.unshift({ id, user, at: now, float: a.float })
+      s.shifts.unshift({ id, user, operator: admin ? 'Owner' : s.staff[user], at: now, float: a.float })
       break
     case 'close': {
       const x = active()
       check(!s.sales.some(y => y.shift === x.id && !y.paid), 'Resolve pending payments before closing')
+      const expected = drawer(s, x)
+      check(
+        (!a.shift || a.shift === x.id) && (a.expected === undefined || a.expected === expected),
+        'Shift or drawer changed. Refresh and count again.'
+      )
+      check(a.count === expected || a.note, 'Check the cash difference and add a note.')
+      if (a.note) x.note = a.note
       x.count = a.count
       x.closed = now
-      detail += ' · difference ' + money(x.count - drawer(s, x), s.config.currency)
+      detail += ' · difference ' + money(x.count - expected, s.config.currency) + (x.note ? ' · ' + x.note : '')
       break
     }
     case 'hold':

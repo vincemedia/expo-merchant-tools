@@ -162,3 +162,33 @@ test('a concurrent shift or tax change cannot silently alter a reviewed sale', (
     assert.throws(() => send({ ...checkout, expected: { ...expected, ...change } }), /shift and totals/)
   assert.equal(send({ ...checkout, expected }).sales.length, 1)
 })
+test('handover reconciles cash after change, split BSV, drawer movements and explained variances', async () => {
+  const { handover, shiftReport } = await import('../src/pos/handover')
+  const send = till()
+  send({ type: 'checkout', basket, tender: 'Cash', cash: 1000 })
+  send({ type: 'cash', direction: 'In', amount: 100, reason: 'Float' })
+  send({ type: 'cash', direction: 'Out', amount: 200, reason: 'Safe' })
+  send({ type: 'cash', direction: 'Petty cash', amount: 300, reason: 'Milk' })
+  const reserved = send({
+    type: 'checkout',
+    basket,
+    tender: 'BSV',
+    cash: 150,
+    invoice: 'one',
+    quote: { expires: 200, rate: 5000, source: 'Test' }
+  })
+  assert.equal(handover(reserved, reserved.shifts[0]).pending, 1)
+  send({ type: 'accept', sale: reserved.sales[0].id, txid: 'f'.repeat(64) })
+  const cmd = { type: 'close', count: 1350, shift: '1', expected: 1400 } as const
+  assert.throws(() => send(cmd), /add a note/)
+  assert.throws(() => send({ ...cmd, expected: 1350 }), /drawer changed/)
+  assert.throws(() => send({ ...cmd, shift: 'previous' }), /drawer changed/)
+  const s = send({ ...cmd, note: 'Counted twice' })
+  const h = handover(s, s.shifts[0])
+  assert.deepEqual(
+    [h.paid, h.gross, h.cash, h.bsv, h.sats, h.tax, h.discounts, h.expected, h.difference],
+    [2, 1300, 800, 500, 10000000, 108, 100, 1400, -50]
+  )
+  assert.match(shiftReport(s, s.shifts[0], true), /Counted twice/)
+  assert.match(s.audit[0].detail, /Counted twice/)
+})
