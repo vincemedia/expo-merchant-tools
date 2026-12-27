@@ -1,0 +1,28 @@
+appId: com.vincemedia.merchanttools
+---
+- extendedWaitUntil:
+    visible: "Open demo café"
+    timeout: 180000
+- tapOn: "Open demo café"
+- tapOn: "More"
+- scrollUntilVisible:
+    element:
+      text: "Payments"
+    direction: DOWN
+- tapOn: "Payments"
+- tapOn: "Practise payment recovery"
+- tapOn: "The customer tried to pay"
+- assertVisible: "Payment pending"
+- tapOn: "Check the original payment"
+- tapOn: "Simulate network confirmation"
+- assertVisible: "Paid · one receipt"
+- tapOn: "Replay the same receipt"
+- assertVisible: "Still one receipt"
+- assertVisible: "Receipts · 1.*38"
+- tapOn: "End practice"
+- tapOn: "Practise payment recovery"
+- tapOn: "The customer walked away"
+- tapOn: "Return .*2.80 and close"
+- assertVisible: "Receipts · 0.*40"
+- tapOn: "End practice"
+- assertVisible: "No BSV sales yet"

@@ -1,3 +1,4 @@
+import { RecoveryPractice } from './RecoveryPractice'
 import React, { useEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { B, Box, Disclosure, Field, Page, T } from './ui'
@@ -130,6 +131,7 @@ export function Payments({ t }: { t: Till }) {
   }, [t.demo, t.offline])
   return (
     <Page>
+      {t.demo && <RecoveryPractice />}
       {!t.demo && (
         <Box>
           <T bold size={21}>
@@ -142,6 +144,16 @@ export function Payments({ t }: { t: Till }) {
           <B soft disabled={t.busy || t.offline} label="Check payments now" on={() => void t.run(t.recover)} />
         </Box>
       )}
+      {paid
+        .filter(x => t.outcomes[x.id]?.state === 'recorded')
+        .map(x => (
+          <B
+            key={x.id}
+            soft
+            label={'Paid · ' + money(x.total, x.config.currency) + ' · view receipt #' + x.id.slice(-6)}
+            on={() => t.receipt(x.id)}
+          />
+        ))}
       {open.map(x => (
         <Unfinished key={x.id} t={t} x={x} />
       ))}
