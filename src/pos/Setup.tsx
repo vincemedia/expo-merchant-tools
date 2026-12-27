@@ -144,7 +144,9 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
   const [mode, M] = useState<SetupRole>(initial),
     [words, W] = useState(''),
     [secret, H] = useState(''),
-    [gateway, G] = useState('https://merchant-pos-us-1.bsvblockchain.tech'),
+    [gateway, G] = useState(
+      process.env.EXPO_PUBLIC_MERCHANT_GATEWAY_URL || 'https://merchant-pos-us-1.bsvblockchain.tech'
+    ),
     [api, U] = useState(process.env.EXPO_PUBLIC_STORE_URL || ''),
     [person, N] = useState(''),
     [scan, F] = useState(false),
@@ -360,9 +362,15 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
                       disabled={!api || !gateway || busy}
                       on={() =>
                         void run(async () => {
-                          const i = await t.api.info(gateway)
+                          const i = await t.api.info(serviceUrl(gateway)).catch(() => {
+                            throw Error('Could not verify the payment service. Check its address and wallet network.')
+                          })
                           check(i.user === i.owner, 'This wallet does not own the payment service. Check the address.')
-                          const shop = await t.api.discover(api, i.owner)
+                          const shop = await t.api.discover(serviceUrl(api), i.owner).catch(() => {
+                            throw Error(
+                              'Payment service verified. Check the store address, merchant identity and network.'
+                            )
+                          })
                           check(
                             typeof shop.configured === 'boolean' && (!shop.configured || shop.name),
                             'Update the store service before opening this till.'

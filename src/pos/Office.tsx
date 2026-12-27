@@ -1,3 +1,4 @@
+import { Readiness } from './Readiness'
 import { Payments } from './Payments'
 import { tipTax } from './tax'
 import { csv as saveCSV, Exports, CloseTools, Ledger, TreasuryTools } from './Books'
@@ -346,6 +347,7 @@ export function Office({
         ))}
       </Page>
     )
+  if (page === 'Readiness' && owner && !t.demo) return <Readiness t={t} />
   if (page === 'Kitchen') return <Kitchen t={t} />
   if (page === 'Payments') return <Payments t={t} />
   const total = sales.reduce((a, x) => a + x.total, 0)
@@ -469,7 +471,7 @@ export function Office({
                     : { type: 'open', float: count }
                 )
                 if (shift) t.lock()
-                else go('Counter')
+                else go(t.from === 'Readiness' ? 'Readiness' : 'Counter')
               })
             }
           />
@@ -860,13 +862,6 @@ export function Office({
       ['Shift', 'Open your shift', !!shift],
       ['Counter', 'Complete a sale', s.sales.some(x => x.paid && x.user === t.user)]
     ]
-    if (owner)
-      tasks.unshift(
-        ['Settings', 'Confirm shop details', !!s.config.zone],
-        ['Stock', 'Add products', s.items.some(i => !i.archived)],
-        ['Team', 'Approve a cashier', Object.keys(s.staff).length > 0],
-        ['Loyalty', 'Choose a reward', s.items.some(x => x.id === s.program.reward)]
-      )
     const term = raw.trim().toLowerCase()
     const aliases: Partial<Record<PageName, string>> = {
       Shift: 'drawer cash count float close money',
@@ -883,6 +878,7 @@ export function Office({
       Reports: 'sales totals',
       Tabs: 'hold saved'
     }
+    const showChecks = !t.demo && owner && (!term || 'go-live checks setup test network payment gateway'.includes(term))
     const columns = width >= 760 && fontScale <= 1.2
     const groups = [
       { name: 'At the counter', items: [...links.slice(0, 5), links[11]], tone: c.goldDeep },
@@ -906,7 +902,8 @@ export function Office({
       <Page style={{ gap: 12, maxWidth: columns ? 1060 : 760 }}>
         <Field search label={copy('setupCounter')} placeholder={copy('toolsHint')} value={raw} set={V} />
         {!term && t.demo && <B icon={Coffee} label={copy('exploreDemo')} on={explore} />}
-        {!term && !t.demo && tasks.some(x => !x[2]) && (
+        {showChecks && <B soft icon={Activity} label={copy('launchChecks')} on={() => go('Readiness')} />}
+        {!term && !t.demo && !owner && tasks.some(x => !x[2]) && (
           <Disclosure label={'Getting started · ' + tasks.filter(x => x[2]).length + ' of ' + tasks.length}>
             {tasks.map(([target, title, done]) => (
               <B
@@ -918,7 +915,7 @@ export function Office({
             ))}
           </Disclosure>
         )}
-        {!groups.length && (
+        {!showChecks && !groups.length && (
           <EmptyState
             compact
             scene="search"

@@ -1,0 +1,144 @@
+import React, { useEffect, useRef, useState } from 'react'
+import { CheckCircle2, Circle, AlertCircle } from 'lucide-react-native'
+import { copy } from '../i18n/merchant'
+import { inspectShop, rehearsal, type Checks } from './shopChecks'
+import { empty, money, totals } from './store'
+import { chain } from './gateway'
+import { Page, T, Box, B, Row, Disclosure, useColors } from './ui'
+import type { Till } from './useTill'
+
+function Task({ done, label, hint }: { done?: boolean; label: string; hint: string }) {
+  const c = useColors(),
+    Icon = done === undefined ? Circle : done ? CheckCircle2 : AlertCircle
+  return (
+    <>
+      <Row>
+        <Icon size={20} color={done ? c.green : c.muted} />
+        <T bold style={{ flex: 1 }}>
+          {label}
+        </T>
+      </Row>
+      {done === false && <T muted>{hint}</T>}
+    </>
+  )
+}
+export function Readiness({ t }: { t: Till }) {
+  const [checks, set] = useState<Checks>(),
+    started = useRef(false)
+  const [now, tick] = useState(Date.now)
+  const c = t.config!,
+    test = chain === 'test'
+  const pending = t.s.sales.some(x => !x.paid)
+  const paid = t.s.sales.find(x => x.paid && x.tender === 'BSV' && x.txid)
+  const quote = checks && checks.quoteUntil > now
+  const connected = checks?.gateway && checks.store && checks.cashier && quote && !t.offline
+  const ready = connected && checks.recovery && !pending && !t.queue.length
+  const blocked = !!t.b.lines.length || !!t.b.tab
+  function runChecks() {
+    void t.run(async () => {
+      set(undefined)
+      const current = await t.refresh().catch(() => undefined)
+      const result = await inspectShop(t.api, c, current ?? t.s)
+      if (!current) result.store = false
+      if (result.gateway) t.setOwnerReady(result.cashier)
+      tick(Date.now())
+      set(result)
+    })
+  }
+  useEffect(() => {
+    if (!started.current && !t.busy && !t.offline) {
+      started.current = true
+      runChecks()
+    }
+  }, [t.busy, t.offline])
+  useEffect(() => {
+    if (!checks?.quoteUntil) return
+    const timeout = setTimeout(() => tick(Date.now()), Math.max(1, checks.quoteUntil - Date.now() + 1))
+    return () => clearTimeout(timeout)
+  }, [checks])
+  const testAmount = test ? money(totals(rehearsal('test', empty()), t.s.config).total, t.s.config.currency) : ''
+  return (
+    <Page>
+      <Box>
+        <T muted>{t.s.config.name + ' · ' + (test ? 'Testnet' : 'Mainnet')}</T>
+        <T bold size={24}>
+          {t.offline
+            ? 'Reconnect to run checks'
+            : !checks
+              ? t.busy
+                ? 'Checking your till…'
+                : 'Check your connections'
+              : ready
+                ? 'Service checks passed'
+                : 'Review your setup'}
+        </T>
+        <T>{copy(test ? 'testShopHint' : 'mainShopHint')}</T>
+        <Task done={checks?.gateway} label={copy('launchGateway')} hint={copy('launchGatewayHelp')} />
+        <Task done={checks?.store} label={copy('launchStore')} hint={copy('launchStoreHelp')} />
+        <Task done={checks?.recovery} label={copy('launchRecovery')} hint={copy('launchRecoveryHelp')} />
+        <Task done={quote} label={copy('launchRate') + ' · ' + t.s.config.currency} hint={copy('launchRateHelp')} />
+        <Task done={checks?.cashier} label={copy('launchTill')} hint={copy('launchTillHelp')} />
+        {checks?.gateway && !checks.cashier && (
+          <B
+            disabled={t.busy || t.offline}
+            label={copy('posEnableBSVOnThisOwnerTill')}
+            on={() =>
+              void t.run(async () => {
+                await t.enableOwner()
+                started.current = false
+              })
+            }
+          />
+        )}
+        <B soft disabled={t.busy || t.offline} label={copy('launchCheck')} on={runChecks} />
+        <Disclosure label={copy('serviceDetails')}>
+          <T>{c.api}</T>
+          <T>{c.gateway}</T>
+          <T>{'Merchant · ' + c.owner}</T>
+        </Disclosure>
+      </Box>
+      {(pending || !!t.queue.length) && (
+        <B
+          label={pending ? 'Review unfinished payments' : 'Review saved cash'}
+          on={() => t.go(pending ? 'Payments' : 'Queue')}
+        />
+      )}
+      <Box>
+        <Task done={t.s.items.some(x => !x.archived)} label={copy('launchProducts')} hint={copy('launchStockHelp')} />
+        <B soft label={copy('launchStock')} on={() => t.go('Stock')} />
+        <Task done={checks?.team ?? false} label={copy('launchTeam')} hint={copy('launchTeamHelp')} />
+        <B soft label={checks?.team ? 'Review team' : 'Pair a cashier'} on={() => t.go('Team')} />
+      </Box>
+      <Box>
+        {test ? (
+          <>
+            <Task done={!!paid} label={copy('launchTrial')} hint={copy('trialHelp')} />
+            {paid ? (
+              <B label={copy('launchReceipt')} on={() => t.receipt(paid.id)} />
+            ) : pending || t.queue.length ? null : !t.shift ? (
+              <B label={copy('launchShift')} on={() => t.go('Shift')} />
+            ) : blocked ? (
+              <B label={copy('currentOrder')} on={() => t.go('Counter')} />
+            ) : (
+              <B
+                disabled={!connected || !t.bsvReady || t.busy}
+                label={'Review ' + testAmount + ' test sale'}
+                on={() => {
+                  t.basket(rehearsal(chain, t.b))
+                  t.go('Checkout')
+                }}
+              />
+            )}
+          </>
+        ) : (
+          <>
+            <T bold>{copy('liveReview')}</T>
+            <T>{copy('liveReviewHint')}</T>
+          </>
+        )}
+        <T muted>{copy('lastChecks')}</T>
+      </Box>
+      <B soft label={t.shift ? 'Go to counter' : 'Open shift'} on={() => t.go(t.shift ? 'Counter' : 'Shift')} />
+    </Page>
+  )
+}

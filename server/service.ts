@@ -1,4 +1,4 @@
-import { checkRelease } from './recovery'
+import { checkRelease, probeRecovery } from './recovery'
 import { eq, lt, sql } from 'drizzle-orm'
 import { hydrate } from './records'
 import { prices } from './rates'
@@ -21,6 +21,7 @@ const body = z.object({
   owner: z.string(),
   chain: z.string(),
   command: command.optional(),
+  diagnostics: z.string().max(512).optional(),
   since: z.string().max(80).optional(),
   invoice: z.custom<Signed<MerchantRequest>>().optional(),
   recovery: z.custom<Signed<Rpc>>().optional(),
@@ -53,6 +54,10 @@ export async function service(req: Signed<Rpc>) {
     check(p.method === 'mt.store' && user === owner && b.recovery, 'Owner recovery request required')
     release = await checkRelease(owner, chain, b.recovery, a.invoice)
   }
+  const recoveryReady =
+    p.method === 'mt.setup' && !cmd && user === owner && b.diagnostics && b.recovery
+      ? await probeRecovery(owner, chain, b.recovery, b.diagnostics).catch(() => false)
+      : false
   let receipt: Receipt | undefined
   if (p.method === 'mt.store' && a?.type === 'accept') {
     receipt = await verify(b.receipt!, owner)
@@ -69,7 +74,11 @@ export async function service(req: Signed<Rpc>) {
       check(user === owner, 'Owner access required')
       if (!cmd) {
         const [shop] = await tx.select().from(stores).where(eq(stores.owner, owner))
-        return { configured: !!shop, name: shop?.data.config.name }
+        return {
+          configured: !!shop,
+          name: shop?.data.config.name,
+          ...(b.diagnostics ? { recoveryReady } : {})
+        }
       }
       check(a?.type === 'settings', 'Invalid shop setup')
       const created = await tx

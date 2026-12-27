@@ -21,6 +21,7 @@ export type PageName =
   | 'Loyalty'
   | 'Queue'
   | 'Kitchen'
+  | 'Readiness'
   | 'Payments'
   | 'Shift'
   | 'Team'
@@ -220,6 +221,18 @@ export function useTill() {
     J(j)
     if (!sample && !t && !j && !queued.length && state.sales.some(x => x.user === c.user && !x.paid)) {
       go('Payments')
+      return
+    }
+    if (
+      !sample &&
+      !t &&
+      !j &&
+      !queued.length &&
+      !draft?.lines?.length &&
+      c.user === c.owner &&
+      (initial || (!state.sales.length && !state.shifts.length))
+    ) {
+      go('Readiness')
       return
     }
     go(
@@ -438,6 +451,7 @@ export function useTill() {
       storeQueue(queue.slice(1))
       flag('')
     },
+    setOwnerReady: ready,
     outcomes,
     checkOriginal,
     async recover() {

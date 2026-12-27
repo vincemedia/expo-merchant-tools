@@ -216,8 +216,19 @@ export function makeClient(
       )
       return pairCode(raw, c, chain, wallet, origin)
     },
-    discover: (api: string, owner: string) =>
-      rpc<{ configured: boolean; name?: string }>(serviceUrl(api) + '/api/store', 'mt.setup', { chain, owner }),
+    discover: async (api: string, owner: string, diagnostics?: string) =>
+      rpc<{ configured: boolean; name?: string; recoveryReady?: boolean }>(serviceUrl(api) + '/api/store', 'mt.setup', {
+        chain,
+        owner,
+        diagnostics,
+        recovery: diagnostics
+          ? await sign(
+              wallet,
+              { method: 'info', version: 1, body: {}, nonce: randomId(), time: Date.now() } as Rpc,
+              origin
+            )
+          : undefined
+      }),
     create: (c: Config, settings: Store['config'], device: string) =>
       rpc<Store>(serviceUrl(c.api) + '/api/store', 'mt.setup', {
         owner: c.owner,

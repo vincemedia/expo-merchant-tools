@@ -76,6 +76,7 @@ export default function Merchant() {
     Checkout: splitting ? copy('splitTitle') : 'Checkout',
     Tabs: 'Held orders',
     Payment: 'BSV payment',
+    Readiness: 'Go-live checks',
     Books: 'Accounts',
     Treasury: 'BSV sales',
     Audit: 'Activity'

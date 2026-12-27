@@ -1,3 +1,4 @@
+import { inspectShop } from '../src/pos/shopChecks'
 // Run against a sibling checkout. No merchant keys, real funds, broadcast or live service.
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
@@ -128,6 +129,16 @@ async function main() {
         id: 'staff',
         action: { type: 'staff', key: cfg.user, name: cfg.name, active: true }
       })
+      const checks = await inspectShop(admin, shop, await admin.store(shop))
+      assert.ok(
+        checks.gateway &&
+          checks.store &&
+          checks.cashier &&
+          checks.recovery &&
+          checks.team &&
+          checks.quoteUntil > Date.now()
+      )
+      assert.equal((await admin.discover(shop.api, merchant, 'https://different.invalid')).recoveryReady, false)
       await till.store(cfg, { device: 'register', id: 'shift', action: { type: 'open', float: 0 } })
     }
     const ticket = await till.issue(
