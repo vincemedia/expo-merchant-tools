@@ -6,9 +6,9 @@
 
 ### Take the order. Make change. Stamp the card.
 
-<a href="docs/images/cafe-shift.mp4"><img src="docs/images/cafe-shift.gif" width="100%" alt="A demo café order moves from the catalogue to a split payment, a paid receipt and two loyalty stamps."></a>
+<a href="docs/images/merchant-tools.mp4"><img src="docs/images/merchant-tools.gif" width="100%" alt="Watch Three drinks. One receipt. A cashier takes a café order, splits the bill and adds two loyalty stamps."></a>
 
-**[Watch the silent café walkthrough](docs/images/cafe-shift.mp4)** · [Follow the steps](#your-first-sale) · [See the tablet layout](#at-the-counter)
+**[Watch the one-minute film](docs/images/merchant-tools.mp4)** · [English captions](docs/images/merchant-tools.vtt) · [Try the café](#try-the-café) · [Tablet layout](#at-the-counter)
 
 [![Expo 57](https://img.shields.io/badge/Expo-57-161619?style=flat-square&logo=expo)](package.json)
 [![iOS and Android](https://img.shields.io/badge/iOS_%26_Android-Phones_%26_tablets-865300?style=flat-square)](app.config.js)
@@ -91,6 +91,8 @@ npx expo run:android --device "<emulator serial>" --port 8197
 ```
 
 ### Your first sale
+
+[Watch the silent walkthrough](docs/images/cafe-shift.mp4) or follow the steps below. The [portrait film](video/README.md) follows the same three-drink order and shows what changes in the drawer.
 
 New to the till? Tap **?** on the counter, in the basket or at checkout for a short guide. You can close it without losing the order. The demo uses pretend money. At work, wait for **Paid** on your till before handing over the order. If a payment takes longer than expected, keep the order open and ask the owner for help. Never ask the customer to pay twice.
 
