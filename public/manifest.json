@@ -1,0 +1,17 @@
+{
+  "name": "Merchant Tools loyalty",
+  "metanet": {
+    "groupPermissions": {
+      "basketAccess": [
+        { "basket": "collectibles", "description": "Find your Merchant Tools cards and display their stamps" }
+      ]
+    }
+  },
+  "babbage": {
+    "groupPermissions": {
+      "basketAccess": [
+        { "basket": "collectibles", "description": "Find your Merchant Tools cards and display their stamps" }
+      ]
+    }
+  }
+}

@@ -1,12 +1,15 @@
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import handle from './handler'
+import { headers } from '../vercel.json'
 createServer((req, res) => {
   if (req.url === '/api/store') return void handle(req, res)
-  if (req.method === 'GET' && (req.url === '/card.html' || req.url === '/card.js')) {
+  const asset = headers.find(entry => entry.source === req.url)
+  if (req.method === 'GET' && asset && ['/card.html', '/card.js', '/manifest.json'].includes(asset.source)) {
     try {
-      const file = readFileSync('public' + req.url)
-      res.setHeader('content-type', req.url.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/javascript')
+      const file = readFileSync('public' + asset.source)
+      res.setHeader('content-type', asset.source.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/javascript')
+      for (const { key, value } of asset.headers) res.setHeader(key, value)
       return res.end(file)
     } catch {
       /* The holder bundle hasn't been built. */
