@@ -2,8 +2,8 @@ import React from 'react'
 import Storage from 'expo-sqlite/kv-store'
 import { useWallet } from '@bsv/expo-wallet-toolbox'
 import { randomId, type Signer } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
-import { apply, check, empty, fresh, menu, type Action, type Quote, type Store, type Basket } from './store'
-import { chain, client, receive, type Config, type Job, type Ticket } from './gateway'
+import { apply, check, empty, fresh, type Action, type Quote, type Store, type Basket } from './store'
+import { chain, client, receive, RejectedSale, type Config, type Job, type Ticket } from './gateway'
 import * as Auth from 'expo-local-authentication'
 export type PageName =
   | 'Today'
@@ -24,6 +24,9 @@ export type PageName =
   | 'Payment'
   | 'Basket'
   | 'Checkout'
+function storeKey(c: Config) {
+  return c.owner === 'owner' ? 'sample' : [chain, c.owner, c.user].join('.')
+}
 const demoConfig = { owner: 'owner', user: 'owner', name: 'Alex Morgan', api: '', gateway: '' }
 export function useTill() {
   const { managers, adminOriginator, selectedNetwork } = useWallet()
@@ -42,7 +45,8 @@ export function useTill() {
   const demo = config?.owner === 'owner',
     user = config?.user || '',
     owner = user === config?.owner
-  const prefix = demo ? 'sample' : chain + '.' + user
+  const prefix = config ? storeKey(config) : ''
+  const revision = React.useRef(0)
   function save(key: string, value: unknown) {
     Storage.setItemSync(key, JSON.stringify(value))
   }
@@ -73,6 +77,7 @@ export function useTill() {
     B(next)
   }
   function cache(next: Store, k = prefix) {
+    revision.current++
     save(k + '.store', next)
     S(next)
   }
@@ -86,7 +91,7 @@ export function useTill() {
   }
   async function connect(c = demoConfig, initial?: Store) {
     const sample = c.owner === 'owner',
-      k = sample ? 'sample' : chain + '.' + c.user
+      k = storeKey(c)
     let state: Store
     if (sample) {
       state = read(k + '.store') || fresh(undefined, true)
@@ -113,11 +118,25 @@ export function useTill() {
     C(c)
     B(read(k + '.basket') || empty())
     const t = read(k + '.payment')
+    const j = read(k + '.job')
+    // A crash between store commit and clearing the outbox must reopen the receipt.
+    const committed = state.sales.find(x => x.paid && x.user === c.user && x.id === (t?.id ?? j?.id))
+    if (committed) {
+      for (const suffix of ['.basket', '.payment', '.job']) save(k + suffix, null)
+      T(undefined)
+      J(undefined)
+      B(empty())
+      R(committed.id)
+      go('Receipt')
+      return
+    }
     T(t)
-    J(read(k + '.job'))
+    J(j)
     go(t ? 'Payment' : state.shifts.some(x => x.user === c.user && !x.closed) ? 'Counter' : 'Shift')
   }
   function lock() {
+    revision.current++
+    R('')
     C(undefined)
     T(undefined)
     J(undefined)
@@ -127,10 +146,14 @@ export function useTill() {
     go('Counter')
   }
   async function refresh() {
-    if (config && !demo) cache(await api.store(config))
+    if (!config || demo) return
+    const current = ++revision.current
+    const state = await api.store(config)
+    if (current === revision.current) cache(state)
   }
   async function submit(action: Action, id = randomId(), proof?: Ticket) {
     check(config, 'Sign in again')
+    revision.current++
     const cmd = { id, action }
     let next: Store
     if (demo) next = apply(s, config.owner, user, cmd, Date.now(), true)
@@ -153,7 +176,18 @@ export function useTill() {
   }
   async function retry(j = job) {
     check(j, 'No pending action')
-    const next = await submit(j.action, j.id)
+    let next: Store
+    try {
+      next = await submit(j.action, j.id)
+    } catch (e) {
+      if (e instanceof RejectedSale) {
+        saveJob(undefined)
+        go('Basket')
+        await refresh().catch(() => undefined)
+        throw Error(e.message + ' · Sale not recorded. Return any cash collected.')
+      }
+      throw e
+    }
     check(
       next.sales.some(x => x.id === j.id),
       'Check sale in history'
@@ -189,10 +223,18 @@ export function useTill() {
         t = receive(t, bytes)
         saveTicket(t)
       }
-      t = await api.settle(config!, t)
+      t = await api.settle(config!, t, !bytes)
       saveTicket(t)
     }
-    await submit({ type: 'accept', sale: t.id, txid: t.txid || randomId() + randomId() }, 'pay-' + t.id, t)
+    const accepted = await submit(
+      { type: 'accept', sale: t.id, txid: t.txid || randomId() + randomId() },
+      'pay-' + t.id,
+      t
+    )
+    check(
+      t.txid === undefined || t.txid === accepted.sales.find(x => x.id === t.id && x.paid)?.txid,
+      'Check the accepted sale in history'
+    )
     finish(t.id)
   }
   async function cancel() {

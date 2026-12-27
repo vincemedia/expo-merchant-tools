@@ -19,6 +19,7 @@ import { decodeSession, encodeSession, mintSession } from '@bsv/expo-wallet-tool
 import { unsealFrame } from '@bsv/expo-wallet-toolbox/core/localpay/codec'
 import { check, sats, totals, type Store, type Action, type Quote, type Basket } from './store'
 export const chain = Constants.expoConfig?.extra?.network === 'mainnet' ? 'main' : 'test'
+export class RejectedSale extends Error {}
 export type Config = { gateway: string; api: string; owner: string; user: string; name: string }
 export type Ticket = {
   id: string
@@ -44,6 +45,8 @@ export function client(wallet: Signer, origin: string, network: string) {
         redirect: 'error'
       })
       const response = await res.json()
+      if (method === 'mt.store' && res.status === 409 && response.rejected === true)
+        throw new RejectedSale(response.error)
       check(res.ok && !response.error, response.error || 'Service unavailable')
       return response.result as T
     } finally {
@@ -78,7 +81,7 @@ export function client(wallet: Signer, origin: string, network: string) {
     const session = encodeSession(
       mintSession({
         identityKey: c.owner,
-      network: chain,
+        network: chain,
         amount,
         derivationPrefix: Utils.toBase64(Random(16)),
         derivationSuffix: Utils.toBase64(Random(16)),
@@ -110,7 +113,7 @@ export function client(wallet: Signer, origin: string, network: string) {
       action: { type: 'checkout', basket, tender: 'BSV', cash, invoice: p.invoice, quote }
     }
   }
-  async function settle(c: Config, t: Ticket) {
+  async function settle(c: Config, t: Ticket, retry: boolean) {
     const p = await verify(t.invoice, c.owner)
     check(
       p.kind === 'payment' &&
@@ -121,8 +124,14 @@ export function client(wallet: Signer, origin: string, network: string) {
         t.txid,
       'Invalid saved payment'
     )
+    const previous =
+      !t.receipt && retry
+        ? (await gateway<{ receipt: Signed<Receipt> | null }>(c.gateway, 'status', { invoice: p.invoice })).receipt
+        : null
     const receipt =
-      t.receipt ?? (await gateway<Signed<Receipt>>(c.gateway, 'settle', { invoice: p.invoice, frame: t.frame }))
+      t.receipt ??
+      previous ??
+      (await gateway<Signed<Receipt>>(c.gateway, 'settle', { invoice: p.invoice, frame: t.frame }))
     const r = await verify(receipt, c.owner)
     check(
       r.status === 'accepted' &&

@@ -47,8 +47,7 @@ export function Payment({ t }: { t: Till }) {
     [scan, F] = useState(false),
     [progress, G] = useState(''),
     [reason, D] = useState(''),
-    [refund, H] = useState(''),
-    [confirm, A] = useState(false)
+    [refund, H] = useState('')
   const decoder = useRef(new AirGapDecoder())
   useEffect(() => {
     const timer = setInterval(() => N(Date.now()), 1000)
@@ -159,6 +158,8 @@ export function Payment({ t }: { t: Till }) {
           bytes = decoder.current.message()
         } else bytes = frameBytesFromQr(v)
         if (bytes) {
+          decoder.current = new AirGapDecoder()
+          G('')
           F(false)
           void run(() => t.accept(bytes!))
         }
@@ -207,8 +208,18 @@ export function Payment({ t }: { t: Till }) {
           )}
           {!ticket.frame && <B quiet alert label="Cancel unpaid invoice" on={() => void run(t.cancel)} />}
         </Box>
-        {scan && <Scan continuous close={() => F(false)} on={read} />}
-        {!!progress && <T>{progress}</T>}
+        {scan && (
+          <Scan
+            continuous
+            progress={progress}
+            close={() => {
+              decoder.current = new AirGapDecoder()
+              G('')
+              F(false)
+            }}
+            on={read}
+          />
+        )}
       </Page>
     )
   }
@@ -236,7 +247,6 @@ export function Payment({ t }: { t: Till }) {
           set={v => {
             M(v as Tender)
             V('')
-            A(false)
           }}
         />
         <Field
@@ -245,7 +255,6 @@ export function Payment({ t }: { t: Till }) {
           value={raw}
           set={v => {
             V(v)
-            A(false)
           }}
           placeholder={method === 'Cash' ? (total / 100).toFixed(2) : '0.00'}
         />

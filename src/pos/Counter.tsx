@@ -23,16 +23,19 @@ import type { Till } from './useTill'
 export function Scan({
   on,
   close,
+  progress,
   continuous = false
 }: {
   on: (v: string) => void
   close: () => void
+  progress?: string
   continuous?: boolean
 }) {
   const [p, ask] = useCameraPermissions(),
     lock = React.useRef(false)
   return (
     <Sheet title="Scan a code" close={close}>
+      {!!progress && <T>{progress}</T>}
       {!p?.granted ? (
         <>
           <T>Camera access is needed to read the code.</T>
