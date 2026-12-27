@@ -14,6 +14,7 @@ import { FRAME_VERSION, sealFrame } from '@bsv/expo-wallet-toolbox/core/localpay
 import QRCode from 'qrcode'
 import assert from 'node:assert/strict'
 import { makeClient, receive } from '../src/pos/transport'
+import { recoverOutstanding, type GatewaySale } from '../src/pos/recovery'
 import { empty, fresh, menu } from '../src/pos/store'
 
 async function main() {
@@ -54,8 +55,40 @@ async function main() {
       return tx.id('hex')
     }
   })
+  const lab = process.argv.includes('--store')
+  if (lab) {
+    assert.ok(process.env.TEST_DATABASE_URL, 'Use a disposable TEST_DATABASE_URL and run the migrations first.')
+    process.env.DATABASE_URL = process.env.TEST_DATABASE_URL
+    process.env.MERCHANT_ID = merchant
+    process.env.MERCHANT_GATEWAY_URL = url
+    process.env.BSV_NETWORK = 'testnet'
+    process.env.BSV_BROADCASTER_URL = 'https://network.invalid'
+    process.env.RATE_URL = 'https://rates.invalid'
+    delete process.env.SECOND_RATE_URL
+  }
+  const backend = lab ? await import('../server/service') : undefined
+  let delayed = true,
+    dropCommit = true,
+    disconnected = false
   const original = global.fetch
   global.fetch = async (input, init) => {
+    if (disconnected) throw Error('Network unavailable')
+    if (backend && String(input).startsWith('https://rates.invalid/'))
+      return Response.json({ 'bitcoin-cash-sv': { eur: 50, last_updated_at: Math.floor(Date.now() / 1000) } })
+    if (backend && String(input).startsWith('https://network.invalid/tx/'))
+      return Response.json({
+        txid: String(input).split('/').pop(),
+        txStatus: delayed ? 'ACCEPTED_BY_NETWORK' : 'SEEN_ON_NETWORK'
+      })
+    if (backend && input === 'https://store.invalid/api/store') {
+      const rpc = JSON.parse(String(init?.body))
+      const result = await backend.service(rpc)
+      if (rpc.payload.body.command?.action.type === 'accept' && dropCommit) {
+        dropCommit = false
+        throw Error('Store reply lost after commit')
+      }
+      return Response.json({ result })
+    }
     assert.equal(input, url + '/rpc')
     const req = JSON.parse(String(init?.body))
     const result = await service.call(req)
@@ -67,7 +100,7 @@ async function main() {
     const admin = makeClient(Object.assign(owner, { getNetwork }), 'localhost', 'test', 'test', 'ios'),
       till = makeClient(Object.assign(cashier, { getNetwork }), 'localhost', 'test', 'test', 'android')
     const info = await till.info(url)
-    const cfg = { gateway: url, api: '', user: info.user, owner: info.owner, name: 'Ella' }
+    const cfg = { gateway: url, api: 'https://store.invalid', user: info.user, owner: info.owner, name: 'Ella' }
     const invitation = await admin.gateway<Signed<Invite>>(url, 'invite')
     const shop = { gateway: url, api: 'https://store.invalid/', user: merchant, owner: merchant, name: 'Café' }
     assert.equal((await readInvite(encodePos(invitation), 'test')).store, undefined)
@@ -87,11 +120,29 @@ async function main() {
     await till.gateway(url, 'enroll', { name: 'Ella', invite: parsed.id })
     await admin.gateway(url, 'approve', { cashier: info.user })
     assert.equal((await till.info(url)).cashier?.state, 'active')
-    const ticket = await till.issue(cfg, fresh(), { ...empty(), lines: [{ ...menu[0], qty: 2 }], discount: 50 }, 0, {
-      rate: 5000,
-      expires: Date.now() + 100000,
-      source: 'Fixture'
-    })
+    if (lab) {
+      await admin.create(shop, fresh().config, 'manager')
+      await admin.store(shop, { device: 'manager', id: 'product', action: { type: 'item', item: menu[0] } })
+      await admin.store(shop, {
+        device: 'manager',
+        id: 'staff',
+        action: { type: 'staff', key: cfg.user, name: cfg.name, active: true }
+      })
+      await till.store(cfg, { device: 'register', id: 'shift', action: { type: 'open', float: 0 } })
+    }
+    const ticket = await till.issue(
+      cfg,
+      fresh(),
+      { ...empty(), lines: [{ ...menu[0], qty: 2 }], discount: 50 },
+      150,
+      lab
+        ? await till.quote(cfg)
+        : {
+            rate: 5000,
+            expires: Date.now() + 100000,
+            source: 'Fixture'
+          }
+    )
     const code = encodePos(ticket.invoice)
     QRCode.create(code, { errorCorrectionLevel: 'Q' })
     const session = await decodePaymentRequest(code)
@@ -120,25 +171,28 @@ async function main() {
       session.psk
     )
     const saved = receive(ticket, frame)
-    const store = fresh()
-    store.sales.push({
-      ...ticket.action.basket,
-      id: ticket.id,
-      user: cfg.user,
-      paid: false,
-      tender: 'BSV',
-      invoice: ticket.action.invoice,
-      sats: session.amount!,
-      quote: ticket.action.quote,
-      total: 650,
-      cash: 0,
-      at: Date.now(),
-      shift: 'fixture',
-      config: store.config,
-      subtotal: 596,
-      tax: 54,
-      gross: 700
-    })
+    const store = lab
+      ? await till.store(cfg, { id: ticket.id, device: 'register', action: ticket.action }, ticket)
+      : fresh()
+    if (!lab)
+      store.sales.push({
+        ...ticket.action.basket,
+        id: ticket.id,
+        user: cfg.user,
+        paid: false,
+        tender: 'BSV',
+        invoice: ticket.action.invoice,
+        sats: session.amount!,
+        quote: ticket.action.quote,
+        total: 650,
+        cash: 150,
+        at: Date.now(),
+        shift: 'fixture',
+        config: store.config,
+        subtotal: 596,
+        tax: 54,
+        gross: 700
+      })
     await assert.rejects(
       till.settle(cfg, saved, 'submit', { ...store, sales: [{ ...store.sales[0], total: 649 }] }),
       /Invalid saved invoice/
@@ -146,6 +200,60 @@ async function main() {
     assert.equal(await till.settle(cfg, saved, 'check', store), undefined)
     assert.equal(credits, 0)
     await assert.rejects(till.settle(cfg, saved, 'submit', store), /Simulated network loss/)
+    const rows = () => admin.gateway<GatewaySale[]>(url, 'sales')
+    const sale = store.sales[0]
+    const sweep = () =>
+      recoverOutstanding([sale], merchant, 'test', rows, async (x, receipt) => {
+        if (lab)
+          await admin.store(
+            shop,
+            {
+              id: 'pay-' + x.id,
+              device: 'manager',
+              action: { type: 'accept', sale: x.id, txid: receipt.payload.txid }
+            },
+            { receipt }
+          )
+      })
+    // Owner has lost the original device. No frame or cashier private key
+    // is passed to the recovery path.
+    disconnected = true
+    await assert.rejects(sweep(), /unavailable/)
+    disconnected = false
+    const history = await rows()
+    const inspect = (list: GatewaySale[]) =>
+      recoverOutstanding(
+        [sale],
+        merchant,
+        'test',
+        async () => list,
+        async () => assert.fail('unexpected commit')
+      )
+    assert.equal((await inspect([]))[sale.id].state, 'unknown')
+    assert.equal((await inspect([{ ...history[0], receipt: undefined, pending: true }]))[sale.id].state, 'pending')
+    assert.equal((await inspect([...history, ...history]))[sale.id].state, 'unknown')
+    if (lab) {
+      assert.equal((await sweep())[sale.id].state, 'confirming')
+      assert.equal((await admin.store(shop)).sales[0].paid, false)
+      delayed = false
+      assert.equal((await sweep())[sale.id].state, 'confirming')
+      assert.equal(dropCommit, false)
+    }
+    assert.equal((await sweep())[sale.id].state, 'recorded')
+    if (lab) {
+      const [a, b] = await Promise.all([admin.store(shop), till.store(cfg)])
+      assert.deepEqual(a.sales, b.sales)
+      assert.equal(a.sales.length, 1)
+      assert.equal(a.sales[0].paid, true)
+      assert.equal(a.sales[0].cash, 150)
+      assert.equal(a.sales[0].total, 650)
+      assert.equal(a.sales[0].txid, tx.id('hex'))
+      assert.equal(a.items[0].stock, menu[0].stock - 2)
+      assert.equal(a.sequence, 1)
+      console.log(
+        'Two devices agree on one receipt, one stock change and the original cash split after network and store reply loss.'
+      )
+    }
     const result = await till.settle(cfg, JSON.parse(JSON.stringify(saved)), 'check', store)
     assert.ok(result)
     assert.equal(result.receipt.payload.txid, tx.id('hex'))
@@ -153,6 +261,7 @@ async function main() {
     console.log('Passed signed pairing, QR invoice, BRC-29 output and lost-response settlement recovery')
   } finally {
     global.fetch = original
+    if (lab) await (await import('../server/db')).client.end()
   }
 }
 void main()
