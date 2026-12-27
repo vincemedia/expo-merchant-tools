@@ -1,0 +1,75 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { apply, fresh, empty, menu, totals, drawer, sats, parseAmount, type Action } from '../src/pos/store'
+const basket = { ...empty(), lines: [{ ...menu[0], qty: 2 }], discount: 50 }
+function till() {
+  let s = fresh(undefined, true),
+    seq = 0
+  function send(action: Action, user = 'owner', id = String(++seq)) {
+    s = apply(s, 'owner', user, { action, id }, 100)
+    return s
+  }
+  send({ type: 'open', float: 1000 })
+  return send
+}
+test('integer pricing, inclusive/exclusive tax and round-up', () => {
+  const cfg = fresh().config
+  assert.deepEqual(totals(basket, cfg), { gross: 700, tax: 54, total: 650, subtotal: 596 })
+  assert.equal(totals(basket, { ...cfg, included: false }).total, 709)
+  assert.equal(sats(1, 300), 333334)
+  for (const x of ['', '-1', '1e9', '2.003']) assert.throws(() => parseAmount(x))
+})
+test('receipt replay, pending reservation, cancellation and close', () => {
+  const send = till()
+  const checkout: Action = {
+    type: 'checkout',
+    basket,
+    tender: 'BSV',
+    cash: 150,
+    invoice: 'one',
+    quote: { expires: 200, rate: 5000, source: 'Test' }
+  }
+  const pending = send(checkout)
+  assert.equal(pending.items[0].stock, 38)
+  assert.equal(pending.sales[0].paid, false)
+  assert.throws(() => send(checkout))
+  assert.throws(() => send({ type: 'close', count: 0 }))
+  send({ type: 'cancel', sale: pending.sales[0].id })
+  const id = send({ ...checkout, invoice: 'two' }).sales[0].id
+  const accept: Action = { type: 'accept', sale: id, txid: 'f'.repeat(64) }
+  send(accept)
+  const s = send(accept)
+  assert.equal(s.sales.length, 1)
+  assert.equal(s.items[0].stock, 38)
+  assert.equal(drawer(s, s.shifts[0]), 1150)
+  assert.throws(() => send({ type: 'cancel', sale: id }))
+  assert.throws(() => send({ ...accept, txid: '0'.repeat(64) }))
+  assert.equal(send({ type: 'close', count: 1150 }).shifts[0].closed, 100)
+})
+test('cash change, request limits, stock controls and held order races', () => {
+  const send = till(),
+    cash: Action = { type: 'checkout', basket, tender: 'Cash', cash: 1000 }
+  const id = send({ type: 'hold', name: 'window', basket }).tabs[0].id
+  const pay = { ...cash, basket: { ...basket, tab: id } }
+  const sale = send(pay, 'owner', 'receipt').sales[0]
+  assert.equal(send(pay, 'owner', 'receipt').sales.length, 1)
+  assert.throws(() => send(pay))
+  const req: Action = { type: 'request', sale: sale.id, reason: 'Wrong drink', amount: 650 }
+  const s = send(req)
+  assert.equal(drawer(s, s.shifts[0]), 1650)
+  assert.throws(() => send(req))
+  assert.throws(() => send({ ...cash, cash: 649 }))
+  assert.throws(() => send({ ...cash, basket: { ...basket, lines: [{ ...menu[0], qty: 50 }] } }))
+})
+test('owner permissions, audit and revocation', () => {
+  const send = till(),
+    key = '02' + 'a'.repeat(64)
+  send({ type: 'staff', active: true, name: 'Ella', key })
+  send({ type: 'open', float: 0 }, key)
+  assert.throws(() => send({ type: 'item', item: menu[0] }, key))
+  assert.throws(() => send({ type: 'request', amount: 100, reason: 'withdraw' }, key))
+  const s = send({ type: 'void', basket, reason: 'Changed order' }, key)
+  assert.match(s.audit[0].detail, /discount.*0.50.*Changed order/)
+  send({ type: 'staff', active: false, name: 'Ella', key })
+  assert.throws(() => send({ type: 'hold', name: 'test', basket }, key))
+})
