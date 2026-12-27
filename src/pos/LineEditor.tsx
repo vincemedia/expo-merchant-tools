@@ -169,6 +169,7 @@ export function LineEditor({
 }
 
 export function ChoiceGroups({ item, save, currency }: { item: Item; save: (i: Item) => void; currency: string }) {
+  const [editing, editGroup] = useState<string>()
   const [title, name] = useState(''),
     [mode, kind] = useState('Required'),
     [many, multi] = useState('One')
@@ -190,6 +191,7 @@ export function ChoiceGroups({ item, save, currency }: { item: Item; save: (i: I
             label={'Edit ' + g.name}
             disabled={!!title || !!choices.length}
             on={() => {
+              editGroup(g.name)
               name(g.name)
               kind(g.required ? 'Required' : 'Optional')
               multi(g.multi ? 'Multiple' : 'One')
@@ -199,6 +201,7 @@ export function ChoiceGroups({ item, save, currency }: { item: Item; save: (i: I
           <B
             quiet
             alert
+            disabled={!!editing}
             label={'Remove ' + g.name}
             on={() => save({ ...item, groups: groups.filter((_, j) => j !== i) })}
           />
@@ -249,15 +252,30 @@ export function ChoiceGroups({ item, save, currency }: { item: Item; save: (i: I
         }}
       />
       {!!message && <T color={c.red}>{message}</T>}
+      {editing || title || choices.length > 0 ? (
+        <B
+          quiet
+          label={copy('booksCancel')}
+          on={() => {
+            editGroup(undefined)
+            name('')
+            set([])
+            edit('')
+            enter('')
+            fail('')
+          }}
+        />
+      ) : null}
       <B
         label={copy('saveGroup')}
         disabled={!choices.length || !title.trim() || !!label || !!amount}
         on={() => {
           const group = { name: title.trim(), multi: many === 'Multiple', required: mode === 'Required', choices }
-          const next = { ...item, groups: [...groups.filter(g => g.name !== group.name), group] }
+          const next = { ...item, groups: [...groups.filter(g => g.name !== editing), group] }
           try {
             checkGroups(next)
             save(next)
+            editGroup(undefined)
             name('')
             set([])
             fail('')

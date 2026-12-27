@@ -19,7 +19,7 @@ appId: com.vincemedia.merchanttools
 - tapOn: "Review.*50.00"
 - tapOn: "Exact cash.*"
 - tapOn: "Confirm cash received"
-- assertVisible: "Selected card.*0 / 10 stamps"
+- assertVisible: "Selected card.*0 / 10 stamps.*Reward ready after stamping"
 - tapOn: "Loyalty card"
 - assertVisible: "0 / 10 stamps"
 - tapOn: "Add stamps"

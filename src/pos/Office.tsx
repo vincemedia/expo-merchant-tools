@@ -1236,7 +1236,7 @@ export function Office({
                     x.txid,
                     new Date(x.at).toISOString(),
                     x.config.currency,
-                    x.gross,
+                    x.gross + discounts(x) - x.discount,
                     discounts(x),
                     x.tax,
                     x.tip,

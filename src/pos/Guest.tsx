@@ -1,3 +1,4 @@
+import { useCustomerDisplay } from './customerDisplay'
 import { copy } from '../i18n/merchant'
 import React from 'react'
 import { Image, Modal, ScrollView, View } from 'react-native'
@@ -11,6 +12,17 @@ export function Guest({ t, close, pay }: { t: Till; close: () => void; pay?: () 
     { b, s, basket } = t,
     summary = totals(b, s.config),
     m = (n: number) => money(n, s.config.currency)
+  useCustomerDisplay({
+    stage: 'review',
+    shop: s.config.name,
+    total: m(summary.total),
+    tip: m(b.tip),
+    items: b.lines.map(l => ({
+      product: lineName({ ...l, itemNote: undefined }),
+      quantity: l.qty,
+      amount: m(l.qty * l.price)
+    }))
+  })
   const options = [0, 5, 10, 15]
     .map(percent => ({ percent, amount: adjustmentAmount(summary.gross, b.discount, 'Tip', percent) }))
     .filter((option, i, all) => all.findIndex(x => x.amount === option.amount) === i)
@@ -111,12 +123,16 @@ export function Guest({ t, close, pay }: { t: Till; close: () => void; pay?: () 
 }
 
 export function CustomerPayment({
+  request,
+  stamps,
   shop,
   amount,
   caption,
   children,
   close
 }: {
+  request?: { qr: string; expires: number }
+  stamps?: number
   shop: string
   amount: string
   caption: string
@@ -124,6 +140,13 @@ export function CustomerPayment({
   close: () => void
 }) {
   const c = useColors()
+  useCustomerDisplay(
+    request
+      ? { stage: 'request', shop, total: amount, caption, ...request }
+      : stamps !== undefined
+        ? { stage: 'complete', shop, total: amount, caption, stamps }
+        : undefined
+  )
   return (
     <Modal visible animationType="fade" onRequestClose={close}>
       <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>

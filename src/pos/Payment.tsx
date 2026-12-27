@@ -306,6 +306,7 @@ export function Payment({
         </Box>
         {guest && (
           <CustomerPayment
+            stamps={earned}
             shop={sale.config.name}
             amount={m(sale.total)}
             caption={
@@ -352,7 +353,12 @@ export function Payment({
         {!!earned && (
           <T center muted>
             {t.membership?.receipt === sale.id
-              ? 'Selected card · ' + t.membership.points + ' / ' + s.program.goal + ' stamps'
+              ? 'Selected card · ' +
+                t.membership.points +
+                ' / ' +
+                s.program.goal +
+                ' stamps' +
+                (t.membership.points + earned >= s.program.goal ? ' · Reward ready after stamping' : '')
               : copy('loyalty')}
           </T>
         )}
@@ -655,6 +661,10 @@ export function Payment({
                     <CustomerPayment
                       shop={stored.config.name}
                       amount={m(stored.total - stored.cash)}
+                      request={{
+                        qr: encodePos(ticket.invoice),
+                        expires: Math.min(p?.expires ?? Infinity, ticket.action.quote!.expires)
+                      }}
                       caption={(stored.sats / 1e8).toFixed(8) + ' BSV'}
                       close={() => display(false)}
                     >

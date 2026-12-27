@@ -1,6 +1,7 @@
 import React from 'react'
 import { act, fireEvent, render } from '@testing-library/react-native'
-import { Text } from 'react-native'
+import { AppState, Text } from 'react-native'
+import { connectCustomerDisplay } from '../src/pos/customerDisplay'
 import { CheckoutForm } from '../src/pos/CheckoutForm'
 import { defaults, empty, fresh, menu } from '../src/pos/store'
 import type { Till } from '../src/pos/useTill'
@@ -218,4 +219,30 @@ test('customer view can request the complete BSV amount including a tip', () => 
   expect(charge).toHaveBeenCalledWith(
     expect.objectContaining({ cash: 0, tender: 'BSV', basket: expect.objectContaining({ tip: 108 }) })
   )
+})
+
+test('customer display receives the order without operator data and clears on close', () => {
+  const state = AppState.currentState
+  Object.assign(AppState, { currentState: 'active' })
+  try {
+    const sink = jest.fn()
+    const stop = connectCustomerDisplay(sink)
+    const { press } = checkout()
+    press('Customer view')
+    expect(sink).toHaveBeenLastCalledWith({
+      stage: 'review',
+      shop: 'Caffeine Corner',
+      total: '€10.80',
+      tip: '€0.00',
+      items: [
+        { product: 'Cappuccino', quantity: 2, amount: '€7.00' },
+        { product: 'Flat white', quantity: 1, amount: '€3.80' }
+      ]
+    })
+    press('Back to cashier')
+    expect(sink).toHaveBeenLastCalledWith(null)
+    stop()
+  } finally {
+    Object.assign(AppState, { currentState: state })
+  }
 })
