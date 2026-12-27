@@ -1,3 +1,4 @@
+import { wasReleased, recoverOutstanding, type GatewaySale, type Outcome } from './recovery'
 import React from 'react'
 import { useNetInfo } from '@react-native-community/netinfo'
 import { stageCash, type CashEntry } from './offline'
@@ -49,6 +50,7 @@ export function useTill() {
     [ticket, T] = React.useState<Ticket>(),
     [job, J] = React.useState<Job>(),
     [q, Q] = React.useState<Quote>()
+  const [outcomes, report] = React.useState<Record<string, Outcome>>({})
   const [device] = React.useState(() => {
     const key = 'mt.device'
     const id = Storage.getItemSync(key) || randomId()
@@ -189,6 +191,7 @@ export function useTill() {
     }
     const t = read(k + '.payment')
     const j = read(k + '.job')
+    report({})
     if (!sample && t && state.sales.some(x => x.id === t.id)) await api.checkTicket(c, t, state)
     cache(state, k)
     prefer(read(k + '.preferred') === 'Cash' ? 'Cash' : 'BSV')
@@ -200,6 +203,10 @@ export function useTill() {
     B(queued.length && draft?.queued === queued[queued.length - 1].id ? empty() : draft || empty())
     // A crash between store commit and clearing the outbox must reopen the receipt.
     const committed = state.sales.find(x => x.paid && x.user === c.user && x.id === (t?.id ?? j?.id))
+    if (t && !sample && wasReleased(state, t.id, t.action.invoice)) {
+      clearReleased(k)
+      return
+    }
     if (committed) {
       for (const suffix of ['.basket', '.payment', '.job']) save(k + suffix, null)
       T(undefined)
@@ -211,6 +218,10 @@ export function useTill() {
     }
     T(t)
     J(j)
+    if (!sample && !t && !j && !queued.length && state.sales.some(x => x.user === c.user && !x.paid)) {
+      go('Payments')
+      return
+    }
     go(
       queued.length
         ? 'Queue'
@@ -362,9 +373,33 @@ export function useTill() {
     )
     finish(t.id)
   }
+  function clearReleased(k: string) {
+    save(k + '.basket', null)
+    save(k + '.payment', null)
+    T(undefined)
+    B(empty())
+    Q(undefined)
+    go('Payments')
+    E('The owner closed this unpaid order and confirmed any cash was returned. Do not collect again.')
+  }
+  async function checkOriginal() {
+    check(ticket && config && !demo, 'No live payment')
+    const state = await refresh()
+    if (!state) return false
+    if (wasReleased(state, ticket.id, ticket.action.invoice)) {
+      clearReleased(prefix)
+      return true
+    }
+    const sale = state.sales.find(x => x.id === ticket.id)
+    if (!sale?.paid) return false
+    await api.checkTicket(config, ticket, state)
+    finish(ticket.id)
+    return true
+  }
   async function cancel() {
     check(ticket && !ticket.frame, 'Already submitted')
     if (!demo) {
+      if (await checkOriginal()) return
       const r = await api.gateway<{ pending: boolean; receipt: unknown }>(config!.gateway, 'status', {
         invoice: ticket.action.invoice
       })
@@ -403,19 +438,41 @@ export function useTill() {
       storeQueue(queue.slice(1))
       flag('')
     },
-    async reconcile(x: Store['sales'][number], receipt: NonNullable<Ticket['receipt']>) {
-      check(config && owner && !demo && !x.paid, 'Owner access required')
-      revision.current++
-      const next = await api.store(
-        config,
-        { id: 'pay-' + x.id, device, action: { type: 'accept', sale: x.id, txid: receipt.payload.txid } },
-        { receipt }
+    outcomes,
+    checkOriginal,
+    async recover() {
+      check(config && !demo && !ticket && !job && !offline, 'Reconnect the till to check payments.')
+      report({})
+      const snapshot = await refresh()
+      if (!snapshot) return
+      const result = await recoverOutstanding(
+        snapshot.sales,
+        config.owner,
+        chain,
+        () => api.gateway<GatewaySale[]>(config.gateway, 'sales'),
+        async (x, receipt) => {
+          revision.current++
+          const next = await api.store(
+            config,
+            { id: 'pay-' + x.id, device, action: { type: 'accept', sale: x.id, txid: receipt.payload.txid } },
+            { receipt }
+          )
+          check(
+            next.sales.some(v => v.id === x.id && v.paid && v.txid === receipt.payload.txid),
+            'Check sale in history'
+          )
+          cache(next)
+        }
       )
-      check(
-        next.sales.some(v => v.id === x.id && v.paid && v.txid === receipt.payload.txid),
-        'Check sale in history'
+      report(result)
+    },
+    async release(x: Store['sales'][number], reason: string) {
+      check(owner && !demo && !offline && x.invoice && outcomes[x.id]?.state === 'unpaid', 'Check this payment again.')
+      const next = await submit(
+        { type: 'release', sale: x.id, invoice: x.invoice, reason, returned: x.cash },
+        'release-' + x.id
       )
-      cache(next)
+      check(wasReleased(next, x.id, x.invoice), 'Check sale in history')
     },
     s,
     b,

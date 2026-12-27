@@ -103,11 +103,19 @@ export default function Merchant() {
     if (!config || t.demo) return
     const sync = () => {
       if (!t.offline && !t.queue.length && !t.busy && !t.job && !t.ticket && AppState.currentState === 'active')
-        void t.refresh().catch(() => t.fail('Sync unavailable. Check connection and till access.'))
+        if (
+          page !== 'Payments' &&
+          s.sales.some(x => !x.paid) &&
+          ['Counter', 'More', 'Today', 'Shift', 'Sales'].includes(page)
+        )
+          void t.run(t.recover)
+        else if (page !== 'Payments')
+          void t.refresh().catch(() => t.fail('Sync unavailable. Check connection and till access.'))
     }
     const timer = setInterval(sync, 30000)
     return () => clearInterval(timer)
-  }, [config, t.offline, t.queue, t.busy, t.job, t.ticket, s])
+  }, [config, page, t.offline, t.queue, t.busy, t.job, t.ticket, s])
+  const waiting = s.sales.filter(x => !x.paid && x.tender === 'BSV').length
   const pay = !!t.job || !!t.ticket || ['Payment', 'Checkout', 'Receipt'].includes(page)
   const heading = (
     <View style={{ flex: 1 }}>
@@ -211,6 +219,14 @@ export default function Merchant() {
             }
             disabled={pay || t.busy || !t.queue.length}
             on={() => go('Queue')}
+          />
+        )}
+        {!!config && !t.demo && !!waiting && !pay && page !== 'Payments' && (
+          <B
+            soft
+            disabled={t.busy}
+            label={waiting === 1 ? 'Review 1 unfinished payment' : 'Review ' + waiting + ' unfinished payments'}
+            on={() => go('Payments')}
           />
         )}
         {!!t.error && (

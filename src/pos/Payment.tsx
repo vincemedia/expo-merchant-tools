@@ -573,6 +573,18 @@ export function Payment({
               Payment reference · #{stored.invoice.slice(-8)}
             </T>
           )}
+          {!demo && stored && (
+            <B
+              quiet
+              label="Check shared store"
+              disabled={t.busy || t.offline}
+              on={() =>
+                void run(async () => {
+                  if (!(await t.checkOriginal())) t.fail('The store has no final result yet. Keep this order open.')
+                })
+              }
+            />
+          )}
           {!ticket.frame && <B quiet alert label={copy('cancelUnpaid')} on={() => void run(t.cancel)} />}
         </Box>
         {scan && (

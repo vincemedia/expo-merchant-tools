@@ -63,3 +63,34 @@ export function wasReleased(s: Store, sale: string, invoice?: string) {
       s.audit.some(x => x.order === sale && x.released?.invoice === invoice))
   )
 }
+
+// One signed history read per pass. A malformed record must not strand every
+// other cashier. Only an existing receipt may advance a sale here.
+export async function recoverOutstanding(
+  sales: Sale[],
+  owner: string,
+  network: 'main' | 'test',
+  load: () => Promise<GatewaySale[]>,
+  record: (sale: Sale, receipt: Signed<Receipt>) => Promise<void>
+) {
+  const open = sales.filter(x => x.tender === 'BSV' && !x.paid)
+  const results: Record<string, Outcome> = {}
+  if (!open.length) return results
+  const started = Date.now()
+  const rows = await load()
+  for (const sale of open) {
+    try {
+      const result = await inspectInvoice(rows, sale, owner, network, started)
+      if (result.state !== 'accepted') {
+        results[sale.id] = result
+        continue
+      }
+      results[sale.id] = { state: 'confirming' }
+      await record(sale, result.receipt)
+      results[sale.id] = { state: 'recorded' }
+    } catch {
+      results[sale.id] ??= { state: 'unknown' }
+    }
+  }
+  return results
+}

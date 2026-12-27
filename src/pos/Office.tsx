@@ -1,3 +1,4 @@
+import { Payments } from './Payments'
 import { tipTax } from './tax'
 import { csv as saveCSV, Exports, CloseTools, Ledger, TreasuryTools } from './Books'
 import { accountingExport } from './exports'
@@ -5,7 +6,7 @@ import { ResetDemo } from './Demo'
 import { productPhoto } from './productPhoto'
 import { ShiftReport } from './ShiftReport'
 import { withExtra } from './catalogue'
-import { Kitchen, CashLog, Review, Overview, Health } from './Operations'
+import { Kitchen, CashLog, Review, Overview } from './Operations'
 import { calendar, periodSales, validDay } from './reports'
 import { lineName } from './store'
 import { Details, ImportProducts } from './CatalogueEditor'
@@ -346,7 +347,7 @@ export function Office({
       </Page>
     )
   if (page === 'Kitchen') return <Kitchen t={t} />
-  if (page === 'Payments' && owner) return <Health t={t} />
+  if (page === 'Payments') return <Payments t={t} />
   const total = sales.reduce((a, x) => a + x.total, 0)
   const links: [PageName, typeof Store, boolean?][] = [
     ['Shift', Wallet],
@@ -361,7 +362,7 @@ export function Office({
     ['Team', Users, true],
     ['Settings', Settings],
     ['Kitchen', ChefHat],
-    ['Payments', Activity, true]
+    ['Payments', Activity]
   ]
   if (page === 'Stock') return <Stock t={t} />
   if (page === 'Team') return <Team t={t} />
@@ -814,9 +815,7 @@ export function Office({
               label={'Sale ' + x.id}
               hint={title + ' ' + m(x.total) + ' ' + tender}
               style={{ backgroundColor: c.card, borderRadius: 20, paddingVertical: 14, gap: 10 }}
-              on={() =>
-                x.paid ? t.receipt(x.id) : t.ticket?.id === x.id ? go('Payment') : t.fail(copy('pendingTill'))
-              }
+              on={() => (x.paid ? t.receipt(x.id) : t.ticket?.id === x.id ? go('Payment') : go('Payments'))}
             >
               <TenderMark tender={x.tender} />
               <View style={{ flex: 1, gap: 5 }}>
@@ -876,6 +875,7 @@ export function Office({
       Team: 'staff cashiers permissions pairing',
       Books: 'exports tax csv',
       Treasury: 'bitcoin payments',
+      Payments: 'recover lost missing unpaid pending receipt payment',
       Settings: 'appearance dark light theme shop currency tax receipts default',
       Loyalty: 'cards rewards stamps',
       Audit: 'log history',

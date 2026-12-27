@@ -3,14 +3,12 @@ import { copy } from '../i18n/merchant'
 import React, { useState } from 'react'
 import { View } from 'react-native'
 import { B, T, Box, Field, Page, Row, Disclosure, Pick, useColors } from './ui'
-import { check, money, parseAmount, lineName, type Store } from './store'
+import { money, parseAmount, lineName, type Store } from './store'
 import { insights, type periodSales } from './reports'
 import type { Till } from './useTill'
 import { EmptyState, orderAction } from './EmptyState'
-import { transactionStatus, broadcasterUrl } from './broadcaster'
 import { chain } from './gateway'
 import Storage from 'expo-sqlite/kv-store'
-import { verify, type Receipt, type Signed } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 export function Kitchen({ t }: { t: Till }) {
   const tickets = [...t.s.sales.filter(x => x.paid && x.stage && x.stage !== 'Collected'), ...(t.s.kitchen || [])].sort(
     (a, b) => a.at - b.at
@@ -195,83 +193,5 @@ export function Overview({ t, range }: { t: Till; range: ReturnType<typeof perio
         ))}
       </Disclosure>
     </Box>
-  )
-}
-export function Health({ t }: { t: Till }) {
-  const [states, set] = useState<Record<string, string>>({})
-  const sales = t.s.sales.filter(x => x.tender === 'BSV')
-  return (
-    <Page>
-      {!sales.length && <EmptyState scene="bsv" title={copy('posNoBSVSalesYet')} action={orderAction(t)} />}
-      {sales.map(x => (
-        <Box key={x.id}>
-          <T bold>{'#' + x.id.slice(-6) + ' · ' + money(x.total - x.cash, t.s.config.currency)}</T>
-          <T>
-            {states[x.id] ||
-              (t.demo
-                ? x.paid
-                  ? 'Practice payment · no funds moved'
-                  : 'Unfinished practice order'
-                : x.paid
-                  ? 'Network verified at checkout'
-                  : 'Pending · do not collect again')}
-          </T>
-          {x.paid ? (
-            <B soft label={copy('posViewReceipt')} on={() => t.receipt(x.id)} />
-          ) : (
-            <T muted>Check the original invoice. Only an accepted receipt can finish this order.</T>
-          )}
-          {!t.demo && (
-            <B
-              disabled={t.busy}
-              label={x.paid ? 'Check network' : 'Recover signed receipt'}
-              on={() =>
-                void t.run(async () => {
-                  const status = (value: string) => set(prev => ({ ...prev, [x.id]: value }))
-                  if (x.paid) {
-                    const v = await transactionStatus(
-                      broadcasterUrl(chain, process.env.EXPO_PUBLIC_BSV_BROADCASTER_URL),
-                      x.txid!
-                    )
-                    status(
-                      {
-                        mined: 'Mined',
-                        seen: 'Network verified',
-                        unknown: 'No result · check the merchant wallet',
-                        pending: 'Waiting for the network',
-                        rejected: 'Rejected · needs review',
-                        conflict: 'Conflict · needs review'
-                      }[v]
-                    )
-                    return
-                  }
-                  const result = await t.api.gateway<{ pending: boolean; receipt?: Signed<Receipt> }>(
-                    t.config!.gateway,
-                    'status',
-                    { invoice: x.invoice }
-                  )
-                  if (!result.receipt) {
-                    status(
-                      result.pending
-                        ? 'Submitted · waiting for the gateway'
-                        : 'No signed receipt · check the original till'
-                    )
-                    return
-                  }
-                  const r = await verify(result.receipt, t.config!.owner)
-                  check(
-                    r.status === 'accepted' && r.invoice === x.invoice && r.amount === x.sats,
-                    'Receipt mismatch. Ask the owner to review.'
-                  )
-                  status('Merchant accepted · checking the network and store')
-                  await t.reconcile(x, result.receipt)
-                  status('Network verified · recorded')
-                })
-              }
-            />
-          )}
-        </Box>
-      ))}
-    </Page>
   )
 }

@@ -154,7 +154,7 @@ export function makeClient(
         sale.user === c.user &&
         sale.tender === 'BSV' &&
         sale.invoice === p.invoice &&
-        (!sale.paid || (t.txid && t.txid === sale.txid)) &&
+        (!sale.paid || (!t.frame && !t.txid) || (t.txid && t.txid === sale.txid)) &&
         sale.sats === session.amount &&
         sale.cash === t.action.cash &&
         sale.quote &&
