@@ -26,3 +26,11 @@ credentials.json
 .worktrees/
 packages/*/android/build
 packages/*/android/.cxx
+
+# Local pilot configuration
+.env.*
+!.env.example
+temp/
+GoogleService-Info.plist
+google-services.json
+qa/results/

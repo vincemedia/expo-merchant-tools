@@ -31,3 +31,4 @@ package.json.e2e-bak
 /temp/
 .env.*
 !.env.example
+qa/results/
