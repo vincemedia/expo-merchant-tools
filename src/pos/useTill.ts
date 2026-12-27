@@ -47,6 +47,13 @@ export function useTill() {
     user = config?.user || '',
     owner = user === config?.owner
   const prefix = config ? storeKey(config) : ''
+  const [preferred, prefer] = React.useState<'Cash' | 'BSV'>('BSV')
+  function rememberTender(v: string) {
+    if (v === 'Cash' || v === 'BSV') {
+      save(prefix + '.preferred', v)
+      prefer(v)
+    }
+  }
   const revision = React.useRef(0)
   function save(key: string, value: unknown) {
     Storage.setItemSync(key, JSON.stringify(value))
@@ -120,6 +127,7 @@ export function useTill() {
     const j = read(k + '.job')
     if (!sample && t && state.sales.some(x => x.id === t.id)) await api.checkTicket(c, t, state)
     cache(state, k)
+    prefer(read(k + '.preferred') === 'Cash' ? 'Cash' : 'BSV')
     C(c)
     B(read(k + '.basket') || empty())
     // A crash between store commit and clearing the outbox must reopen the receipt.
@@ -271,6 +279,15 @@ export function useTill() {
     sale,
     config,
     remember: (cfg: Config) => save('connection.' + chain, cfg),
+    preferred,
+    rememberTender,
+    resetDemo: () => {
+      if (demo && !ticket && !job) {
+        for (const k of ['.store', '.basket', '.preferred']) save(prefix + k, null)
+        Storage.removeItemSync(['mt', chain, 'owner', 'owner'].join('.'))
+        lock()
+      }
+    },
     stored: read('connection.' + chain) as Config | null,
     demo,
     user,

@@ -1,3 +1,5 @@
+import { suggestions } from './catalogue'
+import { PanResponder, Image } from 'react-native'
 import { copy } from '../i18n/merchant'
 import { EmptyState } from './EmptyState'
 import { lowStock } from './inventory'
@@ -25,7 +27,7 @@ import {
 } from 'lucide-react-native'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import { B, Box, T, Row, Seg, Sheet, useColors, Field, Page } from './ui'
-import { empty, totals, money, parseAmount, type Item } from './store'
+import { empty, lineName, totals, money, parseAmount, type Item } from './store'
 import type { Till } from './useTill'
 export function Scan({
   on,
@@ -100,11 +102,53 @@ export function Counter({ t }: { t: Till }) {
     show(k)
     V(v)
   }
-  type Entry = Pick<Item, 'name' | 'price' | 'id'> & { passport?: Passport }
+  type Entry = Pick<Item, 'name' | 'price' | 'id' | 'tax' | 'options'> & { passport?: Passport }
+  const [customize, choose] = useState<Entry>(),
+    [extras, select] = useState<string[]>([]),
+    [undo, restore] = useState<typeof b>(),
+    [special, filter] = useState(''),
+    [notes, note] = useState(false)
+  const [size, resize] = useState('Standard')
+  const compact = size === 'Compact'
+  function pick(item: Entry) {
+    const product = s.items.find(i => i.id === item.id)
+    if (product?.recall) {
+      t.fail('Recalled · ' + product.recall)
+      return false
+    }
+    if (product?.serialRequired && !item.passport?.serial) {
+      t.fail('Scan the serial number on the product label.')
+      return false
+    }
+    if (item.options?.length) {
+      choose(item)
+      select([])
+      return true
+    }
+    return add(item)
+  }
+  React.useEffect(() => {
+    if (!undo) return
+    const timer = setTimeout(() => restore(undefined), 6000)
+    return () => clearTimeout(timer)
+  }, [undo])
+  function swipe(item: Entry) {
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => g.dx < -18 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
+      onPanResponderRelease: (_, g) => {
+        if (g.dx < -62) {
+          restore(b)
+          add(item, -(b.lines.find(l => l === item)?.qty || 1))
+        }
+      }
+    }).panHandlers
+  }
   function add(item: Entry, delta = 1) {
     const matches = (x: Entry) =>
       x.id === item.id &&
       x.price === item.price &&
+      x.tax === item.tax &&
+      JSON.stringify(x.options) === JSON.stringify(item.options) &&
       !!x.passport === !!item.passport &&
       unitKey(x.passport) === unitKey(item.passport)
     const current = b.lines.find(matches),
@@ -124,10 +168,24 @@ export function Counter({ t }: { t: Till }) {
     if (delta > 0 && !current && b.lines.length >= 200) return t.fail('Basket limit reached')
     const lines = current
       ? b.lines.map(x => (matches(x) ? { ...x, qty } : x)).filter(x => x.qty > 0)
-      : [...b.lines, { id: item.id, name: item.name, price: item.price, qty, passport: item.passport }]
+      : [
+          ...b.lines,
+          {
+            id: item.id,
+            name: item.name,
+            price: item.price,
+            qty,
+            passport: item.passport,
+            options: item.options,
+            tax: item.tax
+          }
+        ]
     const gross = lines.reduce((a, l) => a + l.price * l.qty, 0)
     if (gross + b.tip > 80000000) return t.fail('Basket limit reached')
-    if (delta > 0) Keyboard.dismiss()
+    if (delta > 0) {
+      Keyboard.dismiss()
+      restore(undefined)
+    }
     t.fail('')
     basket(lines.length ? { ...b, lines, discount: Math.min(b.discount, gross) } : empty())
     return true
@@ -147,12 +205,21 @@ export function Counter({ t }: { t: Till }) {
     }
     show('')
     const hits = s.items.filter(i => sameBarcode(i.barcode, value.trim()))
-    if (hits.length === 1) add(hits[0])
+    if (hits.length === 1) pick(hits[0])
     else t.fail(hits.length ? copy('ambiguous') : 'Unknown barcode')
   }
-  const items = s.items.filter(
+  const choices = query.trim()
+    ? s.items
+    : special === 'Pinned'
+      ? suggestions(
+          s.items.filter(i => i.rank),
+          s.sales,
+          ''
+        )
+      : suggestions(s.items, s.sales, special)
+  const items = choices.filter(
     i =>
-      (query.trim() || cat === 'All' || i.category === cat) &&
+      (special || query.trim() || cat === 'All' || i.category === cat) &&
       (i.name.toLowerCase().includes(query.trim().toLowerCase()) ||
         i.barcode.includes(query.trim()) ||
         sameBarcode(i.barcode, query.trim()))
@@ -160,13 +227,16 @@ export function Counter({ t }: { t: Till }) {
   function browse() {
     Keyboard.dismiss()
     search('')
+    filter('')
     category('All')
     mode('Items')
+    restore(undefined)
     if (only) go('Counter')
   }
   function showKeypad() {
     Keyboard.dismiss()
     mode('Keypad')
+    restore(undefined)
     if (only) go('Counter')
   }
   const hasCatalogue = s.items.length > 0
@@ -208,35 +278,50 @@ export function Counter({ t }: { t: Till }) {
             />
           </View>
         )}
+        {undo && (
+          <B
+            soft
+            label="Undo removal"
+            on={() => {
+              basket(undo)
+              restore(undefined)
+            }}
+          />
+        )}
         {b.lines.map(l => (
-          <Box key={[l.id, l.price, l.passport?.gtin, l.passport?.serial].join(':')}>
-            <Row>
-              <T style={{ flex: 1 }} bold>
-                {l.name}
-              </T>
-              <T bold>{m(l.price * l.qty)}</T>
-            </Row>
-            <Row>
-              <B label={'Remove ' + l.name} soft on={() => add(l, -1)}>
-                <Minus color={c.ink} size={18} />
-              </B>
-              <T bold center style={{ minWidth: 24 }}>
-                {l.qty}
-              </T>
-              <B soft disabled={!!l.passport?.serial} label={'Add ' + l.name} on={() => add(l)}>
-                <Plus color={c.ink} size={18} />
-              </B>
-              <View style={{ flex: 1 }} />
-              <T muted>{m(l.price)} each</T>
-            </Row>
-            {l.passport && (
-              <T size={14} muted>
-                GTIN {l.passport.gtin}
-                {l.passport.serial && ' · ' + l.passport.serial}
-              </T>
-            )}
-          </Box>
+          <View {...swipe(l)} key={JSON.stringify([l.id, l.price, l.options, l.passport])}>
+            <Box>
+              <Row>
+                <T style={{ flex: 1 }} bold>
+                  {lineName(l)}
+                </T>
+                <T bold>{m(l.price * l.qty)}</T>
+              </Row>
+              <Row>
+                <B label={'Remove ' + lineName(l)} soft on={() => add(l, -1)}>
+                  <Minus color={c.ink} size={18} />
+                </B>
+                <T bold center style={{ minWidth: 24 }}>
+                  {l.qty}
+                </T>
+                <B soft disabled={!!l.passport?.serial} label={'Add ' + lineName(l)} on={() => add(l)}>
+                  <Plus color={c.ink} size={18} />
+                </B>
+                <View style={{ flex: 1 }} />
+                <T muted>{m(l.price)} each</T>
+              </Row>
+              {l.passport && (
+                <T size={14} muted>
+                  GTIN {l.passport.gtin}
+                  {l.passport.serial && ' · ' + l.passport.serial}
+                </T>
+              )}
+            </Box>
+          </View>
         ))}
+        {!!count && (
+          <B soft label={[b.service, b.note].filter(Boolean).join(' · ') || 'Order notes'} on={() => note(true)} />
+        )}
       </ScrollView>
       {count > 0 && (
         <>
@@ -268,7 +353,7 @@ export function Counter({ t }: { t: Till }) {
       )}
     </View>
   )
-  const cols = wide && width >= 1180 ? 4 : wide && width >= 900 ? 3 : 2
+  const cols = Math.min(5, (wide && width >= 1180 ? 4 : wide && width >= 900 ? 3 : 2) + (compact ? 1 : 0))
   const keypadValue = Number(keypad)
   const catalogue = (
     <View
@@ -335,7 +420,7 @@ export function Counter({ t }: { t: Till }) {
                   if (looksLikeLink(query)) return scan(query)
                   const exact = query.trim() && items.find(i => sameBarcode(i.barcode, query.trim()))
                   if (exact || items.length === 1) {
-                    add(exact || items[0])
+                    pick(exact || items[0])
                     search('')
                   }
                 }}
@@ -358,22 +443,34 @@ export function Counter({ t }: { t: Till }) {
                     key={x}
                     quiet
                     label={x}
-                    selected={cat === x}
+                    selected={!special && cat === x}
                     style={{
-                      backgroundColor: x === cat ? c.primary : c.well,
+                      backgroundColor: !special && x === cat ? c.primary : c.well,
                       minHeight: 44,
                       paddingHorizontal: 16
                     }}
                     on={() => {
+                      filter('')
                       category(x)
                       search('')
                     }}
                   >
-                    <T bold size={14} color={cat === x ? c.inverse : c.muted}>
+                    <T bold size={14} color={!special && cat === x ? c.inverse : c.muted}>
                       {x}
                     </T>
                   </B>
                 ))}
+                {[
+                  ...(s.items.some(i => i.rank) ? ['Pinned'] : []),
+                  ...(s.sales.some(x => x.paid) ? ['Recent', 'Popular'] : [])
+                ].map(v => (
+                  <B key={v} label={v} soft={special !== v} selected={special === v} on={() => filter(v)} />
+                ))}
+                <B
+                  soft
+                  label={compact ? 'Standard grid' : 'Compact grid'}
+                  on={() => resize(compact ? 'Standard' : 'Compact')}
+                />
               </ScrollView>
             </View>
           )}
@@ -426,23 +523,30 @@ export function Counter({ t }: { t: Till }) {
                   soft
                   disabled={!left}
                   hint={m(i.price) + ', ' + n + ' in basket, ' + left + ' available'}
-                  on={() => add(i)}
+                  on={() => pick(i)}
                   style={{
-                    width: cols === 4 ? '22.75%' : cols === 3 ? '31.33%' : '48.5%',
+                    width: ((100 - 3 * (cols - 1)) / cols + '%') as `${number}%`,
                     backgroundColor: n ? c.wash : c.card,
                     borderRadius: 21,
                     borderWidth: 1.5,
                     borderColor: n ? c.blue : 'transparent',
-                    minHeight: 128,
+                    minHeight: compact ? 88 : 128,
                     alignItems: 'stretch',
                     flexDirection: 'column',
-                    padding: 13,
+                    padding: compact ? 8 : 13,
                     gap: 5,
                     opacity: i.stock ? 1 : 0.6
                   }}
                 >
                   <Row style={{ justifyContent: 'space-between', marginBottom: 3 }}>
-                    <ProductMark name={i.name} category={i.category} />
+                    {i.photo ? (
+                      <Image
+                        source={{ uri: i.photo }}
+                        style={{ width: compact ? 33 : 48, height: compact ? 33 : 48, borderRadius: 14 }}
+                      />
+                    ) : (
+                      <ProductMark name={i.name} category={i.category} />
+                    )}
                     <View
                       style={{
                         backgroundColor: n ? c.blue : c.well,
@@ -464,6 +568,7 @@ export function Counter({ t }: { t: Till }) {
                     </View>
                   </Row>
                   <T bold size={16}>
+                    {i.rank ? '★ ' : ''}
                     {i.name}
                   </T>
                   <Row style={{ gap: 4, flexWrap: 'wrap' }}>
@@ -520,6 +625,44 @@ export function Counter({ t }: { t: Till }) {
           {list}
         </View>
       )}
+      {notes && (
+        <Sheet title="Order notes" close={() => note(false)}>
+          <Seg
+            values={['No preference', 'Eat in', 'Takeaway']}
+            value={b.service || 'No preference'}
+            set={v => basket({ ...b, service: v === 'No preference' ? undefined : (v as typeof b.service) })}
+          />
+          <Field label="Name or instructions" value={b.note || ''} set={v => basket({ ...b, note: v.slice(0, 240) })} />
+          <B label="Done" on={() => note(false)} />
+        </Sheet>
+      )}
+      {customize && (
+        <Sheet title={customize.name} close={() => choose(undefined)}>
+          <T muted>Choose any extras or keep it as it is.</T>
+          {customize.options?.map(o => (
+            <B
+              key={o.name}
+              label={o.name + ' + ' + m(o.price)}
+              soft={!extras.includes(o.name)}
+              selected={extras.includes(o.name)}
+              on={() => select(extras.includes(o.name) ? extras.filter(v => v !== o.name) : [...extras, o.name])}
+            />
+          ))}
+          {(() => {
+            const options = customize.options?.filter(o => extras.includes(o.name)) || [],
+              price = customize.price + options.reduce((n, o) => n + o.price, 0)
+            return (
+              <B
+                label={'Add to basket · ' + m(price)}
+                on={() => {
+                  if (add({ ...customize, price, options })) choose(undefined)
+                }}
+              />
+            )
+          })()}
+          {!!t.error && <T color={c.red}>{t.error}</T>}
+        </Sheet>
+      )}
       {dialog === 'scan' ? (
         <Scan
           close={() => {
@@ -536,7 +679,7 @@ export function Counter({ t }: { t: Till }) {
                 currency={s.config.currency}
                 error={t.error}
                 add={item => {
-                  if (add({ ...item, passport: label })) {
+                  if (pick({ ...item, passport: label })) {
                     show('')
                     inspect(undefined)
                     search('')
@@ -636,6 +779,7 @@ export function Counter({ t }: { t: Till }) {
                         ? { type: 'hold', name: value, basket: b }
                         : { type: 'void', reason: value, basket: b }
                     )
+                    restore(undefined)
                     basket(empty())
                     go('Counter')
                   }

@@ -1,3 +1,4 @@
+import { Photo } from './CatalogueEditor'
 import { copy } from '../i18n/merchant'
 import React, { useState } from 'react'
 import { View, Image } from 'react-native'
@@ -48,10 +49,31 @@ export function Business({
       <T muted size={14}>
         {cfg.included ? 'The price on each item already includes tax.' : 'The till adds tax at checkout.'}
       </T>
+      <Disclosure label="Branding and shop preferences">
+        <Photo value={cfg.logo} set={logo => S({ ...cfg, logo })} />
+        <Field
+          label="Receipt message"
+          value={cfg.footer || ''}
+          set={footer => S({ ...cfg, footer: footer.slice(0, 160) })}
+        />
+        <Field
+          label="Shop time zone"
+          value={cfg.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}
+          set={zone => S({ ...cfg, zone })}
+        />
+        <Pick
+          label="Kitchen tickets"
+          value={cfg.kitchen ? 'On' : 'Off'}
+          values={['Off', 'On']}
+          set={v => S({ ...cfg, kitchen: v === 'On' })}
+        />
+      </Disclosure>
       <B
         label="Save shop"
         disabled={!cfg.name.trim() || !/^\d{1,2}([.,]\d{1,2})?$/.test(tax)}
-        on={() => save({ ...cfg, tax: parseAmount(tax) })}
+        on={() =>
+          save({ ...cfg, zone: cfg.zone || Intl.DateTimeFormat().resolvedOptions().timeZone, tax: parseAmount(tax) })
+        }
       />
     </Box>
   )

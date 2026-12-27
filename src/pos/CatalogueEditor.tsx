@@ -1,0 +1,192 @@
+import React, { useState } from 'react'
+import { Image, View } from 'react-native'
+import { Camera, ImagePlus, FileUp, Star, Plus, Trash2 } from 'lucide-react-native'
+import { randomId } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
+import { B, T, Box, Field, Row, Disclosure, Sheet, Pick } from './ui'
+import { money, check, parseAmount, type Item } from './store'
+import { catalogueCSV } from './catalogue'
+import type { Till } from './useTill'
+
+export function Photo({ value, set }: { value?: string; set: (v?: string) => void }) {
+  const [message, error] = useState('')
+  async function select(camera: boolean) {
+    try {
+      error('')
+      const picker = await import('expo-image-picker')
+      if (camera) check((await picker.requestCameraPermissionsAsync()).granted, 'Allow camera access to take a photo.')
+      const result = await (camera ? picker.launchCameraAsync : picker.launchImageLibraryAsync)({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1]
+      })
+      if (result.canceled) return
+      const { manipulateAsync, SaveFormat } = await import('expo-image-manipulator')
+      const { base64 } = await manipulateAsync(result.assets[0].uri, [{ resize: { width: 160, height: 160 } }], {
+        compress: 0.62,
+        format: SaveFormat.JPEG,
+        base64: true
+      })
+      check(base64 && base64.length < 31900, 'Choose a simpler photo.')
+      set('data:image/jpeg;base64,' + base64)
+    } catch (e) {
+      error((e as Error).message)
+    }
+  }
+  return (
+    <>
+      {!!value && (
+        <Row>
+          <Image source={{ uri: value }} style={{ width: 68, height: 68, borderRadius: 18 }} />
+          <B quiet label="Remove photo" on={() => set()} />
+        </Row>
+      )}
+      <Row>
+        <B icon={Camera} soft label="Camera" on={() => void select(true)} style={{ flex: 1 }} />
+        <B icon={ImagePlus} soft label="Photos" on={() => void select(false)} style={{ flex: 1 }} />
+      </Row>
+      {!!message && <T>{message}</T>}
+    </>
+  )
+}
+
+export function ImportProducts({ t }: { t: Till }) {
+  const [items, set] = useState<Item[]>([])
+  return (
+    <>
+      <B
+        icon={FileUp}
+        soft
+        label="Import CSV"
+        on={() =>
+          void t.run(async () => {
+            const { getDocumentAsync } = await import('expo-document-picker')
+            const f = await getDocumentAsync({ copyToCacheDirectory: true })
+            if (f.canceled) return
+            const { File } = await import('expo-file-system')
+            const file = new File(f.assets[0].uri)
+            check(file.size <= 64000, 'Use a CSV file up to 64 KB')
+            set(catalogueCSV(await file.text(), t.s.items, randomId))
+          })
+        }
+      />
+      {items.length > 0 && (
+        <Sheet title="Check import" close={() => set([])}>
+          <T muted>New products only. Check prices and stock before saving.</T>
+          {items.map(i => (
+            <T key={i.id}>
+              {i.name} · {i.category} · {money(i.price, t.s.config.currency)} × {i.stock} · {i.barcode}
+            </T>
+          ))}
+          <B
+            disabled={t.busy}
+            label={'Add ' + items.length + ' products'}
+            on={() =>
+              void t.run(async () => {
+                await t.submit({ type: 'import', items })
+                set([])
+              })
+            }
+          />
+          {!!t.error && <T>{t.error}</T>}
+        </Sheet>
+      )}
+    </>
+  )
+}
+
+export function Details({ t, item, set }: { t: Till; item: Item; set: (item: Item) => void }) {
+  const [name, N] = useState(''),
+    [price, P] = useState(''),
+    [tax, TAX] = useState(item.tax === undefined ? '' : String(item.tax / 100)),
+    [message, error] = useState('')
+  const update = (patch: Partial<Item>) => set({ ...item, ...patch })
+  return (
+    <Disclosure label="Photo, extras and product details">
+      <Photo value={item.photo} set={photo => update({ photo })} />
+      <B
+        soft
+        icon={Star}
+        selected={!!item.rank}
+        label={item.rank ? 'Unpin product' : 'Pin to favourites'}
+        on={() => update({ rank: item.rank ? undefined : 1 + Math.max(0, ...t.s.items.map(x => x.rank || 0)) })}
+      />
+      {!!item.rank && (
+        <Field
+          numeric
+          label="Position in favourites"
+          value={String(item.rank)}
+          set={v => update({ rank: Number(v.replace(/\D/g, '').slice(0, 5)) })}
+        />
+      )}
+      <Box>
+        <T bold>Optional extras</T>
+        {(item.options || []).map((o, i) => (
+          <B
+            icon={Trash2}
+            key={i}
+            soft
+            label={'Remove ' + o.name + ' · ' + money(o.price, t.s.config.currency)}
+            on={() => update({ options: item.options?.filter((_, j) => i !== j) })}
+          />
+        ))}
+        <Field label="Extra name" value={name} set={N} placeholder="Oat milk" />
+        <Field label="Extra price" numeric value={price} set={P} />
+        <B
+          icon={Plus}
+          soft
+          label="Add extra"
+          disabled={!name.trim() || !price || (item.options || []).length >= 12}
+          on={() => {
+            try {
+              check(
+                name.trim().length <= 80 && !item.options?.some(o => o.name === name.trim()),
+                'Choose a unique, shorter name.'
+              )
+              update({ options: [...(item.options || []), { name: name.trim(), price: parseAmount(price) }] })
+              N('')
+              P('')
+              error('')
+            } catch (e) {
+              error((e as Error).message)
+            }
+          }}
+        />
+        {!!message && <T>{message}</T>}
+      </Box>
+      <Field
+        label="Tax rate (%)"
+        placeholder={'Shop rate · ' + t.s.config.tax / 100 + '%'}
+        numeric
+        value={tax}
+        set={v => {
+          if (/^\d{0,2}([.,]\d{0,2})?$/.test(v)) {
+            TAX(v)
+            update({ tax: v ? Math.round(Number(v.replace(',', '.')) * 100) || 0 : undefined })
+          }
+        }}
+      />
+      <Pick
+        label="Serial number"
+        values={['Optional', 'Required']}
+        value={item.serialRequired ? 'Required' : 'Optional'}
+        set={v => update({ serialRequired: v === 'Required' })}
+      />
+      <Field label="Batch" value={item.batch || ''} set={v => update({ batch: v || undefined })} />
+      <Field label="Made (YYYY-MM-DD)" value={item.made || ''} set={v => update({ made: v || undefined })} />
+      <Field label="Expires (YYYY-MM-DD)" value={item.expiry || ''} set={v => update({ expiry: v || undefined })} />
+      <Field
+        label="Recall reason · blocks sales"
+        value={item.recall || ''}
+        set={v => update({ recall: v || undefined })}
+      />
+      {t.s.audit
+        .filter(e => e.product === item.id)
+        .slice(0, 10)
+        .map(e => (
+          <T key={e.id} muted size={14}>
+            {new Date(e.at).toLocaleDateString()} · {e.movement} · {e.before} → {e.after}
+          </T>
+        ))}
+    </Disclosure>
+  )
+}

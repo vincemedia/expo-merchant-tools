@@ -32,6 +32,14 @@ module.exports = {
     'expo-sqlite',
     'expo-localization',
     'expo-font',
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'Choose product and shop photos.',
+        microphonePermission: false,
+        cameraPermission: 'Take product photos and scan codes.'
+      }
+    ],
     './plugins/withSharedNativePods',
     ['expo-camera', { recordAudioAndroid: false, cameraPermission: 'Scan items, invitations and payments.' }],
     ['expo-build-properties', { ios: { deploymentTarget: '16.4', useFrameworks: 'static' } }]

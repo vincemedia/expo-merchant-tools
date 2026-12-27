@@ -1,3 +1,4 @@
+import { Details, ImportProducts } from './CatalogueEditor'
 import { lowStock, stockList } from './inventory'
 import { EmptyState, orderAction } from './EmptyState'
 import { Scan } from './Counter'
@@ -58,6 +59,8 @@ export async function csv(name: string, rows: unknown[][]) {
   else await Share.share({ message: text })
 }
 function Stock({ t }: { t: Till }) {
+  const [scanning, scan] = useState(false),
+    [movement, move] = useState<'Delivery' | 'Damage' | 'Waste' | 'Correction'>('Correction')
   const [item, I] = useState<Item>(),
     [original, remember] = useState<Item>(),
     [filter, filterBy] = useState<keyof ReturnType<typeof stockList>>('All'),
@@ -73,6 +76,7 @@ function Stock({ t }: { t: Till }) {
   const stale = t.error.startsWith('Product changed')
   function edit(i: Item, existing = true) {
     t.fail('')
+    move('Correction')
     remember(existing ? i : undefined)
     I(i)
     P((i.price / 100).toFixed(2))
@@ -134,7 +138,17 @@ function Stock({ t }: { t: Till }) {
           <T>{money(i.price, t.s.config.currency)}</T>
         </B>
       ))}
-      {item && (
+      <ImportProducts t={t} />
+      {scanning && item && (
+        <Scan
+          close={() => scan(false)}
+          on={v => {
+            scan(false)
+            I({ ...item, barcode: v })
+          }}
+        />
+      )}
+      {item && !scanning && (
         <Sheet
           title={original ? 'Edit product' : 'Add product'}
           close={() => {
@@ -168,6 +182,14 @@ function Stock({ t }: { t: Till }) {
               ))}
             </Row>
           )}
+          {original && count !== original.stock && (
+            <Pick
+              label="Stock movement"
+              value={movement}
+              values={['Correction', 'Delivery', 'Waste', 'Damage']}
+              set={v => move(v as typeof movement)}
+            />
+          )}
           {original && Number.isFinite(count) && count !== original.stock && (
             <T muted>
               Stock after saving · {original.stock} → {count}
@@ -182,12 +204,15 @@ function Stock({ t }: { t: Till }) {
                 await t.submit({
                   type: 'item',
                   expected: original,
+                  movement,
                   item: { ...item, barcode: catalogueCode(item.barcode), price: parseAmount(price), stock: count }
                 })
                 I(undefined)
               })
             }
           />
+          <B soft icon={ScanLine} label="Scan product barcode" on={() => scan(true)} />
+          <Details item={item} set={I} t={t} />
           {!!t.error && <T color={c.red}>{t.error}</T>}
           {stale && (
             <B
@@ -253,6 +278,13 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     return (
       <Page>
         <Box>
+          <Pick label="Default payment" value={t.preferred} values={['BSV', 'Cash']} set={t.rememberTender} />
+          {t.demo && (
+            <Disclosure label="Reset demo">
+              <T>This deletes practice orders, cards and stock changes on this device.</T>
+              <B alert label="Delete practice data" on={t.resetDemo} />
+            </Disclosure>
+          )}
           <Pick label="Appearance" value={theme} values={['System', 'Light', 'Dark']} set={setTheme} />
         </Box>
         {owner && (

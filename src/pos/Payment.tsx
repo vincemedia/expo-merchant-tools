@@ -1,3 +1,6 @@
+import { Guest } from './Guest'
+import { paper } from './print'
+import { lineName } from './store'
 import { receiptPrefix, repeatOrder } from './receipts'
 import { Evidence } from './ProductLabel'
 import { passportLink } from './passport'
@@ -33,11 +36,12 @@ export function Lines({ sale }: { sale: Basket & ReturnType<typeof totals> & { c
   const c = useColors()
   return (
     <Box>
+      {(sale.service || sale.note) && <T muted>{[sale.service, sale.note].filter(Boolean).join(' · ')}</T>}
       {sale.lines.map((l, i) => (
         <View key={i} style={{ gap: 4 }}>
           <Row>
             <T style={{ flex: 1 }}>
-              {l.qty} × {l.name}
+              {l.qty} × {lineName(l)}
             </T>
             <T>{m(l.price * l.qty)}</T>
           </Row>
@@ -147,7 +151,8 @@ export function Payment({ t }: { t: Till }) {
     c = useColors(),
     { width } = useWindowDimensions()
   const free = page === 'Checkout' && totals(b, s.config).total === 0
-  const [chosen, M] = useState<Tender>('BSV'),
+  const [guest, display] = useState(false),
+    [chosen, M] = useState<Tender>(t.preferred),
     [raw, V] = useState(''),
     [now, N] = useState(Date.now()),
     [scan, F] = useState(false),
@@ -191,7 +196,9 @@ export function Payment({ t }: { t: Till }) {
         </Page>
       )
     const change = Math.max(sale.cash - sale.total, 0)
-    const refundable = sale.total - s.requests.filter(x => x.sale === sale.id).reduce((a, r) => a + r.amount, 0)
+    const refundable =
+      sale.total -
+      s.requests.filter(x => x.sale === sale.id && x.status !== 'Declined').reduce((a, r) => a + r.amount, 0)
     let requested = 0
     try {
       if (refund) requested = parseAmount(refund)
@@ -204,9 +211,10 @@ export function Payment({ t }: { t: Till }) {
       demo ? 'DEMO · No funds moved' : '',
       sale.config.name,
       sale.id,
+      sale.service,
       new Date(sale.at).toLocaleString(),
       ...sale.lines.flatMap(l => [
-        l.qty + ' × ' + l.name + ' ' + m(l.qty * l.price),
+        l.qty + ' × ' + lineName(l) + ' ' + m(l.qty * l.price),
         l.passport && passportLink(l.passport)
       ]),
       'Discount ' + m(sale.discount),
@@ -297,6 +305,14 @@ export function Payment({ t }: { t: Till }) {
           </Sheet>
         )}
         <Lines sale={sale} />
+        <Disclosure label="Print or save PDF">
+          <T muted>Use AirPrint or your installed printer service. Choose 80 mm for a compatible receipt printer.</T>
+          <Row>
+            {(['PDF', 'Print', '80 mm'] as const).map(x => (
+              <B key={x} soft style={{ flex: 1 }} label={x} on={() => void run(() => paper(sale, txt, x))} />
+            ))}
+          </Row>
+        </Disclosure>
         <Box>
           <Row>
             <T bold style={{ flex: 1 }}>
@@ -328,7 +344,7 @@ export function Payment({ t }: { t: Till }) {
                   l.passport && (
                     <View key={i} style={{ gap: 6 }}>
                       <T bold>
-                        {l.name} · {l.passport.serial ?? l.passport.gtin}
+                        {lineName(l)} · {l.passport.serial ?? l.passport.gtin}
                       </T>
                       <Evidence label={l.passport} />
                     </View>
@@ -440,7 +456,11 @@ export function Payment({ t }: { t: Till }) {
               )}
               {ticket.frame ? (
                 <>
-                  <T bold>{ticket.receipt ? 'Payment received. Waiting for the receipt.' : 'Checking the payment'}</T>
+                  <T bold>
+                    {ticket.receipt
+                      ? 'Receipt received. Checking the network and updating the till.'
+                      : 'Checking the payment'}
+                  </T>
                   <T center muted>
                     {copy(auto || t.busy ? 'autoCheck' : 'manualCheck')}
                   </T>
@@ -673,6 +693,18 @@ export function Payment({ t }: { t: Till }) {
               ))}
           </Box>
         )}
+        {!free && (
+          <B
+            soft
+            label="Customer view"
+            on={() => {
+              V('')
+              setSplit(false)
+              display(true)
+            }}
+          />
+        )}
+        {guest && <Guest t={t} close={() => display(false)} />}
         <Lines sale={{ ...b, ...totalsNow, config: s.config }} />
       </Page>
       <View

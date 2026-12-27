@@ -73,7 +73,26 @@ export const paymentMethods = (demo: boolean): Tender[] => (demo ? [...tender.op
 const quote = z.object({ rate: amount.positive(), source: name, expires: z.number().int().positive() })
 const event = z.discriminatedUnion('type', [
   z.object({ type: z.literal('settings'), settings }),
-  z.object({ type: z.literal('item'), item: product, expected: product.optional() }),
+  z.object({
+    type: z.literal('item'),
+    item: product,
+    expected: product.optional(),
+    movement: z.enum(['Delivery', 'Waste', 'Damage', 'Correction']).optional()
+  }),
+  z.object({ type: z.literal('import'), items: z.array(product).min(1).max(100) }),
+  z.object({
+    type: z.literal('cash'),
+    direction: z.enum(['In', 'Out', 'Petty cash']),
+    amount: amount.positive(),
+    reason: name
+  }),
+  z.object({
+    type: z.literal('resolve'),
+    request: id,
+    status: z.enum(['Approved', 'Declined', 'Resolved']),
+    note: name
+  }),
+  z.object({ type: z.literal('kitchen'), sale: id, stage: z.enum(['Ready', 'Collected']) }),
   z.object({ type: z.literal('staff'), key: z.string().regex(/^0[23][a-f0-9]{64}$/), name, active: z.boolean() }),
   z.object({ type: z.literal('open'), float: amount }),
   z.object({ type: z.literal('close'), count: amount }),
