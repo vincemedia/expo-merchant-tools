@@ -137,6 +137,21 @@ The [accounting fixtures](qa/books.test.ts) exercise rounding, role mapping, clo
 
 The accounting build passed 48 domain and service tests with disposable PostgreSQL 16, 49 app tests, TypeScript, the bundled HTTP check and both mobile exports. The [Accounts flow](qa/books.yaml) passed on an isolated iPhone 17 simulator running iOS 26.5 with the development client. It checked the invoice and credit numbers and the [resulting totals](docs/images/accounts-credit.png). File generation and the refusal to overwrite an existing export were checked on a disposable shop. Repeat on the devices and with the accounting import template intended for your deployment.
 
+## Payment recovery lab
+
+Run the [gateway fixture](qa/gateway.ts) with a sibling checkout or an adapter directory. The path must expose `service/controller.ts` with the reference `PosService` constructor, `call(signedRpc)` and `emptyState()`. Use an isolated test adapter with in-memory storage and the supplied acceptance callback. Never give it real wallet keys or production endpoints.
+
+```sh
+# Use a disposable PostgreSQL 16 database already migrated as described above.
+npm run test:recovery -- ../bsv-merchant --store
+# Run the gateway protocol checks without PostgreSQL.
+npm run test:recovery -- ../bsv-merchant
+```
+
+The full run creates independent owner, cashier and buyer identities. It signs an invitation and split invoice, drops the settlement reply, takes the original cashier out of recovery, delays network visibility and loses the first database acknowledgement. A replay must leave both clients with one €6.50 receipt, €1.50 cash and one deduction of two items. The price feed, transport, wallet acceptance and network response are controlled fixtures. The store transactions and gateway controller run locally.
+
+[PostgreSQL coverage](qa/postgres.test.ts) also checks an abandoned split, including premature release, missing records, pending or paid responses, timeouts, unauthorised callers, incorrect cash amounts and repeated release. [The staff exercise](qa/recovery-drill.yaml) starts with a fresh demo on a dedicated phone. It covers both recovery outcomes without changing café sales. Run it with an explicit Maestro device ID.
+
 ## Required before real funds
 
 - Verify an encrypted loyalty backup and replacement on physical devices, including a spent or stale snapshot. Check a current DPP report on a real serial label. Test receipt output through AirPrint and the intended Android print service, including paper width, long orders and shop logos.

@@ -219,6 +219,8 @@ See [the environment template](.env.example). Export server variables in the pro
 | `BSV_NETWORK` | Mobile build and service | testnet by default, mainnet for the explicit pilot. Use separate deployments and databases. |
 | `DATABASE_URL` | Service only | PostgreSQL connection. Use a pooled TLS URL for Vercel. |
 | `MERCHANT_ID` | Service only | Public identity key of the authorised merchant, 66 hex characters. |
+| `MERCHANT_GATEWAY_URL` | Service only | Pin the reference gateway’s HTTPS root for [owner recovery](docs/pilot-operations.md#recover-a-shift). Without it, recording signed receipts still works but releasing an expired order on a replacement till is disabled. |
+| `EXPO_PUBLIC_MERCHANT_GATEWAY_URL` | Mobile build | Optional default HTTPS gateway root for owner setup. Match the service setting. |
 | `BSV_BROADCASTER_URL` | Service only | Optional HTTPS root of the BSV Broadcaster tracking gateway payments. Omit the trailing `/tx`. Defaults to the public instance for the chosen network. |
 | `SECOND_RATE_URL` | Service only | Optional independent feed with the same format as RATE_URL. A second host is required and prices must agree within 2%. |
 | `STORE_METRICS` | Service only | Set to 1 to log a request ID, HTTP status and processing time. |
@@ -273,6 +275,13 @@ The [QA record](TESTING.md) includes native build commands, gateway and Desktop 
 **What can served code do?** The holder page requests grouped access to the wallet's collectibles basket. It requests no spending allowance or blanket signing permission. JavaScript served from that origin can exercise any permissions the customer has granted, including earlier grants. Protect hosting and build access. Revoke wallet permissions if the site is compromised.
 
 **What if a till is lost?** The native app signs loyalty transactions using a separate per-till key stored in SecureStore. The fee limits are enforced locally. A compromised device could spend the funded balance. Revoking a cashier stops store access but cannot reclaim a key or move its existing cards. See the [security review and remaining checks](docs/security-review.md).
+
+## Commission a till and rehearse recovery
+
+1. Open **More → Go-live checks** as the owner. Verify both services, the till identity and a current rate. Pair a cashier in **Team** if needed. A separate testnet build can prepare a one-unit checkout plus applicable tax. Use a funded testnet buyer wallet and verify the receipt. Mainnet never offers this test sale.
+2. In the demo café, open **More → Payments → Practise payment recovery**. Walk through a lost connection, replay a receipt and try an abandoned split. The exercise has separate stock and receipts.
+3. For an integration test, run `npm run test:recovery -- ../bsv-merchant --store` with a migrated disposable `TEST_DATABASE_URL`. See [how to substitute a gateway adapter](TESTING.md#payment-recovery-lab). The fixture uses generated test identities and a simulated broadcaster.
+4. For a live interruption, follow [the recovery guide](docs/merchant-guide.md#recover-on-another-till). The [recovery logic](src/pos/recovery.ts) only records existing receipts. [The service](server/recovery.ts) independently checks the original invoice before the owner can release unused stock. See the [gateway contract](docs/pilot-operations.md#gateway-contract-for-recovery) before enabling this with another provider.
 
 ## Before taking real payments
 

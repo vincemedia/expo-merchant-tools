@@ -111,6 +111,10 @@ For a new shop, enter the shop name and tax rate. Choose **EUR**, **GBP**, **USD
 
 Open a shift and choose **More → Stock → Add product**. Enter the name, price and stock count, then **Save product**. If the owner also takes BSV payments, tap **Enable BSV on this owner till** at checkout or in **More → Team**. The app checks approval with the gateway. Cash checkout works without an exchange rate.
 
+**Go-live checks** opens for a new owner. Reopen it from **More**. Check the store and gateway addresses, the merchant identity and the till’s approval. If recovery is unavailable, ask whoever runs the store to check its gateway setting. Refresh an expired rate with **Run checks again**.
+
+On testnet, open a shift and tap **Review test sale** with the amount shown. This prepares a custom item for one unit of the shop currency plus applicable tax. Use **BSV** and a testnet buyer wallet. Check the paid receipt in the shared store. Test transactions appear in test shop reports. On mainnet, use a separate test shop for rehearsal.
+
 ### 3. Pair a cashier
 
 | Owner's device | Cashier's device |
@@ -268,7 +272,21 @@ The till checks the GTIN check digit and the catalogue match locally. Anyone can
 
 If the original device is lost or a payment stays unresolved, ask the owner to reconcile the gateway and store records. Preserve the installation and its data.
 
-Owners can open **More → Payments** to check an accepted transaction or recover a signed receipt. This uses the original invoice and never initiates a second charge. An unresolved transaction stays open for investigation.
+### Recover on another till
+
+Use **More → Payments** on an approved device. Cashiers see their own payments. The owner can check every till. Match the invoice reference, amount, time and cash portion. Keep any cash separate. The screen checks every 30 seconds in the foreground. Tap **Check payments now** for an immediate check. This never submits a new payment.
+
+| What you see | What to do |
+| --- | --- |
+| Unknown or waiting | Keep the order open. A lost connection or an expired price has no bearing on whether the customer paid. |
+| Payment submitted | Keep the goods at the counter. Only the original till can retry sending its saved payment. |
+| Signed receipt found | Wait for network and store confirmation. If the delay continues, ask the owner to check the original invoice and broadcaster. |
+| Paid | Open the receipt. Check the cash and BSV split before serving. On the original till, **Check shared store** picks up the result. |
+| Expired and unpaid | The owner can choose **Review unpaid order**. Confirm that the customer did not pay. Return the recorded cash once, enter a reason and confirm. The store checks the gateway again before restoring stock. If uncertain, stop and investigate. |
+
+If the connection drops after returning cash, check the existing order with the owner before doing anything else. Never return the same cash twice. A different cashier can continue on their own till while the original cashier’s order stays open.
+
+To practise both outcomes, open **More → Payments → Practise payment recovery** in the demo café. The practice order has its own drawer and stock.
 
 ### Hand over the drawer
 
@@ -366,7 +384,7 @@ Stamps earn a product and have no cash redemption value. A customer can collect 
 
 **Check a card anywhere.** Scan the current holder’s card QR on another approved till to read the public history. On the holder page, paste a complete `mt-card` code to check stamps without connecting a wallet. The code reveals public transaction information. It cannot authorise redemption or verify a shop’s identity.
 
-**Look after the till.** Use **Check fee balance** to see how many updates the tracked output can cover at the spending cap. **Find deposit** works when there is one eligible deposit. Otherwise scan or enter the intended output. Use **Protect this till** for an encrypted copy and follow the [replacement procedure](pilot-operations.md#replace-a-loyalty-till). A snapshot cannot recover newer changes. Only the original issuer or its recovered signer can update that card.
+**Look after the till.** Use **Check fee balance** to see how many updates the tracked output can cover at the spending cap. **Find deposit** works when there is one eligible deposit. Otherwise scan or enter the intended output. Use **Protect this till → Save encrypted backup** after each change. Save the file separately and choose **Verify saved backup** to compare it with this wallet and check its outputs without replacing anything. A changed wallet needs a new verified file. Use the most recent encrypted copy and follow the [replacement procedure](pilot-operations.md#replace-a-loyalty-till). A snapshot cannot recover newer changes. Only the original issuer or its recovered signer can update that card.
 
 ### How the card works
 
@@ -405,7 +423,7 @@ An approved cashier can apply a discount or void an unpaid basket during an unlo
 <details>
 <summary><strong>Can we keep selling if the connection drops?</strong></summary>
 
-If the shift is already unlocked, the till can save up to 100 cash sales locally while offline. Tap **Sync cash sales** after reconnecting. Until then the other tills, shared reports and drawer count exclude them. Recheck stock if another till has sold the same products. Keep the original till and [follow the recovery steps](pilot-operations.md#recover-a-shift) before switching staff. BSV, split payments, held orders, passport lines and free rewards need a connection.
+If the shift is already unlocked, the till can save up to 100 cash sales locally while offline. The till tries to sync when you reconnect at the counter or in the queue. Use **Sync cash sales** to retry. Check the oldest rejected order first. Compare the saved quantities with shared stock. Correct the cause and retry, or return the cash before logging the cancellation. If the reply is lost after that, the till retries the cancellation only. Until then the other tills, shared reports and drawer count exclude them. Recheck stock if another till has sold the same products. Keep the original till and [follow the recovery steps](pilot-operations.md#recover-a-shift) before switching staff. BSV, split payments, held orders, passport lines and free rewards need a connection.
 
 </details>
 
