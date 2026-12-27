@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Transaction, P2PKH, PrivateKey, Utils, Spend } from '@bsv/sdk'
+import { UnlockingScript, Transaction, P2PKH, PrivateKey, Utils, Spend } from '@bsv/sdk'
 import { build, verifyHolder, type Card } from '../src/pos/rewards/token'
 export const card: Card = {
   shop: 'Caffeine Corner',
@@ -184,4 +184,76 @@ test('wallet and chain round trips retain the card metadata even after a transfe
   })
   assert.equal(result.shop, card.shop)
   assert.equal(result.points, 11)
+})
+
+test('1,001 linked states survive restart, tampered cache, stale ownership and indexer failover', async () => {
+  const { readers } = await import('../src/pos/rewards/chain')
+  const pub = PrivateKey.fromRandom().toPublicKey().toString()
+  const mint = new Transaction()
+  const script = ordinal(pub, card, 1)
+  mint.addOutput({ satoshis: 1, lockingScript: script })
+  mint.addOutput({ satoshis: 1, lockingScript: ordinal(pub, card) })
+  const coin = { tx: mint, index: 1 },
+    chain = new Map<string, Transaction>([[mint.id('hex'), mint]]),
+    edges = new Map<string, string>()
+  let last = mint
+  for (let i = 1; i <= 1000; i++) {
+    const tx = new Transaction()
+    tx.addInput({
+      sourceTXID: last.id('hex'),
+      sourceOutputIndex: 0,
+      unlockingScript: new UnlockingScript()
+    })
+    tx.addOutput({ satoshis: 1, lockingScript: i === 1000 ? ordinal(pub, card, 7) : script })
+    chain.set(tx.id('hex'), tx)
+    edges.set(last.id('hex'), tx.id('hex'))
+    last = tx
+  }
+  const data = new Map<string, string>()
+  let calls = 0
+  const api = {
+    network: 'test' as const,
+    history: {
+      read: (k: string) => data.get(k) || null,
+      write: (k: string, v: string) => {
+        data.set(k, v)
+      }
+    },
+    load: async (id: string) => {
+      calls++
+      return chain.get(id)!
+    },
+    spent: async ({ tx, index }: typeof coin) => {
+      calls++
+      return index === 1 ? null : edges.get(tx.id('hex')) || null
+    },
+    unspent: async () => {
+      calls++
+    }
+  }
+  assert.equal((await balance(coin, card.serial, api)).points, 7)
+  assert.equal(calls, 2002)
+  calls = 0
+  const fallback = readers(
+    {
+      ...api,
+      load: async () => {
+        throw Error('down')
+      }
+    },
+    api
+  )
+  assert.equal((await balance(coin, card.serial, { ...api, ...fallback })).txid, last.id('hex'))
+  assert.equal(calls, 3)
+  data.set([...data.keys()][5], last.toHex())
+  assert.equal((await balance(coin, card.serial, api)).points, 7)
+  await assert.rejects(
+    balance(coin, card.serial, {
+      ...api,
+      unspent: async () => {
+        throw Error('transferred')
+      }
+    }),
+    /transferred/
+  )
 })

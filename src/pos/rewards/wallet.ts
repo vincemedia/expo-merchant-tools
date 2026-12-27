@@ -10,7 +10,11 @@ import { check, type Sale, type Store } from '../store'
 import { lookup, get, trace, balance } from './chain'
 import { type Proof, type Card, build, transfer, verifyHolder, checkSavedUpdate, type Coin, ordinal } from './token'
 const broadcaster = broadcasterUrl(chain, process.env.EXPO_PUBLIC_BSV_BROADCASTER_URL)
-const { load, unspent } = lookup(chain)
+const index = lookup(chain, {
+  read: key => Storage.getItemSync(key),
+  write: (key, value) => Storage.setItemSync(key, value)
+})
+const { load, unspent } = index
 async function status(id: string) {
   const state = await verdict(broadcaster, id)
   check(
@@ -49,6 +53,7 @@ type Ledger = {
 }
 export function stampsDue(owner: string, user: string, device: string, store: Store, sale: Sale) {
   if (
+    sale.payment ||
     !sale.paid ||
     sale.user !== user ||
     (sale.device && sale.device !== device) ||
@@ -133,7 +138,7 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
   async function inspectCard(serial: string, outpoint: string) {
     check(/^[0-9a-f]{64}\.\d{1,8}$/.test(outpoint), 'Invalid card reference')
     const [id, n] = outpoint.split('.')
-    const state = await balance({ tx: await load(id), index: Number(n) }, serial, lookup(chain))
+    const state = await balance({ tx: await load(id), index: Number(n) }, serial, index)
     await status(state.txid)
     return state
   }
@@ -295,6 +300,7 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
       const recorded = s.sales.find(x => x.id === sale.id)
       check(
         recorded?.paid &&
+          !recorded.payment &&
           recorded.user === user &&
           recorded.device === sale.device &&
           recorded.total === sale.total &&
@@ -313,6 +319,7 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
         'Not enough stamps or stock'
       )
     const card: Card = {
+      v: 2,
       title: p.title,
       shop: s.config.name,
       color,

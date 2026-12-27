@@ -6,7 +6,7 @@ export const transfer: [2, string] = [2, '1sat ordinal transfer']
 const hex = (text: string) => Utils.toHex(Utils.toArray(text, 'utf8'))
 const safe = (name: string) => name.replace(/[<>&"']/g, '').slice(0, 32)
 export const hash = (s: string) => Utils.toHex(Hash.sha256(Utils.toArray(s, 'utf8')))
-export type Card = { title: string; shop: string; color: string; goal: number; reward: string; serial: string }
+export type Card = { v?: 2; title: string; shop: string; color: string; goal: number; reward: string; serial: string }
 export function art(c: Card, points?: number) {
   const n = Math.min(30, c.goal),
     cols = Math.min(n, 10)
@@ -46,7 +46,9 @@ export function ordinal(pub: string, c: Card, points?: number) {
     name: c.title + ' #' + c.serial.slice(0, 8),
     collection: c.shop,
     card: c.serial,
-    ...(points === undefined ? {} : { stamps: String(points), goal: String(c.goal) })
+    ...(points === undefined
+      ? {}
+      : { stamps: String(points), goal: String(c.goal), ...(c.v === 2 ? { reward: c.reward } : {}) })
   }
   const fields = Object.entries(meta).flat().map(hex).join(' ')
   return LockingScript.fromASM(

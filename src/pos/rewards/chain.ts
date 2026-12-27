@@ -78,7 +78,27 @@ export function metadata(script: Script) {
   }
   return fields
 }
-export function lookup(network: 'main' | 'test') {
+export type Reader = {
+  load: (id: string) => Promise<Transaction>
+  spent: (coin: Coin) => Promise<string | null>
+  unspent: (coin: Coin) => Promise<void>
+}
+export type History = { read: (key: string) => string | null; write: (key: string, value: string) => void }
+type Chain = Reader & { history?: History; network?: 'main' | 'test' }
+// A provider failure may fall back to another reader. Never reinterpret a
+// positive spend or a negative ownership check as a provider failure.
+export function readers(primary: Reader, backup: Reader): Reader {
+  const load = async (id: string) => primary.load(id).catch(() => backup.load(id))
+  const spent = async (c: Coin) => primary.spent(c).catch(() => backup.spent(c))
+  return {
+    load,
+    spent,
+    async unspent(c) {
+      check((await spent(c)) === null, 'Output spent. Refresh before continuing.')
+    }
+  }
+}
+export function lookup(network: 'main' | 'test', history?: History, alternate?: Reader): Chain {
   const base = 'https://api.whatsonchain.com/v1/bsv/' + network
   async function load(id: string) {
     check(validTx.test(id), 'Invalid transaction')
@@ -116,14 +136,19 @@ export function lookup(network: 'main' | 'test') {
   async function unspent(c: Coin) {
     check((await spent(c)) === null, 'Output spent. Refresh before continuing.')
   }
-  return { load, spent, unspent }
+  const primary = { load, spent, unspent }
+  return { ...(alternate ? readers(primary, alternate) : primary), network, history }
 }
 
 // Follow the satoshi through fee inputs and change. A copy of the same
 // inscription on another satoshi has a different origin.
 export async function trace(coin: Coin, load: (id: string) => Promise<Transaction>, isOrigin: (c: Coin) => boolean) {
   let { tx, index } = coin
-  for (let depth = 0; depth < 100; depth++) {
+  const seen = new Set<string>()
+  while (true) {
+    const ref = tx.id('hex') + '.' + index
+    check(!seen.has(ref), 'Invalid card ancestry')
+    seen.add(ref)
     check(tx.outputs[index]?.satoshis === 1, 'Lost card origin')
     if (isOrigin({ tx, index })) return tx
     let offset = tx.outputs.slice(0, index).reduce((a, o) => a + o.satoshis!, 0)
@@ -142,7 +167,6 @@ export async function trace(coin: Coin, load: (id: string) => Promise<Transactio
     tx = prev.tx
     index = prev.index
   }
-  throw Error('Card history needs review')
 }
 
 // Independently resolve the customer's balance without the merchant API.
@@ -158,9 +182,19 @@ export async function balance(coin: Coin, serial: string, api: ReturnType<typeof
     }
   })
   const issuer = cardLock(tx.outputs[0].lockingScript)
-  for (let n = 0; n < 100; n++) {
-    const out = tx.outputs[0],
+  const origin = tx.id('hex')
+  const history = api.network && api.history
+  const prefix = ['mt-history-v1', api.network, serial, issuer, origin].join('.')
+  function validate(t: Transaction, parent?: string) {
+    const out = t.outputs[0],
       fields = metadata(out.lockingScript)
+    if (parent) {
+      const first = t.inputs[0]
+      check(
+        first?.sourceOutputIndex === 0 && (first.sourceTXID ?? first.sourceTransaction?.id('hex')) === parent,
+        'Invalid update'
+      )
+    }
     check(
       out.satoshis === 1 &&
         cardLock(out.lockingScript) === issuer &&
@@ -172,21 +206,58 @@ export async function balance(coin: Coin, serial: string, api: ReturnType<typeof
         Number(fields.goal) <= 30,
       'Invalid reward state'
     )
+    return fields
+  }
+  let fields = validate(tx)
+  // Persist raw transactions, never a trusted balance or unspent verdict.
+  // Rebuild every link to the mint and independently fetch the checkpoint tip.
+  const path = new Set([origin])
+  if (history) {
+    try {
+      let cached = tx
+      while (true) {
+        const parent = cached.id('hex')
+        const raw = history.read(prefix + '.' + parent)
+        if (!raw) break
+        const update = Transaction.fromHex(raw)
+        validate(update, parent)
+        cached = update
+        check(!path.has(cached.id('hex')), 'Invalid checkpoint')
+        path.add(cached.id('hex'))
+      }
+      if (cached !== tx) {
+        const tip = await api.load(cached.id('hex'))
+        check(tip.id('hex') === cached.id('hex'), 'Invalid checkpoint')
+        fields = validate(tip)
+        tx = tip
+      }
+    } catch {
+      path.clear()
+      path.add(origin)
+    }
+  }
+  while (true) {
     const next = await api.spent({ tx, index: 0 })
     if (!next)
       return {
         points: Number(fields.stamps),
         goal: Number(fields.goal),
         txid: tx.id('hex'),
-        shop: fields.collection?.slice(0, 80)
+        shop: fields.collection?.slice(0, 80),
+        ...(fields.reward ? { reward: fields.reward.slice(0, 80) } : {})
       }
-    const update = await api.load(next),
-      first = update.inputs[0]
-    check(
-      first?.sourceOutputIndex === 0 && (first.sourceTXID ?? first.sourceTransaction?.id('hex')) === tx.id('hex'),
-      'Invalid update'
-    )
+    check(!path.has(next), 'Invalid update')
+    const update = await api.load(next)
+    check(update.id('hex') === next, 'Transaction mismatch')
+    const parent = tx.id('hex')
+    fields = validate(update, parent)
+    path.add(next)
+    if (history)
+      try {
+        history.write(prefix + '.' + parent, update.toHex())
+      } catch {
+        /* Storage is optional. */
+      }
     tx = update
   }
-  throw Error('Card history needs review')
 }

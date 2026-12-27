@@ -1,3 +1,4 @@
+import { passLinks } from './passes'
 import { checkClaim, matchingCode, readClaim, timeLeft, type RequestCode } from '../src/pos/rewards/claim'
 import type { Card, Session, Stamps } from './wallet'
 import type { scanQR } from './scan'
@@ -331,16 +332,46 @@ export function mount(actions: Actions, now = Date.now) {
       const state = await actions.inspect(card, session.network)
       if (current !== epoch) return
       if (r) return review(session, card, state, r)
-      show(
+      const reference = 'mt-card:' + session.network + ':' + card.serial + ':' + card.outpoint
+      const passes = passLinks(reference)
+      const currentCard = show(
         heading(state.shop || card.shop),
         progress(state),
-        ...(state.points >= state.goal ? [button('Claim a reward', scan), pasteButton()] : []),
+        ...(state.points >= state.goal
+          ? [button(state.reward ? 'Claim free ' + state.reward : 'Claim a reward', scan), pasteButton()]
+          : []),
         note('Show this QR to the cashier to collect stamps.'),
         placeholder(),
+        ...(passes.length
+          ? [
+              note('A pass shares the public card code with the pass issuer. Use your wallet to approve rewards.'),
+              ...passes
+            ]
+          : []),
         button('Refresh stamps', () => openCard(card), 'secondary'),
         back()
       )
-      insertQr('mt-card:' + session.network + ':' + card.serial + ':' + card.outpoint, 'Card for collecting stamps')
+      insertQr(reference, 'Card for collecting stamps')
+      const network = session.network
+      let checking = false
+      timer = window.setInterval(async () => {
+        if (checking || document.hidden || currentCard !== epoch) return
+        checking = true
+        try {
+          const latest = await actions.inspect(card, network)
+          if (currentCard !== epoch) return
+          if (latest.txid !== state.txid) {
+            await openCard(card)
+            if (currentCard + 1 === epoch - 1)
+              message(latest.points > state.points ? 'Stamps delivered.' : 'Card updated.')
+          }
+        } catch {
+          if (currentCard === epoch)
+            message('Could not refresh automatically. Check your wallet before claiming.', true)
+        } finally {
+          checking = false
+        }
+      }, 15000)
     } catch {
       if (current !== epoch) return
       const nodes = [
