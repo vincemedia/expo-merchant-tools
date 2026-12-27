@@ -109,7 +109,7 @@ The same app runs on the owner's device and each cashier till. The **store** sha
 | Gateway | Simulated | Testnet merchant service | Mainnet merchant service |
 | Money | None | Test coins only | Real BSV and recorded cash |
 | Loyalty | Local practice card | Funded testnet till | Funded mainnet till |
-| Other providers | Simulated | Hidden | Hidden |
+| Card terminal | Simulated | Hidden | Hidden |
 
 ### 1. Prepare the store
 
@@ -246,7 +246,7 @@ The [holder page](public/card.html) can be hosted statically. There is no separa
 <details>
 <summary><strong>Can I practise on a device that also runs a shop?</strong></summary>
 
-The café keeps its own data on that device. Its receipts, stock and stamps stay in the demo. Look for **Demo café** before practising. Card, stablecoin and other crypto options are simulations available only in the demo.
+The café keeps its own data on that device. Its receipts, stock and stamps stay in the demo. Look for **Demo café** before practising. BSV is the only supported cryptocurrency. The café also offers a simulated card terminal. Live tills accept BSV and record cash.
 
 </details>
 

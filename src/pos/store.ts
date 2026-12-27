@@ -18,7 +18,8 @@ const settings = z.object({
 })
 const line = z.object({ id, name, price: amount.positive(), qty: amount.min(1).max(999) })
 const basket = z.object({ lines: z.array(line).min(1).max(200), discount: amount, tip: amount, tab: id.optional() })
-const tender = z.enum(['Cash', 'BSV', 'Card', 'Stablecoin', 'Other crypto'])
+const tender = z.enum(['BSV', 'Cash', 'Card'])
+export const paymentMethods = (demo: boolean): Tender[] => (demo ? [...tender.options] : ['BSV', 'Cash'])
 const quote = z.object({ rate: amount.positive(), source: name, expires: z.number().int().positive() })
 const event = z.discriminatedUnion('type', [
   z.object({ type: z.literal('settings'), settings }),
@@ -261,7 +262,7 @@ export function apply(
     case 'checkout': {
       const x = active()
       check(!s.sales.some(y => y.user === user && !y.paid), 'Resolve the existing payment first')
-      check(demo || ['BSV', 'Cash'].includes(a.tender), 'Demo tender')
+      check(paymentMethods(demo).includes(a.tender), 'Demo tender')
       consume(a.basket)
       const t = totals(a.basket, s.config)
       const bsv = a.tender === 'BSV'

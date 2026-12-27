@@ -10,7 +10,7 @@ import { CheckCircle2, Gift, Share2, ChevronDown, ChevronUp, Clock3, Plus } from
 import { PayQr } from '../ui/PayQr'
 import { B, T, Box, Row, Field, Page, useColors, Pick } from './ui'
 import { Scan } from './Counter'
-import { totals, money, parseAmount, sats, check, type Tender, type Sale } from './store'
+import { paymentMethods, totals, money, parseAmount, sats, check, type Tender, type Sale } from './store'
 import type { Till } from './useTill'
 export function Lines({ sale }: { sale: Sale }) {
   const m = (n: number) => money(n, sale.config.currency)
@@ -303,7 +303,7 @@ export function Payment({ t }: { t: Till }) {
           <Pick
             label={copy('paymentMethod')}
             mark={v => <TenderMark tender={v as Tender} />}
-            values={['BSV', 'Cash', ...(demo ? ['Card', 'Stablecoin', 'Other crypto'] : [])]}
+            values={paymentMethods(demo)}
             value={method}
             set={v => {
               M(v as Tender)

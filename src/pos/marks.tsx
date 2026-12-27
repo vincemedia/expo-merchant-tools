@@ -3,9 +3,7 @@ import { View } from 'react-native'
 import {
   Banknote,
   Bitcoin,
-  Coins,
   CreditCard,
-  CircleDollarSign,
   Coffee,
   Cookie,
   Croissant,
@@ -44,12 +42,11 @@ export function Mark({ icon: Icon, tone, size = 40 }: { icon: LucideIcon; tone: 
 const tenders: Record<Tender, [LucideIcon, string]> = {
   Cash: [Banknote, '#108553'],
   BSV: [Bitcoin, '#b46602'],
-  Card: [CreditCard, '#3654c4'],
-  Stablecoin: [CircleDollarSign, '#0071cd'],
-  'Other crypto': [Coins, '#8440b8']
+  Card: [CreditCard, '#3654c4']
 }
 export function TenderMark({ tender }: { tender: Tender }) {
-  const [icon, tone] = tenders[tender]
+  // Older practice receipts can still contain a retired method.
+  const [icon, tone] = tenders[tender] ?? tenders.Card
   return <Mark icon={icon} tone={tone} />
 }
 

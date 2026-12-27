@@ -85,3 +85,15 @@ test('quick cash, exact change and split amounts stay in integer minor units', (
   assert.deepEqual(tenderAmounts(650, '2,50', false), { cash: 250, due: 400, change: 0 })
   assert.throws(() => tenderAmounts(650, '-2', true))
 })
+
+import { paymentMethods, command } from '../src/pos/store'
+test('live tills and practice reject other cryptocurrency tenders', () => {
+  assert.deepEqual(paymentMethods(false), ['BSV', 'Cash'])
+  assert.deepEqual(paymentMethods(true), ['BSV', 'Cash', 'Card'])
+  for (const tender of ['Stablecoin', 'Other crypto', 'BTC']) {
+    assert.equal(
+      command.safeParse({ id: 'legacy', action: { type: 'checkout', basket, cash: 0, tender } }).success,
+      false
+    )
+  }
+})
