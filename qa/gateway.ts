@@ -204,6 +204,9 @@ async function main() {
       await assert.rejects(
         admin.grant(shop, { ...grant, handoff: { ...handoff, payload: { ...handoff.payload, device: 'other' } } })
       )
+      await admin.store(shop, { id: 'deny', action: { type: 'staff', key: cfg.user, name: cfg.name, active: false } })
+      await assert.rejects(admin.grant(shop, grant), /permission/)
+      await admin.store(shop, { id: 'restore', action: { type: 'staff', key: cfg.user, name: cfg.name, active: true } })
       await admin.store(shop, { id: 'close-issuer', action: { type: 'close', count: 0 } })
     }
     if (pos) {
@@ -218,6 +221,22 @@ async function main() {
       assert.deepEqual(a, b)
       await assert.rejects(pos.createPayment({ ...o, amount: 501 }), /different details/)
       const other = await pos.createPayment({ ...o, locationId: 'other' })
+      const token = randomUUID()
+      const origin = 'http://127.0.0.1:' + (server!.address() as { port: number }).port
+      process.env.POS_LOCATION_KEYS = JSON.stringify({ cafe: token })
+      process.env.TILL_LOCATIONS = JSON.stringify({ [cfg.user]: ['cafe'], [merchant]: ['cafe'] })
+      const scoped = createMerchant({ url: origin, token })
+      assert.equal((await scoped.getPayment(a.id)).id, a.id)
+      await assert.rejects(scoped.getPayment(other.id), /Unknown payment/)
+      await assert.rejects(scoped.cancel(other.id), /Unknown payment/)
+      await assert.rejects(scoped.createPayment({ ...o, locationId: 'other' }), /location/)
+      await assert.rejects(scoped.dispatch())
+      await assert.rejects(till.orders(cfg, 'other'), /assigned location/)
+      assert.equal((await scoped.reconcile()).payments.length, 1)
+      const rewritten = await original(origin + '/api/store?mtRoute=payments/' + a.id, {
+        headers: { authorization: 'Bearer ' + token }
+      })
+      assert.equal((await rewritten.json()).id, a.id)
       assert.equal((await pos.cancel(other.id)).status, 'cancelled')
       assert.equal((await pos.recover('cafe', 'ORDER-1042')).id, a.id)
       assert.deepEqual(await till.orders(cfg, 'cafe'), [a])

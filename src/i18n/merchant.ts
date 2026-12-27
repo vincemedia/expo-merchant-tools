@@ -2,6 +2,10 @@ import i18n from 'i18next'
 
 // The counter has its own vocabulary. Keep it separate from consumer wallet actions.
 const english = {
+  configuredStore: 'Your configured shop',
+  cashConnected: 'Your wallet matches the shop. Set up cash sales.',
+  cashSetup: 'Cash sales are enabled. Reopen setup with a payment gateway to accept BSV.',
+
   oneScan: 'Scan with your camera, check the amount and approve in your wallet. Keep this screen open.',
   responseQr: 'Use two-way wallet QR instead',
   linkQr: 'Use single-scan checkout',
@@ -452,8 +456,9 @@ const english = {
   walletWords: 'Wallet recovery words',
   restore: 'Restore wallet',
   beforeSetup: 'What you’ll need',
-  setupWallet: 'The owner wallet linked to your BSV payment service.',
-  setupServices: 'The web addresses for your shop and payment service. Ask whoever set them up for you.',
+  setupWallet: 'The owner wallet linked to your shop.',
+  setupServices:
+    'Your shop address and, for BSV payments, your payment service address. Your app may already have these.',
   setupAfter: 'After sign-in, reopen your shop or choose a name, currency and tax settings for a new one.',
   switchOwner: 'Sign in as the shop owner',
   firstWallet: 'First, create your own wallet',

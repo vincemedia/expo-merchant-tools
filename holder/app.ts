@@ -165,7 +165,18 @@ export function mount(actions: Actions, now = Date.now) {
     insertQr(session.identity, 'Wallet identity for receiving a new card')
   }
   function cardButton(card: Card, request?: RequestCode) {
-    const b = button('', () => openCard(card, request), 'card')
+    const b = button(
+      '',
+      () => {
+        try {
+          if (session) sessionStorage.setItem('mt.last.' + session.network + '.' + session.identity, card.serial)
+        } catch {
+          /* Browsing without storage is supported. */
+        }
+        void openCard(card, request)
+      },
+      'card'
+    )
     b.append(el('strong', card.shop), el('span', card.title))
     return b
   }
@@ -290,7 +301,15 @@ export function mount(actions: Actions, now = Date.now) {
       const next = await actions.connect()
       if (current !== epoch) return
       session = next
+      let known = ''
+      try {
+        known = sessionStorage.getItem('mt.last.' + next.network + '.' + next.identity) || ''
+      } catch {
+        /* No saved card. */
+      }
+      const returning = next.cards.find(c => c.serial === known)
       if (r) choose(r)
+      else if (returning) void openCard(returning)
       else home()
     } catch {
       if (current !== epoch) return
@@ -324,12 +343,12 @@ export function mount(actions: Actions, now = Date.now) {
     } else if (cards.length === 1) void openCard(cards[0], r)
     else timed(r, heading('Choose your card'), ...cards.map(card => cardButton(card, r)), cancel())
   }
-  async function openCard(card: Card, r?: RequestCode) {
+  async function openCard(card: Card, r?: RequestCode, refreshed?: { state: Stamps; previous: number }) {
     if (!session) return home()
     const nodes = [heading('Checking the latest stamps…'), cancel()]
     const current = r ? timed(r, ...nodes) : show(...nodes)
     try {
-      const state = await actions.inspect(card, session.network)
+      const state = refreshed?.state ?? (await actions.inspect(card, session.network))
       if (current !== epoch) return
       if (r) return review(session, card, state, r)
       const reference = 'mt-card:' + session.network + ':' + card.serial + ':' + card.outpoint
@@ -352,6 +371,7 @@ export function mount(actions: Actions, now = Date.now) {
         back()
       )
       insertQr(reference, 'Card for collecting stamps')
+      if (refreshed) message(state.points > refreshed.previous ? 'Stamps delivered.' : 'Card updated.')
       const network = session.network
       let checking = false
       timer = window.setInterval(async () => {
@@ -361,9 +381,7 @@ export function mount(actions: Actions, now = Date.now) {
           const latest = await actions.inspect(card, network)
           if (currentCard !== epoch) return
           if (latest.txid !== state.txid) {
-            await openCard(card)
-            if (currentCard + 1 === epoch - 1)
-              message(latest.points > state.points ? 'Stamps delivered.' : 'Card updated.')
+            await openCard(card, undefined, { state: latest, previous: state.points })
           }
         } catch {
           if (currentCard === epoch)

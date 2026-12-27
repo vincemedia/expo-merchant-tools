@@ -11,6 +11,8 @@ import {
   Utils,
   type WalletInterface
 } from '@bsv/sdk'
+import { sign, verify } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
+import { details, type Handoff } from '../src/pos/rewards/handoff'
 import { connect, inspect, signClaim } from '../holder/wallet'
 import { apply, empty, fresh, type Action } from '../src/pos/store'
 import { createClaim, claimLifetime, readClaim } from '../src/pos/rewards/claim'
@@ -313,7 +315,13 @@ async function lifecycle(transfer: boolean) {
   await expect(w.update(s, color, serial, '', first)).rejects.toThrow(/eligible/)
   for (let n = 2; n <= 10; n++) {
     const sale = buy()
-    const next = await w.update(s, color, serial, '', sale)
+    const grant = { sale: sale.id, earned: 1, tip: w.db().cards[serial].tip }
+    const next =
+      transfer && n === 6
+        ? await w.update(s, color, serial, '', undefined, undefined, undefined, grant)
+        : await w.update(s, color, serial, '', sale)
+    if (transfer && n === 6)
+      await expect(w.update(s, color, serial, '', undefined, undefined, undefined, grant)).rejects.toThrow(/previous/)
     expect(await inspect(card, api)).toMatchObject({ points: n, txid: next.tip })
     if (n === 9) await expect(w.update(s, color, serial, '')).rejects.toThrow(/enough/)
   }
@@ -360,7 +368,24 @@ async function lifecycle(transfer: boolean) {
   )
   expect(w.db().cards[serial].points).toBe(10)
   const before = s.items[0].stock
-  const redeem = () => open().update(s, color, serial, '', undefined, valid, claim)
+  const handoff: Handoff = await sign<Handoff['payload']>(makeWallet(), {
+    kind: 'mt.reward.v1',
+    network: 'test',
+    device: 'second',
+    owner: user,
+    serial,
+    tip,
+    expires: claim.expires,
+    fragment: claim.fragment,
+    proof: JSON.stringify(valid)
+  })
+  const scanned = JSON.parse(JSON.stringify(handoff))
+  await verify(scanned)
+  const relayed = details(scanned)
+  expect(relayed.proof).toEqual(valid)
+  expect(() => details(scanned, claim.expires + 1)).toThrow(/Expired/)
+  const redeem = () =>
+    open().update(s, color, serial, '', undefined, transfer ? relayed.proof : valid, transfer ? relayed.claim : claim)
   const used = await redeem()
   expect(used.points).toBe(0)
   const holder = transfer ? b : a

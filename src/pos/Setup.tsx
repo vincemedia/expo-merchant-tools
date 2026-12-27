@@ -147,6 +147,7 @@ export function Business({
 export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
   const [preset, setPreset] = useState<CounterLayout>({}),
     [cash, setCash] = useState(false)
+  const [editServices, edit] = useState(!process.env.EXPO_PUBLIC_STORE_URL)
   const [resume] = useState(t.hasPractice)
   const c = useColors(),
     deps = useRecoveryDeps(),
@@ -375,25 +376,35 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
                       }}
                     />
                   )}
-                  <T>{copy(cash ? 'cashHelp' : 'addresses')}</T>
-                  <Field
-                    label={copy('shopAddress')}
-                    placeholder="https://…"
-                    value={api}
-                    set={v => {
-                      found(undefined)
-                      U(v.trim())
-                    }}
-                  />
-                  {!cash && (
-                    <Field
-                      label={copy('paymentAddress')}
-                      value={gateway}
-                      set={v => {
-                        found(undefined)
-                        G(v.trim())
-                      }}
-                    />
+                  {!editServices ? (
+                    <Box>
+                      <T muted>{copy('configuredStore')}</T>
+                      <T bold>{api}</T>
+                      <B quiet label={copy('serviceDetails')} on={() => edit(true)} />
+                    </Box>
+                  ) : (
+                    <>
+                      <T>{copy(cash ? 'cashHelp' : 'addresses')}</T>
+                      <Field
+                        label={copy('shopAddress')}
+                        placeholder="https://…"
+                        value={api}
+                        set={v => {
+                          found(undefined)
+                          U(v.trim())
+                        }}
+                      />
+                      {!cash && (
+                        <Field
+                          label={copy('paymentAddress')}
+                          value={gateway}
+                          set={v => {
+                            found(undefined)
+                            G(v.trim())
+                          }}
+                        />
+                      )}
+                    </>
                   )}
                   {!verified ? (
                     <B
@@ -453,7 +464,7 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
                   ) : (
                     <>
                       <T bold color={c.green}>
-                        {copy('connected')}
+                        {copy(cash ? 'cashConnected' : 'connected')}
                       </T>
                       <Business
                         paymentOnly={!!preset.mode && preset.mode !== 'Standalone POS'}

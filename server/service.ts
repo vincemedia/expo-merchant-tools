@@ -107,24 +107,21 @@ export async function service(req: Signed<Rpc>) {
         .onConflictDoNothing()
     const [row] = await tx.select().from(stores).where(eq(stores.owner, owner)).for('update')
     check(row, 'Owner must configure the store first')
-    if (p.method === 'mt.collect') {
+    if (p.method === 'mt.collect' || p.method === 'mt.orders') {
       if (user !== owner) {
         const [access] = await tx.execute(
           sql`SELECT id FROM shop_staff WHERE owner=${owner} AND id=${user} AND payload IS NOT NULL`
         )
         check(access, 'Waiting for cashier approval')
       }
-      return collect(tx, owner, user, b.collect || '')
+      return p.method === 'mt.orders'
+        ? waiting(tx, owner, user, b.location || 'default')
+        : collect(tx, owner, user, b.collect || '')
     }
     if (p.method === 'mt.reward') {
       const { s } = await hydrate(tx, owner, row.data)
       check(user === owner || s.staff[user], 'Waiting for cashier approval')
       return grant(tx, s, owner, user, chain, b.grant)
-    }
-    if (p.method === 'mt.orders') {
-      const { s } = await hydrate(tx, owner, row.data)
-      check(user === owner || s.staff[user], 'Waiting for cashier approval')
-      return waiting(tx, owner, user, b.location || 'default')
     }
     if (row.data.revision && !cmd && (p.method === 'mt.quote' || b.since === row.data.revision)) {
       if (user !== owner) {

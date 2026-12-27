@@ -199,6 +199,7 @@ export function Payment({
     let active = true
     let timer: ReturnType<typeof setTimeout>
     const poll = async () => {
+      if (!active || Date.now() > ticket!.invoice.payload.expires) return
       try {
         const data = await t.api.collect(t.config!, ticket.action.invoice!)
         if (!active) return

@@ -1,5 +1,5 @@
 import { details, type Handoff } from './handoff'
-import { verify } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
+import { key, verify } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { rewardOrder } from './fulfil'
 import { claimLifetime, createClaim, type Claim } from './claim'
 import { ClaimPanel } from './ClaimPanel'
@@ -93,7 +93,7 @@ export function Cards({
       return
     }
     if (!t.demo && sale && !redeem)
-      await t.api.grant(t.config!, { sale: sale.id, target: serial || recipient.trim(), device: t.device })
+      await t.api.grant(t.config!, { sale: sale.id, target: serial || key(recipient.trim()), device: t.device })
     const x = await w.update(
       t.s,
       color,

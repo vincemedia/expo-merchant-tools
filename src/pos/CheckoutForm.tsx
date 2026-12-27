@@ -33,7 +33,8 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
   const free = total === 0
   const localCash = t.offline || t.queue.length > 0
   const reconnect = localCash && (free || !!b.tab || b.lines.some(line => line.passport))
-  const method = free || localCash ? 'Cash' : chosen
+  const storeOnly = !demo && t.config?.gateway === ''
+  const method = free || localCash || storeOnly ? 'Cash' : chosen
   const cashOnly = method === 'Cash'
   const split = splitOpen && !cashOnly
   const tablet = width >= 760
@@ -235,6 +236,8 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
     <Box>
       {localCash ? (
         <T bold>{copy('offlineCash')}</T>
+      ) : storeOnly ? (
+        <T>{copy('cashSetup')}</T>
       ) : (
         <>
           <T bold size={18}>

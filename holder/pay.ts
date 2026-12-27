@@ -77,6 +77,13 @@ async function start() {
     status('You already signed this invoice. Retry only the saved response.')
     return action('Retry the same response', retry)
   }
+  const scheme = document.querySelector<HTMLMetaElement>('meta[name="mt-wallet-link"]')?.content
+  if (scheme && /^[a-z][a-z0-9+.-]{1,39}:\/\/pay$/i.test(scheme) && !/^https?:/i.test(scheme)) {
+    const open = document.createElement('a')
+    open.textContent = 'Open in wallet'
+    open.href = scheme + '?url=' + encodeURIComponent(location.href)
+    button.after(open)
+  }
   status('Compare the shop and both amounts with the till. Your wallet may charge a network fee.')
   action('Check wallet', async () => {
     const { network } = await wallet.getNetwork({})
