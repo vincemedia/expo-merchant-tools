@@ -5,12 +5,13 @@ import { Counter } from '../src/pos/Counter'
 import { empty, fresh } from '../src/pos/store'
 import { Loyalty } from '../src/pos/Loyalty'
 import type { Till } from '../src/pos/useTill'
-import type { Scene } from '../src/pos/EmptyArt'
+import { EmptyArt, type Scene } from '../src/pos/EmptyArt'
+import { useReducedMotion } from '../src/ui/motion'
 
 jest.mock('expo-sqlite/kv-store', () => ({ getItemSync: jest.fn(), setItemSync: jest.fn() }))
 jest.mock('expo-camera', () => ({}))
 jest.mock('../src/ui/haptics', () => ({ haptics: { tap: jest.fn() } }))
-jest.mock('../src/ui/motion', () => ({ useReducedMotion: () => true }))
+jest.mock('../src/ui/motion', () => ({ useReducedMotion: jest.fn(() => true) }))
 jest.mock('../src/pos/rewards/Card', () => ({
   Cards: ({ preview }: { preview: () => React.ReactNode }) => preview()
 }))
@@ -100,4 +101,22 @@ it('gives staff a usable counter before the owner has added any products', () =>
   tree.rerender(<Counter t={owner} />)
   fireEvent.press(tree.getByRole('button', { name: 'Manage stock' }))
   expect(owner.go).toHaveBeenCalledWith('Stock')
+})
+
+it('settles the moving layers and stops them if Reduce Motion changes', () => {
+  const motion = jest.mocked(useReducedMotion)
+  motion.mockReturnValueOnce(false)
+  const tree = render(<EmptyArt scene="held" />)
+  const layers = () =>
+    tree.root
+      .findAll(node => Array.isArray(node.props.style))
+      .flatMap(node => node.props.style)
+      .filter(style => style?.animationName)
+  expect(layers().length).toBeGreaterThan(2)
+  for (const style of layers()) {
+    expect(style.animationIterationCount ?? 1).toBe(1)
+    expect(style.animationDuration + style.animationDelay).toBeLessThan(4000)
+  }
+  tree.rerender(<EmptyArt scene="held" />)
+  expect(layers()).toHaveLength(0)
 })
