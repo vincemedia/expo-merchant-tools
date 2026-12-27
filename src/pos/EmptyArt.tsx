@@ -8,6 +8,7 @@ import { dark, useColors } from './ui'
 export type Scene = 'basket' | 'held' | 'receipts' | 'search' | 'requests' | 'stock' | 'stockOk' | 'report' | 'bsv'
 
 // Only the composited layers move. Each drawing is complete at rest, including the paper above the printer slot.
+// Let the till settle after one pass, even when the basket stays open all shift.
 const float = css.keyframes({
   '0%, 100%': { transform: [{ translateY: 0 }] },
   '50%': { transform: [{ translateY: -5 }] }
@@ -25,12 +26,13 @@ const sweep = css.keyframes({
   '62%': { transform: [{ translateX: '-14%' }, { translateY: 6 }] }
 })
 const steam = css.keyframes({
-  '0%, 100%': { opacity: 0, transform: [{ translateY: 6 }] },
-  '30%': { opacity: 0.8, transform: [{ translateY: 0 }] },
-  '80%': { opacity: 0, transform: [{ translateY: -12 }] }
+  '0%, 100%': { opacity: 1, transform: [{ translateY: 0 }] },
+  '48%': { opacity: 0, transform: [{ translateY: -12 }] },
+  '55%': { opacity: 0, transform: [{ translateY: 6 }] }
 })
 const twinkle = css.keyframes({
-  '0%, 60%, 100%': { opacity: 0.2, transform: [{ scale: 0.87 }] },
+  '0%, 100%': { opacity: 1, transform: [{ scale: 1 }] },
+  '45%': { opacity: 0.2, transform: [{ scale: 0.87 }] },
   '76%': { opacity: 1, transform: [{ scale: 1.03 }] }
 })
 const grow = css.keyframes({
@@ -49,8 +51,7 @@ function Layer({ children, motion, delay = 0 }: { children: ReactNode; motion?: 
         motion && {
           transformOrigin: motion === grow ? '50% 68%' : 'center',
           animationName: motion,
-          animationIterationCount: 'infinite',
-          animationDuration: motion === steam ? 3200 : 5400,
+          animationDuration: motion === steam ? 3200 : 4300,
           animationDelay: delay,
           animationTimingFunction: 'ease-in-out'
         }
@@ -299,7 +300,12 @@ export function EmptyArt({ scene, compact }: { scene: Scene; compact?: boolean }
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ width: compact ? 120 : 210, maxWidth: '100%', aspectRatio: 220 / 154, alignSelf: 'center' }}
+      style={{
+        width: compact ? 120 : 210,
+        maxWidth: compact ? '32%' : '100%',
+        aspectRatio: 220 / 154,
+        alignSelf: 'center'
+      }}
     >
       <Ground />
       <Drawing scene={scene} still={still} />

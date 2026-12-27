@@ -33,6 +33,9 @@ export function EmptyState({
     <View
       style={{
         width: '100%',
+        maxWidth: compact ? 390 : undefined,
+        alignSelf: 'center',
+        flexDirection: compact ? 'row' : 'column',
         alignItems: 'center',
         paddingHorizontal: 12,
         paddingVertical: small ? 6 : 24,
@@ -40,15 +43,17 @@ export function EmptyState({
       }}
     >
       <EmptyArt scene={scene} compact={small} />
-      <T heading bold center size={small ? 18 : 22}>
-        {title}
-      </T>
-      {!!hint && (
-        <T center muted size={15} style={{ maxWidth: 310 }}>
-          {hint}
+      <View style={{ alignItems: 'center', gap: small ? 6 : 10, flexShrink: 1, flexGrow: compact ? 1 : 0 }}>
+        <T heading bold center size={small ? 18 : 22}>
+          {title}
         </T>
-      )}
-      <B {...action} style={{ marginTop: small ? 4 : 10, paddingHorizontal: 22, maxWidth: '100%' }} />
+        {!!hint && (
+          <T center muted size={15} style={{ maxWidth: 310 }}>
+            {hint}
+          </T>
+        )}
+        <B {...action} style={{ marginTop: small ? 4 : 10, paddingHorizontal: compact ? 12 : 22, maxWidth: '100%' }} />
+      </View>
     </View>
   )
 }

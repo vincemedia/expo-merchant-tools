@@ -332,31 +332,33 @@ export function Counter({ t }: { t: Till }) {
               <ScanBarcode color={c.ink} />
             </B>
           </Row>
-          <View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-              {['All', ...new Set(s.items.map(x => x.category))].map(x => (
-                <B
-                  key={x}
-                  quiet
-                  label={x}
-                  selected={!query && cat === x}
-                  style={{
-                    backgroundColor: !query && x === cat ? c.primary : c.well,
-                    minHeight: 44,
-                    paddingHorizontal: 16
-                  }}
-                  on={() => {
-                    category(x)
-                    search('')
-                  }}
-                >
-                  <T bold size={14} color={!query && cat === x ? c.inverse : c.muted}>
-                    {x}
-                  </T>
-                </B>
-              ))}
-            </ScrollView>
-          </View>
+          {!query.trim() && !!s.items.length && (
+            <View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                {['All', ...new Set(s.items.map(x => x.category))].map(x => (
+                  <B
+                    key={x}
+                    quiet
+                    label={x}
+                    selected={!query && cat === x}
+                    style={{
+                      backgroundColor: !query && x === cat ? c.primary : c.well,
+                      minHeight: 44,
+                      paddingHorizontal: 16
+                    }}
+                    on={() => {
+                      category(x)
+                      search('')
+                    }}
+                  >
+                    <T bold size={14} color={!query && cat === x ? c.inverse : c.muted}>
+                      {x}
+                    </T>
+                  </B>
+                ))}
+              </ScrollView>
+            </View>
+          )}
           <ScrollView
             key={cat}
             keyboardShouldPersistTaps="handled"
