@@ -2,6 +2,18 @@ import i18n from 'i18next'
 
 // The counter has its own vocabulary. Keep it separate from consumer wallet actions.
 const english = {
+  setupCounter: 'Find a tool',
+  toolsHint: 'Search tools, e.g. refunds or stock',
+  noTools: 'No matching tools',
+  showTools: 'Show all tools',
+  dismissError: 'Dismiss error',
+  shiftNeeded: 'Open your shift to resume a held order.',
+  basketBusy: 'Hold or finish your current order before resuming another.',
+  stockSearch: 'Name, category or barcode',
+  pendingTill: 'Use the till where this payment started.',
+  searchHeld: 'Find a held order',
+  searchHeldHint: 'Customer name or item',
+  heldMissing: 'No matching orders',
   splitHalf: 'Half',
   splitInput: 'Enter the cash part to see how much is left.',
   offlineCash: 'Cash only · sales stay on this till until synced.',

@@ -1,3 +1,4 @@
+import { menuBounds, optionIndex, type Anchor } from './menu'
 import { copy } from '../i18n/merchant'
 import React, { createContext, useContext, useRef, useState, useEffect, type ReactNode } from 'react'
 import {
@@ -16,7 +17,7 @@ import {
   type ViewStyle,
   type TextStyle
 } from 'react-native'
-import { Check, ChevronDown, ChevronUp, X, type LucideIcon } from 'lucide-react-native'
+import { Search, Check, ChevronDown, ChevronUp, X, type LucideIcon } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { haptics } from '../ui/haptics'
 import { typeStyle, useColors } from './theme'
@@ -197,6 +198,7 @@ export function Field({
   set,
   numeric,
   secret,
+  search,
   placeholder
 }: {
   label: string
@@ -204,6 +206,7 @@ export function Field({
   set: (x: string) => void
   numeric?: boolean
   secret?: boolean
+  search?: boolean
   placeholder?: string
 }) {
   const c = useColors(),
@@ -260,34 +263,60 @@ export function Field({
           </Pressable>
         )}
       </Row>
-      <TextInput
-        ref={input}
-        testID={'input-' + label}
-        selectTextOnFocus={numeric}
-        accessibilityLabel={label}
-        autoCapitalize="none"
-        autoCorrect={false}
-        secureTextEntry={secret}
-        placeholder={placeholder}
-        placeholderTextColor={c.muted}
-        keyboardType={numeric ? 'decimal-pad' : 'default'}
-        value={value}
-        onChangeText={set}
-        onFocus={() => f(true)}
-        onBlur={() => f(false)}
+      <View
         style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
           backgroundColor: c.well,
           borderRadius: 15,
-          padding: 13,
-          minHeight: 50,
-          fontFamily: 'Nunito',
-          fontWeight: '500',
-          fontSize: 17,
-          color: c.ink,
           borderWidth: 2,
-          borderColor: focus ? c.ring : 'transparent'
+          borderColor: focus ? c.ring : 'transparent',
+          paddingHorizontal: search ? 10 : 0
         }}
-      />
+      >
+        {search && <Search color={c.muted} size={18} />}
+        <TextInput
+          ref={input}
+          returnKeyType={search ? 'search' : undefined}
+          testID={'input-' + label}
+          selectTextOnFocus={numeric}
+          accessibilityLabel={label}
+          autoCapitalize="none"
+          autoCorrect={false}
+          secureTextEntry={secret}
+          placeholder={placeholder}
+          placeholderTextColor={c.muted}
+          keyboardType={numeric ? 'decimal-pad' : 'default'}
+          value={value}
+          onChangeText={set}
+          onFocus={() => f(true)}
+          onBlur={() => f(false)}
+          style={{
+            flex: 1,
+            paddingVertical: 11,
+            paddingHorizontal: search ? 0 : 13,
+            minHeight: 50,
+            fontFamily: 'Nunito',
+            fontWeight: '500',
+            fontSize: 17,
+            color: c.ink
+          }}
+        />
+        {search && !!value && (
+          <B
+            quiet
+            label={copy('clear')}
+            on={() => {
+              set('')
+              input.current?.focus()
+            }}
+            style={{ padding: 4, minWidth: 44, minHeight: 44 }}
+          >
+            <X size={18} color={c.ink} />
+          </B>
+        )}
+      </View>
     </View>
   )
 }
@@ -386,55 +415,87 @@ export function Pick({
     opts = useRef<(View | null)[]>([]),
     safe = useSafeAreaInsets(),
     { width, height } = useWindowDimensions()
-  const [anchor, show] = useState<{ x: number; y: number; w: number; h: number }>(),
+  const list = useRef<ScrollView>(null)
+  const offsets = useRef<number[]>([])
+  const [anchor, show] = useState<Anchor>(),
     [active, focus] = useState(0),
     [ring, setRing] = useState(false)
+  const selected = values.indexOf(value)
+  const first = selected >= 0 && !disabled.includes(value) ? selected : optionIndex(values, disabled, 0, 'Home')
+  const measure = () =>
+    trigger.current?.measureInWindow((x, y, w, h) => {
+      if (w && h) show({ x, y, w, h })
+    })
   const place = () => {
+    if (first < 0) return
     Keyboard.dismiss()
-    trigger.current?.measureInWindow((x, y, w, h) => show({ x, y, w, h }))
+    focus(first)
+    measure()
   }
   useEffect(() => {
-    if (anchor) place()
-  }, [width, height])
+    if (!anchor) return
+    const frame = requestAnimationFrame(measure)
+    const hide = Keyboard.addListener('keyboardDidHide', measure)
+    return () => {
+      cancelAnimationFrame(frame)
+      hide.remove()
+    }
+  }, [!!anchor, width, height, safe.top, safe.bottom, safe.left, safe.right])
+  const reveal = (i: number) => {
+    const row = opts.current[i],
+      container = list.current?.getNativeScrollRef()
+    if (!row || !container) return
+    container.measureInWindow((_, top, _width, h) =>
+      row.measureInWindow((_x, y, _w, height) => {
+        if (y >= top && y + height <= top + h) return
+        const offset = offsets.current[i]
+        if (offset !== undefined) list.current?.scrollTo({ y: Math.max(0, offset - (h - height) / 2), animated: false })
+      })
+    )
+  }
   const move = (i: number) => {
+    if (i < 0) return
     focus(i)
-    setTimeout(() => opts.current[i]?.focus(), 50)
+    opts.current[i]?.focus()
+    reveal(i)
   }
   function close() {
     show(undefined)
-    setTimeout(() => {
+    requestAnimationFrame(() => {
       trigger.current?.focus()
       const handle = findNodeHandle(trigger.current)
       if (handle && Platform.OS !== 'web') AccessibilityInfo.setAccessibilityFocus(handle)
-    }, 100)
+    })
   }
   const choose = (i: number) => {
-    if (values[i] && !disabled.includes(values[i])) {
+    if (i >= 0 && i < values.length && !disabled.includes(values[i])) {
       set(values[i])
       close()
     }
   }
-  function keys(e: any) {
+  function keys(e: { nativeEvent: { key: string }; preventDefault?: () => void; stopPropagation?: () => void }) {
     const k = e.nativeEvent.key
-    if (k === 'Escape') close()
-    if (k === 'Enter' || k === ' ') choose(active)
-    if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(k)) {
-      e.preventDefault?.()
-      let j = k === 'Home' ? -1 : k === 'End' ? 0 : active
-      for (let n = 0; n < values.length; n++) {
-        j = (j + (k === 'ArrowUp' || k === 'End' ? -1 : 1) + values.length) % values.length
-        if (!disabled.includes(values[j])) {
-          move(j)
-          break
-        }
-      }
-    }
+    if (!['Escape', 'Enter', ' ', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(k)) return
+    e.preventDefault?.()
+    e.stopPropagation?.()
+    if (k === 'Escape') return close()
+    if (k === 'Enter' || k === ' ') return choose(active)
+    move(optionIndex(values, disabled, active, k))
   }
-  const w = Math.min(width - 24, Math.max(anchor?.w ?? 0, 200)),
-    bottom = (anchor?.y ?? 0) + (anchor?.h ?? 0) + 6,
-    above = (anchor?.y ?? 0) - safe.top - 18,
-    below = height - safe.bottom - bottom - 12
-  const flip = below < values.length * (mark ? 64 : 50) + 16 && above > below
+  const adorn = (v: string) =>
+    mark?.(v) ??
+    (colors[v] ? (
+      <View
+        style={{
+          width: 18,
+          height: 18,
+          borderRadius: 9,
+          backgroundColor: colors[v],
+          borderColor: c.input,
+          borderWidth: 1
+        }}
+      />
+    ) : null)
   return (
     <View style={{ gap: 6 }}>
       <Pressable accessible={false} onPress={place}>
@@ -445,12 +506,18 @@ export function Pick({
       <Pressable
         testID={'pick-' + label}
         accessibilityRole="button"
-        accessibilityState={{ expanded: !!anchor }}
+        disabled={first < 0}
+        accessibilityState={{ expanded: !!anchor, disabled: first < 0 }}
         accessibilityLabel={label + ', ' + value}
         ref={trigger}
-        onPress={() => {
-          place()
-          move(Math.max(0, values.indexOf(value)))
+        onPress={place}
+        {...{
+          onKeyDown: (e: { nativeEvent: { key: string }; preventDefault?: () => void }) => {
+            if (!anchor && ['ArrowDown', 'ArrowUp'].includes(e.nativeEvent.key)) {
+              e.preventDefault?.()
+              place()
+            }
+          }
         }}
         onFocus={() => setRing(true)}
         onBlur={() => setRing(false)}
@@ -458,20 +525,21 @@ export function Pick({
           backgroundColor: c.well,
           padding: 14,
           borderRadius: 18,
-          outlineWidth: ring ? 2 : 0,
+          opacity: first < 0 ? 0.55 : 1,
+          outlineWidth: ring || anchor ? 2 : 0,
           outlineColor: c.ring
         }}
       >
         <Row>
-          {mark?.(value)}
+          {adorn(value)}
           <T bold style={{ flex: 1 }}>
             {value}
           </T>
-          <ChevronDown size={18} color={c.ink} />
+          {anchor ? <ChevronUp size={18} color={c.ink} /> : <ChevronDown size={18} color={c.ink} />}
         </Row>
       </Pressable>
       {anchor && (
-        <Modal transparent onRequestClose={close} visible>
+        <Modal transparent onRequestClose={close} visible onShow={() => move(first)}>
           <Pressable
             accessibilityLabel={copy('posCloseOptions')}
             onPress={close}
@@ -479,46 +547,55 @@ export function Pick({
           />
           <View
             accessibilityRole="menu"
+            accessibilityViewIsModal
+            onAccessibilityEscape={close}
             style={{
               position: 'absolute',
-              width: w,
-              left: Math.max(12, Math.min(anchor.x, width - w - 12)),
-              ...(flip ? { bottom: height - anchor.y + 6 } : { top: bottom }),
-              maxHeight: Math.max(60, flip ? above : below),
+              ...menuBounds(anchor, { width, height }, safe, values.length * (mark ? 64 : 48) + 14),
               borderRadius: 20,
-              backgroundColor: c.card,
-              boxShadow: '0px 6px 24px #0003',
+              borderWidth: 1,
+              borderColor: c.edge,
+              backgroundColor: c.popover,
+              boxShadow: '0px 8px 26px #0003',
               padding: 6
             }}
           >
-            <ScrollView keyboardShouldPersistTaps="always">
+            <ScrollView ref={list} keyboardShouldPersistTaps="always" onLayout={() => reveal(active)}>
               {values.map((v, i) => (
                 <Pressable
                   key={v}
                   ref={el => {
                     opts.current[i] = el
                   }}
+                  onLayout={e => {
+                    offsets.current[i] = e.nativeEvent.layout.y
+                    if (active === i) reveal(i)
+                  }}
                   accessibilityRole="menuitem"
                   accessibilityState={{ selected: v === value, disabled: disabled.includes(v) }}
                   focusable={!disabled.includes(v)}
                   disabled={disabled.includes(v)}
-                  {...({ onKeyDown: keys } as any)}
-                  onFocus={() => focus(i)}
+                  {...{ onKeyDown: keys }}
+                  onFocus={() => {
+                    focus(i)
+                    reveal(i)
+                  }}
                   onPress={() => choose(i)}
                   style={{
                     opacity: disabled.includes(v) ? 0.35 : 1,
-                    backgroundColor: active === i ? c.wash : c.popover,
+                    backgroundColor: v === value ? c.wash : c.popover,
+                    borderWidth: 1.5,
+                    borderColor: active === i ? c.accentText : 'transparent',
                     borderRadius: 14,
                     minHeight: 48,
-                    padding: 12
+                    padding: 10
                   }}
                 >
                   <Row>
-                    {mark?.(v)}
-                    {colors[v] && (
-                      <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: colors[v] }} />
-                    )}
-                    <T style={{ flex: 1 }}>{v}</T>
+                    {adorn(v)}
+                    <T bold={v === value} style={{ flex: 1 }}>
+                      {v}
+                    </T>
                     {v === value && <Check size={18} color={c.accentText} />}
                   </Row>
                 </Pressable>

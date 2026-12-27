@@ -13,12 +13,15 @@ import { catalogueCode } from './passport'
 import { TenderMark, Mark, ProductMark } from './marks'
 import { copy } from '../i18n/merchant'
 import React, { useState } from 'react'
-import { View, Share, Keyboard } from 'react-native'
+import { View, Share, Keyboard, useWindowDimensions } from 'react-native'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import { randomId } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import {
   ChefHat,
+  Monitor,
+  Moon,
+  Sun,
   Activity,
   ListRestart,
   Plus,
@@ -110,8 +113,8 @@ function Stock({ t }: { t: Till }) {
         />
       ) : (
         <>
-          <B label={copy('stock')} on={addProduct} />
-          <Field label={copy('searchProducts')} value={search} set={S} />
+          <B label={copy('stock')} icon={Plus} on={addProduct} />
+          <Field search placeholder={copy('stockSearch')} label={copy('searchProducts')} value={search} set={S} />
           <Seg
             values={labels}
             value={filter === 'Archived' ? '' : labels[keys.indexOf(filter)]}
@@ -298,6 +301,7 @@ function Stock({ t }: { t: Till }) {
   )
 }
 export function Office({ t, theme, setTheme }: { t: Till; theme: string; setTheme: (s: string) => void }) {
+  const { width, fontScale } = useWindowDimensions()
   const { s, shift, owner, go, page, run } = t,
     c = useColors(),
     [raw, V] = useState(''),
@@ -363,14 +367,29 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     return (
       <Page>
         <Box>
-          <Pick label={copy('posDefaultPayment')} value={t.preferred} values={['BSV', 'Cash']} set={t.rememberTender} />
+          <Pick
+            mark={v => <TenderMark tender={v as Tender} />}
+            label={copy('posDefaultPayment')}
+            value={t.preferred}
+            values={['BSV', 'Cash']}
+            set={t.rememberTender}
+          />
           {t.demo && (
             <Disclosure label={copy('posResetDemo')}>
               <T>This deletes practice orders, cards and stock changes on this device.</T>
               <B alert label={copy('posDeletePracticeData')} on={t.resetDemo} />
             </Disclosure>
           )}
-          <Pick label={copy('posAppearance')} value={theme} values={['System', 'Light', 'Dark']} set={setTheme} />
+          <Pick
+            mark={v => {
+              const Icon = v === 'Light' ? Sun : v === 'Dark' ? Moon : Monitor
+              return <Icon color={c.ink} size={19} />
+            }}
+            label={copy('posAppearance')}
+            value={theme}
+            values={['System', 'Light', 'Dark']}
+            set={setTheme}
+          />
         </Box>
         {owner && (
           <Business
@@ -477,13 +496,42 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
       </Page>
     )
   }
-  if (page === 'Tabs')
+  if (page === 'Tabs') {
+    const term = raw.trim().toLowerCase()
+    const matches = s.tabs.filter(
+      x => !term || [x.name, ...x.basket.lines.map(lineName)].join(' ').toLowerCase().includes(term)
+    )
+    const blocked = !shift || !!t.b.lines.length
     return (
       <Page>
         {!s.tabs.length && (
           <EmptyState scene="held" title={copy('held')} hint={copy('heldHint')} action={orderAction(t)} />
         )}
-        {s.tabs.map(x => (
+        {s.tabs.length > 0 && blocked && (
+          <Box>
+            <T>{copy(!shift ? 'shiftNeeded' : 'basketBusy')}</T>
+            <B {...orderAction(t)} />
+          </Box>
+        )}
+        {(s.tabs.length > 3 || !!raw) && (
+          <Field search label={copy('searchHeld')} placeholder={copy('searchHeldHint')} value={raw} set={V} />
+        )}
+        {s.tabs.length > 0 && matches.length === 0 && (
+          <EmptyState
+            compact
+            scene="search"
+            title={copy('heldMissing')}
+            action={{
+              label: copy('clear'),
+              icon: ListRestart,
+              on: () => {
+                Keyboard.dismiss()
+                V('')
+              }
+            }}
+          />
+        )}
+        {matches.map(x => (
           <Box key={x.id}>
             <T bold>
               {x.name} · {m(totals(x.basket, s.config).total)}
@@ -491,7 +539,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
             <T>{x.basket.lines.map(l => l.qty + ' × ' + lineName(l)).join(', ')}</T>
             <B
               label={copy('posResume')}
-              disabled={!!t.b.lines.length || !shift}
+              disabled={blocked}
               on={() => {
                 t.basket({ ...x.basket, tab: x.id })
                 go('Counter')
@@ -499,9 +547,9 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
             />
           </Box>
         ))}
-        {!!s.tabs.length && !!t.b.lines.length && <T muted>Hold or complete your current order first.</T>}
       </Page>
     )
+  }
   if (page === 'Treasury' && owner) {
     const lots = paid.filter(x => x.tender === 'BSV')
     const rows = lots.map(x => [
@@ -724,7 +772,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
       <Page style={{ gap: 10 }}>
         <Row>
           <View style={{ flex: 1 }}>
-            <Field label={copy('receipts')} placeholder={copy('receiptHelp')} value={raw} set={V} />
+            <Field search label={copy('receipts')} placeholder={copy('receiptHelp')} value={raw} set={V} />
           </View>
           <B soft label={copy('scanReceipt')} style={{ alignSelf: 'flex-end' }} on={() => scan(true)}>
             <ScanLine color={c.ink} size={22} />
@@ -769,11 +817,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
               hint={title + ' ' + m(x.total) + ' ' + tender}
               style={{ backgroundColor: c.card, borderRadius: 20, paddingVertical: 14, gap: 10 }}
               on={() =>
-                x.paid
-                  ? t.receipt(x.id)
-                  : t.ticket?.id === x.id
-                    ? go('Payment')
-                    : t.fail('Resolve on the original till')
+                x.paid ? t.receipt(x.id) : t.ticket?.id === x.id ? go('Payment') : t.fail(copy('pendingTill'))
               }
             >
               <TenderMark tender={x.tender} />
@@ -787,6 +831,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
                 <Row>
                   <T style={{ flex: 1 }} size={13} muted>
                     {new Date(x.at).toLocaleString(undefined, {
+                      timeZone: x.config.zone,
                       month: 'short',
                       day: 'numeric',
                       hour: '2-digit',
@@ -825,34 +870,80 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
         ['Team', 'Approve a cashier', Object.keys(s.staff).length > 0],
         ['Loyalty', 'Choose a reward', s.items.some(x => x.id === s.program.reward)]
       )
+    const term = raw.trim().toLowerCase()
+    const aliases: Partial<Record<PageName, string>> = {
+      Shift: 'drawer cash count float close',
+      Requests: 'refund returns withdrawal',
+      Stock: 'products prices inventory catalogue restock barcode',
+      Team: 'staff cashier permissions pair',
+      Books: 'exports tax csv',
+      Treasury: 'bitcoin payments',
+      Settings: 'appearance dark light theme shop currency tax receipt default',
+      Loyalty: 'cards rewards stamps',
+      Audit: 'log history',
+      Kitchen: 'preparing tickets',
+      Reports: 'sales totals',
+      Tabs: 'hold saved'
+    }
+    const columns = width >= 760 && fontScale <= 1.2
     const groups = [
       { name: 'At the counter', items: [...links.slice(0, 5), links[11]], tone: c.goldDeep },
       { name: 'Business', items: [...links.slice(5, 9), links[12]], tone: c.green },
       { name: 'Manage', items: links.slice(9, 11), tone: c.purple }
     ]
+      .map(group => ({
+        ...group,
+        items: group.items.filter(
+          ([page, , ownerOnly]) =>
+            (!ownerOnly || owner) &&
+            (page !== 'Kitchen' ||
+              s.config.kitchen ||
+              s.kitchen?.length ||
+              s.sales.some(x => x.stage && x.stage !== 'Collected')) &&
+            (!term || [names[page] ?? page, aliases[page], group.name].join(' ').toLowerCase().includes(term))
+        )
+      }))
+      .filter(group => group.items.length)
     return (
-      <Page>
-        <Disclosure label={'Getting started · ' + tasks.filter(x => x[2]).length + ' of ' + tasks.length}>
-          {tasks.map(([target, title, done]) => (
-            <B key={target} soft label={(done ? '✓ ' : '') + title} on={() => go(target)} />
-          ))}
-        </Disclosure>
-        {groups.map(group => {
-          const entries = group.items.filter(
-            x =>
-              (!x[2] || owner) &&
-              (x[0] !== 'Kitchen' ||
-                s.config.kitchen ||
-                s.kitchen?.length ||
-                s.sales.some(x => x.stage && x.stage !== 'Collected'))
-          )
-          return entries.length ? (
-            <View key={group.name} style={{ gap: 7 }}>
+      <Page style={{ gap: 12, maxWidth: columns ? 1060 : 760 }}>
+        <Field search label={copy('setupCounter')} placeholder={copy('toolsHint')} value={raw} set={V} />
+        {!term && tasks.some(x => !x[2]) && (
+          <Disclosure label={'Getting started · ' + tasks.filter(x => x[2]).length + ' of ' + tasks.length}>
+            {tasks.map(([target, title, done]) => (
+              <B
+                key={target}
+                soft
+                label={(done ? '✓ ' : '') + title}
+                on={() => go(target === 'Counter' && !shift ? 'Shift' : target)}
+              />
+            ))}
+          </Disclosure>
+        )}
+        {!groups.length && (
+          <EmptyState
+            compact
+            scene="search"
+            title={copy('noTools')}
+            action={{
+              label: copy('showTools'),
+              icon: ListRestart,
+              on: () => {
+                V('')
+                Keyboard.dismiss()
+              }
+            }}
+          />
+        )}
+        <View
+          style={{ gap: 16, flexDirection: columns ? 'row' : 'column', flexWrap: 'wrap', alignItems: 'flex-start' }}
+        >
+          {groups.map(group => (
+            <View key={group.name} style={{ gap: 7, width: columns ? '48%' : '100%' }}>
               <T muted bold size={14} style={{ paddingLeft: 8 }}>
                 {group.name}
               </T>
               <Box style={{ gap: 0, padding: 6 }}>
-                {entries.map(([v, Icon]) => (
+                {group.items.map(([v, Icon]) => (
                   <B
                     key={v}
                     label={v === 'Stock' && stockAlert ? v + ', ' + stockAlert : (names[v] ?? v)}
@@ -885,8 +976,8 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
                 ))}
               </Box>
             </View>
-          ) : null
-        })}
+          ))}
+        </View>
         {!t.demo && <B icon={RefreshCw} soft label={copy('posSyncStore')} on={() => void run(t.refresh)} />}
         <B icon={Lock} label={t.demo ? 'Leave demo' : 'Lock till'} on={t.lock} />
       </Page>
