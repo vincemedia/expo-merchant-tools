@@ -43,10 +43,10 @@ function origin(raw: string) {
     fail(400, 'Use an HTTPS origin.')
   return url.origin
 }
-function stamp(owner: string, id: string) {
+function stamp(owner: string, id: string, invoice: string) {
   const secret = process.env.CHECKOUT_SECRET
   if (!secret || secret.length < 32) fail(503, 'Configure hosted checkout.')
-  return createHmac('sha256', secret).update([owner, chain, id].join(':')).digest('hex')
+  return createHmac('sha256', secret).update([owner, chain, id, invoice].join(':')).digest('hex')
 }
 // A dedicated, unfunded, gateway-approved RPC identity. Never use a receiving wallet here.
 export function checkoutClient() {
@@ -79,7 +79,8 @@ async function lookup(tx: Tx, owner: string, id: string, scope?: string) {
 export async function createCheckout(owner: string, raw: unknown, at: (s: string) => string): Promise<Checkout> {
   const { successUrl, cancelUrl, ...o } = input.parse(raw)
   at(o.locationId)
-  const root = origin(process.env.CHECKOUT_ORIGIN || '')
+  if (!process.env.CHECKOUT_ORIGIN) fail(503, 'Configure the checkout origin.')
+  const root = origin(process.env.CHECKOUT_ORIGIN)
   for (const u of [successUrl, cancelUrl])
     if (
       u &&
@@ -91,7 +92,7 @@ export async function createCheckout(owner: string, raw: unknown, at: (s: string
   const link = (p: Payment, expires: number) => ({
     payment: p,
     expires,
-    url: root + '/pay.html#' + p.id + '.' + stamp(owner, p.id)
+    url: root + '/pay.html#' + p.id + '.' + stamp(owner, p.id, p.invoice!)
   })
   return db.transaction(async tx => {
     // Serialise competing creates for one order, without holding the shop lock over a gateway request.
@@ -232,16 +233,12 @@ export async function hosted(req: IncomingMessage, res: ServerResponse) {
       .parse(await readCommand(req))
     const [id, mac, ...rest] = key.split('.'),
       owner = process.env.MERCHANT_ID?.toLowerCase() || ''
-    if (
-      !owner ||
-      !z.string().uuid().safeParse(id).success ||
-      rest.length ||
-      !/^[a-f0-9]{64}$/.test(mac) ||
-      !timingSafeEqual(Buffer.from(mac), Buffer.from(stamp(owner, id)))
-    )
+    if (!owner || !z.string().uuid().safeParse(id).success || rest.length || !/^[a-f0-9]{64}$/.test(mac))
       fail(404, 'Invalid checkout.')
     const row = await db.transaction(async tx => {
       const row = await lookup(tx, owner, id)
+      if (!timingSafeEqual(Buffer.from(mac), Buffer.from(stamp(owner, id, row.payload.invoice!))))
+        fail(404, 'Invalid checkout.')
       if (frame && row.payload.status === 'pending' && !row.frame) {
         check(row.payload.invoice === invoice && +row.expires > Date.now(), 'Expired')
         const t = receive({ invoice: row.request } as Ticket, Buffer.from(frame, 'base64'))

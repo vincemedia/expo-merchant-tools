@@ -202,12 +202,28 @@ async function main() {
   await once(server, 'listening')
   console.log('Disposable checkout lab at ' + origin + ' · simulated BSV, no real wallet. Ctrl+C removes the store.')
   if (process.argv.includes('--smoke')) {
-    const order = await shop.createCheckout({
+    assert.equal((await realFetch(origin + '/api/store', { method: 'HEAD' })).status, 204)
+    const terms = {
       locationId: 'web',
       externalOrderId: 'smoke',
       currency: 'EUR',
       amount: 1080
-    })
+    }
+    const firstLink = await shop.createCheckout(terms)
+    await client`UPDATE mt_checkouts SET expires=0 WHERE payment_id=${firstLink.payment.id}`
+    const order = await shop.createCheckout(terms)
+    assert.equal(order.payment.id, firstLink.payment.id)
+    assert.notEqual(order.url, firstLink.url)
+    assert.equal(
+      (
+        await fetch(origin + '/api/v1/checkout', {
+          method: 'POST',
+          body: JSON.stringify({ key: new URL(firstLink.url).hash.slice(1) })
+        })
+      ).status,
+      404
+    )
+    console.log('Store readiness and expired checkout link rotation passed.')
     const key = new URL(order.url).hash.slice(1)
     assert.equal((await pay(key)).status, 'accepted')
     assert.equal((await pay(key)).status, 'accepted')
