@@ -1,0 +1,94 @@
+import React, { useState } from 'react'
+import { Linking, View } from 'react-native'
+import { ExternalLink, PackageCheck } from 'lucide-react-native'
+import { B, T, Box, Field, Row, useColors } from './ui'
+import { copy } from '../i18n/merchant'
+import { verificationLink, gtin, type Passport } from './passport'
+import { money, type Item } from './store'
+
+export function Evidence({ label }: { label: Passport }) {
+  const [failed, fail] = useState(false)
+  const c = useColors()
+  return (
+    <>
+      <B
+        soft
+        icon={ExternalLink}
+        label={copy('checkEvidence')}
+        on={() => {
+          fail(false)
+          void Linking.openURL(verificationLink(label)).catch(() => fail(true))
+        }}
+      />
+      {failed && <T color={c.red}>{copy('cannotOpen')}</T>}
+    </>
+  )
+}
+
+export function ProductLabel({
+  label,
+  items,
+  currency,
+  add,
+  error
+}: {
+  label: Passport
+  items: Item[]
+  currency: string
+  add: (item: Item) => void
+  error: string
+}) {
+  const [entered, change] = useState('')
+  const c = useColors()
+  const matches = items.filter(i => gtin(i.barcode) === label.gtin)
+  const item = matches.length === 1 ? matches[0] : undefined
+  const mismatch = !!entered && entered !== label.serial
+  return (
+    <>
+      <Box>
+        <Row>
+          <PackageCheck size={26} color={c.green} />
+          <View style={{ flex: 1, gap: 3 }}>
+            <T bold size={18}>
+              {item?.name ?? copy('unlisted')}
+            </T>
+            <T muted>GTIN · {label.gtin}</T>
+          </View>
+          {item && <T bold>{money(item.price, currency)}</T>}
+        </Row>
+        {!!label.serial && (
+          <T bold>
+            {copy('serial')} · {label.serial}
+          </T>
+        )}
+        <T muted size={14}>
+          {copy('digitOnly')}
+        </T>
+      </Box>
+      {label.serial && (
+        <>
+          <Field label={copy('compareSerial')} value={entered} set={change} placeholder={copy('optionalCheck')} />
+          {!!entered && (
+            <T bold color={mismatch ? c.red : c.green}>
+              {mismatch ? copy('differentSerial') : copy('sameSerial')}
+            </T>
+          )}
+        </>
+      )}
+      {item ? (
+        <B
+          label={item.stock ? copy('addLabel') : copy('soldOut')}
+          disabled={!item.stock || mismatch}
+          on={() => add(item)}
+        />
+      ) : (
+        <T muted>{matches.length ? copy('ambiguous') : copy('assignBarcode')}</T>
+      )}
+      {!!error && <T color={c.red}>{error}</T>}
+      <Evidence label={label} />
+      <T muted size={13}>
+        {copy('verifierNote')}
+      </T>
+    </>
+  )
+}

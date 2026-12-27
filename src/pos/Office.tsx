@@ -1,3 +1,4 @@
+import { catalogueCode } from './passport'
 import { TenderMark, Mark, ProductMark } from './marks'
 import { copy } from '../i18n/merchant'
 import React, { useState } from 'react'
@@ -100,7 +101,13 @@ function Stock({ t }: { t: Till }) {
       {item && (
         <Sheet title="Product" close={() => I(undefined)}>
           {(['name', 'category', 'barcode'] as const).map(f => (
-            <Field key={f} label={f[0].toUpperCase() + f.slice(1)} value={item[f]} set={v => I({ ...item, [f]: v })} />
+            <Field
+              key={f}
+              placeholder={f === 'barcode' ? copy('barcodeHint') : undefined}
+              label={f[0].toUpperCase() + f.slice(1)}
+              value={item[f]}
+              set={v => I({ ...item, [f]: v })}
+            />
           ))}
           <Field label="Price" numeric value={price} set={P} />
           <Field label="Stock" numeric value={qty} set={Q} />
@@ -110,7 +117,10 @@ function Stock({ t }: { t: Till }) {
             on={() =>
               void t.run(async () => {
                 check(/^\d+$/.test(qty) && parseAmount(price) > 0, 'Enter stock and a positive price')
-                await t.submit({ type: 'item', item: { ...item, price: parseAmount(price), stock: Number(qty) } })
+                await t.submit({
+                  type: 'item',
+                  item: { ...item, barcode: catalogueCode(item.barcode), price: parseAmount(price), stock: Number(qty) }
+                })
                 I(undefined)
               })
             }
@@ -399,7 +409,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
         x.paid ? 'paid' : 'pending',
         x.cash ? 'cash' : '',
         m(x.total),
-        ...x.lines.map(l => l.name)
+        ...x.lines.flatMap(l => [l.name, l.passport?.gtin, l.passport?.serial])
       ]
         .join(' ')
         .toLowerCase()
@@ -693,7 +703,8 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
                     'rate',
                     'source',
                     'cash received',
-                    'tender'
+                    'tender',
+                    'labelled units'
                   ],
                   ...sales.map(x => [
                     x.id,
@@ -710,7 +721,11 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
                     x.quote?.rate,
                     x.quote?.source,
                     x.cash,
-                    x.tender
+                    x.tender,
+                    x.lines
+                      .filter(l => l.passport)
+                      .map(l => [l.passport!.gtin, l.passport!.serial].filter(Boolean).join('/'))
+                      .join(' | ')
                   ])
                 ])
               )

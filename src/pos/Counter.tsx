@@ -1,4 +1,6 @@
 import { copy } from '../i18n/merchant'
+import { ProductLabel } from './ProductLabel'
+import { looksLikeLink, readLabel, sameBarcode, unitKey, type Passport } from './passport'
 import { ProductMark } from './marks'
 import React, { useState } from 'react'
 import { View, ScrollView, useWindowDimensions, TextInput, Keyboard } from 'react-native'
@@ -24,34 +26,37 @@ export function Scan({
   on,
   close,
   progress,
+  review,
   continuous = false
 }: {
   on: (v: string) => void
   close: () => void
   progress?: string
+  review?: React.ReactNode
   continuous?: boolean
 }) {
   const [p, ask] = useCameraPermissions(),
     lock = React.useRef(false)
   return (
-    <Sheet title="Scan a code" close={close}>
+    <Sheet title={review ? copy('passport') : 'Scan a code'} close={close}>
       {!!progress && <T>{progress}</T>}
-      {!p?.granted ? (
-        <>
-          <T>Camera access is needed to read the code.</T>
-          <B label="Allow camera" on={() => void ask()} />
-        </>
-      ) : (
-        <CameraView
-          style={{ height: 320, borderRadius: 18 }}
-          barcodeScannerSettings={{ barcodeTypes: ['qr', 'ean13', 'ean8', 'upc_a', 'code128', 'code39'] }}
-          onBarcodeScanned={({ data }) => {
-            if (lock.current) return
-            lock.current = !continuous
-            on(data)
-          }}
-        />
-      )}
+      {review ??
+        (!p?.granted ? (
+          <>
+            <T>Camera access is needed to read the code.</T>
+            <B label="Allow camera" on={() => void ask()} />
+          </>
+        ) : (
+          <CameraView
+            style={{ height: 320, borderRadius: 18 }}
+            barcodeScannerSettings={{ barcodeTypes: ['qr', 'ean13', 'ean8', 'upc_a', 'code128', 'code39'] }}
+            onBarcodeScanned={({ data }) => {
+              if (lock.current) return
+              lock.current = !continuous
+              on(data)
+            }}
+          />
+        ))}
     </Sheet>
   )
 }
@@ -66,6 +71,7 @@ export function Counter({ t }: { t: Till }) {
     [query, search] = useState(''),
     [dialog, show] = useState(''),
     [value, V] = useState(''),
+    [label, inspect] = useState<Passport>(),
     [keypad, K] = useState('')
   const m = (n: number) => money(n, s.config.currency),
     sum = totals(b, s.config),
@@ -74,19 +80,55 @@ export function Counter({ t }: { t: Till }) {
     show(k)
     V(v)
   }
-  function add(item: Pick<Item, 'name' | 'price' | 'id'>, delta = 1) {
-    const matches = (x: typeof item) => x.id === item.id && x.price === item.price
+  type Entry = Pick<Item, 'name' | 'price' | 'id'> & { passport?: Passport }
+  function add(item: Entry, delta = 1) {
+    const matches = (x: Entry) =>
+      x.id === item.id &&
+      x.price === item.price &&
+      !!x.passport === !!item.passport &&
+      unitKey(x.passport) === unitKey(item.passport)
     const current = b.lines.find(matches),
       qty = (current?.qty || 0) + delta
-    if (delta > 0 && (qty > (s.items.find(x => x.id === item.id)?.stock ?? 999) || qty > 999))
+    const serial = unitKey(item.passport)
+    if (
+      delta > 0 &&
+      serial &&
+      (b.lines.some(l => unitKey(l.passport) === serial) ||
+        s.sales.some(x => x.lines.some(l => unitKey(l.passport) === serial)) ||
+        s.tabs.some(x => x.id !== b.tab && x.basket.lines.some(l => unitKey(l.passport) === serial)))
+    )
+      return t.fail('This serial is already in a basket, held or sold.')
+    const inBasket = b.lines.filter(x => x.id === item.id).reduce((sum, x) => sum + x.qty, 0)
+    if (delta > 0 && (inBasket >= (s.items.find(x => x.id === item.id)?.stock ?? Infinity) || qty > 999))
       return t.fail('No more stock')
+    if (delta > 0 && !current && b.lines.length >= 200) return t.fail('Basket limit reached')
     const lines = current
       ? b.lines.map(x => (matches(x) ? { ...x, qty } : x)).filter(x => x.qty > 0)
-      : [...b.lines, { id: item.id, name: item.name, price: item.price, qty }]
+      : [...b.lines, { id: item.id, name: item.name, price: item.price, qty, passport: item.passport }]
     const gross = lines.reduce((a, l) => a + l.price * l.qty, 0)
     if (gross + b.tip > 80000000) return t.fail('Basket limit reached')
     if (delta > 0) Keyboard.dismiss()
+    t.fail('')
     basket(lines.length ? { ...b, lines, discount: Math.min(b.discount, gross) } : empty())
+    return true
+  }
+  function scan(value: string) {
+    Keyboard.dismiss()
+    t.fail('')
+    if (looksLikeLink(value)) {
+      try {
+        inspect(readLabel(value))
+        show('scan')
+      } catch (e) {
+        show('')
+        t.fail((e as Error).message)
+      }
+      return
+    }
+    show('')
+    const hits = s.items.filter(i => sameBarcode(i.barcode, value.trim()))
+    if (hits.length === 1) add(hits[0])
+    else t.fail(hits.length ? copy('ambiguous') : 'Unknown barcode')
   }
   const pay = (
     <B
@@ -123,7 +165,7 @@ export function Counter({ t }: { t: Till }) {
           </View>
         )}
         {b.lines.map(l => (
-          <Box key={l.id + '-' + l.price}>
+          <Box key={[l.id, l.price, l.passport?.gtin, l.passport?.serial].join(':')}>
             <Row>
               <T style={{ flex: 1 }} bold>
                 {l.name}
@@ -137,12 +179,18 @@ export function Counter({ t }: { t: Till }) {
               <T bold center style={{ minWidth: 24 }}>
                 {l.qty}
               </T>
-              <B soft label={'Add ' + l.name} on={() => add(l)}>
+              <B soft disabled={!!l.passport?.serial} label={'Add ' + l.name} on={() => add(l)}>
                 <Plus color={c.ink} size={18} />
               </B>
               <View style={{ flex: 1 }} />
               <T muted>{m(l.price)} each</T>
             </Row>
+            {l.passport && (
+              <T size={14} muted>
+                GTIN {l.passport.gtin}
+                {l.passport.serial && ' · ' + l.passport.serial}
+              </T>
+            )}
           </Box>
         ))}
       </ScrollView>
@@ -175,7 +223,9 @@ export function Counter({ t }: { t: Till }) {
   const items = s.items.filter(
     i =>
       (query.trim() || cat === 'All' || i.category === cat) &&
-      (i.name.toLowerCase().includes(query.trim().toLowerCase()) || i.barcode.includes(query.trim()))
+      (i.name.toLowerCase().includes(query.trim().toLowerCase()) ||
+        i.barcode.includes(query.trim()) ||
+        sameBarcode(i.barcode, query.trim()))
   )
   const cols = wide && width >= 1180 ? 4 : wide && width >= 900 ? 3 : 2
   const keypadValue = Number(keypad)
@@ -233,7 +283,8 @@ export function Counter({ t }: { t: Till }) {
                 onChangeText={search}
                 style={{ minHeight: 48, color: c.ink, flex: 1, fontSize: 15, fontFamily: 'Geist' }}
                 onSubmitEditing={() => {
-                  const exact = query.trim() && items.find(i => i.barcode === query.trim())
+                  if (looksLikeLink(query)) return scan(query)
+                  const exact = query.trim() && items.find(i => sameBarcode(i.barcode, query.trim()))
                   if (exact || items.length === 1) {
                     add(exact || items[0])
                     search('')
@@ -288,29 +339,35 @@ export function Counter({ t }: { t: Till }) {
               rowGap: 13
             }}
           >
-            {!items.length && (
-              <Box style={{ width: '100%', alignItems: 'center', paddingVertical: 28 }}>
-                <Store size={30} color={c.muted} />
-                <T bold>{query ? 'No items found' : 'No products yet'}</T>
-                {query ? (
-                  <B
-                    soft
-                    label={copy('allItems')}
-                    on={() => {
-                      search('')
-                      category('All')
-                      Keyboard.dismiss()
-                    }}
-                  />
-                ) : t.owner ? (
-                  <B label={copy('manageStock')} on={() => go('Stock')} />
-                ) : (
-                  <T muted>{copy('noProducts')}</T>
-                )}
+            {looksLikeLink(query) ? (
+              <Box style={{ width: '100%' }}>
+                <B icon={ScanBarcode} label={copy('reviewLabel')} on={() => scan(query)} />
               </Box>
+            ) : (
+              !items.length && (
+                <Box style={{ width: '100%', alignItems: 'center', paddingVertical: 28 }}>
+                  <Store size={30} color={c.muted} />
+                  <T bold>{query ? 'No items found' : 'No products yet'}</T>
+                  {query ? (
+                    <B
+                      soft
+                      label={copy('allItems')}
+                      on={() => {
+                        search('')
+                        category('All')
+                        Keyboard.dismiss()
+                      }}
+                    />
+                  ) : t.owner ? (
+                    <B label={copy('manageStock')} on={() => go('Stock')} />
+                  ) : (
+                    <T muted>{copy('noProducts')}</T>
+                  )}
+                </Box>
+              )
             )}
             {items.map(i => {
-              const n = b.lines.find(x => x.id === i.id)?.qty ?? 0
+              const n = b.lines.filter(x => x.id === i.id).reduce((sum, x) => sum + x.qty, 0)
               const left = Math.max(0, i.stock - n)
               return (
                 <B
@@ -405,13 +462,29 @@ export function Counter({ t }: { t: Till }) {
       )}
       {dialog === 'scan' ? (
         <Scan
-          close={() => show('')}
-          on={v => {
+          close={() => {
             show('')
-            const i = s.items.find(x => x.barcode === v)
-            if (i) add(i)
-            else t.fail('Unknown barcode')
+            inspect(undefined)
+            t.fail('')
           }}
+          on={scan}
+          review={
+            label && (
+              <ProductLabel
+                label={label}
+                items={s.items}
+                currency={s.config.currency}
+                error={t.error}
+                add={item => {
+                  if (add({ ...item, passport: label })) {
+                    show('')
+                    inspect(undefined)
+                    search('')
+                  }
+                }}
+              />
+            )
+          }
         />
       ) : (
         !!dialog && (

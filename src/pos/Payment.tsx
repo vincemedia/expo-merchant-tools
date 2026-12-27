@@ -1,3 +1,5 @@
+import { Evidence } from './ProductLabel'
+import { passportLink } from './passport'
 import { copy } from '../i18n/merchant'
 import React, { useEffect, useRef, useState } from 'react'
 import { View, useWindowDimensions, Share, Keyboard } from 'react-native'
@@ -18,12 +20,20 @@ export function Lines({ sale }: { sale: Sale }) {
   return (
     <Box>
       {sale.lines.map((l, i) => (
-        <Row key={i}>
-          <T style={{ flex: 1 }}>
-            {l.qty} × {l.name}
-          </T>
-          <T>{m(l.price * l.qty)}</T>
-        </Row>
+        <View key={i} style={{ gap: 4 }}>
+          <Row>
+            <T style={{ flex: 1 }}>
+              {l.qty} × {l.name}
+            </T>
+            <T>{m(l.price * l.qty)}</T>
+          </Row>
+          {l.passport && (
+            <T muted size={13}>
+              GTIN {l.passport.gtin}
+              {l.passport.serial && ' · ' + l.passport.serial}
+            </T>
+          )}
+        </View>
       ))}
       <View style={{ height: 1, backgroundColor: c.edge }} />
       {Object.entries({
@@ -81,7 +91,10 @@ export function Payment({ t }: { t: Till }) {
       sale.config.name,
       sale.id,
       new Date(sale.at).toLocaleString(),
-      ...sale.lines.map(l => l.qty + ' × ' + l.name + ' ' + m(l.qty * l.price)),
+      ...sale.lines.flatMap(l => [
+        l.qty + ' × ' + l.name + ' ' + m(l.qty * l.price),
+        l.passport && passportLink(l.passport)
+      ]),
       'Discount ' + m(sale.discount),
       'Tax ' + m(sale.tax),
       'Tip ' + m(sale.tip),
@@ -154,6 +167,17 @@ export function Payment({ t }: { t: Till }) {
           />
           {details && (
             <>
+              {sale.lines.map(
+                (l, i) =>
+                  l.passport && (
+                    <View key={i} style={{ gap: 6 }}>
+                      <T bold>
+                        {l.name} · {l.passport.serial ?? l.passport.gtin}
+                      </T>
+                      <Evidence label={l.passport} />
+                    </View>
+                  )
+              )}
               <T size={13}>Order {sale.id}</T>
               {!!sale.invoice && <T size={13}>Invoice {sale.invoice}</T>}
               {!!sale.txid && <T size={13}>Transaction {sale.txid}</T>}
