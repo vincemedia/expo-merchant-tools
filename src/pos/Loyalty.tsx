@@ -29,6 +29,7 @@ export function Loyalty({ t }: { t: Till }) {
           1 stamp per {money(p.step, s.config.currency)} · {p.goal} for a free {s.items[ix]?.name ?? 'product'}
         </T>
       </Box>
+      <Cards t={t} color={colors[s.program.color]} />
       {t.owner && (
         <Box>
           <Field label="Programme name" value={p.title} set={title => P({ ...p, title })} />
