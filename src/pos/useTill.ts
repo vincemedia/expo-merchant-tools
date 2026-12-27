@@ -219,6 +219,7 @@ export function useTill() {
     page,
     sale,
     config,
+    remember: (cfg: Config) => save('connection.' + chain, cfg),
     stored: read('connection.' + chain) as Config | null,
     demo,
     user,

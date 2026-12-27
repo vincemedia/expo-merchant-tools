@@ -1,0 +1,266 @@
+import React, { useState } from 'react'
+import { View } from 'react-native'
+import { useWallet, useRecoveryDeps } from '@bsv/expo-wallet-toolbox'
+import { createNewWallet } from '@bsv/expo-wallet-toolbox/core/recovery/createWallet'
+import { restoreWallet } from '@bsv/expo-wallet-toolbox/core/recovery/restoreWallet'
+import { classifyImportInput } from '@bsv/expo-wallet-toolbox/core/recovery/secret'
+import { encodePos, decodePos, type Invite, type Signed } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
+import { Store as Shop, Coffee, ScanLine } from 'lucide-react-native'
+import { PayQr } from '../ui/PayQr'
+import { B, Box, T, Page, Field, Pick, Seg, useColors } from './ui'
+import { fresh, defaults, check, parseAmount, type Settings } from './store'
+import { chain } from './gateway'
+import { Scan } from './Counter'
+import type { Till } from './useTill'
+export function Business({
+  config,
+  save,
+  locked = false
+}: {
+  config: Settings
+  save: (v: Settings) => void
+  locked?: boolean
+}) {
+  const [cfg, S] = useState(config),
+    [tax, TAX] = useState(String(config.tax / 100))
+  return (
+    <Box>
+      <Field label="Shop name" value={cfg.name} set={name => S({ ...cfg, name })} />
+      <Pick
+        label="Currency"
+        values={locked ? [cfg.currency] : ['EUR', 'GBP', 'USD', 'CAD', 'AUD', 'CHF']}
+        value={cfg.currency}
+        set={v => S({ ...cfg, currency: v as Settings['currency'] })}
+      />
+      <Field label="Tax rate (%)" numeric value={tax} set={TAX} />
+      <Seg
+        values={['Tax included', 'Add tax']}
+        value={cfg.included ? 'Tax included' : 'Add tax'}
+        set={v => S({ ...cfg, included: v === 'Tax included' })}
+      />
+      <B
+        label="Save shop"
+        disabled={!cfg.name.trim() || !/^\d{1,2}([.,]\d{1,2})?$/.test(tax)}
+        on={() => save({ ...cfg, tax: parseAmount(tax) })}
+      />
+    </Box>
+  )
+}
+export function Setup({ t }: { t: Till }) {
+  const c = useColors(),
+    deps = useRecoveryDeps(),
+    { walletBuilt, selectedNetwork, switchNetwork } = useWallet()
+  const [mode, M] = useState(''),
+    [words, W] = useState(''),
+    [secret, H] = useState(''),
+    [gateway, G] = useState('https://merchant-pos-us-1.bsvblockchain.tech'),
+    [api, U] = useState(process.env.EXPO_PUBLIC_STORE_URL || ''),
+    [person, N] = useState(''),
+    [scan, F] = useState(false),
+    [invite, I] = useState<Invite>()
+  const { run, connect, stored, busy } = t
+  return (
+    <Page style={{ paddingTop: 40 }}>
+      <T script size={54} center>
+        Merchant Tools
+      </T>
+      {!mode ? (
+        <>
+          <T center muted>
+            Sales, stock and rewards in one till.
+          </T>
+          {stored && <B label={'Unlock ' + stored.name} disabled={busy} on={() => void run(() => connect(stored))} />}
+          <Box style={{ marginTop: 16 }}>
+            <T bold size={21}>
+              Set up this device
+            </T>
+            <B label="Merchant" icon={Shop} on={() => M('Merchant')} />
+            <B soft icon={ScanLine} label="Pair cashier till" on={() => M('Cashier')} />
+            <T muted center size={14}>
+              {chain === 'main' ? 'Mainnet · Real payments' : 'Testnet · Test payments only'}
+            </T>
+          </Box>
+          <Box style={{ backgroundColor: c.wash }}>
+            <Coffee size={29} color={c.blue} />
+            <T bold size={21}>
+              Caffeine Corner
+            </T>
+            <T>Try a café shift with sample products, simulated payments and no wallet setup.</T>
+            <B label="Open demo café" on={() => void run(() => connect())} />
+          </Box>
+        </>
+      ) : (
+        <>
+          <B
+            quiet
+            label="Back to setup"
+            on={() => {
+              M('')
+              H('')
+            }}
+          />
+          <T bold size={23}>
+            {mode} · {chain === 'main' ? 'Mainnet' : 'Testnet'}
+          </T>
+          {words ? (
+            <Box>
+              <T>Store these recovery words privately before continuing.</T>
+              <T bold>{words}</T>
+              <B label="I saved my recovery words" on={() => W('')} />
+            </Box>
+          ) : !walletBuilt ? (
+            <Box>
+              {mode === 'Cashier' && (
+                <B
+                  label="Create cashier identity"
+                  on={() =>
+                    void run(async () => {
+                      const r = await createNewWallet(deps)
+                      if (r.kind === 'created') W(r.mnemonic)
+                      else check(r.kind === 'exists', 'Creation failed')
+                    })
+                  }
+                />
+              )}
+              <T muted>Use the identity registered with the merchant gateway. Only restore on a trusted device.</T>
+              <Field label="Wallet recovery phrase" secret value={secret} set={H} />
+              <B
+                label="Restore on device"
+                disabled={!secret || busy}
+                on={() =>
+                  void run(async () => {
+                    const input = classifyImportInput(secret)
+                    H('')
+                    check(input && !(await deps.hasStoredIdentity()), 'Check wallet input')
+                    const r = await restoreWallet(deps, input, { restore: false, medium: 'phrase' })
+                    check(r.kind === 'ok', 'Could not restore wallet')
+                  })
+                }
+              />
+            </Box>
+          ) : selectedNetwork !== chain ? (
+            <B label={'Switch wallet to ' + chain} on={() => void run(() => switchNetwork(chain))} />
+          ) : (
+            <>
+              <Field label="Store URL (HTTPS)" value={api} set={U} />
+              {mode === 'Merchant' ? (
+                <>
+                  <Field label="Gateway URL" value={gateway} set={G} />
+                  <Business
+                    config={{ ...defaults, name: '' }}
+                    save={cfg =>
+                      void run(async () => {
+                        const i = await t.api.info(gateway)
+                        check(i.user === i.owner, 'Owner wallet required')
+                        await connect({ api, gateway, user: i.user, owner: i.owner, name: cfg.name }, fresh(cfg))
+                      })
+                    }
+                  />
+                </>
+              ) : (
+                <>
+                  <Field label="Cashier name" value={person} set={N} />
+                  <B label="Scan invitation" on={() => F(true)} />
+                  {scan && (
+                    <Scan
+                      close={() => F(false)}
+                      on={v => {
+                        F(false)
+                        void run(async () => {
+                          const { payload } = await decodePos(v)
+                          check(payload.kind === 'invite' && payload.chain === chain, 'Invalid invite')
+                          I(payload)
+                        })
+                      }}
+                    />
+                  )}
+                  {invite && (
+                    <Box>
+                      <T bold>{invite.name}</T>
+                      <T>{invite.service}</T>
+                      <B
+                        label="Request access"
+                        disabled={!person || !api}
+                        on={() =>
+                          void run(async () => {
+                            const i = await t.api.info(invite.service)
+                            check(i.owner === invite.merchant, 'Wrong merchant')
+                            await t.api.gateway(invite.service, 'enroll', { invite: invite.id, name: person })
+                            const cfg = { api, gateway: invite.service, user: i.user, owner: i.owner, name: person }
+                            t.remember(cfg)
+                            M('')
+                            t.fail('Ask the owner to approve your till, then unlock.')
+                          })
+                        }
+                      />
+                    </Box>
+                  )}
+                </>
+              )}
+            </>
+          )}
+        </>
+      )}
+    </Page>
+  )
+}
+type Member = { identity: string; name: string; state: string }
+export function Team({ t }: { t: Till }) {
+  const [people, P] = useState<Member[]>([]),
+    [code, C] = useState('')
+  const gateway = t.config!.gateway
+  const load = async () => P(await t.api.gateway<Member[]>(gateway, 'cashiers'))
+  if (t.demo)
+    return (
+      <Page>
+        <T>Team pairing requires a merchant gateway. This practice till has owner permissions.</T>
+      </Page>
+    )
+  return (
+    <Page>
+      <B
+        label="New cashier invitation"
+        on={() =>
+          void t.run(async () => {
+            const invite = await t.api.gateway<Signed<Invite>>(gateway, 'invite')
+            const text = encodePos(invite)
+            const v = await decodePos(text)
+            check(v.payload.merchant === t.user && v.payload.chain === chain, 'Wrong merchant')
+            C(text)
+          })
+        }
+      />
+      {!!code && (
+        <Box style={{ alignItems: 'center' }}>
+          <PayQr value={code} level="Q" size={230} />
+          <T>{t.config!.api}</T>
+        </Box>
+      )}
+      <B soft label="Refresh team" on={() => void t.run(load)} />
+      {people.map(p => (
+        <Box key={p.identity}>
+          <T bold>
+            {p.name} · {p.state}
+          </T>
+          <T size={13}>{p.identity}</T>
+          {p.state !== 'revoked' && (
+            <B
+              label={p.state === 'active' && t.s.staff[p.identity] ? 'Revoke' : 'Approve'}
+              on={() =>
+                void t.run(async () => {
+                  const active = p.state !== 'active' || !t.s.staff[p.identity]
+                  const update = () => t.submit({ type: 'staff', key: p.identity, active, name: p.name })
+                  if (!active) await update()
+                  if (!active || p.state !== 'active')
+                    await t.api.gateway(gateway, active ? 'approve' : 'revoke', { cashier: p.identity })
+                  if (active) await update()
+                  await load()
+                })
+              }
+            />
+          )}
+        </Box>
+      ))}
+    </Page>
+  )
+}
