@@ -23,6 +23,10 @@ module.exports = {
     package: id,
     allowBackup: false,
     blockedPermissions: [
+      'READ_EXTERNAL_STORAGE',
+      'WRITE_EXTERNAL_STORAGE',
+      'READ_MEDIA_IMAGES',
+      'RECORD_AUDIO',
       'ACCESS_COARSE_LOCATION',
       'ACCESS_FINE_LOCATION',
       'BLUETOOTH',
@@ -53,8 +57,14 @@ module.exports = {
       }
     ],
     './plugins/withSharedNativePods',
-    './plugins/withTillPermissions',
-    ['expo-camera', { recordAudioAndroid: false, cameraPermission: 'Scan items, invitations and payments.' }],
+    [
+      'expo-camera',
+      {
+        microphonePermission: false,
+        recordAudioAndroid: false,
+        cameraPermission: 'Scan items, invitations and payments.'
+      }
+    ],
     ['expo-build-properties', { ios: { deploymentTarget: '16.4', useFrameworks: 'static' } }]
   ]
 }

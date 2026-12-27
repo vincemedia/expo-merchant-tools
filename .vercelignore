@@ -14,7 +14,3 @@ credentials.json
 *.apk
 *.aab
 *.log
-packages/*/ios/*.xcframework
-
-packages/*/android/build
-packages/*/android/.cxx

@@ -1,5 +1,3 @@
-# iOS resolves signing through the wallet SDK. The optional binary pods are excluded.
-packages/*/ios/*.xcframework/
 node_modules/
 .env
 .env.local
@@ -17,8 +15,6 @@ web-build/
 credentials.json
 .claude/worktrees/
 .worktrees/
-packages/*/android/build
-packages/*/android/.cxx
 
 # Local pilot configuration
 .env.*
