@@ -4,7 +4,7 @@
 
 # Merchant Tools
 
-**Add Bitcoin SV payments, verifiable loyalty and digital product passports to an existing point of sale, or build your own mobile till.**
+**Accept Bitcoin SV (BSV) at your existing checkout or build your own mobile till.**
 
 [![Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-18794e?style=flat-square)](LICENSE)
 [![Expo 57](https://img.shields.io/badge/Expo-57-161619?style=flat-square&logo=expo)](package.json)
@@ -15,9 +15,20 @@
 
 </div>
 
-Merchant Tools is an open-source Expo and React Native starter for phones and tablets. Keep your register and accounting software, connect your POS through a small Node client, or fork the whole app. Owners and cashiers use the same app. The self-hosted store runs on Node, Drizzle and PostgreSQL.
+**Why** — Cashiers need to know which order a payment covers and whether it went through after a connection drops. Bookkeepers need to reconcile that sale without entering it twice.
 
-| Choose a till mode | What staff do | Who owns the sale |
+**What** — Merchant Tools is an open-source Expo and React Native starter for iOS and Android phones and tablets. It connects orders to verified BSV receipts and accounting records. Loyalty cards and digital product passports are optional.
+
+**Who it’s for** — Developers and POS integrators helping merchants extend their existing systems or build a branded till for owners and cashiers.
+
+**How** — [Send an order from your POS](#connect-an-existing-pos) and receive a signed payment event, or [fork the app](#customise-the-app) and [export its sales journal](#connect-an-accounting-system). Both use a self-hosted store built with Node, Drizzle and PostgreSQL.
+
+> [!IMPORTANT]
+> **Pilot limitations** — Live tills support cash, BSV and splits between the two. BSV is the only supported cryptocurrency and requires a separate merchant gateway. An owner can run a cash-only till without it. Card payments are simulated. The app records refund and withdrawal requests but sends no payouts. [Adapt tax and accounting rules to your market](docs/accounting.md#adapting-a-fork-to-a-market) and [review the go-live checks](#before-taking-real-payments).
+
+## Choose a till mode
+
+| Mode | What staff do | Who owns the sale |
 | --- | --- | --- |
 | **Payment terminal** | Enter a final amount and collect BSV. | Your register owns products, tax, inventory, receipts and accounting. |
 | **Integrated checkout** | Pick an order sent by your POS and collect the exact amount. | Your POS owns the sale. Merchant Tools returns verified payment evidence. |
@@ -37,9 +48,6 @@ Select the mode in setup, before opening a shift or under **More → Settings** 
 | A checkout alongside an existing POS | REST API, Node client, HMAC-signed events and receipt verification | [Send a payment request](#connect-an-existing-pos) and [handle an accepted event](examples/webhook.ts). |
 | A bookkeeping connector | Sales, tax summaries and double-entry journal CSVs | [Reconcile one split sale](#connect-an-accounting-system) before automating delivery. |
 | A product or loyalty experience | GS1 scanning, serial tracking, recall checks and 1Sat loyalty cards | Read the [product passport design](docs/design/passports-and-pos.md) and [card lifecycle](docs/merchant-guide.md#how-the-card-works). |
-
-> [!IMPORTANT]
-> **Pilot status.** Live tills record cash and accept Bitcoin SV (BSV), including split payments. BSV is the only supported cryptocurrency. Card payments are simulated in the demo. Refunds and withdrawals create requests only. Staff payouts are deferred. BSV acceptance requires a separately operated merchant gateway. A cash-only owner till can use the shared store without that gateway. Review the [checks before using real funds](#before-taking-real-payments).
 
 ## Quick start
 
