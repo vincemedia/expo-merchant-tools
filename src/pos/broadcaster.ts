@@ -58,10 +58,11 @@ export function requireSeen(state: Verdict) {
 
 // POST can succeed just before a rejection, or time out after acceptance.
 // Keep the signed bytes intact and use only the independent read for success.
-export async function confirmSavedUpdate(base: string, id: string, ef: string) {
+export async function confirmSavedUpdate(base: string, id: string, ef: string, beforePost?: () => Promise<void>) {
   let state = await verdict(base, id)
   let refused = false
   if (state === 'unknown') {
+    await beforePost?.()
     const abort = new AbortController()
     const timer = setTimeout(() => abort.abort(), 10000)
     try {

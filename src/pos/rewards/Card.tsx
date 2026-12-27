@@ -1,3 +1,4 @@
+import { rewardOrder } from './fulfil'
 import { claimLifetime, createClaim, type Claim } from './claim'
 import { ClaimPanel } from './ClaimPanel'
 import { cardReference } from './reference'
@@ -48,21 +49,8 @@ export function Cards({
   async function finish() {
     const f = w.db().fulfil
     check(f, 'No reward to collect')
-    const item = t.s.items.find(i => i.id === f.reward)
-    check(item, 'Check product')
-    await t.submit(
-      {
-        type: 'checkout',
-        basket: {
-          lines: [{ id: item.id, name: item.name, tax: item.tax, price: item.price, qty: 1 }],
-          discount: item.price,
-          tip: 0
-        },
-        tender: 'Cash',
-        cash: 0
-      },
-      'reward-' + f.txid
-    )
+    const item = rewardOrder(t.s, f)
+    await t.submit(item.action, item.id)
     w.done()
     N('Serve one free ' + item.name)
     setClaim(undefined)

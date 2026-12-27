@@ -164,3 +164,15 @@ The full run creates independent owner, cashier and buyer identities. It signs a
 - Pay a testnet invoice with the actual buyer wallet and verify merchant internalization, BEEF ancestry, broadcast status, signed receipt, stock, till totals and subsequent mining. Check camera scanning of both single and animated QR codes. The simulator tests do not exercise physical cameras, biometrics or payment transport over the air.
 - Fund an isolated testnet loyalty output. Check ARC policy and status, chain-index availability, delivery to Desktop, a holder transfer and redemption with a new wallet. Reject the old wallet, spent credential and reused challenge. Check retries after a delivery outage, depleted funds and insufficient stock. Desktop's parser accepting the image is only one part of delivery.
 - Test accessibility and hardware keyboard navigation with the actual tablet and peripherals. Verify access logs, backups, restore procedures, per-device limits and key loss handling. The checkout requires a working gateway and store. There is no live mainnet or Vercel deployment implied by these results.
+
+### Loyalty cards and transfers
+
+Run `npx jest --runInBand merchantLoyaltyLifecycle` for two independent wallet journeys. To exercise Desktop's own Collectibles import, identity transfer, signing and delivery modules, point `BSV_DESKTOP` at a trusted checkout with those modules and its dependencies installed.
+
+```sh
+BSV_DESKTOP=../bsv-desktop-collectibles npx jest --runInBand merchantLoyaltyLifecycle
+```
+
+The test uses disposable keys and local substitutes for deposits, wallet storage, inbox transport, WhatsOnChain and the broadcaster. It validates each transaction input with the SDK, follows the original satoshi, checks the balance after each sale, interrupts both delivery and redemption, transfers a full card, and checks that only the current holder can claim. It retries the free receipt and checks inventory once more after replay. No profile, funded wallet or public chain is used.
+
+For a funded testnet acceptance run, use two independent wallet identities and a dedicated test till. Check the network on all three. Send via **Collectibles → Send → wallet identity** so the recipient gets signing instructions. Verify that the sender loses the card, the recipient sees ten stamps on refresh, and only the recipient can redeem. Check that the zero-value receipt reduces stock by one and the refreshed card shows zero. Record the mint, transfer and redemption transaction IDs privately. Never use a real customer's card for QA.

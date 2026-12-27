@@ -31,6 +31,7 @@ type Pending = {
   keyID: string
   sale?: string
   reward?: string
+  approval?: { outpoint: string; expires: number; cost: number; attempted?: boolean }
 }
 type Ledger = {
   fund?: string
@@ -206,7 +207,30 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     check(p, 'No saved transaction')
     const priv = await signer()
     checkSavedUpdate(p, priv.toPublicKey().toString(), d.fund)
-    await confirmSavedUpdate(broadcaster, p.updated.tip, p.ef)
+    await confirmSavedUpdate(broadcaster, p.updated.tip, p.ef, async () => {
+      if (!p.reward) return
+      // The credential can move independently of the stamp output between
+      // signing and a retry. Never post an old holder’s saved redemption.
+      const approval = p.approval
+      check(approval, 'Check this previous reward with the owner before continuing.')
+      const [id, index] = approval.outpoint.split('.')
+      const tx = await load(id)
+      const moved = await lookup(chain).spent({ tx, index: Number(index) })
+      if (moved || Date.now() >= approval.expires) {
+        const latest = db()
+        if (latest.pending?.updated.tip === p.updated.tip && latest.pending.approval?.attempted === false) {
+          // It never left this device. An ambiguous POST must remain recoverable.
+          delete latest.pending
+          latest.spent -= approval.cost
+          save(latest)
+          throw Error('Card transferred or approval expired. Scan the current holder’s card and start again.')
+        }
+        throw Error('This approval ended. Check the saved transaction with the owner before serving a reward.')
+      }
+      check(db().pending?.updated.tip === p.updated.tip, 'Refresh the card before continuing.')
+      approval.attempted = true
+      save(d)
+    })
     if (p.recipient) {
       const inbox = new MessageBoxClient({ walletClient: wallet, host: 'https://message-box-us-1.bsvb.tech' })
       await inbox.sendMessage({
@@ -244,6 +268,7 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
       p = s.program,
       existing = d.cards[serial]
     check(!d.pending && !d.fulfil, 'Finish the previous card update first')
+    const before = snapshot(d)
     const item = s.items.find(x => x.id === p.reward && !x.archived)
     check(item, 'Choose a reward product first')
     const redeem = !sale
@@ -340,6 +365,7 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     if (redeem) check(request && Date.now() < request.expires, 'This code expired. Start a new reward.')
     updated.tip = tx.id('hex')
     updated.origin ||= updated.tip
+    check(snapshot(db()) === before, 'The till changed. Refresh and try again.')
     d.pending = {
       updated,
       beef: tx.toHexAtomicBEEF(),
@@ -347,7 +373,11 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
       recipient: existing ? undefined : recipient,
       keyID,
       sale: sale?.id,
-      reward: redeem ? item.id : undefined
+      reward: redeem ? item.id : undefined,
+      approval:
+        redeem && proof && request
+          ? { outpoint: proof.outpoint, expires: request.expires, cost, attempted: false }
+          : undefined
     }
     d.spent += cost
     save(d)
