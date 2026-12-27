@@ -1,3 +1,4 @@
+import { lowStock, stockList } from './inventory'
 import { Scan } from './Counter'
 import { chain } from './gateway'
 import { receiptPrefix, receiptFor, filters, searchSales, type Filter } from './receipts'
@@ -29,7 +30,7 @@ import {
   ChevronRight,
   RefreshCw
 } from 'lucide-react-native'
-import { B, T, Box, Row, Field, Page, useColors, Pick, Sheet } from './ui'
+import { B, T, Box, Row, Field, Page, useColors, Pick, Sheet, Seg } from './ui'
 import { drawer, money, parseAmount, check, totals, type Item, type Tender } from './store'
 import { Business, Team } from './Setup'
 import type { Till, PageName } from './useTill'
@@ -56,14 +57,21 @@ export async function csv(name: string, rows: unknown[][]) {
 }
 function Stock({ t }: { t: Till }) {
   const [item, I] = useState<Item>(),
+    [original, remember] = useState<Item>(),
+    [filter, filterBy] = useState<keyof ReturnType<typeof stockList>>('All'),
     [price, P] = useState(''),
     [qty, Q] = useState(''),
     [search, S] = useState('')
   const c = useColors()
-  const products = t.s.items.filter(i =>
-    [i.name, i.category, i.barcode].join(' ').toLowerCase().includes(search.trim().toLowerCase())
-  )
-  function edit(i: Item) {
+  const groups = stockList(t.s.items, search)
+  const products = groups[filter]
+  const keys = Object.keys(groups) as (keyof typeof groups)[]
+  const labels = keys.map(k => k + ' (' + groups[k].length + ')')
+  const count = /^\d+$/.test(qty) ? Number(qty) : NaN
+  const stale = t.error.startsWith('Product changed')
+  function edit(i: Item, existing = true) {
+    t.fail('')
+    remember(existing ? i : undefined)
     I(i)
     P((i.price / 100).toFixed(2))
     Q(String(i.stock))
@@ -72,15 +80,36 @@ function Stock({ t }: { t: Till }) {
     <Page>
       <B
         label={copy('stock')}
-        on={() => edit({ name: '', price: 0, stock: 0, category: 'Coffee', barcode: '', id: randomId() })}
+        on={() => edit({ name: '', price: 0, stock: 0, category: 'Coffee', barcode: '', id: randomId() }, false)}
       />
       <Field label={copy('searchProducts')} value={search} set={S} />
-      {search && !products.length ? (
+      <Seg values={labels} value={labels[keys.indexOf(filter)]} set={v => filterBy(keys[labels.indexOf(v)])} />
+      {filter === 'Low' && products.length > 0 && (
+        <T muted size={14}>
+          Products with 1 to {lowStock} units left
+        </T>
+      )}
+      {!products.length ? (
         <Box>
           <T muted center>
-            {copy('emptyStock')}
+            {search
+              ? copy('emptyStock')
+              : filter === 'Low'
+                ? 'No products are running low.'
+                : filter === 'Out'
+                  ? 'Nothing is sold out.'
+                  : 'Add your first product to start selling.'}
           </T>
-          <B label={copy('clearFilter')} soft on={() => S('')} />
+          {(!!search || filter !== 'All') && (
+            <B
+              label={copy('clearFilter')}
+              soft
+              on={() => {
+                S('')
+                filterBy('All')
+              }}
+            />
+          )}
         </Box>
       ) : null}
       {products.map(i => (
@@ -95,7 +124,7 @@ function Stock({ t }: { t: Till }) {
           <ProductMark name={i.name} category={i.category} />
           <View style={{ flex: 1, gap: 3 }}>
             <T bold>{i.name}</T>
-            <T size={14} color={i.stock <= 3 ? c.red : c.muted}>
+            <T size={14} color={i.stock <= lowStock ? c.red : c.muted}>
               {i.stock ? i.stock + ' left' : 'Sold out'} · {i.category}
             </T>
           </View>
@@ -103,7 +132,13 @@ function Stock({ t }: { t: Till }) {
         </B>
       ))}
       {item && (
-        <Sheet title="Product" close={() => I(undefined)}>
+        <Sheet
+          title={original ? 'Edit product' : 'Add product'}
+          close={() => {
+            I(undefined)
+            t.fail('')
+          }}
+        >
           {(['name', 'category', 'barcode'] as const).map(f => (
             <Field
               key={f}
@@ -115,21 +150,58 @@ function Stock({ t }: { t: Till }) {
           ))}
           <Field label="Price" numeric value={price} set={P} />
           <Field label="Stock" numeric value={qty} set={Q} />
+          {original && (
+            <Row>
+              {[1, 5, 10].map(n => (
+                <B
+                  key={n}
+                  soft
+                  style={{ flex: 1 }}
+                  label={'+' + n}
+                  hint={'Add ' + n + ' to stock'}
+                  disabled={!(count + n <= 100000000) || t.busy || stale}
+                  on={() => Q(String(count + n))}
+                />
+              ))}
+            </Row>
+          )}
+          {original && Number.isFinite(count) && count !== original.stock && (
+            <T muted>
+              Stock after saving · {original.stock} → {count}
+            </T>
+          )}
           <B
             label="Save product"
-            disabled={!item.name.trim() || !item.category.trim() || t.busy}
+            disabled={!item.name.trim() || !item.category.trim() || t.busy || stale}
             on={() =>
               void t.run(async () => {
-                check(/^\d+$/.test(qty) && parseAmount(price) > 0, 'Enter stock and a positive price')
+                check(count <= 100000000 && parseAmount(price) > 0, 'Enter whole units and a positive price')
                 await t.submit({
                   type: 'item',
-                  item: { ...item, barcode: catalogueCode(item.barcode), price: parseAmount(price), stock: Number(qty) }
+                  expected: original,
+                  item: { ...item, barcode: catalogueCode(item.barcode), price: parseAmount(price), stock: count }
                 })
                 I(undefined)
               })
             }
           />
-          {!!t.error && <T>{t.error}</T>}
+          {!!t.error && <T color={c.red}>{t.error}</T>}
+          {stale && (
+            <B
+              soft
+              icon={RefreshCw}
+              label="Reload product"
+              disabled={t.busy}
+              on={() =>
+                void t.run(async () => {
+                  const state = await t.refresh()
+                  const latest = state?.items.find(i => i.id === item.id)
+                  if (latest) edit(latest)
+                  else I(undefined)
+                })
+              }
+            />
+          )}
         </Sheet>
       )}
     </Page>
@@ -523,6 +595,11 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
                       </T>
                     )}
                     {v === 'Tabs' && s.tabs.length > 0 && <T muted>{s.tabs.length}</T>}
+                    {v === 'Stock' && s.items.some(i => i.stock <= lowStock) && (
+                      <T bold size={14} color={c.red}>
+                        {s.items.filter(i => i.stock <= lowStock).length} to restock
+                      </T>
+                    )}
                     {v === 'Settings' && (
                       <T size={14} muted>
                         {theme}

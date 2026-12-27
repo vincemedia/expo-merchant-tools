@@ -46,6 +46,11 @@ test(
       assert.ok(results.some(r => r.status === 'rejected' && r.reason instanceof OrderRejected))
       const s = await call()
       assert.equal(s.items[0].stock, 0)
+      await assert.rejects(
+        call({ type: 'item', expected: { ...menu[0], stock: 1 }, item: { ...menu[0], stock: 6 } }),
+        /Product changed/
+      )
+      assert.equal((await call()).items[0].stock, 0)
       assert.equal(s.sales.length, 1)
       const replay = await call(a, s.sales[0].user === owner ? w : other, s.sales[0].id)
       assert.equal(replay.sales.length, 1)

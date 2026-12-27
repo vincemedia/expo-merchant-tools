@@ -152,7 +152,10 @@ export function useTill() {
     if (!config || demo) return
     const current = ++revision.current
     const state = await api.store(config)
-    if (current === revision.current) cache(state)
+    if (current === revision.current) {
+      cache(state)
+      return state
+    }
   }
   async function submit(action: Action, id = randomId(), proof?: Ticket) {
     check(config, 'Sign in again')

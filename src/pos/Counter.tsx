@@ -1,4 +1,5 @@
 import { copy } from '../i18n/merchant'
+import { lowStock } from './inventory'
 import { adjustmentAmount } from './checkout'
 import { ProductLabel } from './ProductLabel'
 import { looksLikeLink, readLabel, sameBarcode, unitKey, type Passport } from './passport'
@@ -436,7 +437,7 @@ export function Counter({ t }: { t: Till }) {
                     <T muted size={15}>
                       {i.stock ? m(i.price) : 'Sold out'}
                     </T>
-                    {i.stock > 0 && left <= 3 && (
+                    {i.stock > 0 && left <= lowStock && (
                       <T size={12} bold color={left ? c.red : c.blue}>
                         {left ? '· ' + left + ' left' : '· All added'}
                       </T>

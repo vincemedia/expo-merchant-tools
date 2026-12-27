@@ -30,7 +30,7 @@ export const paymentMethods = (demo: boolean): Tender[] => (demo ? [...tender.op
 const quote = z.object({ rate: amount.positive(), source: name, expires: z.number().int().positive() })
 const event = z.discriminatedUnion('type', [
   z.object({ type: z.literal('settings'), settings }),
-  z.object({ type: z.literal('item'), item: product }),
+  z.object({ type: z.literal('item'), item: product, expected: product.optional() }),
   z.object({ type: z.literal('staff'), key: z.string().regex(/^0[23][a-f0-9]{64}$/), name, active: z.boolean() }),
   z.object({ type: z.literal('open'), float: amount }),
   z.object({ type: z.literal('close'), count: amount }),
@@ -233,9 +233,24 @@ export function apply(
         'Duplicate or reserved product code'
       )
       const i = s.items.findIndex(x => x.id === a.item.id)
+      // Compare under the store lock. A sale on another till may have
+      // changed the count while the owner was editing a price or restocking.
+      if (a.expected) {
+        const previous = a.expected
+        check(
+          i >= 0 && (Object.keys(previous) as (keyof Item)[]).every(k => s.items[i][k] === previous[k]),
+          'Product changed on another till. Reload the product before saving.'
+        )
+      }
       if (i < 0) s.items.push(a.item)
       else s.items[i] = a.item
-      detail += ' ' + a.item.name + ' · ' + a.item.stock + ' in stock'
+      detail +=
+        ' ' +
+        a.item.name +
+        ' · ' +
+        (a.expected && a.expected.stock !== a.item.stock ? a.expected.stock + ' → ' : '') +
+        a.item.stock +
+        ' in stock'
       break
     }
     case 'program':

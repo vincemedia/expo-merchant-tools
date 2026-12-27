@@ -109,3 +109,34 @@ test('discount shortcuts round once, tips use discounted items and totals use sh
   assert.equal(totals(b, fresh().config).total, 327)
   assert.equal(totals(b, { ...fresh().config, included: false }).total, 354)
 })
+
+import { stockList } from '../src/pos/inventory'
+
+test('stock filters count low and sold out separately within a search', () => {
+  const items = menu.slice(0, 5).map((i, index) => ({ ...i, stock: index }))
+  const groups = stockList(items, ' coffee ')
+  assert.deepEqual(
+    groups.Low.map(i => i.stock),
+    [1, 2, 3]
+  )
+  assert.deepEqual(
+    groups.Out.map(i => i.stock),
+    [0]
+  )
+  assert.equal(groups.All.length, 5)
+  assert.equal(stockList(items, '1003').Low[0].name, 'Espresso')
+  assert.equal(stockList(items, 'unlisted').Out.length, 0)
+})
+test('restocking from a stale product cannot undo a sale or a price edit', () => {
+  const send = till()
+  const original = menu[0]
+  const save: Action = { type: 'item', item: { ...original, stock: 45 }, expected: original }
+  const sold = send({ type: 'checkout', tender: 'Cash', cash: 700, basket })
+  assert.throws(() => send(save), /Product changed/)
+  const after = sold.items[0]
+  const updated = send({ type: 'item', expected: after, item: { ...after, stock: 43 } })
+  assert.equal(updated.items[0].stock, 43)
+  assert.match(updated.audit[0].detail, /38 → 43/)
+  send({ type: 'item', expected: updated.items[0], item: { ...updated.items[0], price: 400 } })
+  assert.throws(() => send({ ...save, expected: updated.items[0] }), /Product changed/)
+})
