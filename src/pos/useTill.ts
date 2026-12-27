@@ -1,0 +1,252 @@
+import React from 'react'
+import Storage from 'expo-sqlite/kv-store'
+import { useWallet } from '@bsv/expo-wallet-toolbox'
+import { randomId, type Signer } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
+import { apply, check, empty, fresh, menu, type Action, type Quote, type Store, type Basket } from './store'
+import { chain, client, receive, type Config, type Job, type Ticket } from './gateway'
+import * as Auth from 'expo-local-authentication'
+export type PageName =
+  | 'Today'
+  | 'Counter'
+  | 'Sales'
+  | 'More'
+  | 'Stock'
+  | 'Settings'
+  | 'Reports'
+  | 'Books'
+  | 'Loyalty'
+  | 'Shift'
+  | 'Team'
+  | 'Audit'
+  | 'Requests'
+  | 'Tabs'
+  | 'Receipt'
+  | 'Payment'
+  | 'Basket'
+  | 'Checkout'
+const demoConfig = { owner: 'owner', user: 'owner', name: 'Alex Morgan', api: '', gateway: '' }
+export function useTill() {
+  const { managers, adminOriginator, selectedNetwork } = useWallet()
+  const api = client(managers.permissionsManager as Signer, adminOriginator, selectedNetwork)
+  const [config, C] = React.useState<Config>(),
+    [s, S] = React.useState<Store>(fresh(undefined, true)),
+    [b, B] = React.useState(empty),
+    [page, P] = React.useState<PageName>('Counter'),
+    [sale, R] = React.useState(''),
+    [busy, L] = React.useState(false),
+    [error, E] = React.useState(''),
+    [ticket, T] = React.useState<Ticket>(),
+    [job, J] = React.useState<Job>(),
+    [q, Q] = React.useState<Quote>()
+  const running = React.useRef(false)
+  const demo = config?.owner === 'owner',
+    user = config?.user || '',
+    owner = user === config?.owner
+  const prefix = demo ? 'sample' : chain + '.' + user
+  function save(key: string, value: unknown) {
+    Storage.setItemSync(key, JSON.stringify(value))
+  }
+  function read(key: string) {
+    return JSON.parse(Storage.getItemSync(key) || 'null')
+  }
+  const shift = s.shifts.find(x => x.user === user && !x.closed)
+  const run = async (fn: () => Promise<unknown> | void) => {
+    if (running.current) return
+    running.current = true
+    L(true)
+    E('')
+    try {
+      await fn()
+    } catch (e) {
+      E(e instanceof Error ? e.message : 'Unable to finish. Try again.')
+    } finally {
+      L(false)
+      running.current = false
+    }
+  }
+  function go(p: PageName) {
+    E('')
+    P(p)
+  }
+  function basket(next: Basket) {
+    save(prefix + '.basket', next)
+    B(next)
+  }
+  function cache(next: Store, k = prefix) {
+    save(k + '.store', next)
+    S(next)
+  }
+  function saveTicket(next: Ticket | undefined) {
+    save(prefix + '.payment', next ?? null)
+    T(next)
+  }
+  function saveJob(next: Job | undefined) {
+    save(prefix + '.job', next ?? null)
+    J(next)
+  }
+  async function connect(c = demoConfig, initial?: Store) {
+    const sample = c.owner === 'owner',
+      k = sample ? 'sample' : chain + '.' + c.user
+    let state: Store
+    if (sample) {
+      state = read(k + '.store') || fresh(undefined, true)
+      if (!state.shifts.length)
+        state = apply(state, c.owner, c.user, { id: randomId(), action: { type: 'open', float: 0 } }, Date.now(), true)
+    } else {
+      const result = await Auth.authenticateAsync({
+        promptMessage: 'Unlock Merchant Tools',
+        disableDeviceFallback: false
+      })
+      check(result.success, 'Unlock your device to start the shift')
+      const info = await api.info(c.gateway)
+      check(
+        info.user === c.user && info.owner === c.owner && (c.owner === c.user || info.cashier?.state === 'active'),
+        'Check your registration and network'
+      )
+      state = await api.store(
+        c,
+        initial ? { id: randomId(), action: { type: 'settings', settings: initial.config } } : undefined
+      )
+      save('connection.' + chain, c)
+    }
+    cache(state, k)
+    C(c)
+    B(read(k + '.basket') || empty())
+    const t = read(k + '.payment')
+    T(t)
+    J(read(k + '.job'))
+    go(t ? 'Payment' : state.shifts.some(x => x.user === c.user && !x.closed) ? 'Counter' : 'Shift')
+  }
+  function lock() {
+    C(undefined)
+    T(undefined)
+    J(undefined)
+    Q(undefined)
+    B(empty())
+    S(fresh())
+    go('Counter')
+  }
+  async function refresh() {
+    if (config && !demo) cache(await api.store(config))
+  }
+  async function submit(action: Action, id = randomId(), proof?: Ticket) {
+    check(config, 'Sign in again')
+    const cmd = { id, action }
+    let next: Store
+    if (demo) next = apply(s, config.owner, user, cmd, Date.now(), true)
+    else next = await api.store(config, cmd, proof)
+    cache(next)
+    return next
+  }
+  async function quote() {
+    const next = demo ? { source: 'Demo rate', rate: 5000, expires: Date.now() + 120000 } : await api.quote(config!)
+    Q(next)
+    return next
+  }
+  function finish(id: string) {
+    basket(empty())
+    Q(undefined)
+    saveTicket(undefined)
+    saveJob(undefined)
+    R(id)
+    go('Receipt')
+  }
+  async function retry(j = job) {
+    check(j, 'No pending action')
+    const next = await submit(j.action, j.id)
+    check(
+      next.sales.some(x => x.id === j.id),
+      'Check sale in history'
+    )
+    finish(j.id)
+  }
+  async function charge(action: Extract<Action, { type: 'checkout' }>) {
+    check(!job && !ticket, 'Resolve the existing sale')
+    if (action.tender !== 'BSV') {
+      const cmd = { id: randomId(), action }
+      apply(s, config!.owner, user, cmd, Date.now(), demo)
+      saveJob(cmd)
+      await retry(cmd)
+      return
+    }
+    const t: Ticket = demo
+      ? { id: randomId(), invoice: null!, action: { ...action, invoice: randomId() } }
+      : await api.issue(config!, s, action.basket, action.cash, action.quote!)
+    apply(s, config!.owner, user, { id: t.id, action: t.action }, Date.now(), demo)
+    saveTicket(t)
+    go('Payment')
+    await reserve(t)
+  }
+  async function reserve(t = ticket!) {
+    await submit(t.action, t.id, t)
+    basket(empty())
+  }
+  async function accept(bytes?: Uint8Array) {
+    check(ticket, 'No payment')
+    let t = ticket
+    if (!demo) {
+      if (bytes) {
+        t = receive(t, bytes)
+        saveTicket(t)
+      }
+      t = await api.settle(config!, t)
+      saveTicket(t)
+    }
+    await submit({ type: 'accept', sale: t.id, txid: t.txid || randomId() + randomId() }, 'pay-' + t.id, t)
+    finish(t.id)
+  }
+  async function cancel() {
+    check(ticket && !ticket.frame, 'Already submitted')
+    if (!demo) {
+      const r = await api.gateway<{ pending: boolean; receipt: unknown }>(config!.gateway, 'status', {
+        invoice: ticket.action.invoice
+      })
+      check(r.pending === false && !r.receipt, 'Check the payment with the owner')
+    }
+    if (s.sales.some(x => x.id === ticket.id)) await submit({ type: 'cancel', sale: ticket.id })
+    else if (!demo) {
+      const state = await api.store(config!)
+      if (state.sales.some(x => x.id === ticket.id)) await submit({ type: 'cancel', sale: ticket.id })
+    }
+    basket({ ...ticket.action.basket, tab: undefined })
+    saveTicket(undefined)
+    go('Counter')
+  }
+  return {
+    api,
+    s,
+    b,
+    page,
+    sale,
+    config,
+    stored: read('connection.' + chain) as Config | null,
+    demo,
+    user,
+    owner,
+    shift,
+    job,
+    ticket,
+    q,
+    error,
+    busy,
+    run,
+    go,
+    basket,
+    connect,
+    lock,
+    refresh,
+    submit,
+    quote,
+    charge,
+    reserve,
+    retry,
+    accept,
+    cancel,
+    receipt: (id: string) => {
+      R(id)
+      go('Receipt')
+    },
+    fail: E
+  }
+}
+export type Till = ReturnType<typeof useTill>
