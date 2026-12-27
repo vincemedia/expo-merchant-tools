@@ -45,7 +45,7 @@ export function Cards({
   const d = w.db(),
     p = t.s.program,
     card = d.cards[serial],
-    receipt = t.s.sales.find(x => x.id === t.sale && x.paid && x.user === t.user),
+    receipt = t.from === 'Receipt' ? t.s.sales.find(x => x.id === t.sale && x.paid && x.user === t.user) : undefined,
     other = !!receipt?.device && receipt.device !== t.device,
     sale = other ? undefined : receipt
   const verified = t.demo ? undefined : w.lastVerified()
@@ -256,7 +256,7 @@ export function Cards({
                       : 'This sale is below ' + money(p.step, t.s.config.currency) + ' before tips. No stamps earned.'
                     : other
                       ? 'Open this receipt on the original till to collect stamps.'
-                      : 'To add stamps, open a paid receipt in Sales and tap Loyalty card. Each sale counts once.'}
+                      : 'To add stamps, open a paid receipt in Sales and tap the stamp count. Each sale counts once.'}
                 </T>
               )}
               {!attaching && card && product && card.points >= p.goal && (

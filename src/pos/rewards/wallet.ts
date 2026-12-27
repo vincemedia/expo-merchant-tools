@@ -12,7 +12,12 @@ import { type Proof, type Card, build, transfer, verifyHolder, checkSavedUpdate,
 const broadcaster = broadcasterUrl(chain, process.env.EXPO_PUBLIC_BSV_BROADCASTER_URL)
 const { load, unspent } = lookup(chain)
 async function status(id: string) {
-  requireSeen(await verdict(broadcaster, id))
+  const state = await verdict(broadcaster, id)
+  check(
+    state !== 'unknown',
+    'The till’s broadcaster cannot see this transaction yet. Retry shortly or ask the owner to check the wallet network and broadcaster.'
+  )
+  requireSeen(state)
 }
 async function resolveHolder(origin: string, proof: Proof, challenge: string) {
   const [id, vout] = proof.outpoint.split('.')
@@ -280,20 +285,28 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
       p = s.program,
       existing = d.cards[serial]
     check(!d.pending && !d.fulfil, 'Finish the previous card update first')
+    check(!serial || Object.hasOwn(d.cards, serial), 'Use a card from this till.')
     const before = snapshot(d)
     const item = s.items.find(x => x.id === p.reward && !x.archived)
     check(item, 'Choose a reward product first')
     const redeem = !sale
     const points = redeem ? -p.goal : Math.floor((sale.total - sale.tip) / p.step)
-    if (sale)
+    if (sale) {
+      const recorded = s.sales.find(x => x.id === sale.id)
       check(
-        sale.paid &&
+        recorded?.paid &&
+          recorded.user === user &&
+          recorded.device === sale.device &&
+          recorded.total === sale.total &&
+          recorded.tip === sale.tip &&
+          sale.paid &&
           sale.user === user &&
           (!sale.device || sale.device === Storage.getItemSync('mt.device')) &&
           !d.seen.includes(sale.id) &&
           points > 0,
         'Choose an eligible, unstamped sale from this till'
       )
+    }
     if (redeem)
       check(
         existing && existing.points >= p.goal && item.stock > 0 && !item.recall && !item.serialRequired,

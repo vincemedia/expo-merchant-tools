@@ -1,4 +1,5 @@
 import { Transaction, Utils, Script } from '@bsv/sdk'
+import { paceRead, pauseReads } from './indexer'
 import { check } from '../store'
 import type { Coin } from './token'
 
@@ -7,9 +8,29 @@ export async function get(url: string, options: RequestInit = {}) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 15000)
   try {
-    const r = await fetch(url, { ...options, signal: controller.signal, redirect: 'error' })
-    check(r.ok, 'Chain data unavailable. Try again.')
-    return r
+    // A card scan reads successive outputs. Public indexers can throttle
+    // adjacent requests, including the read-only POST for spent status.
+    const readable =
+      !options.method || options.method === 'GET' || (options.method === 'POST' && url.endsWith('/utxos/spent'))
+    const indexer = url.startsWith('https://api.whatsonchain.com/')
+    for (let attempt = 0; ; attempt++) {
+      if (indexer) await paceRead(controller.signal)
+      const r = await fetch(url, { ...options, signal: controller.signal, redirect: 'error' })
+      if (r.ok) return r
+      const unindexed = indexer && url.endsWith('/beef') && r.status === 404
+      check(
+        readable && attempt < 2 && (r.status === 429 || r.status === 503 || unindexed),
+        unindexed
+          ? 'This card update is still being indexed. Wait a moment and try again.'
+          : 'Chain data unavailable. Try again.'
+      )
+      const retry = r.headers?.get('Retry-After')
+      const delay = retry && /^\d+$/.test(retry) ? Number(retry) * 1000 : retry ? Date.parse(retry) - Date.now() : 0
+      check(!Number.isFinite(delay) || delay <= 5000, 'Chain data is busy. Please wait before trying again.')
+      const wait = Math.max(2000 * 2 ** attempt, delay || 0)
+      if (indexer) pauseReads(wait)
+      else await new Promise(resolve => setTimeout(resolve, wait))
+    }
   } finally {
     clearTimeout(timer)
   }

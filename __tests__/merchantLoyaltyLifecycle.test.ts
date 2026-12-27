@@ -22,6 +22,7 @@ import { rewardOrder } from '../src/pos/rewards/fulfil'
 const mockKeys = new Map<string, string>(),
   mockLedger = new Map<string, string>()
 const mockDeliver = jest.fn()
+jest.mock('../src/pos/rewards/indexer', () => ({ paceRead: async () => {}, pauseReads: () => {} }))
 jest.mock('expo-secure-store', () => ({
   getItemAsync: async (k: string) => mockKeys.get(k),
   setItemAsync: async (k: string, v: string) => mockKeys.set(k, v)
@@ -293,6 +294,8 @@ async function lifecycle(transfer: boolean) {
     { ...first, device: 'elsewhere' }
   ])
     await expect(w.update(s, color, '', recipient, disallowed)).rejects.toThrow(/eligible/)
+  await expect(w.update(s, color, '', recipient, { ...first, total: 50000 })).rejects.toThrow(/eligible/)
+  await expect(w.update(s, color, 'f'.repeat(32), recipient, first)).rejects.toThrow(/this till/)
   mockDeliver.mockRejectedValueOnce(Error('Inbox unavailable'))
   await expect(w.update(s, color, '', recipient, first)).rejects.toThrow(/Inbox unavailable/)
   const mintId = w.db().pending!.updated.tip
@@ -372,7 +375,8 @@ async function lifecycle(transfer: boolean) {
   expect(s.sales.filter(x => x.id === free.id)).toHaveLength(1)
   open().done()
   await expect(redeem()).rejects.toThrow(/enough/)
-  const refilled = await w.update(s, color, serial, '', buy(5500))
+  const refill = buy(5500)
+  const refilled = await w.update(s, color, serial, '', refill)
   expect(refilled.points).toBe(11)
   await expect(redeem()).rejects.toThrow(/balance changed/)
   const freshClaim = createClaim({
