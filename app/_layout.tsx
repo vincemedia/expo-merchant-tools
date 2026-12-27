@@ -7,7 +7,6 @@ import {
   LanguageProvider,
   LocalStorageProvider,
   UserContextProvider,
-  ExchangeRateContextProvider,
   WalletContextProvider,
   ThemeProvider
 } from '@bsv/expo-wallet-toolbox'
@@ -22,16 +21,14 @@ export default function Layout() {
           <LanguageProvider>
             <LocalStorageProvider>
               <UserContextProvider nativeHandlers={handlers} appName="Merchant Tools" appVersion="0.1.0">
-                <ExchangeRateContextProvider>
-                  <WalletContextProvider>
-                    <ThemeProvider>
-                      <Stack screenOptions={{ headerShown: false }} />
-                      <PermissionSheet />
-                      <AlertHost />
-                      <ToastHost />
-                    </ThemeProvider>
-                  </WalletContextProvider>
-                </ExchangeRateContextProvider>
+                <WalletContextProvider>
+                  <ThemeProvider>
+                    <Stack screenOptions={{ headerShown: false }} />
+                    <PermissionSheet />
+                    <AlertHost />
+                    <ToastHost />
+                  </ThemeProvider>
+                </WalletContextProvider>
               </UserContextProvider>
             </LocalStorageProvider>
           </LanguageProvider>
