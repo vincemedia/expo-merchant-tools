@@ -1,4 +1,5 @@
 import { lowStock, stockList } from './inventory'
+import { EmptyState, orderAction } from './EmptyState'
 import { Scan } from './Counter'
 import { chain } from './gateway'
 import { receiptPrefix, receiptFor, filters, searchSales, type Filter } from './receipts'
@@ -6,12 +7,13 @@ import { catalogueCode } from './passport'
 import { TenderMark, Mark, ProductMark } from './marks'
 import { copy } from '../i18n/merchant'
 import React, { useState } from 'react'
-import { View, Share } from 'react-native'
+import { View, Share, Keyboard } from 'react-native'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import { randomId } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import {
-  Search,
+  ListRestart,
+  Plus,
   ScanLine,
   ReceiptText,
   Landmark,
@@ -76,42 +78,43 @@ function Stock({ t }: { t: Till }) {
     P((i.price / 100).toFixed(2))
     Q(String(i.stock))
   }
+  function addProduct() {
+    edit({ name: '', price: 0, stock: 0, category: 'Coffee', barcode: '', id: randomId() }, false)
+  }
+  function clearFilter() {
+    Keyboard.dismiss()
+    S('')
+    filterBy('All')
+  }
   return (
     <Page>
-      <B
-        label={copy('stock')}
-        on={() => edit({ name: '', price: 0, stock: 0, category: 'Coffee', barcode: '', id: randomId() }, false)}
-      />
-      <Field label={copy('searchProducts')} value={search} set={S} />
-      <Seg values={labels} value={labels[keys.indexOf(filter)]} set={v => filterBy(keys[labels.indexOf(v)])} />
-      {filter === 'Low' && products.length > 0 && (
-        <T muted size={14}>
-          Products with 1 to {lowStock} units left
-        </T>
-      )}
-      {!products.length ? (
-        <Box>
-          <T muted center>
-            {search
-              ? copy('emptyStock')
-              : filter === 'Low'
-                ? 'No products are running low.'
-                : filter === 'Out'
-                  ? 'Nothing is sold out.'
-                  : 'Add your first product to start selling.'}
-          </T>
-          {(!!search || filter !== 'All') && (
-            <B
-              label={copy('clearFilter')}
-              soft
-              on={() => {
-                S('')
-                filterBy('All')
-              }}
+      {!t.s.items.length ? (
+        <EmptyState
+          scene="stock"
+          title={copy('noStock')}
+          hint={copy('stockHelp')}
+          action={{ label: copy('stock'), icon: Plus, on: addProduct }}
+        />
+      ) : (
+        <>
+          <B label={copy('stock')} on={addProduct} />
+          <Field label={copy('searchProducts')} value={search} set={S} />
+          <Seg values={labels} value={labels[keys.indexOf(filter)]} set={v => filterBy(keys[labels.indexOf(v)])} />
+          {filter === 'Low' && products.length > 0 && (
+            <T muted size={14}>
+              Products with 1 to {lowStock} units left
+            </T>
+          )}
+          {!products.length && (
+            <EmptyState
+              compact={!!search.trim()}
+              scene={search.trim() ? 'search' : 'stockOk'}
+              title={copy(search.trim() ? 'emptyStock' : filter === 'Low' ? 'stockHealthy' : 'allAvailable')}
+              action={{ label: copy('clearFilter'), icon: ListRestart, on: clearFilter }}
             />
           )}
-        </Box>
-      ) : null}
+        </>
+      )}
       {products.map(i => (
         <B
           key={i.id}
@@ -336,14 +339,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     return (
       <Page>
         {!s.tabs.length && (
-          <Box style={{ alignItems: 'center', padding: 28 }}>
-            <Mark icon={Bookmark} tone={c.blue} />
-            <T bold>{copy('held')}</T>
-            <T muted center>
-              {copy('heldHint')}
-            </T>
-            <B soft label="Back to counter" on={() => go('Counter')} />
-          </Box>
+          <EmptyState scene="held" title={copy('held')} hint={copy('heldHint')} action={orderAction(t)} />
         )}
         {s.tabs.map(x => (
           <Box key={x.id}>
@@ -361,7 +357,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
             />
           </Box>
         ))}
-        {!!t.b.lines.length && <T muted>Hold or complete your current order first.</T>}
+        {!!s.tabs.length && !!t.b.lines.length && <T muted>Hold or complete your current order first.</T>}
       </Page>
     )
   if (page === 'Treasury' && owner) {
@@ -378,27 +374,33 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     ])
     return (
       <Page>
-        <Box style={{ backgroundColor: c.wash }}>
-          <T muted>BSV payments at the original exchange rate</T>
-          <T bold size={34}>
-            {m(lots.reduce((a, x) => a + x.total - x.cash, 0))}
-          </T>
-          <T>{(lots.reduce((a, x) => a + x.sats, 0) / 1e8).toFixed(8)} BSV</T>
-          <T muted>For your current balance, check the shop’s wallet.</T>
-        </Box>
-        <B label="View requests" on={() => go('Requests')} />
-        <B
-          soft
-          label="Export BSV receipts"
-          on={() =>
-            void run(() =>
-              csv('bsv', [
-                ['sale', 'received', 'transaction', 'sats', 'value minor', 'currency', 'rate minor', 'source'],
-                ...rows
-              ])
-            )
-          }
-        />
+        {!lots.length ? (
+          <EmptyState scene="bsv" title={copy('emptyBsv')} hint={copy('bsvHint')} action={orderAction(t)} />
+        ) : (
+          <>
+            <Box style={{ backgroundColor: c.wash }}>
+              <T muted>BSV payments at the original exchange rate</T>
+              <T bold size={34}>
+                {m(lots.reduce((a, x) => a + x.total - x.cash, 0))}
+              </T>
+              <T>{(lots.reduce((a, x) => a + x.sats, 0) / 1e8).toFixed(8)} BSV</T>
+              <T muted>For your current balance, check the shop’s wallet.</T>
+            </Box>
+            <B
+              soft
+              label="Export BSV receipts"
+              on={() =>
+                void run(() =>
+                  csv('bsv', [
+                    ['sale', 'received', 'transaction', 'sats', 'value minor', 'currency', 'rate minor', 'source'],
+                    ...rows
+                  ])
+                )
+              }
+            />
+          </>
+        )}
+        <B soft={!lots.length} label="View requests" on={() => go('Requests')} />
         {lots.map(x => (
           <B key={x.id} label={'Receipt ' + x.id} soft on={() => t.receipt(x.id)}>
             <View style={{ flex: 1 }}>
@@ -463,10 +465,14 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
           />
         )}
         {!s.requests.length && (
-          <Box>
-            <T bold>{copy('noRequests')}</T>
-            <T muted>{copy('requestHelp')}</T>
-          </Box>
+          <EmptyState
+            scene="requests"
+            title={copy('noRequests')}
+            hint={copy(paid.length ? 'requestHelp' : 'requestStart')}
+            action={
+              paid.length ? { label: copy('findPaid'), icon: ReceiptText, on: () => go('Sales') } : orderAction(t)
+            }
+          />
         )}
         {!!s.requests.length && <T muted>{copy('aboutRequests')}</T>}
         {s.requests.map(x => (
@@ -485,17 +491,21 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
   if (page === 'Audit')
     return (
       <Page>
-        <B
-          label="Export activity"
-          on={() =>
-            void run(() =>
-              csv('audit', [
-                ['event', 'date', 'user', 'shift', 'detail'],
-                ...s.audit.map(e => [e.id, new Date(e.at).toISOString(), e.user, e.shift, e.detail])
-              ])
-            )
-          }
-        />
+        {!s.audit.length ? (
+          <EmptyState scene="receipts" title={copy('emptyAudit')} hint={copy('auditHint')} action={orderAction(t)} />
+        ) : (
+          <B
+            label="Export activity"
+            on={() =>
+              void run(() =>
+                csv('audit', [
+                  ['event', 'date', 'user', 'shift', 'detail'],
+                  ...s.audit.map(e => [e.id, new Date(e.at).toISOString(), e.user, e.shift, e.detail])
+                ])
+              )
+            }
+          />
+        )}
         {s.audit.map(x => (
           <Box key={x.id}>
             <T>{x.detail}</T>
@@ -507,10 +517,15 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
       </Page>
     )
   if (page === 'Sales') {
-    const term = raw.trim().toLowerCase()
+    if (!s.sales.length)
+      return (
+        <Page>
+          <EmptyState scene="receipts" title={copy('emptySales')} hint={copy('salesHint')} action={orderAction(t)} />
+        </Page>
+      )
     const prefix = receiptPrefix(t.config!.owner, chain, t.demo)
     const matches = searchSales(s, raw, filter, prefix)
-    const filtered = !!term || filter !== 'All sales'
+
     return (
       <Page style={{ gap: 10 }}>
         <Row>
@@ -534,22 +549,20 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
           />
         )}
         {!matches.length && (
-          <Box style={{ alignItems: 'center', padding: 26 }}>
-            <Mark icon={filtered ? Search : ReceiptText} tone={c.blue} />
-            <T center muted>
-              {filtered ? copy('emptySearch') : copy('emptySales')}
-            </T>
-            <B
-              soft
-              label={filtered ? copy('clearFilter') : copy('start')}
-              on={() => {
-                if (filtered) {
-                  V('')
-                  filterBy('All sales')
-                } else go(shift ? 'Counter' : 'Shift')
-              }}
-            />
-          </Box>
+          <EmptyState
+            compact={!!raw.trim()}
+            scene="search"
+            title={copy('emptySearch')}
+            action={{
+              label: copy('clearFilter'),
+              icon: ListRestart,
+              on: () => {
+                Keyboard.dismiss()
+                V('')
+                filterBy('All sales')
+              }
+            }}
+          />
         )}
         {matches.map(x => {
           const title = x.lines.map(l => (l.qty > 1 ? l.qty + ' × ' : '') + l.name).join(', ')
@@ -662,6 +675,56 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
       </Page>
     )
   }
+  const periodPicker = page !== 'Today' && (
+    <Pick
+      label="Period"
+      values={['Today', 'Last 7 days', 'Last 30 days', 'This month', 'All sales']}
+      value={period}
+      set={Per}
+    />
+  )
+  const shiftCard = page === 'Today' && shift && (
+    <B
+      quiet
+      label="View shift"
+      on={() => go('Shift')}
+      style={{ padding: 18, backgroundColor: c.wash, borderRadius: 22 }}
+    >
+      <Mark icon={Wallet} tone={c.blue} />
+      <View style={{ flex: 1, gap: 4 }}>
+        <T bold>{m(drawer(s, shift))} in the drawer</T>
+        <T size={14} muted>
+          Shift opened {new Date(shift.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+        </T>
+      </View>
+      <ChevronRight color={c.blue} size={20} />
+    </B>
+  )
+  if (!sales.length) {
+    const canExpand = page !== 'Today' && paid.length > 0
+    const pending = s.sales.some(x => !x.paid)
+    return (
+      <Page>
+        {periodPicker}
+        <EmptyState
+          scene="report"
+          title={copy(period === 'Today' ? 'emptyToday' : 'emptyPeriod')}
+          hint={copy(
+            canExpand ? 'otherPeriod' : pending ? 'pendingHint' : page === 'Books' ? 'accountsHint' : 'reportHint'
+          )}
+          action={
+            canExpand
+              ? { label: copy('allSales'), icon: BarChart3, on: () => Per('All sales') }
+              : pending
+                ? { label: copy('checkSales'), icon: ReceiptText, on: () => go('Sales') }
+                : orderAction(t)
+          }
+        />
+        {shiftCard}
+        {page === 'Today' && owner && <B soft icon={BarChart3} label="Reports" on={() => go('Reports')} />}
+      </Page>
+    )
+  }
   const cash = sales.reduce((a, x) => a + Math.min(x.cash, x.total), 0)
   const tax = sales.reduce((a, x) => a + x.tax, 0),
     tips = sales.reduce((a, x) => a + x.tip, 0)
@@ -682,14 +745,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
   )
   return (
     <Page>
-      {page !== 'Today' && (
-        <Pick
-          label="Period"
-          values={['Today', 'Last 7 days', 'Last 30 days', 'This month', 'All sales']}
-          value={period}
-          set={Per}
-        />
-      )}
+      {periodPicker}
       <View style={{ gap: 5 }}>
         <T muted center>
           {period === 'Today' ? 'Taken today' : period}
@@ -702,23 +758,7 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
         </T>
       </View>
       <B label={copy('start')} icon={Store} on={() => go(shift ? 'Counter' : 'Shift')} />
-      {page === 'Today' && shift && (
-        <B
-          quiet
-          label="View shift"
-          on={() => go('Shift')}
-          style={{ padding: 18, backgroundColor: c.wash, borderRadius: 22 }}
-        >
-          <Mark icon={Wallet} tone={c.blue} />
-          <View style={{ flex: 1, gap: 4 }}>
-            <T bold>{m(drawer(s, shift))} in the drawer</T>
-            <T size={14} muted>
-              Shift opened {new Date(shift.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
-            </T>
-          </View>
-          <ChevronRight color={c.blue} size={20} />
-        </B>
-      )}
+      {shiftCard}
       <View style={{ gap: 6 }}>
         <Row>
           <T style={{ flex: 1 }} bold size={19}>
