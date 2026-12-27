@@ -1,1 +1,10 @@
-{"buildCommand":"npm run build:holder","outputDirectory":"public","functions":{"api/store.ts":{"maxDuration":30}}}
+{
+  "buildCommand": "npm run build:service",
+  "outputDirectory": "public",
+  "functions": {
+    "api/store.js": {
+      "includeFiles": "dist/store.cjs",
+      "maxDuration": 30
+    }
+  }
+}

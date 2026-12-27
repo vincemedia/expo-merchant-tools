@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
-import handle from '../api/store'
+import handle from './handler'
 createServer((req, res) => {
   if (req.url === '/api/store') return void handle(req, res)
   if (req.method === 'GET' && (req.url === '/card.html' || req.url === '/card.js')) {

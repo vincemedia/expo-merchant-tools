@@ -1,4 +1,4 @@
-import { service, OrderRejected } from '../server/service'
+import { service, OrderRejected } from './service'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 export default async function handle(req: IncomingMessage & { body?: unknown }, res: ServerResponse) {
   res.setHeader('content-type', 'application/json')
