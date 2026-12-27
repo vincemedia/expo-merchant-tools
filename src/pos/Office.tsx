@@ -106,7 +106,18 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
   const m = (n: number) => money(n, s.config.currency),
     paid = s.sales.filter(x => x.paid)
   const today = paid.filter(x => new Date(x.at).toDateString() === new Date().toDateString()),
-    sales = period === 'Today' ? today : paid
+    sales =
+      period === 'Today'
+        ? today
+        : period === 'All sales'
+          ? paid
+          : paid.filter(x => {
+              const start = new Date()
+              start.setHours(0, 0, 0, 0)
+              if (period === 'This month') start.setDate(1)
+              else start.setDate(start.getDate() - (period === 'Last 7 days' ? 6 : 29))
+              return x.at >= start.getTime()
+            })
   const total = sales.reduce((a, x) => a + x.total, 0)
   const links: [PageName, typeof Store, boolean?][] = [
     ['Shift', Wallet],
@@ -118,7 +129,8 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
     ['Reports', BarChart3, true],
     ['Books', BookOpen, true],
     ['Audit', History, true],
-    ['Settings', Settings]
+    ['Settings', Settings],
+    ['Treasury', Wallet, true]
   ]
   if (page === 'Stock') return <Stock t={t} />
   if (page === 'Team') return <Team t={t} />
@@ -205,6 +217,59 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
         {!!t.b.lines.length && <T muted>Hold or complete your current order first.</T>}
       </Page>
     )
+  if (page === 'Treasury' && owner) {
+    const lots = paid.filter(x => x.tender === 'BSV')
+    const rows = lots.map(x => [
+      x.id,
+      new Date(x.at).toISOString(),
+      x.txid,
+      x.sats,
+      x.total - x.cash,
+      x.config.currency,
+      x.quote?.rate,
+      x.quote?.source
+    ])
+    return (
+      <Page>
+        <Box style={{ backgroundColor: c.wash }}>
+          <T muted>Accepted BSV · at sale rates</T>
+          <T bold size={34}>
+            {m(lots.reduce((a, x) => a + x.total - x.cash, 0))}
+          </T>
+          <T>{(lots.reduce((a, x) => a + x.sats, 0) / 1e8).toFixed(8)} BSV</T>
+          <T muted>
+            Sales recorded by this store. Your merchant wallet shows current holdings and confirmation status.
+          </T>
+        </Box>
+        <B label="Withdrawal requests" on={() => go('Requests')} />
+        <B
+          soft
+          label="Export BSV receipts"
+          on={() =>
+            void run(() =>
+              csv('bsv', [
+                ['sale', 'received', 'transaction', 'sats', 'value minor', 'currency', 'rate minor', 'source'],
+                ...rows
+              ])
+            )
+          }
+        />
+        {lots.map(x => (
+          <B key={x.id} label={'Receipt ' + x.id} soft on={() => t.receipt(x.id)}>
+            <View style={{ flex: 1 }}>
+              <T bold>
+                {m(x.total - x.cash)} · {x.sats} sat
+              </T>
+              <T muted size={14}>
+                {new Date(x.at).toLocaleString()}
+              </T>
+            </View>
+            <ChevronRight size={20} color={c.muted} />
+          </B>
+        ))}
+      </Page>
+    )
+  }
   if (page === 'Requests')
     return (
       <Page>
@@ -226,6 +291,30 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
               }
             />
           </Box>
+        )}
+        {owner && s.requests.length > 0 && (
+          <B
+            soft
+            label="Export requests"
+            on={() =>
+              void run(() =>
+                csv('requests', [
+                  ['id', 'type', 'status', 'sale', 'amount minor', 'currency', 'operator', 'date', 'reason'],
+                  ...s.requests.map(x => [
+                    x.id,
+                    x.sale ? 'refund' : 'withdrawal',
+                    'requested',
+                    x.sale,
+                    x.amount,
+                    s.config.currency,
+                    x.user,
+                    new Date(x.at).toISOString(),
+                    x.reason
+                  ])
+                ])
+              )
+            }
+          />
         )}
         {!s.requests.length && <T>No requests yet</T>}
         {s.requests.map(x => (
@@ -327,6 +416,10 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
   const cash = sales.reduce((a, x) => a + Math.min(x.cash, x.total), 0)
   const tax = sales.reduce((a, x) => a + x.tax, 0),
     tips = sales.reduce((a, x) => a + x.tip, 0)
+  const bands = [...new Set(sales.map(x => x.config.tax))].map(rate => {
+    const orders = sales.filter(x => x.config.tax === rate)
+    return { rate, net: orders.reduce((sum, x) => sum + x.subtotal, 0), tax: orders.reduce((sum, x) => sum + x.tax, 0) }
+  })
   const ledger = sales.flatMap(x =>
     [
       ['Cash', Math.min(x.cash, x.total), 0],
@@ -340,9 +433,16 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
   )
   return (
     <Page>
-      {page !== 'Today' && <Pick label="Period" values={['Today', 'All sales']} value={period} set={Per} />}
+      {page !== 'Today' && (
+        <Pick
+          label="Period"
+          values={['Today', 'Last 7 days', 'Last 30 days', 'This month', 'All sales']}
+          value={period}
+          set={Per}
+        />
+      )}
       <T muted center>
-        {period === 'Today' ? 'Taken today' : 'All sales'}
+        {period === 'Today' ? 'Taken today' : period}
       </T>
       <T size={44} bold center>
         {m(total)}
@@ -381,6 +481,33 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
           </Row>
         ))}
       </Box>
+      {page === 'Reports' && owner && (
+        <Box>
+          <T bold size={20}>
+            Tax by rate
+          </T>
+          {bands.map(b => (
+            <Row key={b.rate}>
+              <T style={{ flex: 1 }}>
+                {b.rate / 100}% · {m(b.net)} net
+              </T>
+              <T bold>{m(b.tax)}</T>
+            </Row>
+          ))}
+          <B
+            soft
+            label="Export tax summary"
+            on={() =>
+              void run(() =>
+                csv('tax', [
+                  ['period', 'currency', 'rate bps', 'net minor', 'tax minor'],
+                  ...bands.map(b => [period, s.config.currency, b.rate, b.net, b.tax])
+                ])
+              )
+            }
+          />
+        </Box>
+      )}
       {owner && (
         <>
           <B

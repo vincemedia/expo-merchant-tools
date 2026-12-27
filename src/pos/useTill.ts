@@ -13,6 +13,7 @@ export type PageName =
   | 'Stock'
   | 'Settings'
   | 'Reports'
+  | 'Treasury'
   | 'Books'
   | 'Loyalty'
   | 'Shift'

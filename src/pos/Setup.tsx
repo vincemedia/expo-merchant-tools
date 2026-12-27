@@ -69,7 +69,20 @@ export function Setup({ t }: { t: Till }) {
           <T center muted>
             Sales, stock and rewards in one till.
           </T>
-          {stored && <B label={'Unlock ' + stored.name} disabled={busy} on={() => void run(() => connect(stored))} />}
+          {stored &&
+            (selectedNetwork !== chain ? (
+              <B
+                label={'Switch wallet to ' + chain}
+                disabled={busy || !walletBuilt}
+                on={() => void run(() => switchNetwork(chain))}
+              />
+            ) : (
+              <B
+                label={walletBuilt ? 'Unlock ' + stored.name : 'Opening wallet…'}
+                disabled={busy || !walletBuilt}
+                on={() => void run(() => connect(stored))}
+              />
+            ))}
           <Box style={{ marginTop: 16 }}>
             <T bold size={21}>
               Set up this device
@@ -230,6 +243,27 @@ export function Team({ t }: { t: Till }) {
           })
         }
       />
+      <B
+        soft
+        label="Enable BSV on this owner till"
+        on={() =>
+          void t.run(async () => {
+            const info = await t.api.info(gateway)
+            check(info.user === t.user && info.owner === t.user, 'Owner wallet required')
+            if (info.cashier?.state !== 'active') {
+              const invite = await t.api.gateway<Signed<Invite>>(gateway, 'invite')
+              const v = await decodePos(encodePos(invite))
+              check(
+                v.payload.kind === 'invite' && v.payload.merchant === t.user && v.payload.chain === chain,
+                'Invalid invite'
+              )
+              await t.api.gateway(gateway, 'enroll', { invite: v.payload.id, name: t.s.config.name })
+              await t.api.gateway(gateway, 'approve', { cashier: t.user })
+            }
+            await load()
+          })
+        }
+      />
       {!!code && (
         <Box style={{ alignItems: 'center' }}>
           <PayQr value={code} level="Q" size={230} />
@@ -243,7 +277,7 @@ export function Team({ t }: { t: Till }) {
             {p.name} · {p.state}
           </T>
           <T size={13}>{p.identity}</T>
-          {p.state !== 'revoked' && (
+          {p.identity !== t.user && p.state !== 'revoked' && (
             <B
               label={p.state === 'active' && t.s.staff[p.identity] ? 'Revoke' : 'Approve'}
               on={() =>
