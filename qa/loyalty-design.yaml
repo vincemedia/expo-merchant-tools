@@ -1,0 +1,21 @@
+appId: com.vincemedia.merchanttools
+---
+- tapOn: "More"
+- tapOn: "Loyalty"
+- scrollUntilVisible:
+    element: "Edit programme"
+    direction: DOWN
+- tapOn: "Edit programme"
+- tapOn:
+    id: "pick-Card colour"
+- tapOn: "Plum"
+- assertVisible: "Card colour.*Plum"
+- tapOn:
+    id: "pick-Free product"
+- tapOn: "Flat white.*"
+- assertVisible: "Free product.*Flat white.*"
+- scrollUntilVisible:
+    element: "Save programme"
+    direction: DOWN
+- tapOn: "Save programme"
+- assertVisible: ".*for a free Flat white"

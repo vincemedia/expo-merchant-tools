@@ -8,7 +8,7 @@
 | Android debug build and iOS simulator build | Passed |
 | Final Expo Hermes exports for Android and iOS | Passed |
 | Jest | 168 suites, 1,845 tests passed. Includes inherited wallet tests adjusted for the archived routes and new app identity. |
-| POS and reward suite with PostgreSQL 16 | Seven tests passed, including concurrent stock changes, replay, permissions, invoice and receipt mismatches, capped signing, transfer ancestry and a stale credential. |
+| POS and reward suite with PostgreSQL 16 | Eight tests passed, including change and split calculations, concurrent stock changes, replay, permissions, invoice and receipt mismatches, capped signing, transfer ancestry and a stale credential. |
 | Bundled Vercel handler served locally over HTTP | Signed setup accepted, repeated nonce refused and GET returned 405. |
 | Local reference merchant controller | Signed invitations, approval, a QR-encodable invoice, BRC-29 output, sealed BSV frame and recovery after losing a settlement response passed. The wallet acceptor was a fixture. |
 | Desktop Collectibles parser | The local collectibles branch accepted the generated 1Sat image, title, collection and unlock instructions. |
@@ -18,6 +18,19 @@
 | iPad Air 11-inch simulator and Android tablet layout | Both kept products and basket visible together and recorded a €7.30 cash sale. Android used the dedicated emulator at 1920 × 1200 and 240 dpi. |
 
 The tests ran in stages. After a failure the affected steps were repeated from the saved state. Fixes included numeric focus and duplicate label targeting, a stray text node on checkout, keyboard obstruction, popover targeting, stale refresh results, lost-response reconciliation and handling a rejected cash sale. The development launcher occasionally covered controls. Its overlay was dismissed or moved on the dedicated targets. The final icon was added after the simulator builds. Native exports still report a Metro fallback to file resolution for a wallet dependency. Optional iOS signing frameworks were excluded after their binary manifest failed verification. The app uses the SDK implementation. Do not enable the binary pods without verifying their provenance.
+
+## UX follow-up · 27 December 2026
+
+All amounts below came from the local café demo. Dedicated targets ran alongside the existing development devices.
+
+| Device | Result |
+| --- | --- |
+| iPhone 16 | A fresh install completed the [README walkthrough](README.md#your-first-sale). Two cappuccinos and a flat white produced one €10.80 receipt with €2.80 cash and €8 in simulated BSV, then two stamps. A €5 sale paid with €10 left €15.80 in sales and €7.80 in the drawer. |
+| iPhone 16 | Reviewed Sales, Stock, More and dark mode. The programme editor saved Plum and Flat white from the colour and product popovers. |
+| iPad Air 11-inch | The side-by-side basket showed three drinks at €10.80. A €20 note produced €9.20 change. The sale completed and the counter reopened. |
+| Android phone, API 36 | Repeated checkout, discount, stock search, shift close and restart recovery. A €50 payment survived a force-stop, earned ten stamps and redeemed a cappuccino. Recording a €1 refund request and €2 withdrawal request left sales at €61.50. |
+
+The silent walkthrough uses real simulator screens and explanatory captions. It covers the demo only. The testnet and physical-device checks below remain open.
 
 ## Repeat the automated checks
 
@@ -56,6 +69,14 @@ Terminate only `com.vincemedia.merchanttools` on that device and reopen the same
 ```sh
 maestro --device "$DEVICE" test qa/recovery.yaml
 maestro --device "$DEVICE" test qa/requests.yaml
+```
+
+For the README example, use a separate fresh phone at setup. Run [the split payment flow](qa/split.yaml). It ends on Shift. Tap **Back**, then **Counter** to return to the counter before running [the programme editor flow](qa/loyalty-design.yaml). The second flow changes the free product, so run it separately from the cappuccino redemption test.
+
+```sh
+maestro --device "$FRESH_PHONE" test qa/split.yaml
+# Return to Counter.
+maestro --device "$FRESH_PHONE" test qa/loyalty-design.yaml
 ```
 
 On an independent tablet at setup or with an open demo shift and empty basket run `maestro --device "$TABLET" test qa/tablet.yaml`. The two-product total assumes the default cafe inventory and tax settings.
