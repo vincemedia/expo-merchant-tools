@@ -279,7 +279,7 @@ export function Payment({ t }: { t: Till }) {
   const totalsNow = totals(b, s.config),
     total = totalsNow.total
   const cashOnly = method === 'Cash'
-  let amounts
+  let amounts: ReturnType<typeof tenderAmounts> | undefined
   try {
     amounts = tenderAmounts(total, raw, cashOnly)
   } catch {
