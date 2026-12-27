@@ -113,6 +113,19 @@
           "value": "nosniff"
         }
       ]
+    },
+    {
+      "source": "/pay-button.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
     }
   ],
   "rewrites": [

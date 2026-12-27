@@ -22,3 +22,14 @@ Retry identical terms with the same location and external ID. A changed order re
 ## Payment trust
 
 Customers approve a BRC-29 output through their own BRC-100 wallet. The served page can exercise granted permissions, so protect the publishing account and origin. The store saves the submitted frame before contacting the gateway. A retry asks for the existing receipt first and can submit only the saved frame. Acceptance requires a signed receipt from the pinned merchant for the same invoice, satoshis and transaction, plus an independent BSV Broadcaster read of that transaction at SEEN_ON_NETWORK or later with no competing transaction. This zero-confirmation policy excludes miner collusion. Review the [wallet and recovery limits](integrations.md#wallet-compatibility) before piloting.
+
+## Embed the storefront button
+
+Serve the script from your checkout origin. Add this to the shop cart page.
+
+```html
+<script defer src="https://pay.example.com/pay-button.js"></script>
+<pay-with-bsv endpoint="/checkout/bsv"></pay-with-bsv>
+```
+
+Wire the shop route to [beginCheckout](../examples/storefront.ts). Pass the configured shop origin, an authenticated cart loader and a function that persists the payment ID on the order. The button posts an empty JSON object with a custom header, disables duplicate clicks and only opens a checkout at the script's origin. Apply your existing CSRF protection and keep cross-origin requests disabled on the cart route.
