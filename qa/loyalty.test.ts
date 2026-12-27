@@ -158,3 +158,30 @@ test('saved loyalty updates bind both encodings, the issuer, funding and stamp c
   assert.throws(() => checkSavedUpdate(saved, recipient, fund))
   assert.throws(() => checkSavedUpdate(saved, issuer, tx.id('hex') + '.1'))
 })
+
+test('wallet and chain round trips retain the card metadata even after a transfer with unrelated output zero', async () => {
+  const key = PrivateKey.fromRandom(),
+    pub = key.toPublicKey().toString()
+  const mint = new Transaction()
+  mint.addOutput({ satoshis: 1, lockingScript: ordinal(pub, card, 11) })
+  mint.addOutput({ satoshis: 1, lockingScript: ordinal(pub, card) })
+  const other = new Transaction()
+  other.addOutput({ satoshis: 1, lockingScript: new P2PKH().lock(key.toAddress()) })
+  const moved = new Transaction()
+  moved.addInput({ sourceTransaction: other, sourceOutputIndex: 0, unlockingScriptTemplate: new P2PKH().unlock(key) })
+  moved.addInput({ sourceTransaction: mint, sourceOutputIndex: 1, unlockingScriptTemplate: new P2PKH().unlock(key) })
+  moved.addOutput({ satoshis: 1, lockingScript: new P2PKH().lock(key.toAddress()) })
+  moved.addOutput({ satoshis: 1, lockingScript: ordinal(pub, card) })
+  await moved.sign()
+  const result = await balance({ tx: Transaction.fromHex(moved.toHex()), index: 1 }, card.serial, {
+    load: async id => {
+      if (id === other.id('hex')) return other
+      assert.equal(id, mint.id('hex'))
+      return Transaction.fromHex(mint.toHex())
+    },
+    unspent: async () => {},
+    spent: async () => null
+  })
+  assert.equal(result.shop, card.shop)
+  assert.equal(result.points, 11)
+})

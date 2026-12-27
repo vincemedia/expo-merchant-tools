@@ -1,4 +1,4 @@
-import { Transaction, Utils, type Script } from '@bsv/sdk'
+import { Transaction, Utils, Script } from '@bsv/sdk'
 import { check } from '../store'
 import type { Coin } from './token'
 
@@ -38,8 +38,19 @@ export function cardLock(script: Script) {
   )
   return Utils.toHex(a[10].data)
 }
-function metadata(script: Script) {
-  const chunks = script.chunks.slice(16)
+export function metadata(script: Script) {
+  // Binary scripts from wallets and chain data fold the entire top-level
+  // OP_RETURN suffix into one chunk. Fresh ASM scripts keep the pushes apart.
+  const tail = script.chunks[13]
+  check(tail?.op === 106, 'Missing card data')
+  const map = tail.data ? Script.fromBinary(tail.data).chunks : script.chunks.slice(14)
+  check(
+    Utils.toUTF8(map[0]?.data ?? []) === '1PuQa7K62MiKCtssSLKy1kh56WWU7MtUR5' &&
+      Utils.toUTF8(map[1]?.data ?? []) === 'SET' &&
+      map.length % 2 === 0,
+    'Invalid card data'
+  )
+  const chunks = map.slice(2)
   const fields: Record<string, string> = Object.create(null)
   for (let i = 0; i < chunks.length; i += 2) {
     fields[Utils.toUTF8(chunks[i].data ?? [])] = Utils.toUTF8(chunks[i + 1]?.data ?? [])
@@ -116,12 +127,15 @@ export async function trace(coin: Coin, load: (id: string) => Promise<Transactio
 // Independently resolve the customer's balance without the merchant API.
 export async function balance(coin: Coin, serial: string, api: ReturnType<typeof lookup>) {
   await api.unspent(coin)
-  let tx = await trace(
-    coin,
-    api.load,
-    ({ tx, index }) =>
-      index === 1 && tx.outputs[0]?.satoshis === 1 && metadata(tx.outputs[0].lockingScript).card === serial
-  )
+  let tx = await trace(coin, api.load, ({ tx, index }) => {
+    if (index !== 1 || tx.outputs[0]?.satoshis !== 1) return false
+    // An intermediate transfer may put an unrelated output in slot zero.
+    try {
+      return metadata(tx.outputs[0].lockingScript).card === serial
+    } catch {
+      return false
+    }
+  })
   const issuer = cardLock(tx.outputs[0].lockingScript)
   for (let n = 0; n < 100; n++) {
     const out = tx.outputs[0],
@@ -131,11 +145,20 @@ export async function balance(coin: Coin, serial: string, api: ReturnType<typeof
         cardLock(out.lockingScript) === issuer &&
         fields.card === serial &&
         /^\d+$/.test(fields.stamps) &&
-        /^\d+$/.test(fields.goal),
+        Number.isSafeInteger(Number(fields.stamps)) &&
+        /^\d+$/.test(fields.goal) &&
+        Number(fields.goal) >= 2 &&
+        Number(fields.goal) <= 30,
       'Invalid reward state'
     )
     const next = await api.spent({ tx, index: 0 })
-    if (!next) return { points: Number(fields.stamps), goal: Number(fields.goal), txid: tx.id('hex') }
+    if (!next)
+      return {
+        points: Number(fields.stamps),
+        goal: Number(fields.goal),
+        txid: tx.id('hex'),
+        shop: fields.collection?.slice(0, 80)
+      }
     const update = await api.load(next),
       first = update.inputs[0]
     check(
