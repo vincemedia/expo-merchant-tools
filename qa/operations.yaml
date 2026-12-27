@@ -23,14 +23,17 @@ appId: com.vincemedia.merchanttools
 - tapOn:
     id: "input-Name"
 - inputText: "Short black"
+- tapOn: "Done editing"
 - tapOn:
     id: "input-Price"
 - eraseText: 6
 - inputText: "2.50"
+- tapOn: "Done editing"
 - tapOn:
     id: "input-Stock"
 - eraseText: 3
 - inputText: "8"
+- tapOn: "Done editing"
 - tapOn: "Save product"
 - tapOn: "Back"
 - tapOn: "Counter"

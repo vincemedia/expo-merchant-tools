@@ -6,6 +6,7 @@ import {
   TextInput,
   Pressable,
   Modal,
+  KeyboardAvoidingView,
   Platform,
   useWindowDimensions,
   AccessibilityInfo,
@@ -203,9 +204,25 @@ export function Field({
   const input = React.useRef<TextInput>(null)
   return (
     <View style={{ gap: 6 }}>
-      <Pressable accessible={false} onPress={() => input.current?.focus()}>
-        <T size={14} muted>{label}</T>
-      </Pressable>
+      <Row>
+        <Pressable style={{ flex: 1 }} accessible={false} onPress={() => input.current?.focus()}>
+          <T size={14} muted>
+            {label}
+          </T>
+        </Pressable>
+        {focus && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Done editing"
+            hitSlop={9}
+            onPress={() => input.current?.blur()}
+          >
+            <T size={14} color={c.blue} bold>
+              Done
+            </T>
+          </Pressable>
+        )}
+      </Row>
       <TextInput
         ref={input}
         testID={'input-' + label}
@@ -267,7 +284,8 @@ export function Sheet({ title, close, children }: { title: string; close: () => 
     safe = useSafeAreaInsets()
   return (
     <Modal visible transparent animationType="fade" onRequestClose={close}>
-      <View
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{
           flex: 1,
           justifyContent: 'center',
@@ -295,7 +313,7 @@ export function Sheet({ title, close, children }: { title: string; close: () => 
             {children}
           </ScrollView>
         </Box>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   )
 }
