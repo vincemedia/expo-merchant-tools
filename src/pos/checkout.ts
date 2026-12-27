@@ -11,3 +11,10 @@ export function tenderAmounts(total: number, text: string, cashOnly: boolean) {
   const cash = text.trim() ? parseAmount(text) : cashOnly ? total : 0
   return { cash, due: Math.max(total - cash, 0), change: Math.max(cash - total, 0) }
 }
+
+// Shortcuts set a fixed amount, so editing the order later cannot silently
+// raise an approved discount or tip.
+export function adjustmentAmount(gross: number, discount: number, kind: 'Discount' | 'Tip', percent: number) {
+  const basis = kind === 'Discount' ? gross : gross - discount
+  return Math.round((basis * percent) / 100)
+}

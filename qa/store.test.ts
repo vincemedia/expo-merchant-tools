@@ -74,7 +74,7 @@ test('owner permissions, audit and revocation', () => {
   assert.throws(() => send({ type: 'hold', name: 'test', basket }, key))
 })
 
-import { cashSuggestions, tenderAmounts } from '../src/pos/checkout'
+import { adjustmentAmount, cashSuggestions, tenderAmounts } from '../src/pos/checkout'
 test('quick cash, exact change and split amounts stay in integer minor units', () => {
   assert.deepEqual(cashSuggestions(650), [1000, 2000])
   assert.deepEqual(cashSuggestions(1000), [1500, 2000])
@@ -96,4 +96,16 @@ test('live tills and practice reject other cryptocurrency tenders', () => {
       false
     )
   }
+})
+
+test('discount shortcuts round once, tips use discounted items and totals use shop tax rules', () => {
+  const gross = 350
+  const discount = adjustmentAmount(gross, 90, 'Discount', 15)
+  assert.equal(discount, 53)
+  assert.equal(adjustmentAmount(gross, discount, 'Discount', 0), 0)
+  const tip = adjustmentAmount(gross, discount, 'Tip', 10)
+  assert.equal(tip, 30)
+  const b = { ...empty(), lines: [{ ...menu[0], qty: 1 }], discount, tip }
+  assert.equal(totals(b, fresh().config).total, 327)
+  assert.equal(totals(b, { ...fresh().config, included: false }).total, 354)
 })

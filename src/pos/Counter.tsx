@@ -1,4 +1,5 @@
 import { copy } from '../i18n/merchant'
+import { adjustmentAmount } from './checkout'
 import { ProductLabel } from './ProductLabel'
 import { looksLikeLink, readLabel, sameBarcode, unitKey, type Passport } from './passport'
 import { ProductMark } from './marks'
@@ -76,7 +77,22 @@ export function Counter({ t }: { t: Till }) {
   const m = (n: number) => money(n, s.config.currency),
     sum = totals(b, s.config),
     count = b.lines.reduce((a, l) => a + l.qty, 0)
+  const [shortcut, selectShortcut] = useState<number>()
+  const adjustment = dialog === 'Discount' || dialog === 'Tip' ? dialog : undefined
+  const preview = (() => {
+    if (!adjustment) return
+    try {
+      const amount = parseAmount(value)
+      if (adjustment === 'Discount' && amount > sum.gross) return
+      const next = { ...b, [adjustment === 'Discount' ? 'discount' : 'tip']: amount }
+      return { next, amount, total: totals(next, s.config).total }
+    } catch {
+      return
+    }
+  })()
   const open = (k: string, v = '') => {
+    t.fail('')
+    selectShortcut(undefined)
     show(k)
     V(v)
   }
@@ -489,33 +505,68 @@ export function Counter({ t }: { t: Till }) {
       ) : (
         !!dialog && (
           <Sheet title={dialog} close={() => show('')}>
-            {dialog === 'Tip' && (
-              <Row>
-                {[0, 10, 20].map(v => (
-                  <B
-                    soft
-                    key={v}
-                    label={v + '%'}
-                    on={() => V((Math.round(((sum.gross - b.discount) * v) / 100) / 100).toFixed(2))}
-                  />
-                ))}
-              </Row>
+            {adjustment && (
+              <>
+                <T muted>
+                  {adjustment === 'Discount' ? 'Items' : 'After discount'} ·{' '}
+                  {m(adjustment === 'Discount' ? sum.gross : sum.gross - b.discount)}
+                </T>
+                <Row style={{ gap: 8 }}>
+                  {[0, 5, 10, 15, 20].map(percent => {
+                    const amount = adjustmentAmount(sum.gross, b.discount, adjustment, percent)
+                    const selected = shortcut === percent
+                    return (
+                      <B
+                        key={percent}
+                        soft={!selected}
+                        selected={selected}
+                        style={{ flex: 1, minWidth: 42, paddingHorizontal: 2 }}
+                        label={percent ? percent + '%' : 'Clear'}
+                        on={() => {
+                          Keyboard.dismiss()
+                          selectShortcut(percent)
+                          V((amount / 100).toFixed(2))
+                        }}
+                      />
+                    )
+                  })}
+                </Row>
+              </>
             )}
             <Field
               label={dialog === 'Hold order' ? 'Order name' : dialog === 'Void order' ? 'Reason' : s.config.currency}
               numeric={['Tip', 'Discount'].includes(dialog)}
               value={value}
-              set={V}
+              set={v => {
+                selectShortcut(undefined)
+                V(v)
+              }}
             />
+            {adjustment &&
+              (preview ? (
+                <Row style={{ justifyContent: 'space-between' }}>
+                  <T muted>New total</T>
+                  <T bold size={23}>
+                    {m(preview.total)}
+                  </T>
+                </Row>
+              ) : (
+                !!value && (
+                  <T color={c.red}>
+                    {adjustment === 'Discount'
+                      ? 'Enter a discount from ' + m(0) + ' to ' + m(sum.gross) + '.'
+                      : copy('invalidAmount')}
+                  </T>
+                )
+              ))}
             <B
               label={copy('apply')}
-              disabled={!value.trim()}
+              disabled={t.busy || !value.trim() || (!!adjustment && !preview)}
               on={() =>
                 void t.run(async () => {
-                  if (dialog === 'Tip' || dialog === 'Discount') {
-                    const next = { ...b, [dialog === 'Tip' ? 'tip' : 'discount']: parseAmount(value) }
-                    totals(next, s.config)
-                    basket(next)
+                  if (adjustment) {
+                    if (!preview) return
+                    basket(preview.next)
                   } else {
                     await t.submit(
                       dialog === 'Hold order'
