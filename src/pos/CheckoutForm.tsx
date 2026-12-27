@@ -35,7 +35,8 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
   const method = free || localCash ? 'Cash' : chosen
   const cashOnly = method === 'Cash'
   const split = splitOpen && !cashOnly
-  const wide = width >= 760 && !split
+  const tablet = width >= 760
+  const sideBySide = tablet && !split
   // Back returns to the method picker with a draft. It cannot submit a full
   // payment over a partial cash amount, even if the customer changes their tip.
   const resume = !split && !cashOnly && raw !== ''
@@ -123,7 +124,7 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
         {m(total)}
       </T>
       {!resume && rate}
-      {wide ? (
+      {sideBySide ? (
         <>
           {children}
           {customer}
@@ -298,14 +299,14 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
   }
   return (
     <View style={{ flex: 1, flexDirection: 'row', width: '100%', maxWidth: split ? 540 : 1140, alignSelf: 'center' }}>
-      {wide && (
+      {sideBySide && (
         <View style={{ flex: 1 }}>
           <Page style={{ paddingRight: 4 }}>{order}</Page>
         </View>
       )}
-      <View style={{ flex: wide ? 1.24 : 1 }}>
-        <Page key={split ? 'split' : 'review'} fit={wide} style={{ paddingBottom: wide ? 10 : 18, gap: 12 }}>
-          {!wide && !split && order}
+      <View style={{ flex: sideBySide ? 1.24 : 1 }}>
+        <Page key={split ? 'split' : 'review'} fit={tablet} style={{ paddingBottom: tablet ? 10 : 18, gap: 12 }}>
+          {!tablet && !split && order}
           {reconnect && <T>{copy('reconnectOrderHint')}</T>}
           {free ? (
             <Box>
@@ -339,9 +340,9 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
             paddingHorizontal: 16,
             paddingVertical: 10,
             backgroundColor: c.card,
-            borderTopWidth: wide ? 0 : 1,
+            borderTopWidth: tablet ? 0 : 1,
             borderColor: c.edge,
-            ...(wide && {
+            ...(tablet && {
               width: 'auto',
               alignSelf: 'stretch',
               marginHorizontal: 16,
