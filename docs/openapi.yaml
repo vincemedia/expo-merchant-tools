@@ -1,0 +1,210 @@
+openapi: 3.1.0
+info:
+  title: Merchant Tools POS
+  version: 1.0.0
+  description: BSV payments for a single merchant and network. Amounts are integer minor units. Times are Unix milliseconds.
+servers:
+  - url: /api/v1
+security:
+  - token: []
+paths:
+  /payments:
+    post:
+      operationId: createPayment
+      description: Repeating a location and order returns the existing payment. Changing its terms returns 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Order'}
+      responses:
+        '200': {$ref: '#/components/responses/Payment'}
+        default: {$ref: '#/components/responses/Failure'}
+    get:
+      operationId: reconcile
+      description: Filter by last update using an inclusive start and exclusive end. Totals cover all accepted matches across pages.
+      parameters:
+        - {in: query, name: locationId, schema: {type: string}}
+        - {in: query, name: from, schema: {type: integer, minimum: 0}}
+        - {in: query, name: until, schema: {type: integer, minimum: 1}}
+        - {in: query, name: after, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Up to 100 matches
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [payments, totals]
+                properties:
+                  next: {type: string, format: uuid}
+                  payments: {type: array, items: {$ref: '#/components/schemas/Payment'}}
+                  totals:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        locationId: {type: string}
+                        currency: {type: string}
+                        count: {type: integer}
+                        amount: {type: string}
+                        sats: {type: string}
+        default: {$ref: '#/components/responses/Failure'}
+  /lookup:
+    get:
+      operationId: recover
+      parameters:
+        - {in: query, name: locationId, required: true, schema: {type: string}}
+        - {in: query, name: externalOrderId, required: true, schema: {type: string}}
+      responses:
+        '200': {$ref: '#/components/responses/Payment'}
+        default: {$ref: '#/components/responses/Failure'}
+  /payments/{id}:
+    get:
+      operationId: getPayment
+      parameters: [{$ref: '#/components/parameters/id'}]
+      responses:
+        '200': {$ref: '#/components/responses/Payment'}
+        default: {$ref: '#/components/responses/Failure'}
+  /payments/{id}/cancel:
+    post:
+      operationId: cancelPayment
+      description: Only unclaimed requests can be cancelled by an external POS.
+      parameters: [{$ref: '#/components/parameters/id'}]
+      responses:
+        '200': {$ref: '#/components/responses/Payment'}
+        default: {$ref: '#/components/responses/Failure'}
+  /events:
+    get:
+      operationId: deliveries
+      parameters:
+        - {in: query, name: paymentId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Event snapshots with attempt history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    event: {$ref: '#/components/schemas/PaymentEvent'}
+                    attempts: {type: integer}
+                    delivered: {type: [string, 'null']}
+                    error: {type: [string, 'null']}
+                    history:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          at: {type: integer}
+                          status: {type: integer}
+        default: {$ref: '#/components/responses/Failure'}
+  /events/{id}/replay:
+    post:
+      operationId: replay
+      description: Admin only. Requeues the original event ID and preserves attempt history.
+      parameters: [{$ref: '#/components/parameters/id'}]
+      responses:
+        '200':
+          description: Replay queue result
+          content:
+            application/json:
+              schema: {type: object, properties: {queued: {type: boolean}}}
+        default: {$ref: '#/components/responses/Failure'}
+  /dispatch:
+    post:
+      operationId: dispatch
+      description: Admin only. Run periodically from a trusted scheduler.
+      responses:
+        '200':
+          description: Number of attempted event deliveries
+          content:
+            application/json:
+              schema: {type: object, properties: {processed: {type: integer}}}
+        default: {$ref: '#/components/responses/Failure'}
+webhooks:
+  payment:
+    post:
+      security: []
+      description: Verify HMAC-SHA256 of the timestamp in seconds, a dot and the exact body bytes with WEBHOOK_SECRET.
+      parameters:
+        - {in: header, name: X-MT-Time, required: true, schema: {type: string}}
+        - {in: header, name: X-MT-Signature, required: true, schema: {type: string}}
+        - {in: header, name: X-MT-ID, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PaymentEvent'}
+      responses:
+        '204': {description: Accepted and persisted}
+components:
+  securitySchemes:
+    token: {type: http, scheme: bearer}
+  parameters:
+    id: {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+  responses:
+    Payment:
+      description: Current payment
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Payment'}
+    Failure:
+      description: Invalid request, credentials, location, state conflict or unavailable service
+      content:
+        application/json:
+          schema: {type: object, properties: {error: {type: string}}}
+  schemas:
+    Order:
+      type: object
+      required: [externalOrderId, locationId, amount, currency]
+      additionalProperties: false
+      properties:
+        locationId: {type: string, pattern: '^[A-Za-z0-9-]{1,80}$'}
+        externalOrderId: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$'}
+        amount: {type: integer, minimum: 1, maximum: 100000000}
+        currency: {enum: [EUR, USD, GBP, CHF, CAD, AUD]}
+        productIds: {type: array, maxItems: 200, items: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$'}}
+    Payment:
+      type: object
+      required: [id, status, mode, network, locationId, externalOrderId, currency, amount, createdAt, updatedAt]
+      properties:
+        id: {type: string, format: uuid}
+        status: {enum: [requested, pending, accepted, cancelled]}
+        mode: {enum: [terminal, integrated]}
+        network: {enum: [main, test]}
+        locationId: {type: string}
+        externalOrderId: {type: string}
+        productIds: {type: array, items: {type: string}}
+        currency: {type: string}
+        amount: {type: integer}
+        createdAt: {type: integer}
+        updatedAt: {type: integer}
+        saleId: {type: string}
+        invoice: {type: string}
+        txid: {type: string}
+        sats: {type: integer}
+        rate: {type: integer}
+        source: {type: string}
+        receipt:
+          type: object
+          properties:
+            identityKey: {type: string}
+            signature: {type: array, items: {type: integer, minimum: 0, maximum: 255}}
+            payload:
+              type: object
+              properties:
+                invoice: {type: string}
+                txid: {type: string}
+                status: {const: accepted}
+                amount: {type: integer}
+    PaymentEvent:
+      type: object
+      required: [version, id, type, payment]
+      properties:
+        version: {const: 1}
+        id: {type: string, format: uuid}
+        type: {enum: [payment.requested, payment.pending, payment.accepted, payment.cancelled]}
+        payment: {$ref: '#/components/schemas/Payment'}

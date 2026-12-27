@@ -1,0 +1,5 @@
+export * from '../../src/pos/rewards/token'
+export * from '../../src/pos/rewards/chain'
+export * from '../../src/pos/rewards/claim'
+export * from '../../src/pos/rewards/reference'
+export * from '../../src/pos/rewards/handoff'

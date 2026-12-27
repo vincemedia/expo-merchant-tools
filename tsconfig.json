@@ -7,6 +7,16 @@
     "ignoreDeprecations": "6.0",
     "types": ["jest", "node"]
   },
-  "include": ["app", "src", "server", "holder", "qa/*.ts", "__tests__"],
+  "include": [
+    "app",
+    "src",
+    "server",
+    "holder",
+    "qa/*.ts",
+    "__tests__",
+    "packages/*/index.ts",
+    "examples",
+    "qa/simulator"
+  ],
   "exclude": ["node_modules", "ios", "android", "qa/results"]
 }
