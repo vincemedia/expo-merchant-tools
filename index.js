@@ -1,5 +1,5 @@
 /**
- * Entry point for the BSV Wallet app.
+ * Merchant Tools uses the wallet’s platform bootstrap.
  *
  * The same native crypto bootstrap as the existing app's /index.js: the shared
  * wallet core (and the patched @bsv/sdk) expect these seams to be installed

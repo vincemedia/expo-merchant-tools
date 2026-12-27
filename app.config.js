@@ -4,6 +4,7 @@ if (!['mainnet', 'testnet'].includes(network)) throw Error('Invalid BSV_NETWORK'
 module.exports = {
   name: 'Merchant Tools',
   slug: 'expo-merchant-tools',
+  icon: './assets/merchant-tools.png',
   scheme: 'merchanttools',
   version: '0.1.0',
   userInterfaceStyle: 'automatic',
