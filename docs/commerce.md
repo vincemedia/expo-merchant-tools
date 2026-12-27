@@ -17,7 +17,7 @@ const { payment, url } = await merchant.createCheckout({
 // Save payment.id before redirecting the buyer to url.
 ```
 
-Retry identical terms with the same location and external ID. A changed order returns 409. An expired, unsubmitted quote can be refreshed by repeating creation. The previous link stops working when the invoice changes. A submitted order keeps its original transaction. Use `refreshCheckout(id)` for recovery and `cancel(id)` to close an unsubmitted checkout. The return link alone never cancels an order. Always check the signed event and re-read the payment on the server. Match its ID, order, network, location, amount, currency and accepted status before fulfilling once. See [webhook example](../examples/webhook.ts). Retain external receipts and accounting entries in your existing system.
+Retry identical terms with the same location and external ID. A changed order returns 409. An expired, unsubmitted quote can be refreshed by repeating creation. The previous link stops working when the invoice changes. A submitted order keeps its original transaction. Use `refreshCheckout(id)` for recovery and `cancel(id)` to close an unsubmitted checkout. The return link alone never cancels an order. Always check the signed event and re-read the payment on the server. Match its ID, order, network, location, amount, currency and accepted status before fulfilling once. Use [acceptHostedOrder](../examples/storefront.ts) in your payment.accepted handler. The [HTTP listener example](../examples/webhook.ts) shows how to pass the raw body and headers to handleWebhook. Its own order handler is for integrated tills. Retain external receipts and accounting entries in your existing system.
 
 ## Payment trust
 

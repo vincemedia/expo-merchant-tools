@@ -1,4 +1,5 @@
 // This process is only launched by the disposable local sandbox. No production imports it.
+import { acceptHostedOrder } from '../../examples/storefront'
 import { serveAsset } from '../../server/assets'
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
@@ -57,8 +58,33 @@ async function main() {
   })
   const events = new Set<string>(),
     seen = new Set<string>()
+  const orders = new Map<string, string>()
+  const createOrder = async (terms: {
+    locationId: string
+    externalOrderId: string
+    currency: string
+    amount: number
+  }) => {
+    const created = await shop.createCheckout(terms)
+    orders.set(created.payment.id, terms.externalOrderId)
+    return created
+  }
   shop.on('payment.accepted', async p => {
-    events.add(p.id)
+    await acceptHostedOrder(
+      shop,
+      p,
+      {
+        externalOrderId: orders.get(p.id)!,
+        locationId: 'web',
+        network: 'test',
+        paymentId: p.id,
+        amount: 1080,
+        currency: 'EUR'
+      },
+      async id => {
+        events.add(id)
+      }
+    )
   })
   const gateway = new PosService({
     merchant,
@@ -183,7 +209,7 @@ async function main() {
         if (req.url === '/demo/create')
           return res.end(
             JSON.stringify(
-              await shop.createCheckout({
+              await createOrder({
                 locationId: 'web',
                 externalOrderId: randomUUID(),
                 currency: 'EUR',
@@ -215,9 +241,9 @@ async function main() {
       currency: 'EUR',
       amount: 1080
     }
-    const firstLink = await shop.createCheckout(terms)
+    const firstLink = await createOrder(terms)
     await client`UPDATE mt_checkouts SET expires=0 WHERE payment_id=${firstLink.payment.id}`
-    const order = await shop.createCheckout(terms)
+    const order = await createOrder(terms)
     assert.equal(order.payment.id, firstLink.payment.id)
     assert.notEqual(order.url, firstLink.url)
     assert.equal(
@@ -234,6 +260,16 @@ async function main() {
     assert.equal((await pay(key)).status, 'accepted')
     assert.equal((await pay(key)).status, 'accepted')
     assert(events.has(order.payment.id) && seen.size === 1)
+    const accepted = await shop.getPayment(order.payment.id)
+    await assert.rejects(
+      acceptHostedOrder(
+        shop,
+        accepted,
+        { ...terms, paymentId: accepted.id, network: 'test', amount: 1079 },
+        async () => {}
+      ),
+      /Reconcile/
+    )
     process.env.SETTLEMENT_ORIGIN = 'https://settlement.invalid'
     process.env.SETTLEMENT_TOKEN = randomUUID()
     const { syncSettlements } = await import('../../server/settlements')
