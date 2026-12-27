@@ -8,7 +8,7 @@ Keep the private repository at `vincemedia/expo-merchant-tools`. Work in small c
 
 ## 1. Payment scope
 
-Accept real incoming BSV payments at checkout. Cashiers record cash sales. Simulate other payment providers and clearly distinguish simulated activity from real payments.
+BSV is the only supported cryptocurrency in the shop and café. Accept incoming BSV payments through the merchant gateway and let cashiers record cash. Keep the simulated card terminal in the café only. See [the product passport, payment and receipt decisions](passports-and-pos.md).
 
 ## 2. Merchant and cashier access
 

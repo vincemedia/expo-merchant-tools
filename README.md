@@ -164,10 +164,18 @@ Practise a cash sale, BSV acceptance, an interrupted payment and a drawer count 
 | Take exact cash | Choose **Cash → Exact**. For a larger note, tap the amount or type it to see change. |
 | Finish the shift | **More → Shift**. Count the drawer, enter the actual amount and tap **Close and lock**. |
 
+### Check a product passport
+
+1. In **More → Stock**, save the product’s barcode or paste its GS1 Digital Link into **Barcode**. Stock keeps the model number (GTIN).
+2. Scan a label at the counter, or paste its link into search and tap **Review product link**. For a practice sale, save barcode `09522156492290` on a new product and enter `01/09522156492290/21/792B7797E3D8` in search.
+3. Check the name and price. If there’s a serial on the item, type it exactly as printed. A mismatch blocks **Add labelled item**. Scan each serialised unit separately. A regular catalogue tap records quantity only.
+
+The till checks the GTIN check digit and the catalogue match locally. Anyone can copy a label. For evidence about the product, tap **Check history with BSV**. This sends the product link, including any serial, to the external verifier. You can reopen it from **Payment details** later. See [supported labels and verifier comparison](docs/design/passports-and-pos.md).
+
 ### Accept BSV
 
 1. Review the fiat total, BSV amount, quote source and countdown. Refresh an expired quote. The amount rounds up to whole satoshis.
-2. Tap **Request BSV**. The customer scans the signed invoice and approves the purchase in a compatible wallet.
+2. Tap **Request BSV**. The customer scans the signed invoice and approves the purchase in a compatible wallet. **Time left to pay** uses whichever expires first, the quote or the invoice.
 3. Tap **Scan customer payment**. Scan the returned code, keeping the camera steady if the code is animated.
 4. Wait for the paid receipt on the till before handing over goods. The store checks the signed receipt and independently verifies the transaction status. The customer's screen alone cannot confirm merchant acceptance.
 
@@ -179,7 +187,7 @@ Practise a cash sale, BSV acceptance, an interrupted payment and a drawer count 
 | --- | --- |
 | Reservation pending | Retry the reservation. Wait for the invoice before asking the customer to pay. |
 | Quote expired before submission | Cancel the unpaid invoice and review a new quote. |
-| Awaiting merchant confirmation | **Retry confirmation** checks the existing invoice and reuses the saved submission if needed. |
+| Awaiting merchant confirmation | Keep the till open. It checks up to five times for a signed receipt. These checks never resubmit a payment. **Retry confirmation** checks the original invoice and can resend the saved submission if needed. |
 | Payment received · Till update pending | The gateway accepted the payment. Keep the order open. Retry confirmation to check the network and finish the store update. |
 | Waiting for network verification | Keep the goods at the counter. Retry confirmation for this transaction. If it persists, have the owner check that the gateway and store use the same broadcaster. |
 | Check transaction with the owner | Pause the sale and reconcile the gateway and network records. Never ask for a replacement payment based on this message. |
@@ -199,7 +207,9 @@ If the original device is lost or a payment stays unresolved, ask the owner to r
 <tr><th>Cash and change</th><th>Today</th><th>Find a receipt</th></tr>
 </table>
 
-- **Sales** finds a receipt by product, amount, payment method, order number, invoice or transaction ID. Open it to share a copy or expand **Payment details**.
+- **Receipt QR** shows a code for a paid order. In **Sales**, scan the code or paste the last line of a shared receipt into **Find receipt**. The code only finds an order the operator can already see in this shop. It cannot authorise a payment or refund.
+- **Filter sales** by payment status, tender, split payments or refund requests. Search by product, GTIN, serial, amount, payment method, order number, invoice or transaction ID.
+- For a live BSV sale, open **Payment details → Check BSV status** to see whether the network has seen or mined the transaction. This leaves the original receipt unchanged.
 - **Request a refund** records an amount and reason against a paid receipt. Previous requests reduce the amount still available to request. The original sale and totals stay intact.
 - **Reports** groups sales by period and tax rate. **Books** shows the journal. **Treasury** shows accepted BSV at the original sale rates. Check the merchant wallet for current holdings and confirmation status.
 - **Requests** records an owner withdrawal request and shows the request history. No request sends money. The [staff payout proposal](docs/design/staff-payouts.md) explains the deferred workflow.
