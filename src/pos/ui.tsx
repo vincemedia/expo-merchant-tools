@@ -15,7 +15,7 @@ import {
   type ViewStyle,
   type TextStyle
 } from 'react-native'
-import { Check, ChevronDown, X, type LucideIcon } from 'lucide-react-native'
+import { Check, ChevronDown, ChevronUp, X, type LucideIcon } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { haptics } from '../ui/haptics'
 export const light = {
@@ -134,6 +134,7 @@ export function B({
   style,
   children,
   selected,
+  expanded,
   alert
 }: {
   label: string
@@ -144,6 +145,7 @@ export function B({
   quiet?: boolean
   disabled?: boolean
   selected?: boolean
+  expanded?: boolean
   alert?: boolean
 } & Kids) {
   const c = useColors(),
@@ -154,7 +156,7 @@ export function B({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={hint}
-      accessibilityState={{ disabled, selected }}
+      accessibilityState={{ disabled, selected, expanded }}
       disabled={disabled}
       onFocus={() => set(true)}
       onBlur={() => set(false)}
@@ -194,6 +196,28 @@ export function B({
         </>
       )}
     </Pressable>
+  )
+}
+export function Disclosure({ label, children }: { label: string; children: ReactNode }) {
+  const [open, toggle] = useState(false)
+  const c = useColors()
+  const Icon = open ? ChevronUp : ChevronDown
+  return (
+    <View style={{ gap: open ? 12 : 0 }}>
+      <B
+        quiet
+        label={label}
+        expanded={open}
+        on={() => toggle(!open)}
+        style={{ backgroundColor: c.well, paddingHorizontal: 16 }}
+      >
+        <T bold style={{ flex: 1 }}>
+          {label}
+        </T>
+        <Icon size={20} color={c.ink} />
+      </B>
+      {open && children}
+    </View>
   )
 }
 export function Field({

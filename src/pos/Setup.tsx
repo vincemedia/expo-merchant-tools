@@ -8,7 +8,7 @@ import { classifyImportInput } from '@bsv/expo-wallet-toolbox/core/recovery/secr
 import { encodePos, decodePos, type Invite, type Signed } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { Store as Shop, Coffee, ScanLine } from 'lucide-react-native'
 import { PayQr } from '../ui/PayQr'
-import { B, Box, T, Row, Page, Field, Pick, Seg, useColors } from './ui'
+import { B, Box, T, Row, Page, Field, Pick, Seg, useColors, Disclosure } from './ui'
 import { fresh, defaults, check, parseAmount, type Settings } from './store'
 import { chain } from './gateway'
 import { Scan } from './Counter'
@@ -33,12 +33,20 @@ export function Business({
         value={cfg.currency}
         set={v => S({ ...cfg, currency: v as Settings['currency'] })}
       />
+      {!locked && (
+        <T muted size={14}>
+          You can’t change the currency after saving.
+        </T>
+      )}
       <Field label="Tax rate (%)" numeric value={tax} set={TAX} />
       <Seg
         values={['Tax included', 'Add tax']}
         value={cfg.included ? 'Tax included' : 'Add tax'}
         set={v => S({ ...cfg, included: v === 'Tax included' })}
       />
+      <T muted size={14}>
+        {cfg.included ? 'The price on each item already includes tax.' : 'The till adds tax at checkout.'}
+      </T>
       <B
         label="Save shop"
         disabled={!cfg.name.trim() || !/^\d{1,2}([.,]\d{1,2})?$/.test(tax)}
@@ -60,8 +68,47 @@ export function Setup({ t }: { t: Till }) {
     [scan, F] = useState(false),
     [invite, I] = useState<Invite>()
   const { run, connect, stored, busy } = t
+  function choose(role: string) {
+    t.fail('')
+    H('')
+    I(undefined)
+    M(role)
+  }
+  const network = chain === 'main' ? 'Real payments · Mainnet' : 'Test payments only · Testnet'
+  const setup = (
+    <>
+      <T muted size={14}>
+        {network}
+      </T>
+      <B soft icon={ScanLine} label={copy('pair')} on={() => choose('Cashier')} disabled={busy} />
+      <B soft icon={Shop} label={copy('owner')} on={() => choose('Merchant')} disabled={busy} />
+    </>
+  )
+  const restore = (
+    <>
+      <T muted>
+        {mode === 'Cashier'
+          ? 'Only enter your own recovery words. Never use the owner’s wallet.'
+          : 'Use the wallet linked to your shop’s payment service. Only enter recovery words on a trusted device.'}
+      </T>
+      <Field label="Wallet recovery words" secret value={secret} set={H} />
+      <B
+        label="Restore wallet"
+        disabled={!secret.trim() || busy}
+        on={() =>
+          void run(async () => {
+            const input = classifyImportInput(secret)
+            H('')
+            check(input && !(await deps.hasStoredIdentity()), 'Check your recovery words and try again.')
+            const r = await restoreWallet(deps, input, { restore: false, medium: 'phrase' })
+            check(r.kind === 'ok', 'Could not restore wallet')
+          })
+        }
+      />
+    </>
+  )
   return (
-    <Page style={{ paddingTop: mode ? 12 : 28, maxWidth: 560, gap: 14 }}>
+    <Page key={mode} style={{ paddingTop: mode ? 12 : 22, maxWidth: 560, gap: 14 }}>
       {!mode && (
         <Image
           accessible={false}
@@ -69,7 +116,7 @@ export function Setup({ t }: { t: Till }) {
           style={{ width: 70, height: 70, borderRadius: 19, alignSelf: 'center' }}
         />
       )}
-      <T script size={mode ? 38 : 49} center>
+      <T script size={mode ? 36 : 43} center>
         Merchant Tools
       </T>
       {!mode ? (
@@ -91,84 +138,88 @@ export function Setup({ t }: { t: Till }) {
                 on={() => void run(() => connect(stored))}
               />
             ))}
-          <Box style={{ marginTop: 8, padding: 20 }}>
-            <T bold size={21}>
-              {copy('setup')}
-            </T>
-            <B label={copy('owner')} icon={Shop} on={() => M('Merchant')} />
-            <B soft icon={ScanLine} label={copy('pair')} on={() => M('Cashier')} />
-            <T muted center size={14}>
-              {chain === 'main' ? 'Mainnet · Real payments' : 'Testnet · Test payments only'}
-            </T>
-          </Box>
           <Box style={{ backgroundColor: c.wash, padding: 20 }}>
             <Row>
               <Coffee size={24} color={c.blue} />
               <T bold size={21}>
-                Caffeine Corner
+                Practise a sale
               </T>
             </Row>
             <T>{copy('demoHint')}</T>
-            <B label={copy('demoShop')} on={() => void run(() => connect())} />
+            <B label={copy('demoShop')} disabled={busy} on={() => void run(() => connect())} />
+          </Box>
+          <Box style={{ padding: 20 }}>
+            {stored ? (
+              <Disclosure label="Set up another till">{setup}</Disclosure>
+            ) : (
+              <>
+                <T bold size={20}>
+                  {copy('setup')}
+                </T>
+                {setup}
+              </>
+            )}
           </Box>
         </>
       ) : (
         <>
-          <B
-            quiet
-            label="Back to setup"
-            on={() => {
-              M('')
-              H('')
-            }}
-          />
+          {!words && <B quiet label="Back to setup" disabled={busy} on={() => choose('')} />}
           <T bold size={23}>
-            {mode} · {chain === 'main' ? 'Mainnet' : 'Testnet'}
+            {mode === 'Cashier' ? copy('pair') : copy('owner')}
           </T>
+          <T muted>{network}</T>
           {words ? (
             <Box>
-              <T>Store these recovery words privately before continuing.</T>
+              <T>Write these words down in order and keep them private. Anyone with them can use your wallet.</T>
               <T bold>{words}</T>
               <B label="I saved my recovery words" on={() => W('')} />
             </Box>
           ) : !walletBuilt ? (
             <Box>
-              {mode === 'Cashier' && (
-                <B
-                  label="Create cashier identity"
-                  on={() =>
-                    void run(async () => {
-                      const r = await createNewWallet(deps)
-                      if (r.kind === 'created') W(r.mnemonic)
-                      else check(r.kind === 'exists', 'Creation failed')
-                    })
-                  }
-                />
+              {mode === 'Cashier' ? (
+                <>
+                  <T bold size={19}>
+                    First, create your own wallet
+                  </T>
+                  <T>
+                    This identifies you to the shop. You’ll need the shop address and an invitation code from the owner
+                    next.
+                  </T>
+                  <B
+                    label="Create cashier wallet"
+                    disabled={busy}
+                    on={() =>
+                      void run(async () => {
+                        const r = await createNewWallet(deps)
+                        if (r.kind === 'created') W(r.mnemonic)
+                        else check(r.kind === 'exists', 'Creation failed')
+                      })
+                    }
+                  />
+                  <Disclosure label="I already have a cashier wallet">{restore}</Disclosure>
+                </>
+              ) : (
+                <>
+                  <T bold size={19}>
+                    Sign in as the shop owner
+                  </T>
+                  {restore}
+                </>
               )}
-              <T muted>Use the identity registered with the merchant gateway. Only restore on a trusted device.</T>
-              <Field label="Wallet recovery phrase" secret value={secret} set={H} />
-              <B
-                label="Restore on device"
-                disabled={!secret || busy}
-                on={() =>
-                  void run(async () => {
-                    const input = classifyImportInput(secret)
-                    H('')
-                    check(input && !(await deps.hasStoredIdentity()), 'Check wallet input')
-                    const r = await restoreWallet(deps, input, { restore: false, medium: 'phrase' })
-                    check(r.kind === 'ok', 'Could not restore wallet')
-                  })
-                }
-              />
             </Box>
           ) : selectedNetwork !== chain ? (
             <B label={'Switch wallet to ' + chain} on={() => void run(() => switchNetwork(chain))} />
           ) : (
             <>
-              <Field label="Store URL (HTTPS)" value={api} set={U} />
+              <T>
+                {mode === 'Cashier'
+                  ? 'Ask the owner for the shop’s web address and invitation QR code. Enter your name, then scan the code.'
+                  : 'Enter the web addresses for your shop and BSV payment service. Both must start with https://.'}
+              </T>
+              <Field label="Shop web address" placeholder="https://…" value={api} set={U} />
               {mode === 'Merchant' ? (
                 <>
-                  <Field label="Gateway URL" value={gateway} set={G} />
+                  <Field label="BSV payment service address" value={gateway} set={G} />
                   <Business
                     config={{ ...defaults, name: '' }}
                     save={cfg =>
@@ -183,7 +234,7 @@ export function Setup({ t }: { t: Till }) {
               ) : (
                 <>
                   <Field label="Cashier name" value={person} set={N} />
-                  <B label="Scan invitation" on={() => F(true)} />
+                  <B label="Scan invitation" disabled={!person.trim() || !api.trim() || busy} on={() => F(true)} />
                   {scan && (
                     <Scan
                       close={() => F(false)}
@@ -236,11 +287,15 @@ export function Team({ t }: { t: Till }) {
   if (t.demo)
     return (
       <Page>
-        <T>Team pairing requires a merchant gateway. This practice till has owner permissions.</T>
+        <T>You’re practising as the owner. To invite a cashier, leave the demo and set up your shop first.</T>
       </Page>
     )
   return (
     <Page>
+      <T>
+        Have the cashier choose Join as a cashier on their device. Show them the shop address and invitation code. Check
+        their name and wallet before you approve them.
+      </T>
       <B
         label="New cashier invitation"
         on={() =>
