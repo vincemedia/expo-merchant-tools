@@ -1,24 +1,316 @@
+<div align="center">
+
+<img src="assets/merchant-tools.png" width="84" height="84" alt="">
+
 # Merchant Tools
 
-An Expo point of sale for iPhone, iPad and Android phones and tablets, built from the BitcoinSV Wallet codebase. One app handles merchant and cashier work. A self-hosted store shares orders, inventory and shifts. The existing BSV merchant gateway signs invoices and receipts. See the [design](docs/design/2026-12-27-merchant-tools-design.md), [decisions](docs/design/decisions.md), [QA record](TESTING.md) and [staff payout proposal](docs/design/staff-payouts.md).
+### Take the order. Make change. Stamp the card.
 
-**Pilot status** — The native apps and local service have been exercised with simulated tenders and signed protocol fixtures. Live settlement, a funded loyalty mint and transfer to an actual customer wallet still require a testnet rehearsal. This repository does not include merchant credentials or a hosted deployment. Each card currently needs its issuing till for updates.
+<a href="docs/images/cafe-shift.mp4"><img src="docs/images/cafe-shift.gif" width="100%" alt="A demo café order moves from the catalogue to a split payment, a paid receipt and two loyalty stamps."></a>
 
-## Run the euro café
+**[Watch the silent café walkthrough](docs/images/cafe-shift.mp4)** · [Follow the steps](#your-first-sale) · [See the tablet layout](#at-the-counter)
 
-Use Node 22.13 or later in the 22.x line, npm, Xcode with CocoaPods for iOS, or JDK 17 and the Android SDK for Android. Use an Expo development build. Expo Go lacks the wallet's native dependencies. Start from the repository root.
+[![Expo 57](https://img.shields.io/badge/Expo-57-161619?style=flat-square&logo=expo)](package.json)
+[![iOS and Android](https://img.shields.io/badge/iOS_%26_Android-Phones_%26_tablets-175cd3?style=flat-square)](app.config.js)
+[![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-336791?style=flat-square&logo=postgresql&logoColor=white)](server/schema.sql)
+[![BSV](https://img.shields.io/badge/BSV-1Sat_Ordinals-b45b06?style=flat-square)](#how-the-card-works)
+[![QA record](https://img.shields.io/badge/QA-Test_record-18794e?style=flat-square)](TESTING.md)
+
+**[Try the café](#try-the-café) · [Set up a shop](#set-up-a-shop) · [Staff guide](#staff-guide) · [Loyalty](#loyalty) · [Questions](#questions-people-ask) · [Developer guide](#developer-guide)**
+
+</div>
+
+## What is Merchant Tools?
+
+Merchant Tools is a point of sale for small shops on iPhone, iPad and Android. Run it on a phone at a market stall or leave a tablet on the counter. Customers can pay with **cash, Bitcoin SV (BSV), or a mix of both**. Staff see prices and change in the shop's currency.
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+**For the cashier**
+
+Tap products, scan a barcode or key in an amount. Put orders on hold, take payment and count the drawer at close.
+
+</td>
+<td width="33%" valign="top">
+
+**For the owner**
+
+Approve tills, update prices and stock, check discounts and export the day's sales, tax and journal entries.
+
+</td>
+<td width="33%" valign="top">
+
+**For the customer**
+
+Approve BSV in your own wallet, take a receipt and earn stamps towards a free item. At the demo café, ten stamps earn a cappuccino.
+
+</td>
+</tr>
+</table>
+
+> [!IMPORTANT]
+> **Pilot build.** You can try the entire sample sale without a wallet, server or money. Live checkout requires an existing merchant gateway and a shared store. The [QA record](TESTING.md) separates simulator and protocol tests from the [physical-device checks still needed](#before-taking-real-payments). Refunds and withdrawals are requests only. Staff payouts are deferred.
+
+## Try the café
+
+**Already have the app?** Tap **Open demo café**. The first shift opens automatically at Caffeine Corner, with euro prices, tax included and an empty drawer. A later visit restores your work. If the last shift was closed, tap **Open shift**.
+
+**Starting from source?** Use Node 22.13 or later in the 22.x line, npm and a native build environment. For iOS use Xcode and CocoaPods on macOS. For Android use JDK 17 and the Android SDK. The app uses native wallet modules that Expo Go does not include.
 
 ```sh
+git clone https://github.com/vincemedia/expo-merchant-tools.git
+cd expo-merchant-tools
 npm ci
 npx expo prebuild
-# Choose one platform and a dedicated target. Use an available Metro port.
+```
+
+Choose **one** target. Replace the identifier with your dedicated simulator or emulator and use an available Metro port.
+
+```sh
 npx expo run:ios --device "<simulator UDID>" --port 8197
+# Or
 npx expo run:android --device "<emulator serial>" --port 8197
 ```
 
-Open **Open demo café**. Try two cappuccinos, a €0.50 discount, then **Review** and **Request BSV**. The simulation marks €6.50 paid. **Sales** opens receipts. **More** holds stock, programme design, reports, books, activity, shift close and settings. The demo uses a separate device-local shop, opens the first shift automatically and persists between launches. All demo tenders are simulations.
+### Your first sale
 
-## Run the shared service locally
+A customer orders **two cappuccinos and a flat white**. They have €2.80 in change and want to pay the rest with BSV.
+
+| Step | What to tap | What to check |
+| --- | --- | --- |
+| 1 | **Cappuccino** twice, **Flat white** once | Three items. Two at €3.50 plus one at €3.80 makes **€10.80**. |
+| 2 | **View basket** on a phone, then **Review** | Tax is already included. The tablet keeps the basket alongside the catalogue. |
+| 3 | **Split with cash**, enter `2.80`, then **Done** | **€8.00** remains in BSV. The smaller number uses the café's example exchange rate. |
+| 4 | **Request BSV → Simulate acceptance** | **Paid · Cash + BSV**. This demo never asks a customer to send funds. |
+| 5 | **Loyalty card → Issue and stamp** | The card shows **2 / 10 stamps**. Both parts of the sale count. |
+
+<table>
+<tr>
+<td width="33%"><img src="docs/images/catalogue.png" alt="Two cappuccinos and one flat white selected in the catalogue."></td>
+<td width="33%"><img src="docs/images/split.png" alt="Checkout showing €2.80 cash and €8.00 still due in BSV."></td>
+<td width="33%"><img src="docs/images/receipt.png" alt="A paid €10.80 split receipt with sharing and loyalty actions."></td>
+</tr>
+<tr><th>Build the basket</th><th>Split the payment</th><th>Hand over the receipt</th></tr>
+</table>
+
+**Try giving change.** Tap **New sale → Keypad**, then **5**, **00** and **Add amount**. Review the €5 order. Choose **Cash** under **Payment method** and tap **€10.00**. The till shows €5 change. Confirm only after receiving the note.
+
+Tap **New sale → Today**. With a fresh café, the two receipts total **€15.80**. The drawer should contain **€7.80**, the BSV portion is worth **€8.00** at the sale rate, and the €5 returned to the customer stays out of revenue.
+
+## Set up a shop
+
+The same app runs on the owner's device and each cashier till. The **store** shares products, orders and shifts. The **merchant gateway** receives BSV and signs invoices and receipts. For a live shop, both services and the app must use the same BSV network.
+
+| What you need | Café demo | Test shop | Mainnet pilot |
+| --- | --- | --- | --- |
+| Store data | One device | Separate test database | Production database |
+| Gateway | Simulated | Testnet merchant service | Mainnet merchant service |
+| Money | None | Test coins only | Real BSV and recorded cash |
+| Loyalty | Local practice card | Funded testnet till | Funded mainnet till |
+| Other providers | Simulated | Hidden | Hidden |
+
+### 1. Prepare the store
+
+Start with [local PostgreSQL](#run-the-shared-service-locally) or [deploy the store on Vercel](#deploy-on-vercel). Use the merchant gateway's compressed public identity key for `MERCHANT_ID`. Have both HTTPS addresses ready. Staff enter the store's base address, without `/api/store`.
+
+### 2. Set up the owner
+
+Choose **Merchant** on the owner's trusted device. Restore the wallet identity registered with the gateway. Enter the store and gateway addresses, shop name and tax rate. Choose **EUR**, **GBP**, **USD**, **CAD**, **AUD** or **CHF**. Select **Tax included** or **Add tax**, then **Save shop**. The currency locks after setup.
+
+Open a shift and choose **More → Stock → Add product**. Enter the name, price and stock count, then **Save product**. If the owner also takes BSV payments, choose **More → Team → Enable BSV on this owner till**.
+
+### 3. Pair a cashier
+
+| Owner's device | Cashier's device |
+| --- | --- |
+| Open **More → Team → New cashier invitation**. | Choose **Pair cashier till**. Create a separate identity and save its recovery words privately. |
+| Show the invitation and the store address. | Enter the store address and name, scan the invitation and request access. |
+| Refresh Team. Check the displayed identity with the cashier before tapping **Approve**. | Unlock the till, enter the actual opening float and open a shift. |
+
+Use one identity per cashier device. Do not copy the owner's wallet onto a till. An invitation alone does not grant access. Revoke a departing cashier in Team and account for any separate loyalty funds left on their device.
+
+### 4. Rehearse a shift
+
+Practise a cash sale, BSV acceptance, an interrupted payment and a drawer count on testnet. Compare the same receipt and stock count on the owner and cashier devices. Work through [the pilot checklist](#before-taking-real-payments) before switching networks.
+
+## Staff guide
+
+<table>
+<tr>
+<td width="25%"><img src="docs/images/setup.png" alt="Start as the merchant, pair a cashier till or open the demo."></td>
+<td width="25%"><img src="docs/images/more.png" alt="More groups the owner's tools by task."></td>
+<td width="25%"><img src="docs/images/stock.png" alt="Stock counts and prices for each café product."></td>
+<td width="25%"><img src="docs/images/dark.png" alt="Two drinks selected in dark mode, with €7.30 in the basket."></td>
+</tr>
+<tr><th>Set up a till</th><th>More</th><th>Stock</th><th>Dark mode</th></tr>
+</table>
+
+**Before opening**, check the float in **More → Shift**. An owner can search **Stock** by name, category or barcode and tap an item to edit its price and quantity. Each device can follow the system theme or choose **Light** or **Dark** in **More → Settings → Appearance**.
+
+### At the counter
+
+<p align="center"><img src="docs/images/tablet.png" width="620" alt="Merchant Tools on iPad with the three-item basket beside the catalogue and a €10.80 review button."></p>
+
+| When you need to… | Use |
+| --- | --- |
+| Find an item | Search its name or enter its barcode. The scanner button opens the camera. |
+| Charge an unlisted amount | **Keypad**. Digits enter minor units, so **3 → 5 → 0** enters €3.50. |
+| Change quantity | Tap a tile again or use **−** and **+** in the basket. The tile shows how many are already in the order. |
+| Save an order | **Hold**, give it a name, then **Apply**. Resume it from **Held** with an empty basket. |
+| Apply a discount or tip | Open the basket. Discounts are currency amounts. Tips also have percentage shortcuts. |
+| Cancel an unpaid order | **Void order**, then give a reason. The owner can review the activity in **Audit**. |
+| Take exact cash | Choose **Cash → Exact**. For a larger note, tap the amount or type it to see change. |
+| Finish the shift | **More → Shift**. Count the drawer, enter the actual amount and tap **Close and lock**. |
+
+### Accept BSV
+
+1. Review the fiat total, BSV amount, quote source and countdown. Refresh an expired quote. The amount rounds up to whole satoshis.
+2. Tap **Request BSV**. The customer scans the signed invoice and approves the purchase in a compatible wallet.
+3. Tap **Scan customer payment**. Scan the returned code, keeping the camera steady if the code is animated.
+4. Wait for the paid receipt on the till before handing over goods. The customer's screen alone cannot confirm merchant acceptance.
+
+### When a payment stops halfway
+
+**Keep the original till and the original order. Never collect the same payment twice.** If the app closes, reopen it and unlock the same shop on that device. A live unlock needs connectivity.
+
+| What the till shows | What to do |
+| --- | --- |
+| Reservation pending | Retry the reservation. Wait for the invoice before asking the customer to pay. |
+| Quote expired before submission | Cancel the unpaid invoice and review a new quote. |
+| Awaiting merchant confirmation | **Retry confirmation** checks the existing invoice and reuses the saved submission if needed. |
+| Payment received · Till update pending | The merchant has accepted the payment. Retry to update the shop's records. |
+| Check previous sale | Cash may already be recorded. Choose **Retry same sale**. |
+| Sale not recorded after a stock rejection | Return any cash collected and correct the basket before starting again. |
+
+If the original device is lost or a payment stays unresolved, ask the owner to reconcile the gateway and store records. Preserve the installation and its data.
+
+### Receipts and the day’s takings
+
+<table>
+<tr>
+<td width="33%"><img src="docs/images/cash.png" alt="Quick cash amounts with change calculated for a €10 note."></td>
+<td width="33%"><img src="docs/images/today.png" alt="Today's total, drawer amount and payment breakdown."></td>
+<td width="33%"><img src="docs/images/sales.png" alt="Searchable sales history with the items, tender and total for each receipt."></td>
+</tr>
+<tr><th>Cash and change</th><th>Today</th><th>Find a receipt</th></tr>
+</table>
+
+- **Sales** finds a receipt by product, amount, payment method, order number, invoice or transaction ID. Open it to share a copy or expand **Payment details**.
+- **Request a refund** records an amount and reason against a paid receipt. Previous requests reduce the amount still available to request. The original sale and totals stay intact.
+- **Reports** groups sales by period and tax rate. **Books** shows the journal. **Treasury** shows accepted BSV at the original sale rates. Check the merchant wallet for current holdings and confirmation status.
+- **Requests** records an owner withdrawal request and shows the request history. No request sends money. The [staff payout proposal](docs/design/staff-payouts.md) explains the deferred workflow.
+
+## Loyalty
+
+<table>
+<tr>
+<td width="36%"><img src="docs/images/rewards.png" alt="A Roast Rewards card with two of ten stamps earned."></td>
+<td valign="top">
+
+### Ten stamps for a cappuccino
+
+The café gives one stamp for every complete €5 on a paid receipt. Discounts reduce the qualifying spend, tax counts and tips do not. €10.80 earns two stamps. The extra €0.80 does not carry over.
+
+For a new shop, add a product in **Stock** first. In **More → Loyalty → Edit programme**, choose a name, colour, spend threshold, stamp goal (2–30) and free product. Tap **Save programme**. Keep the reward in stock.
+
+Stamps earn a product and have no cash redemption value. A customer can collect stamps without signing each update. Redeeming a reward requires proof that the customer still holds the card.
+
+</td>
+</tr>
+</table>
+
+### Issue, stamp and redeem
+
+1. **Fund a till.** Each approved device has an independent loyalty wallet. Tap **Show funding address** and send a small dedicated output from the merchant wallet. Enter the transaction ID followed by a dot and the output index (for example, `<txid>.0` for the first output). Tap **Use funding output**. Account for existing change before replacing a funding output.
+2. **Issue.** The customer opens `/card.html` on your store origin in a compatible BRC-100 wallet and shows their identity QR. From the paid receipt choose **Loyalty card**, scan the identity and tap **Issue and stamp**. The customer accepts the credential in Desktop Collectibles.
+3. **Stamp.** At the issuing till, scan the card QR from the holder page and choose **Add stamps** on a new eligible receipt. Each receipt counts once.
+4. **Redeem.** Select the card and choose **Redeem**. The customer signs the short-lived challenge on the holder page. Scan the proof and wait for **Serve one free…** before handing over the item. If the sale record needs recovery after the chain update, retry **Record free product**.
+
+### How the card works
+
+The mint creates two linked one-satoshi outputs. The customer holds a **transferable membership credential**. The issuing till controls the **stamp record**. Each update spends the previous stamp record and writes the new count on chain. This lets staff stamp a purchase without asking the customer to sign it.
+
+Desktop displays the membership artwork. The holder page follows the chain for the latest balance. A compatible wallet-to-wallet transfer preserves the card's origin and key instructions. The new holder can prove control. A copy of the image cannot redeem a reward.
+
+> [!WARNING]
+> **Keep the issuing till.** A second till can share the shop's orders but cannot update another device's cards. Losing the device or clearing its data can strand loyalty funds and prevent future updates. Each till limits loyalty spending to 1,500 sat per action and 15,000 sat per UTC day. Fund it sparingly. The mint uses two carrier satoshis plus a fee. Updates also incur fees.
+
+The [holder page](public/card.html) can be hosted statically. There is no separate loyalty server or authoritative points table. Chain lookups, broadcasting, wallet delivery and shared sale records still need connectivity. Card artwork and metadata are public. Keep personal information out of them.
+
+## Questions people ask
+
+<details>
+<summary><strong>Can I practise on a device that also runs a shop?</strong></summary>
+
+The café keeps its own data on that device. Its receipts, stock and stamps stay in the demo. Look for **Demo café** before practising. Card, stablecoin and other crypto options are simulations available only in the demo.
+
+</details>
+
+<details>
+<summary><strong>Why do the payment counts add up to more than the number of receipts?</strong></summary>
+
+A split order has one receipt and appears under both methods. In the walkthrough, two receipts include cash and one includes BSV. There are still only two sales. Add the amounts in **How they paid** to check the day's total.
+
+</details>
+
+<details>
+<summary><strong>Can a cashier discount or cancel a sale?</strong></summary>
+
+An approved cashier can apply a discount or void an unpaid basket during an unlocked shift. The owner can review the activity in **More → Audit**. Resolve a pending submission first. For a paid sale, open the receipt and record a refund request instead.
+
+</details>
+
+<details>
+<summary><strong>Can we keep selling if the connection drops?</strong></summary>
+
+A live till needs the shared store even for cash. It saves an interrupted checkout locally so you can [recover the original sale](#when-a-payment-stops-halfway) when the connection returns. The café is available for offline practice.
+
+</details>
+
+<details>
+<summary><strong>Does a paid receipt mean a BSV transaction has been mined?</strong></summary>
+
+The receipt confirms merchant acceptance. Mining happens separately. Check the transaction ID in **Payment details** against the merchant wallet when reconciling settlement.
+
+</details>
+
+<details>
+<summary><strong>Can a customer give their card to a friend?</strong></summary>
+
+A compatible transfer moves the membership credential and its rewards. The new holder must prove control when redeeming. The original issuing till still writes the stamps. Rehearse delivery and transfer with your customer's wallet on testnet before promising this at the counter.
+
+</details>
+
+### Words you will see
+
+| Term | Meaning at the counter |
+| --- | --- |
+| Till | The phone or tablet taking orders. A shift links its sales to a staff member. |
+| Float | Cash already in the drawer when the shift opens. It counts towards the drawer balance and stays out of sales. |
+| Quote | A time-limited exchange rate used to convert the amount still due to BSV. |
+| Satoshi or sat | One hundred-millionth of a BSV. Stamps and satoshis are separate units. |
+| Invoice | The merchant's signed request for a specific payment. |
+| Receipt | The record of a completed sale. For BSV it follows verification of the gateway's signed acceptance. |
+
+## Developer guide
+
+Merchant Tools builds on BitcoinSV Wallet. The Expo app handles the counter and staff identity. A PostgreSQL store shares shop data across devices. A separate merchant deployment handles incoming BSV. The customer can open the static card page in a compatible wallet.
+
+| Start here | Responsibility |
+| --- | --- |
+| [App entry](app/index.tsx) · [till state](src/pos/useTill.ts) | Setup, navigation, shifts and local checkout recovery |
+| [Counter](src/pos/Counter.tsx) · [checkout](src/pos/Payment.tsx) · [office](src/pos/Office.tsx) | Catalogue, keypad, payment, receipts and reporting |
+| [Sale rules](src/pos/store.ts) · [cash calculations](src/pos/checkout.ts) | Stock, permissions, tax, totals, change and audit records |
+| [Transport](src/pos/transport.ts) · [gateway](src/pos/gateway.ts) | Signed commands, invoices, payment frames and reconciliation |
+| [Store service](server/service.ts) · [Drizzle client](server/db.ts) · [schema](server/schema.sql) | Shared state and database transactions |
+| [Rewards](src/pos/rewards) · [holder client](holder/card.ts) | Card issuance, stamp updates, holder proof and redemption |
+| [Vercel handler](api/store.js) · [standalone server](server/start.ts) | Two ways to host the same store API |
+
+Read the [design and failure modes](docs/design/2026-12-27-merchant-tools-design.md) and [product decisions](docs/design/decisions.md) before changing payment or custody behaviour. For wallet dependency changes, see the [Toolbox version and patch notes](docs/vault-toolbox.md).
+
+### Run the shared service locally
 
 Use a separate PostgreSQL 16 database per environment. This example binds a disposable database to loopback. Change the port if occupied. Keep credentials out of mobile builds. Server scripts read the process environment. Expo also reads its public environment variables from local env files.
 
@@ -37,7 +329,7 @@ TEST_DATABASE_URL="$DATABASE_URL" npx tsx qa/bundle.ts
 
 For a live till connection, set `MERCHANT_ID` to the gateway merchant's compressed **public** key, then run `npm run store`. The process listens on port 3019 by default. Put it behind HTTPS and route the whole origin to it. `POST /api/store` accepts signed commands. A GET returns 405. The holder page is at `/card.html`. Use a reachable trusted HTTPS origin for mobile, since localhost on a phone points to the phone. Stop the disposable database with `docker stop merchant-tools-db` after testing.
 
-### Settings
+#### Settings
 
 | Name | Where | Meaning |
 | --- | --- | --- |
@@ -52,21 +344,50 @@ For a live till connection, set `MERCHANT_ID` to the gateway merchant's compress
 
 Use the [environment template](.env.example). Never set a signing key, recovery phrase, database URL or credential in an EXPO_PUBLIC variable.
 
-## Deploy on Vercel
+### Deploy on Vercel
 
 1. Provision PostgreSQL. From a trusted release environment run `DATABASE_URL="$DIRECT_DATABASE_URL" npm run db:migrate` against the intended database. The schema is idempotent. Verify backup and restore before enrolling tills.
-2. Import this private repository with its root as the project directory. Choose **Other**, Node 22.x and `npm ci`. Keep the checked-in [Vercel settings](vercel.json). The build bundles the TypeScript service with esbuild, serves the static holder files from public and packages the Node handler at `/api/store`. Include development dependencies at build time.
+2. [Import this private repository on Vercel](https://vercel.com/new) with its root as the project directory. Choose **Other**, Node 22.x and `npm ci`. Keep the checked-in [Vercel settings](vercel.json). The build bundles the TypeScript service with esbuild, serves the static holder files from public and packages the Node handler at `/api/store`. Include development dependencies at build time.
 3. Set DATABASE_URL, MERCHANT_ID, BSV_NETWORK and any rate override in the server environment. Use a nearby deployment region. Keep preview credentials and data isolated from production. The Drizzle client uses at most three connections per warm instance and disables prepared statements for transaction pooling.
 4. Verify the GET refusal and holder page over HTTPS. Check that the signed store endpoint is reachable from a real till and has no authentication interstitial. Configure the mobile store URL, then use an existing gateway on the same network. The gateway is a separate long-running wallet service, outside the Vercel function.
 5. The EAS development and preview profiles use testnet. The pilot profile selects mainnet. Link EAS to a new Merchant Tools project before cloud builds. Verify signing identities, on-device authentication and both sides of checkout before distributing a pilot build. Never point a test build at the live store.
 
-## Operate a live shop
+### Verify a change
 
-- **Merchant** — Restore the identity already registered with the merchant deployment on a trusted device. Verify the gateway URL and store origin, set shop name, currency and tax treatment, and save. Currency is locked after setup. Open a shift and add stock. For owner checkout, use **Team → Enable BSV on this owner till**.
-- **Cashier** — Use **Pair cashier till** on a dedicated device with a separate identity. Back it up privately. Enter the store URL and scan an owner's fresh invitation. The owner checks the identity, refreshes Team and approves it. Unlock, enter an opening float and sell. Close with the counted cash at handover. Never enter the owner's recovery words on a cashier device.
-- **Counter** — Start in Items or switch to Keypad. Add a tip, discount, hold or void an unpaid order. For a split, enter the cash portion and collect the remainder in BSV. The customer approves the invoice in their wallet. Scan the returned payment code. Release goods after the paid receipt. An ambiguous response must be resolved on the same till. Never collect twice.
-- **Requests** — Record a full or partial refund from its receipt, or an owner withdrawal under Requests. The app records the reason, amount and actor. No outgoing customer, owner or staff payment is created. Treasury reports accepted receipts at sale rates. The merchant wallet remains the source of actual holdings.
-- **Loyalty** — Select a stocked product in More → Loyalty, then save the programme. On each approved till, show its independent funding address. Fund only a small separate output from a merchant wallet and enter its transaction ID and index. Before replacing a funding output, account for any remaining change on the old output. Minting uses two satoshis plus a fee. Limits are 1,500 sat per action and 15,000 per UTC day. The app never draws automatically from the receiving wallet.
-- **Customer** — Open the store's `/card.html` in a compatible BRC-100 wallet. Show the identity QR to receive the card. From a paid receipt the cashier scans that identity and chooses **Issue and stamp**. Accept the credential in Desktop Collectibles. For later sales show the card QR. The default earns one stamp per €5 on a receipt, excluding tips. At ten, select Redeem, sign the challenge on the holder page and show its proof. Only serve when the till confirms fulfilment. Transfer through compatible identity-based Collectibles delivery to preserve the satoshi and key instructions.
+Start with the disposable database above. Run these commands from the repository root.
 
-The holder page can be hosted as static files. It queries chain services independently of the store. A standard Desktop view displays the credential's artwork. The live stamp record is controlled by the original till. Preserve that device and its local data. Read the [custody and failure modes](docs/design/2026-12-27-merchant-tools-design.md) before funding.
+```sh
+export TEST_DATABASE_URL="$DATABASE_URL"
+npm run typecheck
+npm test
+npm run build:service
+npx tsx qa/bundle.ts
+npx expo export --platform ios --platform android --output-dir qa/results/mobile --max-workers 2
+```
+
+Without `TEST_DATABASE_URL`, the concurrency test is skipped. The [QA record](TESTING.md) explains how to replay the [café walkthrough](qa/split.yaml) with Maestro, recover an interrupted sale and run the gateway and Desktop fixtures.
+
+### Troubleshooting
+
+| Symptom | First check |
+| --- | --- |
+| Store responds with 405 in a browser | Expected for a GET to `/api/store`. Run the signed handler test above. A login page or redirect will prevent the till from connecting. |
+| Phone cannot reach the local service | Use an HTTPS origin the phone can reach and trust. Check that the store address omits `/api/store`. |
+| Holder page loads but stays blank | Build the service and verify that `/card.js` loads from the same origin. Open the page inside a compatible wallet. |
+| BSV checkout is unavailable | Check till approval, the merchant identity and network on each service, and the availability of a fresh quote for the shop currency. |
+| Stamps will not update | Verify the original issuing till, the funding output, the fee limit and chain service availability. Check any pending submission before retrying. |
+
+## Before taking real payments
+
+- [ ] Use separate testnet and mainnet databases, endpoints and builds. Back up the store and practise restoring it.
+- [ ] Pair two physical devices. Verify cashier approval, revocation, device authentication and a drawer handover.
+- [ ] Pay a testnet invoice with the intended buyer wallet. Check QR scanning, merchant acceptance, broadcast, mining and the receipt in both tills.
+- [ ] Interrupt checkout before and after acceptance. Verify one stock movement, one receipt and one drawer adjustment for a split sale.
+- [ ] Fund an isolated testnet loyalty wallet. Test minting, delivery, transfer and redemption. Confirm the former holder cannot redeem and that a reused proof fails.
+- [ ] Review the [remaining device checks](TESTING.md#required-before-real-funds) and agree on a recovery procedure for lost tills before distributing a pilot build.
+
+## Licence
+
+[Apache License 2.0](LICENSE) · [Notices](NOTICE)
+
+[Back to the top](#merchant-tools)
