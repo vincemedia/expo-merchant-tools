@@ -1,0 +1,41 @@
+appId: com.vincemedia.merchanttools
+---
+- tapOn: "Open demo café"
+- tapOn: "Keypad"
+- tapOn: "4"
+- tapOn: "5"
+- tapOn: "00"
+- tapOn: "Add amount"
+- tapOn: "5"
+- tapOn: "00"
+- tapOn: "Add amount"
+- tapOn: "View basket"
+- tapOn: "Loyalty card"
+- tapOn:
+    id: "pick-Card"
+- tapOn: "Practice card 1"
+- tapOn: "Use this card for this sale"
+- assertVisible: "Card.*0 / 10 stamps"
+- tapOn: "Review.*50.00"
+- tapOn: "Exact cash.*"
+- tapOn: "Confirm cash received"
+- assertVisible: "Selected card.*0 / 10 stamps"
+- tapOn: "Loyalty card"
+- assertVisible: "0 / 10 stamps"
+- tapOn: "Add stamps"
+- assertVisible: "10 / 10 stamps"
+- scrollUntilVisible:
+    element: "Give free Cappuccino"
+    direction: DOWN
+- tapOn: "Give free Cappuccino"
+- assertVisible: "Serve one free Cappuccino"
+- assertVisible: "0 / 10 stamps"
+- assertNotVisible: "Give free Cappuccino"
+- tapOn: "New sale"
+- tapOn: "Sales"
+- tapOn:
+    text: "Sale reward-.*"
+    index: 0
+- assertVisible: ".*Complete.*No payment needed"
+- assertVisible: ".*0.00"
+- assertNotVisible: "Loyalty card"

@@ -27,6 +27,20 @@ const product = z
     category: name,
     photo,
     options,
+    groups: z
+      .array(
+        z.object({
+          name,
+          required: z.boolean(),
+          multi: z.boolean(),
+          choices: z
+            .array(z.object({ name, price: amount, preset: z.boolean().optional() }))
+            .min(1)
+            .max(12)
+        })
+      )
+      .max(8)
+      .optional(),
     tax: rate,
     taxCode: name.optional(),
     archived: z.boolean().optional(),
@@ -70,6 +84,8 @@ const line = z.object({
   name,
   price: amount.positive(),
   qty: amount.min(1).max(999),
+  itemNote: z.string().trim().max(120).optional(),
+  unitDiscount: amount.optional(),
   passport: passport.optional(),
   options,
   tax: rate
@@ -185,18 +201,61 @@ export function check(value: unknown, message: string): asserts value {
   if (!value) throw Error(message)
 }
 export function lineName(l: Basket['lines'][number]) {
-  return [l.name, ...(l.options || []).map(o => o.name)].join(' + ')
+  return [l.name, ...(l.options || []).map(o => o.name)].join(' + ') + (l.itemNote ? ' · ' + l.itemNote : '')
+}
+export type Line = Basket['lines'][number]
+export type Group = NonNullable<Item['groups']>[number]
+export function allChoices(item: Item) {
+  return [...(item.options ?? []), ...(item.groups ?? []).flatMap(g => g.choices)].map(({ name, price }) => ({
+    name,
+    price
+  }))
+}
+export function checkGroups(item: Item) {
+  const choices = allChoices(item)
+  check(choices.length <= 12, 'Use up to 12 choices and extras in total.')
+  check(
+    new Set(choices.map(c => c.name.trim().toLowerCase())).size === choices.length,
+    'Duplicate extra or choice name'
+  )
+  const groups = item.groups || []
+  check(new Set(groups.map(g => g.name.trim().toLowerCase())).size === groups.length, 'Choose different group names.')
+  for (const g of groups) {
+    check(g.name.trim() && g.choices.length, 'Name each group and add a choice.')
+    check(g.multi || g.choices.filter(c => c.preset).length <= 1, 'Choose one default for ' + g.name)
+  }
+}
+export function rewardChoices(item: Item) {
+  const choices = (item.groups || [])
+    .filter(g => g.required)
+    .flatMap(g => {
+      const choice = g.choices.find(c => c.preset && c.price === 0) ?? g.choices.find(c => c.price === 0)
+      check(choice, 'Add a no-cost ' + g.name + ' choice for the free product.')
+      return [{ name: choice.name, price: 0 }]
+    })
+  return choices.length ? choices : undefined
+}
+export function discounts(b: Basket) {
+  return b.lines.reduce((sum, l) => sum + (l.unitDiscount || 0) * l.qty, b.discount)
 }
 export function eligible(item: Item, l: Basket['lines'][number]) {
   check(!item.archived, 'Product changed. This product is archived.')
   const choices = l.options || []
+  const allowed = allChoices(item)
+  for (const g of item.groups || []) {
+    const n = g.choices.filter(o => choices.some(x => x.name === o.name)).length
+    check(!g.required || n > 0, 'Choose ' + g.name)
+    check(g.multi || n <= 1, 'Choose only one ' + g.name)
+  }
   check(
     new Set(choices.map(o => o.name)).size === choices.length &&
-      choices.every(o => item.options?.some(x => x.name === o.name && x.price === o.price)),
+      choices.every(o => allowed.some(x => x.name === o.name && x.price === o.price)),
     'Product changed. Check extras.'
   )
   check(
-    item.name === l.name && item.price + choices.reduce((a, v) => a + v.price, 0) === l.price && item.tax === l.tax,
+    item.name === l.name &&
+      item.price + choices.reduce((a, v) => a + v.price, 0) === l.price + (l.unitDiscount || 0) &&
+      item.tax === l.tax,
     'Product changed. Rebuild the basket.'
   )
   check(!item.serialRequired || !!l.passport?.serial, 'Scan the unique product label')
@@ -352,7 +411,7 @@ export function apply(
   const stock = (b: Basket, sign: number) => {
     for (const l of b.lines) {
       if (l.id === 'custom') {
-        check(!l.passport && !l.options && l.tax === undefined, 'Invalid custom amount')
+        check(!l.passport && !l.options && l.tax === undefined && !l.unitDiscount, 'Invalid custom amount')
         continue
       }
       const item = s.items.find(x => x.id === l.id)
@@ -364,7 +423,7 @@ export function apply(
   }
   const consume = (b: Basket) => {
     metadata.order = b.tab || id
-    metadata.discount = b.discount
+    metadata.discount = discounts(b)
     if (b.tab) {
       check(
         s.tabs.some(t => t.id === b.tab),
@@ -389,7 +448,8 @@ export function apply(
       }
     }
     const { total } = totals(b, s.config)
-    detail += ' ' + id + ' · ' + money(total, s.config.currency) + ' · discount ' + money(b.discount, s.config.currency)
+    detail +=
+      ' ' + id + ' · ' + money(total, s.config.currency) + ' · discount ' + money(discounts(b), s.config.currency)
   }
   switch (a.type) {
     case 'credit':
@@ -429,7 +489,7 @@ export function apply(
       manager()
       for (const i of a.items) {
         check(!i.serialRequired || !!gtin(i.barcode), 'Use a valid GTIN for serial scanning')
-        check(new Set(i.options?.map(o => o.name)).size === (i.options?.length || 0), 'Duplicate extra')
+        checkGroups(i)
         check(
           i.id !== 'custom' && !s.items.some(x => x.id === i.id || sameBarcode(x.barcode, i.barcode)),
           'Duplicate product or barcode'
@@ -515,7 +575,8 @@ export function apply(
         )
       }
       check(i < 0 || a.expected, 'Product changed on another till. Reload the product before saving.')
-      check(new Set(a.item.options?.map(x => x.name)).size === (a.item.options?.length || 0), 'Duplicate extra')
+      checkGroups(a.item)
+      if (s.program.reward === a.item.id) rewardChoices(a.item)
       check(!a.item.serialRequired || !!gtin(a.item.barcode), 'Use a valid GTIN for serial scanning')
       if (!!a.item.archived !== !!s.items[i]?.archived) {
         if (a.item.archived) {
@@ -556,6 +617,7 @@ export function apply(
         [a.reward].every(k => s.items.some(i => i.id === k && !i.archived)),
         'Choose existing items'
       )
+      rewardChoices(s.items.find(i => i.id === a.reward)!)
       s.program = a
       detail += ' ' + a.title
       break

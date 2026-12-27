@@ -2,6 +2,22 @@ import i18n from 'i18next'
 
 // The counter has its own vocabulary. Keep it separate from consumer wallet actions.
 const english = {
+  checkItem: 'Check quantity and discount',
+  manyChoices: 'Choose one or more',
+  oneChoice: 'Choose one',
+  lineQty: 'Quantity',
+  lineNote: 'Item note',
+  lineDiscount: 'Discount per item',
+  discountRange: 'Enter less than the item price. Use the order discount to give the entire order away.',
+  duplicateLine: 'Duplicate',
+  removeLine: 'Remove line',
+  choiceGroups: 'Choice groups',
+  groupsHint:
+    'Group choices like sizes or milk. Tap choices to mark defaults. Save each group before saving the product.',
+  groupName: 'Group name',
+  choiceName: 'Choice name',
+  addChoice: 'Add choice',
+  saveGroup: 'Save group',
   counterSettings: 'Counter preferences',
   basketSide: 'Tablet basket side',
   basketSize: 'Tablet basket width',

@@ -48,7 +48,11 @@ export function cashConflict(s: Store, entry: CashEntry) {
     const count = (needed.get(item.id) ?? 0) + line.qty
     needed.set(item.id, count)
     if (item.stock < count) return item.name + ' · ' + count + ' needed, ' + item.stock + ' in shared stock.'
-    if (item.price + (line.options ?? []).reduce((sum, x) => sum + x.price, 0) !== line.price || line.tax !== item.tax)
+    if (
+      item.price + (line.options ?? []).reduce((sum, x) => sum + x.price, 0) !==
+        line.price + (line.unitDiscount || 0) ||
+      line.tax !== item.tax
+    )
       return item.name + ' changed. Ask the owner to check its price and tax.'
   }
   return 'Check the original shift, tax and order with the owner.'

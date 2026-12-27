@@ -1,3 +1,4 @@
+import { discounts } from './store'
 import type { Sale, Store } from './store'
 import { saleParts } from './accounting'
 
@@ -58,7 +59,7 @@ export function insights(s: Store, range: ReturnType<typeof periodSales>) {
     employee.total += x.total
     staff.set(x.user, employee)
     if (x.id.startsWith('reward-')) rewards++
-    else discount += x.discount
+    else discount += discounts(x)
     for (const l of x.lines) {
       count += l.qty
       units.set(l.id, (units.get(l.id) || 0) + l.qty)

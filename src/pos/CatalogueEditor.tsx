@@ -1,3 +1,4 @@
+import { ChoiceGroups } from './LineEditor'
 import { productPhoto } from './productPhoto'
 import { copy } from '../i18n/merchant'
 import React, { useState } from 'react'
@@ -192,6 +193,7 @@ export function Details({
         />
         {!!message && <T>{message}</T>}
       </Box>
+      <ChoiceGroups item={item} save={set} currency={t.s.config.currency} />
       <Field
         label={copy('posTaxRate')}
         placeholder={'Shop rate · ' + t.s.config.tax / 100 + '%'}

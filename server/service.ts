@@ -206,7 +206,8 @@ function view(s: Store, user: string, owner: string): Store {
         note,
         service,
         stage,
-        lines: lines.map(({ name, qty, options, id }) => ({
+        lines: lines.map(({ name, qty, options, id, itemNote }) => ({
+          itemNote,
           name,
           qty,
           id,

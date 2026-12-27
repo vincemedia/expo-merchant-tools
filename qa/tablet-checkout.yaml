@@ -12,7 +12,7 @@ appId: com.vincemedia.merchanttools
 - assertVisible: "Request .* in BSV"
 - tapOn: "Back"
 - assertVisible: "Review.*10.80"
-- assertVisible: "Items"
+- assertVisible: "Keypad"
 - tapOn: "Review.*10.80"
 - tapOn: "Split with cash"
 - tapOn: "Half.*5.40"

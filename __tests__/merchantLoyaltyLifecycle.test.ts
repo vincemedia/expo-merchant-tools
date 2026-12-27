@@ -287,6 +287,12 @@ async function lifecycle(transfer: boolean) {
   const small = buy(499, 100)
   await expect(w.update(s, color, '', recipient, small)).rejects.toThrow(/eligible/)
   const first = buy()
+  for (const disallowed of [
+    { ...first, paid: false },
+    { ...first, user: 'someone' },
+    { ...first, device: 'elsewhere' }
+  ])
+    await expect(w.update(s, color, '', recipient, disallowed)).rejects.toThrow(/eligible/)
   mockDeliver.mockRejectedValueOnce(Error('Inbox unavailable'))
   await expect(w.update(s, color, '', recipient, first)).rejects.toThrow(/Inbox unavailable/)
   const mintId = w.db().pending!.updated.tip
@@ -344,6 +350,12 @@ async function lifecycle(transfer: boolean) {
     await expect(w.update(s, color, serial, '', undefined, old, claim)).rejects.toThrow(/spent/)
     valid = await proof(b)
   }
+  const noStock = { ...s, items: s.items.map(i => ({ ...i, stock: 0 })) }
+  await expect(w.update(noStock, color, serial, '', undefined, valid, claim)).rejects.toThrow(/stock/)
+  await expect(w.update(s, color, serial, '', undefined, valid, { ...claim, expires: Date.now() - 1 })).rejects.toThrow(
+    /expired/
+  )
+  expect(w.db().cards[serial].points).toBe(10)
   const before = s.items[0].stock
   const redeem = () => open().update(s, color, serial, '', undefined, valid, claim)
   const used = await redeem()
@@ -362,7 +374,23 @@ async function lifecycle(transfer: boolean) {
   await expect(redeem()).rejects.toThrow(/enough/)
   const refilled = await w.update(s, color, serial, '', buy(5500))
   expect(refilled.points).toBe(11)
-  await expect(redeem()).rejects.toThrow()
+  await expect(redeem()).rejects.toThrow(/balance changed/)
+  const freshClaim = createClaim({
+    ...claim,
+    tip: refilled.tip,
+    nonce: Utils.toHex(Random(16)),
+    expires: Date.now() + claimLifetime
+  })
+  const refreshed = await connect(holder.wallet)
+  const signed = await signClaim(holder.wallet, refreshed, refreshed.cards[0], freshClaim, api, () => true)
+  const newProof = readProof(signed, freshClaim.challenge, serial)
+  const remaining = await w.update(s, color, serial, '', undefined, newProof, freshClaim)
+  expect(remaining.points).toBe(1)
+  expect((await inspect(refreshed.cards[0], api)).points).toBe(1)
+  const second = rewardOrder(s, w.db().fulfil!)
+  expect(action(second.action, second.id).total).toBe(0)
+  w.done()
+  expect(s.items[0].stock).toBe(before - 2)
   expect(await w.checkBalance()).toBe(50000 - w.db().spent)
 }
 test('ten paid stamps, interrupted delivery, reward handover, refill and proof replay', () => lifecycle(false), 60000)

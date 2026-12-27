@@ -48,6 +48,7 @@ export function Lines({ sale }: { sale: Basket & ReturnType<typeof totals> & { c
             </T>
             <T>{m(l.price * l.qty)}</T>
           </Row>
+          {!!l.unitDiscount && <T muted>{'Item discount −' + m(l.unitDiscount * l.qty)}</T>}
           {l.passport && (
             <T muted size={13}>
               GTIN {l.passport.gtin}
@@ -260,7 +261,12 @@ export function Payment({
       sale.service,
       new Date(sale.at).toLocaleString(undefined, { timeZone: sale.config.zone }),
       ...sale.lines.flatMap(l => [
-        l.qty + ' × ' + lineName(l) + ' ' + m(l.qty * l.price),
+        l.qty +
+          ' × ' +
+          lineName(l) +
+          ' ' +
+          m(l.qty * l.price) +
+          (l.unitDiscount ? ' (discount ' + m(l.qty * l.unitDiscount) + ')' : ''),
         l.passport && passportLink(l.passport)
       ]),
       'Discount ' + m(sale.discount),

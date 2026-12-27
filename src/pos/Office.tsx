@@ -10,7 +10,7 @@ import { ShiftReport } from './ShiftReport'
 import { withExtra } from './catalogue'
 import { Kitchen, CashLog, Review, Overview } from './Operations'
 import { calendar, periodSales, validDay } from './reports'
-import { lineName } from './store'
+import { lineName, discounts } from './store'
 import { Details, ImportProducts } from './CatalogueEditor'
 import { lowStock, stockList } from './inventory'
 import { EmptyState, orderAction } from './EmptyState'
@@ -1237,7 +1237,7 @@ export function Office({
                     new Date(x.at).toISOString(),
                     x.config.currency,
                     x.gross,
-                    x.discount,
+                    discounts(x),
                     x.tax,
                     x.tip,
                     x.total,

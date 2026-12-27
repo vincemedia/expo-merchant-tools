@@ -1,4 +1,4 @@
-import { check, type Action, type Store } from '../store'
+import { rewardChoices, check, type Action, type Store } from '../store'
 
 // Retrying a handover must use the same receipt ID even after the app restarts.
 export function rewardOrder(s: Store, fulfil: { txid: string; reward: string }) {
@@ -7,7 +7,7 @@ export function rewardOrder(s: Store, fulfil: { txid: string; reward: string }) 
   const action: Action = {
     type: 'checkout',
     basket: {
-      lines: [{ id: item.id, name: item.name, tax: item.tax, price: item.price, qty: 1 }],
+      lines: [{ id: item.id, name: item.name, tax: item.tax, price: item.price, qty: 1, options: rewardChoices(item) }],
       discount: item.price,
       tip: 0
     },

@@ -1,4 +1,4 @@
-import { drawer, money, type Shift, type Store } from './store'
+import { discounts, drawer, money, type Shift, type Store } from './store'
 
 export function handover(s: Store, x: Shift) {
   const orders = s.sales.filter(v => v.shift === x.id)
@@ -17,7 +17,7 @@ export function handover(s: Store, x: Shift) {
     card: paid.reduce((n, v) => n + (v.tender === 'Card' ? v.total - v.cash : 0), 0),
     tax: paid.reduce((n, v) => n + v.tax, 0),
     tips: paid.reduce((n, v) => n + (v.config.tipRate === undefined ? v.tip : 0), 0),
-    discounts: paid.reduce((n, v) => n + v.discount, 0),
+    discounts: paid.reduce((n, v) => n + discounts(v), 0),
     refunds: -movement('Refund'),
     added: movement('In'),
     removed: movement('Out'),

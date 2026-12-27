@@ -1,3 +1,6 @@
+import { editLine } from './basketEdit'
+import { LineEditor } from './LineEditor'
+import type { Line } from './store'
 import { basketWidth } from './counterLayout'
 import { cafeDisplay, productPhoto } from './productPhoto'
 import Storage from 'expo-sqlite/kv-store'
@@ -198,9 +201,8 @@ export function Counter({ t }: { t: Till }) {
     show(k)
     V(v)
   }
-  type Entry = Pick<Item, 'name' | 'price' | 'id' | 'tax' | 'options'> & { passport?: Passport }
-  const [customize, choose] = useState<Entry>(),
-    [extras, select] = useState<string[]>([]),
+  type Entry = Omit<Line, 'qty'>
+  const [customize, choose] = useState<{ line: Line; index?: number }>(),
     [undo, restore] = useState<{ before: typeof b; after: typeof b }>(),
     [special, filter] = useState(t.layout?.favourites && s.items.some(i => i.rank && !i.archived) ? 'Pinned' : ''),
     [notes, note] = useState(false)
@@ -224,9 +226,10 @@ export function Counter({ t }: { t: Till }) {
       t.fail('Scan the serial number on the product label.')
       return false
     }
-    if (item.options?.length) {
-      choose(item)
-      select([])
+    if (item.options?.length || product?.groups?.length) {
+      choose({
+        line: { id: item.id, name: item.name, price: item.price, qty: 1, tax: item.tax, passport: item.passport }
+      })
       return true
     }
     return add(item)
@@ -251,10 +254,12 @@ export function Counter({ t }: { t: Till }) {
       x.id === item.id &&
       x.price === item.price &&
       x.tax === item.tax &&
+      x.itemNote === item.itemNote &&
+      x.unitDiscount === item.unitDiscount &&
       JSON.stringify(x.options) === JSON.stringify(item.options) &&
       !!x.passport === !!item.passport &&
       unitKey(x.passport) === unitKey(item.passport)
-    const current = b.lines.find(matches),
+    const current = b.lines.find(l => l === item) ?? b.lines.find(matches),
       qty = (current?.qty || 0) + delta
     const serial = unitKey(item.passport)
     if (
@@ -270,7 +275,7 @@ export function Counter({ t }: { t: Till }) {
       return t.fail('You’ve added all the stock available for this item.')
     if (delta > 0 && !current && b.lines.length >= 200) return t.fail('Basket limit reached')
     const lines = current
-      ? b.lines.map(x => (matches(x) ? { ...x, qty } : x)).filter(x => x.qty > 0)
+      ? b.lines.map(x => (x === current ? { ...x, qty } : x)).filter(x => x.qty > 0)
       : [
           ...b.lines,
           {
@@ -280,6 +285,8 @@ export function Counter({ t }: { t: Till }) {
             qty,
             passport: item.passport,
             options: item.options,
+            itemNote: item.itemNote,
+            unitDiscount: item.unitDiscount,
             tax: item.tax
           }
         ]
@@ -388,15 +395,25 @@ export function Counter({ t }: { t: Till }) {
             />
           </View>
         )}
-        {b.lines.map(l => (
-          <View {...swipe(l)} key={JSON.stringify([l.id, l.price, l.options, l.passport])}>
-            <Box>
-              <Row>
+        {b.lines.map((l, index) => (
+          <View {...swipe(l)} key={index}>
+            <Box style={{ gap: 3, paddingVertical: 8 }}>
+              <B
+                label={'Edit ' + lineName(l)}
+                quiet
+                style={{ paddingHorizontal: 0 }}
+                on={() => {
+                  t.fail('')
+                  choose({ line: l, index })
+                }}
+              >
                 <T style={{ flex: 1 }} bold>
                   {lineName(l)}
                 </T>
                 <T bold>{m(l.price * l.qty)}</T>
-              </Row>
+                <ChevronRight size={16} color={c.muted} />
+              </B>
+              {!!l.unitDiscount && <T muted>{'Discount −' + m(l.unitDiscount * l.qty)}</T>}
               <Row>
                 <B label={'Remove ' + lineName(l)} soft on={() => add(l, -1)}>
                   <Minus color={c.ink} size={18} />
@@ -743,7 +760,7 @@ export function Counter({ t }: { t: Till }) {
                     ' in basket, ' +
                     left +
                     ' available' +
-                    (i.options?.length ? ', ' + copy('selectOptions') : '')
+                    (i.options?.length || i.groups?.length ? ', ' + copy('selectOptions') : '')
                   }
                   on={() => pick(i)}
                   style={{
@@ -801,7 +818,7 @@ export function Counter({ t }: { t: Till }) {
                         </T>
                       ) : !left ? (
                         <Minus color={c.muted} size={16} />
-                      ) : i.options?.length ? (
+                      ) : i.options?.length || i.groups?.length ? (
                         <SlidersHorizontal color={c.ink} size={16} />
                       ) : (
                         <Plus color={c.ink} size={16} />
@@ -897,31 +914,38 @@ export function Counter({ t }: { t: Till }) {
         </Sheet>
       )}
       {customize && (
-        <Sheet title={customize.name} close={() => choose(undefined)}>
-          <T muted>Choose any extras or keep it as it is.</T>
-          {customize.options?.map(o => (
-            <B
-              key={o.name}
-              label={o.name + ' + ' + m(o.price)}
-              soft={!extras.includes(o.name)}
-              selected={extras.includes(o.name)}
-              on={() => select(extras.includes(o.name) ? extras.filter(v => v !== o.name) : [...extras, o.name])}
-            />
-          ))}
-          {(() => {
-            const options = customize.options?.filter(o => extras.includes(o.name)) || [],
-              price = customize.price + options.reduce((n, o) => n + o.price, 0)
-            return (
-              <B
-                label={'Add to basket · ' + m(price)}
-                on={() => {
-                  if (add({ ...customize, price, options })) choose(undefined)
-                }}
-              />
-            )
-          })()}
-          {!!t.error && <T color={c.red}>{t.error}</T>}
-        </Sheet>
+        <LineEditor
+          item={s.items.find(i => i.id === customize.line.id)}
+          editing={customize.index !== undefined}
+          line={customize.line}
+          currency={s.config.currency}
+          close={() => {
+            choose(undefined)
+            t.fail('')
+          }}
+          error={t.error}
+          onSave={(line, mode) => {
+            try {
+              if (customize.index === undefined) {
+                if (add(line)) choose(undefined)
+                return
+              }
+              const next = editLine(
+                b,
+                customize.index,
+                mode === 'remove' ? undefined : line,
+                s.items.find(i => i.id === line.id),
+                mode === 'remove' ? 'replace' : mode
+              )
+              restore(mode === 'remove' ? { before: b, after: next } : undefined)
+              basket(next)
+              t.fail('')
+              choose(undefined)
+            } catch (e) {
+              t.fail((e as Error).message)
+            }
+          }}
+        />
       )}
       {dialog === 'scan' ? (
         <Scan

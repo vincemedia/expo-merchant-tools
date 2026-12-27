@@ -42,7 +42,9 @@ export function documentText(s: Sale, e: Invoice | Credit, demo: boolean, origin
     credit && 'Reference ' + e.reference,
     ...parts.map(p => {
       const line = s.lines[p.line]
-      const item = line ? lineName(line) : p.code
+      const item = line
+        ? lineName(line) + (line.unitDiscount ? ' (discount ' + m(line.unitDiscount * line.qty) + ')' : '')
+        : p.code
       const quantity = !credit && line ? line.qty + ' × ' + m(line.price) + ' · ' : ''
       return quantity + item + ' · ' + p.code + ' ' + p.rate / 100 + '% · Net ' + m(p.net) + ' · Tax ' + m(p.tax)
     }),
