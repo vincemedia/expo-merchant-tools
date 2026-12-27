@@ -1,3 +1,4 @@
+import { pairCode } from './pairing'
 import { mergeStore, type Patch } from './sync'
 import { Transaction, Random, Utils, type WalletInterface } from '@bsv/sdk'
 import {
@@ -180,6 +181,21 @@ export function makeClient(
   }
   return {
     info,
+    async invitation(c: Config) {
+      const raw = await gateway<Signed<import('@bsv/expo-wallet-toolbox/core/pos/protocol').Invite>>(
+        c.gateway,
+        'invite'
+      )
+      return pairCode(raw, c, chain, wallet, origin)
+    },
+    discover: (api: string, owner: string) =>
+      rpc<{ configured: boolean; name?: string }>(serviceUrl(api) + '/api/store', 'mt.setup', { chain, owner }),
+    create: (c: Config, settings: Store['config'], device: string) =>
+      rpc<Store>(serviceUrl(c.api) + '/api/store', 'mt.setup', {
+        owner: c.owner,
+        chain,
+        command: { id: randomId(), device, action: { type: 'settings', settings } }
+      }),
     checkTicket,
     gateway,
     store,

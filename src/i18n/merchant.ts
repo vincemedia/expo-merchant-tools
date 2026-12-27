@@ -2,6 +2,20 @@ import i18n from 'i18next'
 
 // The counter has its own vocabulary. Keep it separate from consumer wallet actions.
 const english = {
+  addresses:
+    'Enter the HTTPS addresses of your store and payment service. We’ll check that both use this owner wallet.',
+  checkShop: 'Check shop connection',
+  openExisting: 'Open existing shop',
+  reopenHint: 'Your catalogue, team and settings will stay as they are.',
+  connected: 'Both services match. Set up your new shop.',
+  scanToJoin: 'Enter your name, then scan the code from the owner’s Team screen.',
+  confirmShop: 'Check both addresses with the owner before requesting access.',
+  tillIdentity: 'Till ID',
+  matchTill: 'The owner can match this ID in Team. Unlock after approval.',
+  compareTill: 'Compare this ID with the cashier’s screen before approving.',
+  hideInvite: 'Hide code',
+  validFor: 'Expires in',
+  newInvite: 'This code expired. Create a new invitation.',
   posAddExtra: 'Add extra',
   posAllowCamera: 'Allow camera',
   posAmount: 'Amount',

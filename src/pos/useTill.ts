@@ -165,10 +165,8 @@ export function useTill() {
         info.user === c.user && info.owner === c.owner && (c.owner === c.user || info.cashier?.state === 'active'),
         'Check your registration and network'
       )
-      state = await api.store(
-        c,
-        initial ? { id: randomId(), action: { type: 'settings', settings: initial.config } } : undefined
-      )
+      state = initial ? await api.create(c, initial.config, device) : await api.store(c)
+      c = { ...c, name: c.user === c.owner ? state.config.name : c.name }
       save('connection.' + chain, c)
     }
     const t = read(k + '.payment')

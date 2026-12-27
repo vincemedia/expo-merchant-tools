@@ -2,7 +2,14 @@
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 import { PrivateKey, ProtoWallet, Transaction, P2PKH, PublicKey } from '@bsv/sdk'
-import { decodePaymentRequest, encodePos, type Invite, type Signed } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
+import { pairCode, readInvite } from '../src/pos/pairing'
+import {
+  decodePaymentRequest,
+  decodePos,
+  encodePos,
+  type Invite,
+  type Signed
+} from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { FRAME_VERSION, sealFrame } from '@bsv/expo-wallet-toolbox/core/localpay/codec'
 import QRCode from 'qrcode'
 import assert from 'node:assert/strict'
@@ -62,7 +69,18 @@ async function main() {
     const info = await till.info(url)
     const cfg = { gateway: url, api: '', user: info.user, owner: info.owner, name: 'Ella' }
     const invitation = await admin.gateway<Signed<Invite>>(url, 'invite')
-    await till.gateway(url, 'enroll', { name: 'Ella', invite: invitation.payload.id })
+    const shop = { gateway: url, api: 'https://store.invalid/', user: merchant, owner: merchant, name: 'Café' }
+    assert.equal((await readInvite(encodePos(invitation), 'test')).store, undefined)
+    await assert.rejects(pairCode(invitation, shop, 'test', cashier, 'localhost'))
+    const { code: pair } = await admin.invitation(shop)
+    QRCode.create(pair, { errorCorrectionLevel: 'Q' })
+    const parsed = await readInvite(pair, 'test')
+    assert.equal(parsed.store, 'https://store.invalid')
+    await assert.rejects(readInvite(pair, 'main'))
+    const edited = await decodePos(pair)
+    Object.assign(edited.payload, { store: 'https://other.invalid' })
+    await assert.rejects(readInvite(encodePos(edited), 'test'))
+    await till.gateway(url, 'enroll', { name: 'Ella', invite: parsed.id })
     await admin.gateway(url, 'approve', { cashier: info.user })
     assert.equal((await till.info(url)).cashier?.state, 'active')
     const ticket = await till.issue(cfg, fresh(), { ...empty(), lines: [{ ...menu[0], qty: 2 }], discount: 50 }, 0, {

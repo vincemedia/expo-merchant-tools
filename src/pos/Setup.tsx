@@ -1,12 +1,13 @@
+import { readInvite, type TillInvite } from './pairing'
 import { Photo } from './CatalogueEditor'
 import { copy } from '../i18n/merchant'
 import React, { useState } from 'react'
-import { View, Image } from 'react-native'
+import { View, Image, useWindowDimensions } from 'react-native'
 import { useWallet, useRecoveryDeps } from '@bsv/expo-wallet-toolbox'
 import { createNewWallet } from '@bsv/expo-wallet-toolbox/core/recovery/createWallet'
 import { restoreWallet } from '@bsv/expo-wallet-toolbox/core/recovery/restoreWallet'
 import { classifyImportInput } from '@bsv/expo-wallet-toolbox/core/recovery/secret'
-import { encodePos, decodePos, type Invite, type Signed } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
+import { serviceUrl, encodePos, decodePos, type Invite, type Signed } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { Store as Shop, Coffee, ScanLine, UserPlus } from 'lucide-react-native'
 import { PayQr } from '../ui/PayQr'
 import { B, Box, T, Row, Page, Field, Pick, Seg, useColors, Disclosure } from './ui'
@@ -89,12 +90,14 @@ export function Setup({ t }: { t: Till }) {
     [api, U] = useState(process.env.EXPO_PUBLIC_STORE_URL || ''),
     [person, N] = useState(''),
     [scan, F] = useState(false),
-    [invite, I] = useState<Invite>()
+    [invite, I] = useState<TillInvite>(),
+    [verified, found] = useState<{ owner: string; name?: string }>()
   const { run, connect, stored, busy } = t
   function choose(role: string) {
     t.fail('')
     H('')
     I(undefined)
+    found(undefined)
     M(role)
   }
   const network = chain === 'main' ? 'Real payments · Mainnet' : 'Test payments only · Testnet'
@@ -147,6 +150,14 @@ export function Setup({ t }: { t: Till }) {
           <T center muted>
             {copy('welcome')}
           </T>
+          {stored && stored.user !== stored.owner && (
+            <Box>
+              <T bold>
+                {copy('tillIdentity')} · {stored.user.slice(-8)}
+              </T>
+              <T muted>{copy('matchTill')}</T>
+            </Box>
+          )}
           {stored &&
             (selectedNetwork !== chain ? (
               <B
@@ -231,39 +242,93 @@ export function Setup({ t }: { t: Till }) {
             <B label={'Switch wallet to ' + chain} on={() => void run(() => switchNetwork(chain))} />
           ) : (
             <>
-              <T>
-                {mode === 'Cashier'
-                  ? 'Ask the owner for the shop’s web address and invitation QR code. Enter your name, then scan the code.'
-                  : 'Enter the web addresses for your shop and BSV payment service. Both must start with https://.'}
-              </T>
-              <Field label={copy('shopAddress')} placeholder="https://…" value={api} set={U} />
               {mode === 'Merchant' ? (
                 <>
-                  <Field label={copy('paymentAddress')} value={gateway} set={G} />
-                  <Business
-                    config={{ ...defaults, name: '' }}
-                    save={cfg =>
-                      void run(async () => {
-                        const i = await t.api.info(gateway)
-                        check(i.user === i.owner, 'Owner wallet required')
-                        await connect({ api, gateway, user: i.user, owner: i.owner, name: cfg.name }, fresh(cfg))
-                      })
-                    }
+                  <T>{copy('addresses')}</T>
+                  <Field
+                    label={copy('shopAddress')}
+                    placeholder="https://…"
+                    value={api}
+                    set={v => {
+                      found(undefined)
+                      U(v.trim())
+                    }}
                   />
+                  <Field
+                    label={copy('paymentAddress')}
+                    value={gateway}
+                    set={v => {
+                      found(undefined)
+                      G(v.trim())
+                    }}
+                  />
+                  {!verified ? (
+                    <B
+                      label={copy('checkShop')}
+                      disabled={!api || !gateway || busy}
+                      on={() =>
+                        void run(async () => {
+                          const i = await t.api.info(gateway)
+                          check(i.user === i.owner, 'This wallet does not own the payment service. Check the address.')
+                          const shop = await t.api.discover(api, i.owner)
+                          check(
+                            typeof shop.configured === 'boolean' && (!shop.configured || shop.name),
+                            'Update the store service before opening this till.'
+                          )
+                          found({ owner: i.owner, name: shop.configured ? shop.name : undefined })
+                        })
+                      }
+                    />
+                  ) : verified.name ? (
+                    <Box>
+                      <T bold size={22}>
+                        {verified.name}
+                      </T>
+                      <T muted>{copy('reopenHint')}</T>
+                      <B
+                        label={copy('openExisting')}
+                        disabled={busy}
+                        on={() =>
+                          void run(() =>
+                            connect({ api, gateway, user: verified.owner, owner: verified.owner, name: verified.name! })
+                          )
+                        }
+                      />
+                    </Box>
+                  ) : (
+                    <>
+                      <T bold color={c.green}>
+                        {copy('connected')}
+                      </T>
+                      <Business
+                        config={{ ...defaults, name: '' }}
+                        save={cfg =>
+                          void run(() =>
+                            connect(
+                              { api, gateway, user: verified.owner, owner: verified.owner, name: cfg.name },
+                              fresh(cfg)
+                            )
+                          )
+                        }
+                      />
+                    </>
+                  )}
                 </>
               ) : (
                 <>
-                  <Field label={copy('cashierName')} value={person} set={N} />
-                  <B label={copy('invitation')} disabled={!person.trim() || !api.trim() || busy} on={() => F(true)} />
+                  <T>{copy('scanToJoin')}</T>
+                  <Field label={copy('cashierName')} value={person} set={v => N(v.slice(0, 80))} />
+                  <B label={copy('invitation')} disabled={!person.trim() || busy} on={() => F(true)} />
                   {scan && (
                     <Scan
                       close={() => F(false)}
                       on={v => {
                         F(false)
                         void run(async () => {
-                          const { payload } = await decodePos(v)
-                          check(payload.kind === 'invite' && payload.chain === chain, 'Invalid invite')
+                          I(undefined)
+                          const payload = await readInvite(v, chain)
                           I(payload)
+                          U(payload.store || process.env.EXPO_PUBLIC_STORE_URL || '')
                         })
                       }}
                     />
@@ -272,15 +337,32 @@ export function Setup({ t }: { t: Till }) {
                     <Box>
                       <T bold>{invite.name}</T>
                       <T>{invite.service}</T>
+                      {invite.store ? (
+                        <T>{invite.store}</T>
+                      ) : (
+                        <Field label={copy('shopAddress')} placeholder="https://…" value={api} set={U} />
+                      )}
+                      <T muted>{copy('confirmShop')}</T>
                       <B
                         label={copy('requestAccess')}
-                        disabled={!person || !api}
+                        disabled={!person.trim() || !api.trim() || busy}
                         on={() =>
                           void run(async () => {
+                            check(Date.now() < invite.expires, 'Invitation expired. Scan a new code.')
+                            const address = serviceUrl(api.trim())
                             const i = await t.api.info(invite.service)
-                            check(i.owner === invite.merchant, 'Wrong merchant')
+                            check(
+                              i.owner === invite.merchant && i.user !== i.owner,
+                              'Use an individual cashier wallet for this shop.'
+                            )
                             await t.api.gateway(invite.service, 'enroll', { invite: invite.id, name: person })
-                            const cfg = { api, gateway: invite.service, user: i.user, owner: i.owner, name: person }
+                            const cfg = {
+                              api: address,
+                              gateway: invite.service,
+                              user: i.user,
+                              owner: i.owner,
+                              name: person
+                            }
                             t.remember(cfg)
                             M('')
                             t.fail('Ask the owner to approve your till, then unlock.')
@@ -301,9 +383,20 @@ export function Setup({ t }: { t: Till }) {
 type Member = { identity: string; name: string; state: string }
 export function Team({ t }: { t: Till }) {
   const [people, P] = useState<Member[]>(),
-    [code, C] = useState('')
+    [code, C] = useState(''),
+    [expiry, expires] = useState(0),
+    [now, tick] = useState(Date.now)
+  const { width } = useWindowDimensions()
+  React.useEffect(() => {
+    if (!code) return
+    const id = setInterval(() => tick(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [code])
   const gateway = t.config!.gateway
   const load = async () => P(await t.api.gateway<Member[]>(gateway, 'cashiers'))
+  React.useEffect(() => {
+    if (!t.demo) void t.run(load)
+  }, [])
   if (t.demo)
     return (
       <Page>
@@ -312,11 +405,10 @@ export function Team({ t }: { t: Till }) {
     )
   function inviteCashier() {
     void t.run(async () => {
-      const invite = await t.api.gateway<Signed<Invite>>(gateway, 'invite')
-      const text = encodePos(invite)
-      const v = await decodePos(text)
-      check(v.payload.merchant === t.user && v.payload.chain === chain, 'Wrong merchant')
-      C(text)
+      const next = await t.api.invitation(t.config!)
+      tick(Date.now())
+      expires(next.expires)
+      C(next.code)
     })
   }
   return (
@@ -357,7 +449,17 @@ export function Team({ t }: { t: Till }) {
       />
       {!!code && (
         <Box style={{ alignItems: 'center' }}>
-          <PayQr value={code} level="Q" size={230} />
+          {now < expiry ? (
+            <>
+              <PayQr value={code} level="Q" size={Math.min(width - 110, 360)} />
+              <T>
+                {copy('validFor')} · {Math.ceil((expiry - now) / 1000)} s
+              </T>
+            </>
+          ) : (
+            <T>{copy('newInvite')}</T>
+          )}
+          <B soft label={copy('hideInvite')} on={() => C('')} />
           <T>{t.config!.api}</T>
         </Box>
       )}
@@ -367,7 +469,11 @@ export function Team({ t }: { t: Till }) {
           <T bold>
             {p.name} · {p.state}
           </T>
+          <T bold>
+            {copy('tillIdentity')} · {p.identity.slice(-8)}
+          </T>
           <T size={13}>{p.identity}</T>
+          {p.state === 'pending' && <T>{copy('compareTill')}</T>}
           {p.identity !== t.user && p.state !== 'revoked' && (
             <B
               label={p.state === 'active' && t.s.staff[p.identity] ? 'Revoke' : 'Approve'}
@@ -378,7 +484,10 @@ export function Team({ t }: { t: Till }) {
                   if (!active) await update()
                   if (!active || p.state !== 'active')
                     await t.api.gateway(gateway, active ? 'approve' : 'revoke', { cashier: p.identity })
-                  if (active) await update()
+                  if (active) {
+                    await update()
+                    C('')
+                  }
                   await load()
                 })
               }

@@ -30,11 +30,32 @@ test(
       return (await service(req)) as Store
     }
     try {
+      async function setup(who = w, name?: string) {
+        return service(
+          await sign(who, {
+            version: 1,
+            method: 'mt.setup',
+            time: Date.now(),
+            nonce: randomId(),
+            body: {
+              owner,
+              chain: 'test',
+              command: name
+                ? { id: randomId(), action: { type: 'settings', settings: { ...defaults, name } } }
+                : undefined
+            }
+          } as Rpc)
+        )
+      }
+      assert.equal(((await setup()) as { configured: boolean }).configured, false)
+      await assert.rejects(setup(other, 'Unauthorised'), /Owner access/)
       const legacy = fresh()
       legacy.items = [menu[2]]
       await client`insert into stores(owner,data) values (${owner},${JSON.stringify(legacy)}::jsonb)`
       const start = await call({ type: 'settings', settings: defaults })
       assert.ok(start.revision)
+      assert.deepEqual(await setup(), { configured: true, name: defaults.name })
+      assert.deepEqual(((await setup(w, 'Different')) as Store).config, defaults)
       assert.deepEqual((await call()).items, legacy.items)
       assert.deepEqual(await call(undefined, w, undefined, { since: start.revision }), { unchanged: true })
       const added = await call({
@@ -165,6 +186,31 @@ test(
         const saved = await call()
         assert.equal(saved.items.find(i => i.id === item.id)!.stock, 4)
         assert.equal(saved.sales.filter(x => x.lines[0].passport?.serial === '792B7797E3D8').length, 1)
+      })
+      await t.test('two setup forms create one shop and both return the saved settings', async () => {
+        const merchant = new ProtoWallet(PrivateKey.fromRandom())
+        const id = (await merchant.getPublicKey({ identityKey: true })).publicKey
+        process.env.MERCHANT_ID = id
+        async function create(name: string) {
+          return (await service(
+            await sign(merchant, {
+              version: 1,
+              method: 'mt.setup',
+              time: Date.now(),
+              nonce: randomId(),
+              body: {
+                owner: id,
+                chain: 'test',
+                command: { id: randomId(), action: { type: 'settings', settings: { ...defaults, name } } }
+              }
+            } as Rpc)
+          )) as Store
+        }
+        const [first, second] = await Promise.all([create('One'), create('Two')])
+        assert.equal(first.config.name, second.config.name)
+        assert.ok(['One', 'Two'].includes(first.config.name))
+        assert.equal(first.audit.length, 1)
+        assert.equal(second.audit.length, 1)
       })
     } finally {
       await client.end()

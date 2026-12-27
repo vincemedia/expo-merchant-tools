@@ -36,7 +36,7 @@ export async function service(req: Signed<Rpc>) {
       Number.isSafeInteger(p.time) &&
       Math.abs(now - p.time) < 60000 &&
       /^[0-9a-f]{32}$/.test(p.nonce) &&
-      ['mt.store', 'mt.quote'].includes(p.method),
+      ['mt.store', 'mt.quote', 'mt.setup'].includes(p.method),
     'Expired or invalid request'
   )
   const b = body.parse(p.body),
@@ -58,6 +58,25 @@ export async function service(req: Signed<Rpc>) {
   const response = await db.transaction(async tx => {
     await tx.delete(nonces).where(lt(nonces.expires, now))
     await tx.insert(nonces).values({ nonce: user + p.nonce, expires: now + 121000 })
+    if (p.method === 'mt.setup') {
+      check(user === owner, 'Owner access required')
+      if (!cmd) {
+        const [shop] = await tx.select().from(stores).where(eq(stores.owner, owner))
+        return { configured: !!shop, name: shop?.data.config.name }
+      }
+      check(a?.type === 'settings', 'Invalid shop setup')
+      const created = await tx
+        .insert(stores)
+        .values({ owner, data: fresh(a.settings) })
+        .onConflictDoNothing()
+        .returning({ owner: stores.owner })
+      // An interrupted setup or another owner device may already have created it.
+      // Never replay the new-shop form as a settings change on an existing shop.
+      if (!created.length) {
+        const [shop] = await tx.select().from(stores).where(eq(stores.owner, owner)).for('update')
+        return (await hydrate(tx, owner, shop.data)).s
+      }
+    }
     if (p.method === 'mt.store' && user === owner && a?.type === 'settings')
       await tx
         .insert(stores)
