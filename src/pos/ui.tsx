@@ -7,6 +7,7 @@ import {
   Pressable,
   Modal,
   KeyboardAvoidingView,
+  Keyboard,
   Platform,
   useWindowDimensions,
   AccessibilityInfo,
@@ -100,18 +101,23 @@ export function Box({ children, style }: Kids) {
     </View>
   )
 }
+const FormScroll = createContext<React.RefObject<ScrollView | null> | null>(null)
 export function Page({ children, style }: Kids) {
+  const scroll = useRef<ScrollView>(null)
   return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={[
-        { width: '100%', maxWidth: 760, alignSelf: 'center', gap: 16, padding: 16, paddingBottom: 56 },
-        style
-      ]}
-    >
-      {children}
-    </ScrollView>
+    <FormScroll.Provider value={scroll}>
+      <ScrollView
+        ref={scroll}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          { width: '100%', maxWidth: 760, alignSelf: 'center', gap: 16, padding: 16, paddingBottom: 56 },
+          style
+        ]}
+      >
+        {children}
+      </ScrollView>
+    </FormScroll.Provider>
   )
 }
 export function B({
@@ -202,6 +208,26 @@ export function Field({
   const c = useColors(),
     [focus, f] = useState(false)
   const input = React.useRef<TextInput>(null)
+  const scroll = useContext(FormScroll)
+  useEffect(() => {
+    if (!focus) return
+    const reveal = () => {
+      if (!input.current?.isFocused() || !scroll?.current) return
+      const top = Keyboard.metrics()?.screenY
+      if (!top) return
+      input.current.measureInWindow((x, y, w, h) => {
+        if (y + h + 12 > top && input.current?.isFocused()) {
+          scroll.current?.getScrollResponder()?.scrollResponderScrollNativeHandleToKeyboard(input.current, 90, true)
+        }
+      })
+    }
+    const timer = setTimeout(reveal, 350)
+    const listener = Keyboard.addListener('keyboardDidShow', reveal)
+    return () => {
+      clearTimeout(timer)
+      listener.remove()
+    }
+  }, [focus, scroll])
   return (
     <View style={{ gap: 6 }}>
       <Row>
@@ -281,7 +307,8 @@ export function Seg({ values, value, set }: { values: string[]; value: string; s
 }
 export function Sheet({ title, close, children }: { title: string; close: () => void } & Kids) {
   const c = useColors(),
-    safe = useSafeAreaInsets()
+    safe = useSafeAreaInsets(),
+    scroll = useRef<ScrollView>(null)
   return (
     <Modal visible transparent animationType="fade" onRequestClose={close}>
       <KeyboardAvoidingView
@@ -305,13 +332,15 @@ export function Sheet({ title, close, children }: { title: string; close: () => 
               <X color={c.ink} />
             </B>
           </Row>
-          <ScrollView
-            automaticallyAdjustKeyboardInsets
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ gap: 14, padding: 4, paddingBottom: 14 }}
-          >
-            {children}
-          </ScrollView>
+          <FormScroll.Provider value={scroll}>
+            <ScrollView
+              ref={scroll}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{ gap: 14, padding: 4, paddingBottom: 14 }}
+            >
+              {children}
+            </ScrollView>
+          </FormScroll.Provider>
         </Box>
       </KeyboardAvoidingView>
     </Modal>

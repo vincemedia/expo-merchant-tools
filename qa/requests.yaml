@@ -1,0 +1,38 @@
+appId: com.vincemedia.merchanttools
+---
+- tapOn: "Back"
+- scrollUntilVisible:
+    element: "Treasury"
+    centerElement: true
+    direction: DOWN
+- tapOn: "Treasury"
+- assertVisible: ".*56.50.*"
+- tapOn:
+    text: "Receipt .*"
+    index: 0
+- scrollUntilVisible:
+    element: "Record request"
+    direction: DOWN
+- tapOn:
+    id: "input-Amount"
+- inputText: "1"
+- tapOn: "Done editing"
+- tapOn:
+    id: "input-Reason"
+- inputText: "Damaged cup"
+- tapOn: "Done editing"
+- tapOn: "Record request"
+- assertVisible: "Refund requested.*1.00"
+- tapOn:
+    id: "input-Amount"
+- inputText: "2"
+- tapOn: "Done editing"
+- tapOn:
+    id: "input-Reason"
+- inputText: "Petty cash"
+- tapOn: "Done editing"
+- tapOn: "Record request"
+- assertVisible: "Withdrawal requested.*2.00"
+- tapOn: "Back"
+- tapOn: "Today"
+- assertVisible: ".*61.50.*"
