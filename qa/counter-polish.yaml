@@ -1,0 +1,93 @@
+appId: com.vincemedia.merchanttools
+---
+- tapOn:
+    text: "Open demo café"
+    optional: true
+- tapOn: "Cappuccino"
+- tapOn: "Cappuccino"
+- tapOn: "View basket"
+- tapOn: "Discount"
+- tapOn: "10%"
+- assertVisible: ".*6.30"
+- tapOn: "Clear"
+- assertVisible: ".*7.00"
+- tapOn: "10%"
+- tapOn: "Apply"
+- tapOn: "Tip .*"
+- tapOn: "15%"
+- assertVisible: ".*7.25"
+- tapOn: "Apply"
+- tapOn: "Review.*7.25"
+- tapOn: "Request BSV"
+- tapOn: "Simulate acceptance"
+- assertVisible: ".*Paid.*BSV.*"
+- tapOn: "New sale"
+- tapOn: "More"
+- tapOn: "Stock"
+- tapOn: "Cappuccino"
+- tapOn:
+    id: input-Price
+- eraseText: 10
+- inputText: "4.00"
+- tapOn: "Done editing"
+- tapOn:
+    id: input-Stock
+- eraseText: 10
+- inputText: "2"
+- tapOn: "Done editing"
+- scrollUntilVisible:
+    element: "Save product"
+    direction: DOWN
+- tapOn: "Save product"
+- tapOn: "Low .*1.*"
+- assertVisible: "Cappuccino"
+- assertNotVisible: "Flat white"
+- tapOn: "Cappuccino"
+- tapOn: "\\+5"
+- assertVisible: "Stock after saving.*7"
+- scrollUntilVisible:
+    element: "Save product"
+    direction: DOWN
+- tapOn: "Save product"
+- assertVisible: "No products are running low."
+- tapOn: "Clear filter"
+- assertVisible: "Cappuccino"
+- tapOn: "Back"
+- tapOn: "Sales"
+- tapOn: "Sale .*"
+- assertVisible: ".*7.25"
+- tapOn: "Repeat order"
+- assertVisible: ".*8.00"
+- tapOn: "Review basket"
+- assertVisible: "Review.*8.00"
+- tapOn: "Back"
+- tapOn: "Sales"
+- tapOn: "Sale .*"
+- tapOn: "Repeat order"
+- assertVisible: "Hold or finish.*"
+- tapOn: "Back to counter"
+- tapOn: "View basket"
+- assertVisible: "Review.*8.00"
+- tapOn: "Back"
+- tapOn: "More"
+- tapOn: "Stock"
+- tapOn: "Flat white"
+- tapOn:
+    id: input-Stock
+- eraseText: 10
+- inputText: "0"
+- tapOn: "Done editing"
+- tapOn: "Save product"
+- tapOn: "Out .*1.*"
+- assertVisible: "Flat white"
+- assertNotVisible: "Cappuccino"
+- tapOn: "Back"
+- tapOn: "Stock, 1 to restock"
+- tapOn: "Out .*1.*"
+- tapOn: "Flat white"
+- tapOn: "\\+1"
+- assertVisible: "Stock after saving.*1"
+- tapOn: "Save product"
+- assertVisible: "Nothing is sold out."
+- tapOn: "Low .*1.*"
+- assertVisible: "Flat white"

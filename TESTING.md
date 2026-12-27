@@ -49,6 +49,19 @@ The [security review](docs/security-review.md) records the remaining native key-
 - Initial iPhone testing found a blank shop name and total above the QR. Moving the order details below it kept the text visible on both phones. OpenCV decoded both screen captures before and after the change. Pasting each decoded reference into Sales opened the original paid order. The iOS run resumed after replacing a keyboard dismissal step with a direct tap on **Review product link**.
 - The public verifier served the check page for a sample product link. No issuer or physical product was authenticated. The phone tests used text input and QR decoding from screenshots. They did not exercise a physical camera, a real customer wallet or live settlement.
 
+## Counter and stock follow-up · 27 December 2026
+
+The [counter flow](qa/counter-polish.yaml) ran in stages on a dedicated iPhone 16 simulator and Android phone emulator. Both used the same sample café and a simulated BSV payment.
+
+| Check | Result |
+| --- | --- |
+| Adjustments | Two €3.50 drinks came to €6.30 after 10% off. Clearing restored €7. Applying the discount and then a 15% tip produced €7.25. |
+| Inventory | Raising the count from two to seven removed the product from Low. A sold-out product moved from Out to Low after adding one. |
+| Repeat orders | The €7.25 receipt stayed unchanged. With a new price of €4 per drink, the fresh basket totalled €8. A second repeat left the open basket intact. |
+| Shared store | A stale product update after another client sold the last unit failed on local PostgreSQL. The count stayed at zero. |
+
+The iPhone initially displayed the stock warning without exposing its count in the button label. The corrected label and remaining inventory steps passed on iPhone. The Android run preceded that label change. TypeScript, the service bundle check, 1,845 Jest tests and 25 POS, service and loyalty tests passed. No live payments were made.
+
 ## Repeat the automated checks
 
 Use the [local database instructions](README.md#run-the-shared-service-locally). `TEST_DATABASE_URL` must point to a disposable migrated database. Without it the database race test is skipped.
@@ -95,6 +108,8 @@ maestro --device "$FRESH_PHONE" test qa/split.yaml
 # Return to Counter.
 maestro --device "$FRESH_PHONE" test qa/loyalty-design.yaml
 ```
+
+To repeat the counter and stock checks, run `maestro --device "$FRESH_PHONE" test qa/counter-polish.yaml` at setup with a fresh café. The test changes prices and stock, so use a separate demo installation from the other walkthroughs.
 
 For [passport checkout](qa/passport.yaml) and [receipt lookup](qa/receipt-search.yaml), start a fresh phone at setup after the development client has loaded. Run both in order. At the end of the first flow, save the QR for a separate lookup check. Decode it locally, then paste the entire reference into **Sales → Find receipt**. The result should open the same paid €15 order. Repeating the product scan should block that serial.
 
