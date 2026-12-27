@@ -3,28 +3,71 @@ import { passport, gtin, unitKey, sameBarcode } from './passport'
 const id = z.string().regex(/^[a-zA-Z0-9-]{1,80}$/)
 const name = z.string().trim().min(1).max(80)
 const amount = z.number().int().min(0).max(100_000_000)
+const photo = z
+  .string()
+  .max(32000)
+  .regex(/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/)
+  .optional()
+const rate = amount.max(10000).optional()
+const options = z
+  .array(z.object({ name, price: amount }))
+  .max(12)
+  .optional()
 const product = z.object({
   id,
   name,
   price: amount.positive(),
   stock: amount,
   barcode: z.string().trim().max(64),
-  category: name
+  category: name,
+  photo,
+  options,
+  tax: rate,
+  serialRequired: z.boolean().optional(),
+  rank: amount.optional(),
+  batch: name.optional(),
+  made: name.optional(),
+  expiry: name.optional(),
+  recall: name.optional()
 })
 const settings = z.object({
   name,
   currency: z.enum(['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'AUD']),
   tax: amount.max(10000),
-  included: z.boolean()
+  included: z.boolean(),
+  zone: z
+    .string()
+    .max(64)
+    .refine(v => {
+      try {
+        new Intl.DateTimeFormat('en', { timeZone: v })
+        return true
+      } catch {
+        return false
+      }
+    })
+    .optional(),
+  logo: photo,
+  footer: z.string().max(160).optional(),
+  kitchen: z.boolean().optional()
 })
 const line = z.object({
   id,
   name,
   price: amount.positive(),
   qty: amount.min(1).max(999),
-  passport: passport.optional()
+  passport: passport.optional(),
+  options,
+  tax: rate
 })
-const basket = z.object({ lines: z.array(line).min(1).max(200), discount: amount, tip: amount, tab: id.optional() })
+const basket = z.object({
+  note: z.string().max(240).optional(),
+  service: z.enum(['Eat in', 'Takeaway']).optional(),
+  lines: z.array(line).min(1).max(200),
+  discount: amount,
+  tip: amount,
+  tab: id.optional()
+})
 const tender = z.enum(['BSV', 'Cash', 'Card'])
 export const paymentMethods = (demo: boolean): Tender[] => (demo ? [...tender.options] : ['BSV', 'Cash'])
 const quote = z.object({ rate: amount.positive(), source: name, expires: z.number().int().positive() })
@@ -56,7 +99,7 @@ const event = z.discriminatedUnion('type', [
     color: z.enum(['Blue', 'Plum', 'Forest'])
   })
 ])
-export const command = z.object({ id, action: event })
+export const command = z.object({ id, device: id.optional(), action: event })
 export type Action = z.infer<typeof event>
 export type Item = z.infer<typeof product>
 export type Basket = z.infer<typeof basket>
@@ -89,14 +132,52 @@ export const menu: Item[] = [
 export function check(value: unknown, message: string): asserts value {
   if (!value) throw Error(message)
 }
-export function totals(b: Basket, c: Settings) {
-  const gross = b.lines.reduce((a, l) => a + l.price * l.qty, 0)
+export function taxBands(b: Basket, c: Settings) {
+  const sums = new Map<number, number>()
+  for (const l of b.lines) {
+    const rate = l.tax ?? c.tax
+    sums.set(rate, (sums.get(rate) || 0) + l.price * l.qty)
+  }
+  const gross = [...sums.values()].reduce((a, v) => a + v, 0)
   check(gross <= 100000000 && b.discount <= gross, 'Check the basket value and discount')
-  const net = gross - b.discount
-  const tax = Math.round((net * c.tax) / (10000 + (c.included ? c.tax : 0)))
-  const total = net + (c.included ? 0 : tax) + b.tip
+  // Cumulative proportional allocation puts every discount cent in exactly one band.
+  let running = 0,
+    allocated = 0
+  return [...sums]
+    .sort(([a], [b]) => a - b)
+    .map(([rate, sum]) => {
+      running += sum
+      const through = gross ? Math.round((b.discount * running) / gross) : 0
+      const taxable = sum - (through - allocated)
+      allocated = through
+      const tax = Math.round((taxable * rate) / (10000 + (c.included ? rate : 0)))
+      return { rate, net: taxable - (c.included ? tax : 0), tax, gross: sum }
+    })
+}
+export function totals(b: Basket, c: Settings) {
+  const bands = taxBands(b, c)
+  const tax = bands.reduce((a, v) => a + v.tax, 0),
+    gross = bands.reduce((a, v) => a + v.gross, 0)
+  const total = gross - b.discount + (c.included ? 0 : tax) + b.tip
   check(total <= 100000000, 'Amount over limit')
   return { gross, tax, total, subtotal: total - tax - b.tip }
+}
+export function lineName(l: Basket['lines'][number]) {
+  return [l.name, ...(l.options || []).map(o => o.name)].join(' + ')
+}
+export function eligible(item: Item, l: Basket['lines'][number]) {
+  const choices = l.options || []
+  check(
+    new Set(choices.map(o => o.name)).size === choices.length &&
+      choices.every(o => item.options?.some(x => x.name === o.name && x.price === o.price)),
+    'Product changed. Check extras.'
+  )
+  check(
+    item.name === l.name && item.price + choices.reduce((a, v) => a + v.price, 0) === l.price && item.tax === l.tax,
+    'Product changed. Rebuild the basket.'
+  )
+  check(!item.serialRequired || !!l.passport?.serial, 'Scan the unique product label')
+  check(!item.recall, 'Recalled product. Do not sell.')
 }
 export const sats = (cents: number, rate: number) =>
   Number((BigInt(cents) * 100000000n + BigInt(rate) - 1n) / BigInt(rate))
@@ -117,6 +198,7 @@ export type Sale = Basket &
     tender: Tender
     cash: number
     paid: boolean
+    stage?: 'Preparing' | 'Ready' | 'Collected'
     invoice?: string
     quote?: Quote
     sats: number
@@ -125,14 +207,48 @@ export type Sale = Basket &
   }
 type Shift = { id: string; user: string; at: number; float: number; closed?: number; count?: number }
 export type Store = {
+  revision?: string
   config: Settings
+  movements?: {
+    id: string
+    shift: string
+    user: string
+    at: number
+    amount: number
+    reason: string
+    direction: string
+  }[]
   items: Item[]
   staff: Record<string, string>
   sales: Sale[]
   shifts: Shift[]
   tabs: { id: string; name: string; basket: Basket }[]
-  audit: { id: string; at: number; user: string; shift?: string; detail: string }[]
-  requests: { id: string; user: string; at: number; sale?: string; amount: number; reason: string }[]
+  audit: {
+    id: string
+    at: number
+    user: string
+    shift?: string
+    detail: string
+    device?: string
+    product?: string
+    before?: number
+    after?: number
+    movement?: string
+    order?: string
+    discount?: number
+  }[]
+  requests: {
+    id: string
+    user: string
+    at: number
+    sale?: string
+    amount: number
+    reason: string
+    status?: 'Approved' | 'Declined' | 'Resolved'
+    note?: string
+    reviewer?: string
+    updated?: number
+  }[]
   program: Extract<Action, { type: 'program' }>
 }
 export const fresh = (config = defaults, demo = false): Store => ({
@@ -148,7 +264,9 @@ export const fresh = (config = defaults, demo = false): Store => ({
 })
 export function drawer(s: Store, shift: Shift) {
   return (
-    shift.float + s.sales.filter(x => x.shift === shift.id && x.paid).reduce((a, x) => a + Math.min(x.cash, x.total), 0)
+    shift.float +
+    (s.movements || []).filter(m => m.shift === shift.id).reduce((a, m) => a + m.amount, 0) +
+    s.sales.filter(x => x.shift === shift.id && x.paid).reduce((a, x) => a + Math.min(x.cash, x.total), 0)
   )
 }
 export function apply(
@@ -166,6 +284,7 @@ export function apply(
   const s: Store = JSON.parse(JSON.stringify(old))
   const shift = s.shifts.find(x => x.user === user && !x.closed)
   let detail: string = a.type
+  const metadata: Partial<Store['audit'][number]> = { device: input.device }
   const manager = () => check(admin, 'Owner access required')
   const active = () => {
     check(shift, 'Open a shift first')
@@ -173,15 +292,20 @@ export function apply(
   }
   const stock = (b: Basket, sign: number) => {
     for (const l of b.lines) {
-      if (l.id === 'custom') continue
+      if (l.id === 'custom') {
+        check(!l.passport && !l.options && l.tax === undefined, 'Invalid custom amount')
+        continue
+      }
       const item = s.items.find(x => x.id === l.id)
       check(item, 'Unknown product')
-      if (sign < 0) check(item.price === l.price && item.name === l.name, 'Product changed. Rebuild the basket.')
+      if (sign < 0) eligible(item, l)
       item.stock += sign * l.qty
       check(item.stock >= 0, item.name + ' is out of stock')
     }
   }
   const consume = (b: Basket) => {
+    metadata.order = b.tab || id
+    metadata.discount = b.discount
     if (b.tab) {
       check(
         s.tabs.some(t => t.id === b.tab),
@@ -226,6 +350,49 @@ export function apply(
       else delete s.staff[a.key]
       detail += ' ' + a.name + (a.active ? ' approved ' : ' revoked ') + a.key
       break
+    case 'import': {
+      manager()
+      for (const i of a.items) {
+        check(
+          i.id !== 'custom' && !s.items.some(x => x.id === i.id || sameBarcode(x.barcode, i.barcode)),
+          'Duplicate product or barcode'
+        )
+        s.items.push(i)
+      }
+      detail += ' · ' + a.items.length + ' new products'
+      break
+    }
+    case 'cash': {
+      const current = active()
+      const amount = a.direction === 'In' ? a.amount : -a.amount
+      check(drawer(s, current) + amount >= 0, 'Not enough cash in drawer')
+      ;(s.movements ??= []).unshift({
+        id,
+        at: now,
+        shift: current.id,
+        user,
+        amount,
+        reason: a.reason,
+        direction: a.direction
+      })
+      detail += ' · ' + a.direction + ' · ' + money(amount, s.config.currency) + ' · ' + a.reason
+      break
+    }
+    case 'resolve': {
+      manager()
+      const r = s.requests.find(x => x.id === a.request)
+      check(r && !['Declined', 'Resolved'].includes(r.status || '') && r.status !== a.status, 'Check request status')
+      Object.assign(r, { status: a.status, note: a.note, reviewer: user, updated: now })
+      detail += ' · ' + a.request + ' · ' + a.status + ' · ' + a.note
+      break
+    }
+    case 'kitchen': {
+      const x = s.sales.find(x => x.id === a.sale)
+      check(x?.paid && x.stage === (a.stage === 'Ready' ? 'Preparing' : 'Ready'), 'Check ticket status')
+      x.stage = a.stage
+      detail += ' · ' + x.id + ' · ' + a.stage
+      break
+    }
     case 'item': {
       manager()
       check(
@@ -241,6 +408,19 @@ export function apply(
           i >= 0 && (Object.keys(previous) as (keyof Item)[]).every(k => s.items[i][k] === previous[k]),
           'Product changed on another till. Reload the product before saving.'
         )
+      }
+      check(i < 0 || a.expected, 'Product changed on another till. Reload the product before saving.')
+      check(new Set(a.item.options?.map(x => x.name)).size === (a.item.options?.length || 0), 'Duplicate extra')
+      check(!a.item.serialRequired || !!gtin(a.item.barcode), 'Use a valid GTIN for serial scanning')
+      const before = s.items[i]?.stock ?? 0
+      if (before !== a.item.stock) {
+        const movement = a.movement ?? 'Correction'
+        check(
+          movement === 'Correction' || (movement === 'Delivery' ? a.item.stock > before : a.item.stock < before),
+          'Check quantity and movement type'
+        )
+        Object.assign(metadata, { product: a.item.id, before, after: a.item.stock, movement })
+        detail += ' · ' + movement
       }
       if (i < 0) s.items.push(a.item)
       else s.items[i] = a.item
@@ -290,7 +470,9 @@ export function apply(
         check(
           sale &&
             (admin || sale.user === user) &&
-            a.amount + s.requests.filter(x => x.sale === a.sale).reduce((v, x) => v + x.amount, 0) <= sale.total,
+            a.amount +
+              s.requests.filter(x => x.sale === a.sale && x.status !== 'Declined').reduce((v, x) => v + x.amount, 0) <=
+              sale.total,
           'Check the remaining refundable amount'
         )
       } else manager()
@@ -323,6 +505,7 @@ export function apply(
         tender: a.tender,
         cash: a.cash,
         paid: !bsv,
+        stage: s.config.kitchen ? ('Preparing' as const) : undefined,
         quote: a.quote,
         invoice: a.invoice,
         sats: bsv ? sats(t.total - a.cash, a.quote!.rate) : 0
@@ -333,7 +516,10 @@ export function apply(
     case 'cancel':
     case 'accept': {
       const sale = s.sales.find(x => x.id === a.sale)
-      check(sale && sale.user === user && sale.tender === 'BSV', 'No matching invoice')
+      check(
+        sale && (sale.user === user || (a.type === 'accept' && admin)) && sale.tender === 'BSV',
+        'No matching invoice'
+      )
       if (a.type === 'cancel') {
         check(!sale.paid, 'Cannot void a paid order')
         stock(sale, 1)
@@ -345,10 +531,11 @@ export function apply(
         sale.txid = a.txid
         sale.at = now
       }
+      metadata.order = sale.id
       detail += ' ' + sale.id
       break
     }
   }
-  s.audit.unshift({ id, at: now, user, shift: shift?.id ?? id, detail })
+  s.audit.unshift({ ...metadata, id, at: now, user, shift: shift?.id ?? id, detail })
   return s
 }

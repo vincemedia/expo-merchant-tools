@@ -137,7 +137,7 @@ test(
       assert.equal((await call()).sales.filter(x => x.paid && x.txid === txid).length, 1)
       await t.test('two tills sell the same serial with enough stock for both', async () => {
         const item = { ...menu[0], stock: 5, barcode: '09522156492290' }
-        await call({ type: 'item', item })
+        await call({ type: 'item', item, expected: (await call()).items[0] })
         const unit = (url: string): Action => ({
           ...a,
           basket: { ...empty(), lines: [{ ...item, qty: 1, passport: readLabel(url) }] }

@@ -1,5 +1,5 @@
 import { Hash, Utils } from '@bsv/sdk'
-import { check, empty, money, totals, type Basket, type Sale, type Store } from './store'
+import { eligible, check, empty, money, totals, type Basket, type Sale, type Store } from './store'
 
 export const filters = ['All sales', 'Paid', 'Pending', 'BSV', 'Cash', 'Split', 'Refund requested'] as const
 export type Filter = (typeof filters)[number]
@@ -57,12 +57,26 @@ export function repeatOrder(sale: Sale, store: Store, current: Basket) {
     check(line.id !== 'custom', 'This order includes a custom amount. Enter it again at the counter.')
     const item = store.items.find(i => i.id === line.id)
     check(item, line.name + ' is no longer in the catalogue.')
-    const previous = basket.lines.find(l => l.id === line.id)
+    const selected = {
+      id: item.id,
+      name: item.name,
+      qty: line.qty,
+      price: item.price + (line.options || []).reduce((n, o) => n + o.price, 0),
+      ...(line.options && { options: line.options }),
+      ...(item.tax !== undefined && { tax: item.tax })
+    }
+    eligible(item, selected)
+    const previous = basket.lines.find(
+      i => i.id === line.id && JSON.stringify(i.options) === JSON.stringify(line.options)
+    )
     const qty = (previous?.qty ?? 0) + line.qty
-    check(qty <= item.stock, item.name + ' · ' + item.stock + ' left, ' + qty + ' needed.')
+    check(
+      line.qty + basket.lines.filter(i => i.id === line.id).reduce((a, l) => a + l.qty, 0) <= item.stock,
+      item.name + ' · ' + item.stock + ' left, ' + qty + ' needed.'
+    )
     check(qty <= 999, 'Basket limit reached')
     if (previous) previous.qty = qty
-    else basket.lines.push({ id: item.id, name: item.name, price: item.price, qty })
+    else basket.lines.push(selected)
   }
   const summary = totals(basket, store.config)
   check(summary.gross <= 80000000, 'Basket limit reached')
