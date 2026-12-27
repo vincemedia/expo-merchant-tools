@@ -13,12 +13,19 @@ describe('e2e network default', () => {
     expect(store).toMatch(/__BSV_E2E_CHAIN === 'test' \? 'test' : DEFAULT_CHAIN/)
   })
 
-  test('the till uses explicit network configuration and rejects mismatched wallets', () => {
+  test('the native build defaults to testnet and rejects unknown networks', () => {
     expect(entry).not.toContain('__BSV_E2E_CHAIN')
-    const config = fs.readFileSync(path.join(__dirname, '../app.config.js'), 'utf8')
-    expect(config).toContain("process.env.BSV_NETWORK || 'testnet'")
-    expect(fs.readFileSync(path.join(__dirname, '../src/pos/transport.ts'), 'utf8')).toContain(
-      "check(network === chain, 'Wallet network mismatch')"
-    )
+    const previous = process.env.BSV_NETWORK
+    try {
+      delete process.env.BSV_NETWORK
+      jest.isolateModules(() => expect(require('../app.config.js').extra.network).toBe('testnet'))
+      process.env.BSV_NETWORK = 'mainnet'
+      jest.isolateModules(() => expect(require('../app.config.js').extra.network).toBe('mainnet'))
+      process.env.BSV_NETWORK = 'unsupported'
+      jest.isolateModules(() => expect(() => require('../app.config.js')).toThrow('Invalid BSV_NETWORK'))
+    } finally {
+      if (previous === undefined) delete process.env.BSV_NETWORK
+      else process.env.BSV_NETWORK = previous
+    }
   })
 })

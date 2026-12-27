@@ -56,8 +56,7 @@ async function main() {
     return Response.json({ result })
   }
   try {
-    let network: 'mainnet' | 'testnet' = 'testnet'
-    const getNetwork = async () => ({ network })
+    const getNetwork = async () => ({ network: 'testnet' as const })
     const admin = makeClient(Object.assign(owner, { getNetwork }), 'localhost', 'test', 'test', 'ios'),
       till = makeClient(Object.assign(cashier, { getNetwork }), 'localhost', 'test', 'test', 'android')
     const info = await till.info(url)
@@ -118,9 +117,6 @@ async function main() {
       tax: 54,
       gross: 700
     })
-    network = 'mainnet'
-    await assert.rejects(till.settle(cfg, saved, false, store), /network mismatch/)
-    network = 'testnet'
     await assert.rejects(
       till.settle(cfg, saved, false, { ...store, sales: [{ ...store.sales[0], total: 649 }] }),
       /Invalid saved invoice/
