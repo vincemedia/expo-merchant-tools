@@ -1,0 +1,21 @@
+appId: com.vincemedia.merchanttools
+---
+- tapOn:
+    text: "Open demo café"
+    optional: true
+- tapOn:
+    text: "Counter"
+    optional: true
+- tapOn: "Cappuccino"
+- assertVisible: "Review.*3.50"
+- assertVisible: "Flat white"
+- tapOn: "Flat white"
+- assertVisible: "Review.*7.30"
+- tapOn: "Review.*7.30"
+- tapOn:
+    id: "pick-Payment method"
+- tapOn: "Cash"
+- tapOn: "Confirm cash received"
+- assertVisible: ".*Paid.*Cash.*"
+- tapOn: "New sale"
+- assertVisible: "Cappuccino"
