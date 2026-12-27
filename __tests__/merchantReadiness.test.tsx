@@ -1,0 +1,66 @@
+import React from 'react'
+import { fireEvent, render } from '@testing-library/react-native'
+import { Readiness } from '../src/pos/Readiness'
+import { empty, fresh } from '../src/pos/store'
+import type { Till } from '../src/pos/useTill'
+const network = jest.requireMock('../src/pos/gateway')
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }))
+jest.mock('../src/ui/haptics', () => ({ haptics: { tap: jest.fn() } }))
+jest.mock('../src/pos/gateway', () => ({ chain: 'test' }))
+function guide() {
+  const config = {
+    name: 'Shop',
+    api: 'https://store.invalid',
+    gateway: 'https://gateway.invalid',
+    owner: 'merchant',
+    user: 'merchant'
+  }
+  const s = fresh()
+  const t = {
+    config,
+    s,
+    owner: true,
+    b: empty(),
+    offline: false,
+    queue: [],
+    bsvReady: true,
+    busy: false,
+    shift: { id: 'shift' },
+    go: jest.fn(),
+    basket: jest.fn(),
+    setOwnerReady: jest.fn(),
+    refresh: async () => s,
+    run: (fn: () => void) => fn(),
+    api: {
+      info: async () => ({ ...config, cashier: { state: 'active' } }),
+      discover: async () => ({ configured: true, name: s.config.name, recoveryReady: true }),
+      quote: async () => ({ rate: 55, source: 'local', expires: Date.now() + 10000 }),
+      gateway: async () => []
+    }
+  } as unknown as Till
+  return { t, screen: render(<Readiness t={t} />) }
+}
+test('verified testnet till prepares checkout only when the owner chooses it', async () => {
+  const { screen, t } = guide()
+  await screen.findByText('Service checks passed')
+  expect(t.basket).not.toHaveBeenCalled()
+  fireEvent.press(screen.getByText('Review €1.00 test sale'))
+  expect(t.basket).toHaveBeenCalledWith(
+    expect.objectContaining({ lines: [{ id: 'custom', name: 'Testnet checkout', price: 100, qty: 1 }] })
+  )
+  expect(t.go).toHaveBeenCalledWith('Checkout')
+})
+test('mainnet keeps test sales out of the go-live guide', async () => {
+  Object.assign(network, { chain: 'main' })
+  try {
+    const { screen, t } = guide()
+    await screen.findByText('Service checks passed')
+    expect(screen.queryByText(/Review .*test sale/)).toBeNull()
+    expect(screen.getByText('Before your first live sale')).toBeTruthy()
+    fireEvent.press(screen.getByText('Pair a cashier'))
+    expect(t.go).toHaveBeenCalledWith('Team')
+    expect(t.basket).not.toHaveBeenCalled()
+  } finally {
+    Object.assign(network, { chain: 'test' })
+  }
+})
