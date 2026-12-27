@@ -192,6 +192,13 @@ export function Payment({ t }: { t: Till }) {
       )
     const change = Math.max(sale.cash - sale.total, 0)
     const refundable = sale.total - s.requests.filter(x => x.sale === sale.id).reduce((a, r) => a + r.amount, 0)
+    let requested = 0
+    try {
+      if (refund) requested = parseAmount(refund)
+    } catch {
+      /* Show the permitted amount while the cashier edits. */
+    }
+    const canRequest = requested > 0 && requested <= refundable
     const reference = receiptPrefix(t.config!.owner, chain, demo) + sale.id
     const txt = [
       demo ? 'DEMO · No funds moved' : '',
@@ -345,13 +352,18 @@ export function Payment({ t }: { t: Till }) {
               <T bold>Up to {m(refundable)}</T>
               <T muted>{copy('noFunds')}</T>
               <Field label="Amount" numeric value={refund} set={H} placeholder={m(refundable)} />
-              <Field label="Reason" value={reason} set={D} />
+              {!!refund && !canRequest && (
+                <T color={c.red}>
+                  Enter an amount from {m(1)} to {m(refundable)}.
+                </T>
+              )}
+              <Field label="Reason" value={reason} set={D} placeholder="What went wrong?" />
               <B
-                disabled={!reason.trim() || !refund || t.busy}
+                disabled={!reason.trim() || !canRequest || t.busy}
                 label="Save refund request"
                 on={() =>
                   void run(async () => {
-                    await t.submit({ type: 'request', sale: sale.id, amount: parseAmount(refund), reason })
+                    await t.submit({ type: 'request', sale: sale.id, amount: requested, reason })
                     go('Requests')
                   })
                 }
@@ -446,7 +458,9 @@ export function Payment({ t }: { t: Till }) {
                 <T>Time ran out. Cancel this unpaid request, then review the order again.</T>
               ) : demo ? (
                 <>
-                  <T center>In a shop, the customer scans your code and shows you a payment code to scan back.</T>
+                  <T center>
+                    In a shop, the customer scans this till’s code. You then scan the payment code on their phone.
+                  </T>
                   <T center bold>
                     Practice only. No money will move.
                   </T>
@@ -500,8 +514,9 @@ export function Payment({ t }: { t: Till }) {
     /* Invalid while editing. */
   }
   const { cash, due, change } = amounts ?? { cash: 0, due: total, change: 0 }
-  const valid = q && q.expires > now
-  const seconds = q ? Math.max(0, Math.ceil((q.expires - now) / 1000)) : 0
+  const remainingMs = q ? Math.max(0, q.expires - Math.max(now, Date.now())) : 0
+  const valid = remainingMs > 0
+  const seconds = Math.ceil(remainingMs / 1000)
   const blocked = t.busy || !amounts || !validTender(total, cash, cashOnly, split) || (method === 'BSV' && !valid)
   return (
     <>
@@ -546,7 +561,13 @@ export function Payment({ t }: { t: Till }) {
                     }}
                     style={{ flex: 1, paddingHorizontal: 4, flexDirection: 'column', gap: 4 }}
                   >
-                    <TenderMark tender={option} />
+                    {selected ? (
+                      <View style={{ height: 40, justifyContent: 'center' }}>
+                        <CheckCircle2 size={26} color={c.inverse} />
+                      </View>
+                    ) : (
+                      <TenderMark tender={option} />
+                    )}
                     <T bold color={selected ? c.inverse : c.ink}>
                       {option}
                     </T>
@@ -630,7 +651,15 @@ export function Payment({ t }: { t: Till }) {
             )}
             {method === 'BSV' &&
               (valid && q ? (
-                <Disclosure label={'Exchange rate · ' + seconds + 's left'}>
+                <Disclosure
+                  label={
+                    'Exchange rate · ' +
+                    Math.floor(seconds / 60) +
+                    ':' +
+                    String(seconds % 60).padStart(2, '0') +
+                    ' left'
+                  }
+                >
                   <T>
                     1 BSV = {m(q.rate)} · {q.source.split('/')[0]}
                   </T>

@@ -71,6 +71,7 @@ export function Cards({
     if (redeem) await finish()
   }
   const serials = Object.keys(d.cards)
+  const cardNames = serials.map((key, i) => (t.demo ? 'Practice card ' + (i + 1) : 'Card · ' + key.slice(0, 12)))
   return (
     <>
       {preview(card?.points)}
@@ -102,10 +103,11 @@ export function Cards({
             {!!serials.length && (
               <Pick
                 label="Card"
-                value={serial ? serial.slice(0, 12) : 'New card'}
-                values={['New card', ...serials.map(k => k.slice(0, 12))]}
+                value={cardNames[serials.indexOf(serial)] ?? 'New card'}
+                values={['New card', ...cardNames]}
                 set={v => {
-                  select(serials.find(k => k.startsWith(v)) || '')
+                  select(serials[cardNames.indexOf(v)] ?? '')
+                  R('')
                   N('')
                   C('')
                 }}
@@ -152,7 +154,7 @@ export function Cards({
                 {sale
                   ? d.seen.includes(sale.id)
                     ? 'This sale already earned stamps.'
-                    : 'This sale is below ' + money(p.step, s.config.currency) + ' before tips. No stamps earned.'
+                    : 'This sale is below ' + money(p.step, t.s.config.currency) + ' before tips. No stamps earned.'
                   : 'To add stamps, open a paid receipt in Sales and tap Loyalty card. Each sale counts once.'}
               </T>
             )}
