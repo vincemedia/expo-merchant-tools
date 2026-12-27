@@ -178,3 +178,26 @@ test('zero-total orders skip tender controls and keep the original fulfilment ac
   press('Finish free order')
   expect(charge).toHaveBeenCalledWith(expect.objectContaining({ tender: 'Cash', cash: 0 }))
 })
+test('a connection change keeps cash already received and requires review before charging', () => {
+  const { t, screen, press, enter, back, refresh, charge } = checkout({ demo: false })
+  press('Split with cash')
+  enter('2.80')
+  t.offline = true
+  back()
+  expect(screen.getByDisplayValue('2.80')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Save cash on this till' })).toBeDisabled()
+  t.offline = false
+  refresh()
+  press('Review split')
+  press('Request €8.00 in BSV')
+  expect(charge).toHaveBeenCalledWith(expect.objectContaining({ cash: 280, tender: 'BSV' }))
+})
+test('unresolved orders route staff to the original payment before they can collect more', () => {
+  const go = jest.fn()
+  const { t, screen, refresh, press } = checkout({ demo: false, user: 'staff', go })
+  t.s.sales.push({ user: 'staff', paid: false } as (typeof t.s.sales)[number])
+  refresh()
+  expect(screen.queryByText('Cash')).toBeNull()
+  press('Review payment')
+  expect(go).toHaveBeenCalledWith('Payments')
+})

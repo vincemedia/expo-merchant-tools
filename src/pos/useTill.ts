@@ -51,6 +51,7 @@ export function useTill() {
     [ticket, T] = React.useState<Ticket>(),
     [job, J] = React.useState<Job>(),
     [q, Q] = React.useState<Quote>()
+  const [releasedOrder, markReleased] = React.useState('')
   const [outcomes, report] = React.useState<Record<string, Outcome>>({})
   const [device] = React.useState(() => {
     const key = 'mt.device'
@@ -148,6 +149,7 @@ export function useTill() {
     }
   }
   function go(p: PageName) {
+    if (p !== 'Payments') markReleased('')
     if (p !== page) setFrom(page)
     if (p === 'Counter') R('')
     E('')
@@ -220,7 +222,7 @@ export function useTill() {
     // A crash between store commit and clearing the outbox must reopen the receipt.
     const committed = state.sales.find(x => x.paid && x.user === c.user && x.id === (t?.id ?? j?.id))
     if (t && !sample && wasReleased(state, t.id, t.action.invoice)) {
-      clearReleased(k)
+      clearReleased(k, t.id)
       return
     }
     if (committed) {
@@ -232,8 +234,8 @@ export function useTill() {
       go('Receipt')
       return
     }
-    T(t)
-    J(j)
+    T(t ?? undefined)
+    J(j ?? undefined)
     if (!sample && !t && !j && !queued.length && state.sales.some(x => x.user === c.user && !x.paid)) {
       go('Payments')
       return
@@ -401,21 +403,21 @@ export function useTill() {
     )
     finish(t.id)
   }
-  function clearReleased(k: string) {
+  function clearReleased(k: string, id: string) {
     save(k + '.basket', null)
     save(k + '.payment', null)
     T(undefined)
     B(empty())
     Q(undefined)
     go('Payments')
-    E('The owner closed this unpaid order and confirmed any cash was returned. Do not collect again.')
+    markReleased(id)
   }
   async function checkOriginal() {
     check(ticket && config && !demo, 'No live payment')
     const state = await refresh()
     if (!state) return false
     if (wasReleased(state, ticket.id, ticket.action.invoice)) {
-      clearReleased(prefix)
+      clearReleased(prefix, ticket.id)
       return true
     }
     const sale = state.sales.find(x => x.id === ticket.id)
@@ -456,18 +458,25 @@ export function useTill() {
       await flush(next)
     },
     setOwnerReady: ready,
+    releasedOrder,
     outcomes,
     checkOriginal,
     async recover() {
       check(config && !demo && !ticket && !job && !offline, 'Reconnect the till to check payments.')
-      report({})
-      const snapshot = await refresh()
+      const snapshot = await refresh().catch(error => {
+        report({})
+        throw error
+      })
       if (!snapshot) return
       const result = await recoverOutstanding(
         snapshot.sales,
         config.owner,
         chain,
-        () => api.gateway<GatewaySale[]>(config.gateway, 'sales'),
+        () =>
+          api.gateway<GatewaySale[]>(config.gateway, 'sales').catch(error => {
+            report({})
+            throw error
+          }),
         async (x, receipt) => {
           revision.current++
           const next = await api.store(
@@ -491,6 +500,7 @@ export function useTill() {
         'release-' + x.id
       )
       check(wasReleased(next, x.id, x.invoice), 'Check sale in history')
+      markReleased(x.id)
     },
     s,
     b,

@@ -585,7 +585,24 @@ export function Payment({
               }
             />
           )}
-          {!ticket.frame && <B quiet alert label={copy('cancelUnpaid')} on={() => void run(t.cancel)} />}
+          {!ticket.frame &&
+            (ticket.action.cash > 0 ? (
+              <Disclosure label={copy('cancelUnpaid')}>
+                <T>
+                  {'Check that the customer did not pay. Return ' +
+                    m(ticket.action.cash) +
+                    ' in cash once before cancelling. If unsure, keep the order open.'}
+                </T>
+                <B
+                  alert
+                  disabled={t.busy}
+                  label={'I returned ' + m(ticket.action.cash) + ' · cancel request'}
+                  on={() => void run(t.cancel)}
+                />
+              </Disclosure>
+            ) : (
+              <B quiet alert disabled={t.busy} label={copy('cancelUnpaid')} on={() => void run(t.cancel)} />
+            ))}
         </Box>
         {scan && (
           <Scan
@@ -603,12 +620,7 @@ export function Payment({
     )
   }
   return (
-    <CheckoutForm
-      key={t.offline || t.queue.length ? 'offline' : 'online'}
-      t={t}
-      splitOpen={splitOpen}
-      editSplit={editSplit}
-    >
+    <CheckoutForm t={t} splitOpen={splitOpen} editSplit={editSplit}>
       <Lines sale={{ ...b, ...totals(b, s.config), config: s.config }} />
     </CheckoutForm>
   )

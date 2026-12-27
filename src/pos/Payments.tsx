@@ -55,7 +55,7 @@ function Unfinished({ t, x }: { t: Till; x: Sale }) {
               records your reason.
             </T>
             {x.cash > 0 && <T bold>{'Return ' + m(x.cash) + ' in cash before closing. Only return it once.'}</T>}
-            <Field label="Reason for closing" value={reason} set={change} />
+            <Field label="Reason for closing" value={reason} set={text => change(text.slice(0, 80))} />
             <B
               alert
               disabled={t.offline || t.busy || !!t.queue.length || !reason.trim() || reason.trim().length > 80}
@@ -119,12 +119,13 @@ export function Payments({ t }: { t: Till }) {
       if (till.s.sales.some(x => !x.paid)) void till.run(till.recover)
       else void till.run(till.refresh)
     }
-    sync()
+    const first = setTimeout(sync, 350)
     const timer = setInterval(sync, 30000)
     const sub = AppState.addEventListener('change', state => {
       if (state === 'active') sync()
     })
     return () => {
+      clearTimeout(first)
       clearInterval(timer)
       sub.remove()
     }
@@ -132,6 +133,12 @@ export function Payments({ t }: { t: Till }) {
   return (
     <Page>
       {t.demo && <RecoveryPractice />}
+      {!!t.releasedOrder && (
+        <Box>
+          <T bold>{'Closed unpaid · #' + t.releasedOrder.slice(-6)}</T>
+          <T>{'Stock restored. The owner confirmed any cash was returned. Do not collect or return it again.'}</T>
+        </Box>
+      )}
       {!t.demo && (
         <Box>
           <T bold size={21}>

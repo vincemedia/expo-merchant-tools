@@ -103,15 +103,21 @@ export default function Merchant() {
   useEffect(() => {
     if (!config || t.demo) return
     const sync = () => {
-      if (!t.offline && !t.queue.length && !t.busy && !t.job && !t.ticket && AppState.currentState === 'active')
-        if (
-          page !== 'Payments' &&
-          s.sales.some(x => !x.paid) &&
-          ['Counter', 'More', 'Today', 'Shift', 'Sales'].includes(page)
-        )
-          void t.run(t.recover)
-        else if (page !== 'Payments')
-          void t.refresh().catch(() => t.fail('Sync unavailable. Check connection and till access.'))
+      if (
+        t.offline ||
+        t.queue.length ||
+        t.busy ||
+        t.job ||
+        t.ticket ||
+        page === 'Payments' ||
+        AppState.currentState !== 'active'
+      )
+        return
+      if (s.sales.some(x => !x.paid) && ['Counter', 'More', 'Today', 'Shift', 'Sales'].includes(page)) {
+        void t.run(t.recover)
+        return
+      }
+      void t.refresh().catch(() => t.fail('Sync unavailable. Check connection and till access.'))
     }
     const timer = setInterval(sync, 30000)
     return () => clearInterval(timer)

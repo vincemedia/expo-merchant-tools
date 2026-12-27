@@ -41,7 +41,8 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
   // payment over a partial cash amount, even if the customer changes their tip.
   const resume = !split && !cashOnly && raw !== ''
   const bsv = method === 'BSV'
-  const quoteNeeded = bsv && t.bsvReady
+  const unfinished = s.sales.some(x => x.user === t.user && !x.paid)
+  const quoteNeeded = !unfinished && bsv && t.bsvReady
   useEffect(() => {
     if (!quoteNeeded) return
     void run(t.quote)
@@ -60,7 +61,7 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
   const valid = !!amounts && validTender(total, cash, cashOnly, split)
   const fullCash = split && !!amounts && due === 0
   const rateExpired = quoteNeeded && !seconds
-  const canCharge = valid && !reconnect && !resume && (!bsv || (t.bsvReady && !!seconds))
+  const canCharge = !unfinished && valid && !reconnect && !resume && (!bsv || (t.bsvReady && !!seconds))
   function choose(option: Tender) {
     if (method === option) return
     Keyboard.dismiss()
@@ -297,6 +298,19 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
     if (cashOnly) return copy(localCash ? 'checkoutLocal' : 'confirmCash')
     return copy('checkoutCard') + ' · ' + m(due)
   }
+  if (unfinished || t.conflict)
+    return (
+      <Page>
+        <Box>
+          <T bold>{unfinished ? 'Check the previous payment first' : 'Review the saved cash sale first'}</T>
+          <T>{'Keep this basket. Do not collect another payment yet.'}</T>
+          <B
+            label={unfinished ? 'Review payment' : 'Review saved cash'}
+            on={() => t.go(unfinished ? 'Payments' : 'Queue')}
+          />
+        </Box>
+      </Page>
+    )
   return (
     <View style={{ flex: 1, flexDirection: 'row', width: '100%', maxWidth: split ? 540 : 1140, alignSelf: 'center' }}>
       {sideBySide && (
