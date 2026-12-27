@@ -4,62 +4,44 @@
 
 # Merchant Tools
 
-**Accept Bitcoin SV (BSV) in an online shop, at an existing checkout or on your own mobile till.**
+**An open-source starter for accepting Bitcoin SV (BSV) online and at the counter.**
 
 [![Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-18794e?style=flat-square)](LICENSE)
 [![Expo 57](https://img.shields.io/badge/Expo-57-161619?style=flat-square&logo=expo)](package.json)
 [![iOS and Android](https://img.shields.io/badge/iOS_%26_Android-Phones_%26_tablets-865300?style=flat-square)](app.config.js)
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-336791?style=flat-square&logo=postgresql&logoColor=white)](server/schema.sql)
 
-[Quick start](#quick-start) · [Sandbox](#run-the-developer-sandbox) · [API v1](docs/openapi.yaml) · [Customise the app](#customise-the-app) · [Connect a POS](#connect-an-existing-pos) · [Export to accounting](#connect-an-accounting-system) · [Run the service](#run-the-shared-service-locally) · [Merchant guide](docs/merchant-guide.md)
+[Quick start](#quick-start) · [WooCommerce](docs/woocommerce.md) · [Hosted checkout](#sell-online) · [POS API](docs/openapi.yaml) · [Accounting](#connect-an-accounting-system) · [Deployment](#run-the-shared-service-locally) · [Merchant guide](docs/merchant-guide.md)
 
 </div>
 
-**Why** — Cashiers need to know which order a payment covers and whether it went through after a connection drops. Bookkeepers need to reconcile that sale without entering it twice.
+**Why** — When a connection drops during payment, the shop needs to know whether it can release the order. Merchant Tools lets staff recover the original receipt without charging the customer twice.
 
-**What** — Merchant Tools is an open-source Expo and React Native starter for iOS and Android phones and tablets. It connects orders to verified BSV receipts and accounting records. Loyalty cards and digital product passports are optional.
+**What** — An Expo and React Native till for iOS and Android phones and tablets, a hosted checkout and a browser dashboard. They share a Node.js API backed by Drizzle and PostgreSQL. Fork the project or use just the payments client.
 
-**Who it’s for** — Developers and POS integrators helping merchants extend their existing systems or build a branded till for owners and cashiers.
+**Who it’s for** — Developers building a branded point of sale (POS) or adding BSV to a merchant’s existing register, online shop or accounting system.
 
-**How** — [Add hosted checkout](docs/commerce.md), [send an order from your POS](#connect-an-existing-pos) and receive a signed payment event, or [fork the app](#customise-the-app) and [export its sales journal](#connect-an-accounting-system). These paths use a self-hosted store built with Node, Drizzle and PostgreSQL.
+**How** — Your system sends an order ID and amount. The customer approves the invoice in their wallet. The store verifies the merchant’s signed receipt and checks the transaction on the BSV network. Your backend can read the result or receive a signed webhook.
 
 > [!IMPORTANT]
-> **Pilot limitations** — Live tills support cash, BSV and splits between the two. BSV is the only supported cryptocurrency and requires a separate merchant gateway. An owner can run a cash-only till without it. Card payments are simulated. The app records refund and withdrawal requests but sends no payouts. [Adapt tax and accounting rules to your market](docs/accounting.md#adapting-a-fork-to-a-market) and [review the go-live checks](#before-taking-real-payments).
-
-## Sell online
-
-Your shop keeps its cart, tax rules, stock and order history. A customer approves a signed invoice in their BSV wallet. The service checks the gateway receipt and the transaction on the network, then sends a signed webhook. The till can stay closed.
-
-- **WooCommerce** — [Install the gateway](docs/woocommerce.md) for classic or Blocks checkout. The guide covers the upstream BSV review, setup, retries and migration.
-- **Custom storefront** — [Embed the button](docs/commerce.md#embed-the-storefront-button) and adapt the [server-side cart and order checks](examples/storefront.ts). Price orders on the server. Release an order only after checking the event against your saved payment.
-- **Back office** — [Review payments in the dashboard](docs/commerce.md#merchant-dashboard), [match settlement statements](docs/commerce.md#match-settlement-proceeds) and [sign refund decisions](docs/commerce.md#owner-approved-returns). The adapter reads your provider’s records. Conversion, payouts and actual reimbursements stay with your existing systems.
-
-## Choose a till mode
-
-| Mode | What staff do | Who owns the sale |
-| --- | --- | --- |
-| **Payment terminal** | Enter a final amount and collect BSV. | Your register owns products, tax, inventory, receipts and accounting. |
-| **Integrated checkout** | Pick an order sent by your POS and collect the exact amount. | Your POS owns the sale. Merchant Tools returns verified payment evidence. |
-| **Standalone POS** | Sell from a catalogue or keypad, handle cash, BSV and split tenders, manage shifts and issue receipts. | Merchant Tools tracks stock, taxes and the sales journal. |
-
-Select the mode in setup, before opening a shift or under **More → Settings** with an empty basket. Try each mode in the demo café. Integrated demo checkout includes a practice order for 10.80. No live credentials are needed to explore.
-
-<a href="docs/images/merchant-tools.mp4"><img src="docs/images/merchant-tools.gif" width="100%" alt="A cashier rings up three drinks, splits the bill between cash and BSV and awards two loyalty stamps."></a>
-
-[Watch the one-minute walkthrough](docs/images/merchant-tools.mp4) · [English captions](docs/images/merchant-tools.vtt) · [Phone and tablet screenshots](docs/merchant-guide.md#at-the-counter)
+> **Pilot limits** — Live BSV payments require a separate merchant gateway and a compatible customer wallet. BSV is the only supported cryptocurrency. Standalone tills support cash alone without a gateway, or cash/BSV splits with one. Card payments are simulated. Refund approvals and withdrawal requests move no funds. [Review the payment policy](#trust-model) and [adapt taxes and reporting to your market](docs/accounting.md#adapting-a-fork-to-a-market).
 
 ## Choose a starting point
 
-| What you want to build | What to reuse | First step |
+| I want to… | Start here | Who records the sale? |
 | --- | --- | --- |
-| A branded till for a shop | Catalogue, keypad, held orders, shifts, staff approval, receipts and stock counts | [Run the demo](#run-the-mobile-app), then change the [theme and identity](#customise-the-app). |
-| A checkout alongside an existing POS | REST API, Node client, HMAC-signed events and receipt verification | [Send a payment request](#connect-an-existing-pos) and [handle an accepted event](examples/webhook.ts). |
-| A bookkeeping connector | Sales, tax summaries and double-entry journal CSVs | [Reconcile one split sale](#connect-an-accounting-system) before automating delivery. |
-| A product or loyalty experience | GS1 scanning, serial tracking, recall checks and 1Sat loyalty cards | Read the [product passport design](docs/design/passports-and-pos.md) and [card lifecycle](docs/merchant-guide.md#how-the-card-works). |
+| Accept BSV in WooCommerce | [Install the classic or Blocks gateway](docs/woocommerce.md) | WooCommerce |
+| Add a payment button to my shop | [Connect your cart](#sell-online) | Your storefront |
+| Send an exact total to a cashier | [Connect an existing POS](#connect-an-existing-pos) | Your POS |
+| Enter the total by hand | [Choose payment terminal mode](#choose-a-till-mode) | Your register |
+| Build my own till | [Try the mobile café](#run-the-mobile-app) and [customise the app](#customise-the-app) | Merchant Tools |
+| Reconcile receipts, tax and fees | [Match external payments or export a journal](#connect-an-accounting-system) | The system that owns the order |
+
+[Watch the one-minute walkthrough](docs/images/merchant-tools.mp4) · [English captions](docs/images/merchant-tools.vtt) · [Phone and tablet screenshots](docs/merchant-guide.md#at-the-counter)
 
 ## Quick start
 
-Use Node.js 22.13 or later in the 22.x line and npm. The [lockfile](package-lock.json) pins wallet dependencies. The [postinstall script](package.json) applies the [local patches](patches). You don't need a separate Bitcoin SV Wallet checkout.
+Use npm with Node.js 22.x, version 22.13 or later. The [lockfile](package-lock.json) and [local patches](patches) provide the wallet dependencies. No separate wallet repository is required.
 
 ```sh
 git clone https://github.com/vincemedia/expo-merchant-tools.git
@@ -69,49 +51,31 @@ npm ci
 
 ### Try an online order
 
-With Docker running, start the disposable shop and simulated gateway.
+With Docker running, start the local shop. You can try it without a wallet, credentials or funds.
 
 ```sh
 npm run dev:commerce
 ```
 
-Open [the local shop](http://127.0.0.1:3377), create an order and simulate approval. Check for an accepted payment. The lab uses PostgreSQL, disposable identities and signed test receipts. It never broadcasts. Stop it with Ctrl+C to remove the database.
+1. Open [the practice café](http://127.0.0.1:3377/). Choose **Create order** for €10.80, then **Simulate approval**. Look for `"status": "accepted"` in the response.
+2. Open the [developer playground](http://127.0.0.1:3377/playground.html). Choose **Lost reply**, create a checkout and simulate approval. Recover the receipt, then replay the event. **Orders released** should stay at one.
+3. Open the [merchant dashboard](http://127.0.0.1:3377/dashboard.html) and choose **Explore demo café**. Search orders, inspect a settlement and review a partial refund.
 
-- [Developer playground](http://127.0.0.1:3377/playground.html) — change the amount, lose a reply, simulate conflicting transactions and replay an event. Copy the generated TypeScript into your backend.
-- [Merchant dashboard](http://127.0.0.1:3377/dashboard.html) — choose **Explore demo café** to search orders and review a partial refund. This sample dataset is independent of the lab order.
-
-The playground and dashboard demo run entirely in the browser. The service build includes both pages at the same paths. Only the local lab exposes simulation routes. Follow the [online checkout guide](docs/commerce.md) for a connected gateway, the dedicated cashier identity, webhook delivery and recovery jobs.
+The shop runs PostgreSQL and a simulated gateway with disposable signing identities. It never broadcasts. The playground and dashboard demo each use independent browser data, so the shop order will not appear there. Stop the lab with Ctrl+C to remove its database. If port 3377 is busy, set `LAB_PORT` and use the printed address.
 
 ### Run the developer sandbox
 
-With Docker running, execute the following from the repository root.
-
-```sh
-npm run sandbox
-```
-
-The [sandbox](scripts/sandbox.mjs) starts disposable PostgreSQL, migrates it, creates test identities and a shop, then runs the [example checkout](qa/gateway.ts) and [loyalty lifecycle](__tests__/merchantLoyaltyLifecycle.test.ts). It removes its container when finished. Look for a single accepted payment after a lost reply, a rejected duplicate till, a retried webhook and a transferred card redeemed by its new holder. See [the full exercise](docs/integrations.md#run-the-complete-local-exercise) to substitute the reference merchant gateway.
-
-| Environment | Use it for | Funds |
-| --- | --- | --- |
-| Explore | Tap **Open demo café** to practise selling, stock, loyalty and closing a shift. | Local examples only |
-| Developer sandbox | Exercise testnet protocol signatures, PostgreSQL, the payment API, failures and reconciliation. | Simulated funding, signing responses and network services. No broadcast. |
-| Connected testnet or live store | Rehearse with your intended customer wallet and gateway before choosing mainnet. | Actual test coins or real BSV on separate deployments |
-
-### Reuse one part of the starter
-
-Run `npm run sdk:pack` to produce a dependency-free Node 22 client with TypeScript declarations. Install the generated `dist/merchant-tools-payments-0.1.0.tgz` in your POS backend. The remaining packages are source workspaces for forks. They share the implementation in this repository and have no public registry releases.
-
-| Workspace | Entry point |
+| What to check | From the repository root |
 | --- | --- |
-| `@merchant-tools/payments` | [Create, recover and reconcile payments and verify webhook signatures](packages/payments/index.ts) |
-| `@merchant-tools/core` | [Money, orders, stock and catalogue import](packages/core/index.ts) |
-| `@merchant-tools/bsv` | [Signed gateway operations, receipts and recovery](packages/bsv/index.ts) |
-| `@merchant-tools/loyalty` | [Card issuance, historical verification and redemption proofs](packages/loyalty/index.ts) |
-| `@merchant-tools/accounting` | [Journals, reports, exports and settlement matching](packages/accounting/index.ts) |
-| `@merchant-tools/passports` | [GS1 identifiers and product passport links](packages/passports/index.ts) |
-| `@merchant-tools/ui` | [Native controls, QR codes and customer display drivers](packages/ui/index.ts) |
-| `@merchant-tools/server` | [Store handler, readiness and webhook delivery](packages/server/index.ts) |
+| Price a basket without Docker or a device | [Calculate a sale](#calculate-a-sale-without-a-device) |
+| Try a shift without a server or wallet | [Build the mobile app](#run-the-mobile-app) and choose **Open demo café** |
+| Exercise hosted checkout, signed webhooks, refunds and settlement | `npm run dev:commerce -- --smoke` with Docker |
+| Test till recovery, duplicate submissions and loyalty transfers | `npm run sandbox` with Docker |
+
+Both automated labs remove their own PostgreSQL containers. Funding, exchange rates and network responses are simulated. To exercise a reference gateway checkout, [substitute its controller](docs/integrations.md#run-the-complete-local-exercise). Before going live, [rehearse on testnet](#commission-a-till-and-rehearse-recovery) with the intended wallet and gateway.
+
+<details>
+<summary>Run the €10.80 pricing example without Docker or a device</summary>
 
 ### Calculate a sale without a device
 
@@ -127,57 +91,81 @@ npx tsx -e '
 
 Two cappuccinos and a flat white give `{ gross: 1080, tax: 89, total: 1080, subtotal: 991 }`. Prices are in euro cents and include 9% tax. Change `defaults` in the call to `{ ...defaults, included: false }` to see the same menu with tax added at checkout.
 
-### Run the mobile app
+</details>
 
-Use Xcode and CocoaPods on macOS for iOS, or JDK 17 and the Android SDK for Android. The wallet uses native modules, so build a development app locally. Expo Go lacks these modules.
+### Reuse one part of the starter
 
-```sh
-npx expo prebuild
-# Choose one target. Replace the ID and use a free Metro port.
-npx expo run:ios --device "<simulator UDID>" --port 8197
-# or
-npx expo run:android --device "<emulator serial>" --port 8197
+For a separate backend, run `npm run sdk:pack` in this repository. Copy the tarball from `dist/` to your backend project, then run `npm install ./merchant-tools-payments-0.1.0.tgz` there. This gives you a dependency-free Node 22 client with TypeScript declarations. The other workspaces are source packages for forks.
+
+<details>
+<summary>Browse the eight workspace packages</summary>
+
+| Workspace | Entry point |
+| --- | --- |
+| `@merchant-tools/payments` | [Create, recover and reconcile payments and verify webhook signatures](packages/payments/index.ts) |
+| `@merchant-tools/core` | [Money, orders, stock and catalogue import](packages/core/index.ts) |
+| `@merchant-tools/bsv` | [Signed gateway operations, receipts and recovery](packages/bsv/index.ts) |
+| `@merchant-tools/loyalty` | [Card issuance, historical verification and redemption proofs](packages/loyalty/index.ts) |
+| `@merchant-tools/accounting` | [Journals, reports, exports and settlement matching](packages/accounting/index.ts) |
+| `@merchant-tools/passports` | [GS1 identifiers and product passport links](packages/passports/index.ts) |
+| `@merchant-tools/ui` | [Native controls, QR codes and customer display drivers](packages/ui/index.ts) |
+| `@merchant-tools/server` | [Store handler, readiness and webhook delivery](packages/server/index.ts) |
+
+</details>
+
+## Sell online
+
+Your shop calculates prices and tax, owns stock and issues the receipt. The hosted service can accept a payment while every till is closed.
+
+**WooCommerce.** Run `npm run woo:pack` with Docker and `zip` installed. Upload `dist/merchant-tools-bsv.zip` in WordPress. Follow the [configuration and migration guide](docs/woocommerce.md) to connect the store, enable the payment method and set up signed notifications. The guide includes the review of the upstream gateway.
+
+**Custom shop.** Complete [hosted checkout setup](docs/commerce.md) first. Serve the script from your checkout origin and put the button on the cart page.
+
+```html
+<script defer src="https://pay.example.com/pay-button.js"></script>
+<pay-with-bsv endpoint="/checkout/bsv"></pay-with-bsv>
 ```
 
-Choose **Open demo café**. Add **Cappuccino** twice and **Flat white** once. At checkout choose **Split with cash**, enter **2.80** and choose **Request €8.00 in BSV → Finish practice payment**. Open **Reports → Export files** to inspect the sale. The [guided walkthrough](docs/merchant-guide.md#your-first-sale) shows each screen.
+Implement `/checkout/bsv` on your **shop backend** with [beginCheckout](examples/storefront.ts). The button sends no price. Load the signed-in customer’s cart, calculate its total and call the [Node client](#reuse-one-part-of-the-starter). For this EUR example, set `STORE_URL` to your checkout origin and `POS_API_TOKEN` to the location token for `web` on your shop backend.
 
-Use **Demo café → Set up my shop** when your services are ready. A new shop starts empty. Practice products, receipts and loyalty cards stay on the device in the demo.
+```ts
+import { createMerchant } from '@merchant-tools/payments'
 
-### Add My Shift
+const merchant = createMerchant({
+  url: process.env.STORE_URL!,
+  token: process.env.POS_API_TOKEN!,
+  webhookSecret: process.env.WEBHOOK_SECRET
+})
 
-Install a new native build, open the till once, then find **Merchant Tools → My Shift** in the widget picker. Choose **Medium** on iPhone or iPad, or start at **4 × 2** on Android. On the iOS Lock Screen choose the rectangle. Android Lock Screen availability and size depend on the device and launcher.
+const { payment, url } = await merchant.createCheckout({
+  locationId: 'web',
+  externalOrderId: 'order-1042',
+  amount: 1080, // €10.80 in minor units
+  currency: 'EUR'
+})
+// Save payment.id against order-1042, then return { url } to the button.
+```
 
-Tap to return to the till. An active payment, saved cash or an unfinished order takes priority over a new sale. A locked till still requires the usual unlock. The widget cannot take a payment, issue a refund or approve an order.
+**When to ship.** Keep the checkout URL private. A browser redirect only tells you the buyer returned. Authenticate the raw webhook using `merchant.handleWebhook` with a configured `webhookSecret`. In the accepted-event handler, [read the payment back and match it to the saved order](examples/storefront.ts). Record payment and queue fulfilment atomically, once per payment ID.
 
-- In **Shift → My Shift widget**, choose **Shortcut only**, **Payment count** (default) or **Count and total**. The setting is local to this operator and till. Lock Screen layouts omit counts and money.
-- The total covers paid sales on the current shift before refunds. Split sales count once. Free items and unpaid orders are excluded. Offline cash appears after sync. Look for **Demo** or **Test** when practising.
-- The timestamp is the last local snapshot. Opening the app refreshes the data. Locking the till clears the shared snapshot. After two hours the widget falls back to **Open till** on its next refresh. The OS can delay updates and cache the last image. Choose **Shortcut only** for shared displays.
-
-For a fork, the [summary and action rules](src/pos/shiftWidget.ts) feed the [native module and widget layouts](modules/till-widget). The [Expo plugin](plugins/withShiftWidget.js) creates the iOS extension at prebuild. Provision the app and its `.MyShift` extension with the same App Group, `group.<app bundle ID>.widgets`. If you change the URL scheme, update the widget URL in both native layouts, the [intent handler](app/+native-intent.tsx) and [till listener](src/pos/useShiftWidget.ts). Rebuild after native changes. The widget uses no backend credentials or background network polling.
-
-## Customise the app
-
-Start with shop settings when a change should vary by merchant. Owners can configure a logo, receipt footer, currency, tax treatment, product photos, prices, extras and rewards without editing source. [Shop setup](docs/merchant-guide.md#set-up-a-shop) covers the owner and cashier flows.
-
-| Change | Files to start with |
+| What happened | What to do |
 | --- | --- |
-| App name, icon, URL scheme and native identifiers | [Expo config](app.config.js) and [EAS profiles](eas.json). Use your own app IDs, signing credentials and EAS project. Regenerate native projects and rebuild after native configuration changes. |
-| Colours, typography, controls and copy | [Theme](src/pos/theme.ts), [shared components](src/pos/ui.tsx), [merchant strings](src/i18n/merchant.ts) and the screen containing the text. |
-| Demo products and their photos | Edit `menu` in [store.ts](src/pos/store.ts) and match each ID and name in [productPhoto.ts](src/pos/productPhoto.ts). Reset the demo to reload the seed. |
-| Navigation, catalogue and payment flow | [App entry](app/index.tsx), [counter](src/pos/Counter.tsx), [payment](src/pos/Payment.tsx) and [till state](src/pos/useTill.ts). |
-| Item choices, quantities and discounts | [Item editor](src/pos/LineEditor.tsx), [basket edits](src/pos/basketEdit.ts) and [pricing tests](qa/basket-edit.test.ts). |
-| Second customer screen | [Customer display adapter](src/pos/customerDisplay.ts). Connect your own display driver to the same guest flow. |
-| Pricing, discounts, permissions and stock | [Shared schemas and sale rules](src/pos/store.ts), [checkout helpers](src/pos/checkout.ts) and [domain tests](qa/store.test.ts). |
-| Printed receipts, reporting and exports | [Receipt data](src/pos/receipts.ts), [printing](src/pos/print.ts), [period and tax calculations](src/pos/reports.ts) and [CSV generation](src/pos/Office.tsx). |
-| Loyalty issuance and customer proof | [Till rewards](src/pos/rewards), [holder page](holder/card.ts) and [wallet integration](docs/wallet.md). Each issuing till needs a separately funded wallet for live card transactions. |
+| Creation timed out | Repeat `createCheckout` with the same location, order ID and terms. Changed terms return HTTP 409. |
+| An unused quote expired | Repeat creation for that order. Give the buyer the new link. Renewing the invoice invalidates the previous link. |
+| The customer approved but the order is pending | Call `merchant.refreshCheckout(payment.id)`. Keep the order on hold until verified. Do not collect again. |
+| The same accepted event arrived twice | Acknowledge the duplicate without shipping or posting revenue again. |
 
-**Adding a field to a sale?** For example, to keep a purchase order number on reprints, add an optional validated field to the basket schema, set it in the order UI, and carry it into the receipt and export. Test an older sale without the field, an offline retry and a reprint. The store parses commands with Zod, so adding a property only in the UI can silently drop it.
+### Merchant dashboard
+
+Open `/dashboard.html` at your store origin and connect the owner’s BRC-100 wallet on the store network. [The dashboard](docs/commerce.md#merchant-dashboard) shows seven UTC days of accepted payments and matched net proceeds. Search hosted, terminal and integrated payments by order, location or transaction ID. Standalone sales and cash remain in the till reports.
+
+For [hosted returns](docs/commerce.md#owner-approved-returns), the owner can sign a full or partial refund decision. Complete the reimbursement and credit note in the original system.
 
 ## Connect an existing POS
 
 [Follow the setup guide](docs/integrations.md#bring-up-one-location) · [OpenAPI v1](docs/openapi.yaml) · [POS example](examples/pos.ts) · [Webhook receiver](examples/webhook.ts) · [Reconciliation job](examples/reconcile.ts)
 
-Use this in a trusted Node backend with the SDK installed. Keep all bearer tokens and webhook secrets out of the app and browser.
+Choose **Integrated checkout** when a cashier should collect an order created in another register. [Set up one EUR location](docs/integrations.md#bring-up-one-location), install the [Node client](#reuse-one-part-of-the-starter) and make the call from your POS backend. Set `STORE_URL` to the store origin and `POS_API_TOKEN` to the token for `amsterdam-01`. Keep credentials off the till and out of the browser.
 
 ```ts
 import { createMerchant } from '@merchant-tools/payments'
@@ -197,12 +185,77 @@ const payment = await merchant.createPayment({
 console.log(payment.id, payment.status)
 ```
 
-Open **Integrated checkout** at `amsterdam-01`. The till shows €10.80. Check the order number and tap **Request BSV**. The customer opens the private link and authorises payment in a compatible wallet. Choose **Use two-way wallet QR instead** for wallets that scan signed invoices. Only the store's verified `accepted` state should trigger fulfilment.
+The request starts as `requested`. The `amsterdam-01` till shows €10.80. Check the order number and tap **Request BSV**. The customer opens the private link and authorises payment in a compatible wallet. Choose **Use two-way wallet QR instead** for wallets that scan signed invoices. Only the store's verified `accepted` state should trigger fulfilment.
 
 - **Recover after a timeout.** Repeat the same request, call `merchant.getPayment(payment.id)`, or use `merchant.recover('amsterdam-01', 'ORDER-1042')`. Conflicting details for the same order return 409.
 - **Receive results.** Register `merchant.on('payment.accepted', handler)` and pass the raw signed HTTP body to `merchant.handleWebhook`. The example receiver checks the stored order before posting once. Schedule `npm run pos:dispatch` on a trusted host. The database outbox records retries and supports [manual replay](docs/integrations.md#webhooks).
 - **Add locations.** Issue separate location credentials, assign approved till identities and filter reconciliation by location. Locations share the shop's products, stock, currency and staff. [Configuration and isolation](docs/integrations.md#server-configuration) explain when to run separate deployments.
 - **Keep external books clean.** External and terminal tenders appear in payment history and the reconciliation API. They skip stock changes, shop tax, receipt numbering and standalone revenue posting. Optional `productIds` preserve references to the original order.
+
+## Choose a till mode
+
+| Mode | What staff do | Who owns the sale |
+| --- | --- | --- |
+| **Payment terminal** | Enter a final amount and collect BSV. | Your register owns products, tax, inventory, receipts and accounting. |
+| **Integrated checkout** | Pick an order sent by your POS and collect the exact amount. | Your POS owns the sale. Merchant Tools returns verified payment evidence. |
+| **Standalone POS** | Sell from a catalogue or keypad, handle cash, BSV and split tenders, manage shifts and issue receipts. | Merchant Tools tracks stock, taxes and the sales journal. |
+
+Select the mode in setup, before opening a shift or under **More → Settings** with an empty basket. Try each mode in the demo café. Integrated demo checkout includes a practice order for 10.80. No live credentials are needed to explore.
+
+<a href="docs/images/merchant-tools.mp4"><img src="docs/images/merchant-tools.gif" width="100%" alt="A cashier rings up three drinks, splits the bill between cash and BSV and awards two loyalty stamps."></a>
+
+### Run the mobile app
+
+Use Xcode and CocoaPods on macOS for iOS, or JDK 17 and the Android SDK for Android. The wallet uses native modules, so build a development app locally. Expo Go lacks these modules.
+
+```sh
+npx expo prebuild
+# Choose one target. Replace the ID and use a free Metro port.
+npx expo run:ios --device "<simulator UDID>" --port 8197
+# or
+npx expo run:android --device "<emulator serial>" --port 8197
+```
+
+Choose **Open demo café**. Add **Cappuccino** twice and **Flat white** once. At checkout choose **Split with cash**, enter **2.80** and choose **Request €8.00 in BSV → Finish practice payment**. Open **Reports → Export files** to inspect the sale. The [guided walkthrough](docs/merchant-guide.md#your-first-sale) shows each screen.
+
+Use **Demo café → Set up my shop** when your services are ready. A new shop starts empty. Practice products, receipts and loyalty cards stay on the device in the demo.
+
+<details>
+<summary>Set up the My Shift widget on iOS and Android</summary>
+
+### Add My Shift
+
+Install a new native build, open the till once, then find **Merchant Tools → My Shift** in the widget picker. Choose **Medium** on iPhone or iPad, or start at **4 × 2** on Android. On the iOS Lock Screen choose the rectangle. Android Lock Screen availability and size depend on the device and launcher.
+
+Tap to return to the till. An active payment, saved cash or an unfinished order takes priority over a new sale. A locked till still requires the usual unlock. The widget cannot take a payment, issue a refund or approve an order.
+
+- In **Shift → My Shift widget**, choose **Shortcut only**, **Payment count** (default) or **Count and total**. The setting is local to this operator and till. Lock Screen layouts omit counts and money.
+- The total covers paid sales on the current shift before refunds. Split sales count once. Free items and unpaid orders are excluded. Offline cash appears after sync. Look for **Demo** or **Test** when practising.
+- The timestamp is the last local snapshot. Opening the app refreshes the data. Locking the till clears the shared snapshot. After two hours the widget falls back to **Open till** on its next refresh. The OS can delay updates and cache the last image. Choose **Shortcut only** for shared displays.
+
+For a fork, the [summary and action rules](src/pos/shiftWidget.ts) feed the [native module and widget layouts](modules/till-widget). The [Expo plugin](plugins/withShiftWidget.js) creates the iOS extension at prebuild. Provision the app and its `.MyShift` extension with the same App Group, `group.<app bundle ID>.widgets`. If you change the URL scheme, update the widget URL in both native layouts, the [intent handler](app/+native-intent.tsx) and [till listener](src/pos/useShiftWidget.ts). Rebuild after native changes. The widget uses no backend credentials or background network polling.
+
+</details>
+
+## Customise the app
+
+Start with shop settings when a change should vary by merchant. Owners can configure a logo, receipt footer, currency, tax treatment, product photos, prices, extras and rewards without editing source. [Shop setup](docs/merchant-guide.md#set-up-a-shop) covers the owner and cashier flows.
+
+| Change | Files to start with |
+| --- | --- |
+| App name, icon, URL scheme and native identifiers | [Expo config](app.config.js) and [EAS profiles](eas.json). Use your own app IDs, signing credentials and EAS project. Regenerate native projects and rebuild after native configuration changes. |
+| Colours, typography, controls and copy | [Theme](src/pos/theme.ts), [shared components](src/pos/ui.tsx), [merchant strings](src/i18n/merchant.ts) and the screen containing the text. |
+| Hosted checkout and payment button | [Wallet handoff](holder/pay.ts), [checkout page](public/pay.html), [button](public/pay-button.js) and [hosted service](server/hosted.ts). |
+| Dashboard and developer playground | [Dashboard](holder/dashboard.tsx), [playground](holder/playground.tsx) and [shared web styles](holder/commerce.css). Rebuild with `npm run build:holder`. |
+| Demo products and their photos | Edit `menu` in [store.ts](src/pos/store.ts) and match each ID and name in [productPhoto.ts](src/pos/productPhoto.ts). Reset the demo to reload the seed. |
+| Navigation, catalogue and payment flow | [App entry](app/index.tsx), [counter](src/pos/Counter.tsx), [payment](src/pos/Payment.tsx) and [till state](src/pos/useTill.ts). |
+| Item choices, quantities and discounts | [Item editor](src/pos/LineEditor.tsx), [basket edits](src/pos/basketEdit.ts) and [pricing tests](qa/basket-edit.test.ts). |
+| Second customer screen | [Customer display adapter](src/pos/customerDisplay.ts). Connect your own display driver to the same guest flow. |
+| Pricing, discounts, permissions and stock | [Shared schemas and sale rules](src/pos/store.ts), [checkout helpers](src/pos/checkout.ts) and [domain tests](qa/store.test.ts). |
+| Printed receipts, reporting and exports | [Receipt data](src/pos/receipts.ts), [printing](src/pos/print.ts), [period and tax calculations](src/pos/reports.ts) and [CSV generation](src/pos/Office.tsx). |
+| Loyalty issuance and customer proof | [Till rewards](src/pos/rewards), [holder page](holder/card.ts) and [wallet integration](docs/wallet.md). Each issuing till needs a separately funded wallet for live card transactions. |
+
+**Adding a field to a sale?** For example, to keep a purchase order number on reprints, add an optional validated field to the basket schema, set it in the order UI, and carry it into the receipt and export. Test an older sale without the field, an offline retry and a reprint. The store parses commands with Zod, so adding a property only in the UI can silently drop it.
 
 ### When Merchant Tools owns the basket
 
@@ -221,6 +274,9 @@ Oat cookie,Food,2.50,12,7102
 ```
 
 The [importer](src/pos/catalogue.ts) adds 1–100 new products per file, up to 64 KB in the app. It rejects duplicate barcodes. For repeated sync, keep a per-shop mapping between the vendor's product ID and `Item.id`. Send an `item` command with the last known product in `expected` when editing. On a conflict, reload and reconcile the change so a price update cannot overwrite a sale on another till.
+
+<details>
+<summary>Example — update a product price from a vendor feed</summary>
 
 For example, an owner can apply a price from a vendor feed through the existing [till](src/pos/useTill.ts). Resolve the vendor SKU to the local product ID first. Here `price` is a decimal string such as `"4.75"` in the shop currency.
 
@@ -243,6 +299,11 @@ export async function updatePrice(till: Till, itemId: string, price: string) {
 
 This example runs inside the app using the signed-in owner's permissions. Keep vendor credentials on your server. For unattended imports, design a dedicated authorisation path with limited permissions and an audit trail.
 
+</details>
+
+<details>
+<summary>Link external order IDs, reserve stock and recover an interrupted sale</summary>
+
 ### Extend standalone checkout
 
 Decide which system creates the order, decrements stock and posts revenue. If your POS already records the sale, send it the payment result and let it post revenue once. If Merchant Tools owns checkout, send the completed sale with its line items.
@@ -254,13 +315,15 @@ Decide which system creates the order, decrements stock and posts revenue. If yo
 
 The [till client](src/pos/transport.ts) signs requests to `POST /api/store`. It uses `mt.setup` for shop discovery and creation, `mt.store` for reads and commands, and `mt.quote` for exchange rates. The separate merchant gateway handles signed invoice and receipt operations at `/rpc`. Use the existing client and an authorised identity for these operations. The [service](server/service.ts) checks the signer, merchant, network, timestamp, nonce and permissions. [Store records](server/records.ts) and [revision merging](src/pos/sync.ts) keep tills in sync. Direct database writes bypass these checks.
 
+</details>
+
 ## Connect an accounting system
 
 [Export guide](docs/accounting.md) · [Integration boundaries](docs/accounting.md#choose-an-integration-boundary) · [Localisation checklist](docs/accounting.md#adapting-a-fork-to-a-market) · [Upgrading an existing shop](docs/accounting.md#upgrading-an-existing-shop)
 
 ### Match externally owned payments
 
-Use [the settlement connector](packages/accounting/settlement.ts) and [daily reconciliation example](docs/integrations.md#reconcile-a-business-day) to verify gateway signatures against a pinned identity, compare fees and net proceeds, and flag unmatched conversions. The example reads a statement. Conversion execution, merchant withdrawals, refunds and staff payouts remain disabled.
+When an external system owns the sale, [reconcile its payments](docs/integrations.md#reconcile-a-business-day) against the original orders. Keep its revenue posting. For fiat settlement, [connect a read-only provider](docs/commerce.md#match-settlement-proceeds) and run `npm run settlement:sync`. The [connector](packages/accounting/settlement.ts) verifies the signed receipt and compares gross proceeds, fees and net. A payment can be accepted before a settlement record is available. The job never converts or withdraws funds.
 
 ### Start with a journal export
 
@@ -277,6 +340,9 @@ For the €10.80 demo sale, the journal should balance like this. All values bel
 | **Total** | **1080** | **1080** |
 
 Map roles to the merchant’s codes and names under **Accounts → Account mapping**. The journal adds a separate `Tips` credit when applicable. A cash and BSV split sale has tender `BSV` with a cash component. For cash-only sales, `cash` includes the money handed over, so subtract change before posting.
+
+<details>
+<summary>Send balanced journal entries to your accounting API</summary>
 
 ### Automate delivery
 
@@ -306,7 +372,11 @@ export async function syncPeriod(
 
 Test a split payment, cash with change, a mixed-tax discount, a duplicate delivery and a credit in a later period. Compare the imported journal totals to **Accounts**. The [accounting guide](docs/accounting.md#reconcile-a-shift) walks through the numbers and the [Scrip comparison](docs/accounting.md#comparison-with-the-scrip-prototype) explains the design choices.
 
+</details>
+
 ## Run the shared service locally
+
+Use one store deployment per merchant identity and network. The store manages orders and reports. The separate merchant gateway holds the receiving wallet. For a simulated gateway, use the [local lab](#try-an-online-order).
 
 ### Bring up a persistent store with Docker Compose
 
@@ -315,14 +385,16 @@ After `npm ci`, set `MERCHANT_ID` to the **public** identity for your testnet st
 ```sh
 npm run selfhost
 curl -I http://127.0.0.1:3019/api/store
-docker compose down
 ```
 
-[Compose](compose.yaml) provisions persistent PostgreSQL, runs the schema migration, starts the bundled store with both wallet pages and waits for readiness. Stop it with the last command when finished. To connect a phone, keep it running behind trusted HTTPS. Use a separate Compose project and database volume for each environment. Back up existing data before migrations. The receiving wallet and gateway stay under your control and run separately. Use the [sandbox](#run-the-developer-sandbox) for an automatically provisioned simulated gateway.
+[Compose](compose.yaml) provisions persistent PostgreSQL, runs the schema migration, starts the store with its checkout, dashboard, playground and loyalty pages, and waits for readiness. Expect HTTP 204 and `x-store-network: testnet`. Run `docker compose down` when finished. The database volume persists. To connect a phone, keep it running behind trusted HTTPS. Use a separate Compose project and database volume for each environment. Back up existing data before migrations.
+
+<details>
+<summary>Run directly on Node with a disposable test database</summary>
 
 ### Run directly on Node
 
-The [Node server](server/start.ts) and [Vercel function](api/store.js) use the same [HTTP handler](server/handler.ts). Each deployment is configured for one merchant identity and network. You can run the store tests without a live gateway.
+The [Node server](server/start.ts) and [Vercel function](api/store.js) use the same [HTTP handler](server/handler.ts). You can run the store tests without a live gateway.
 
 From the repository root, start a disposable PostgreSQL 16 database with Docker. Use a free port and container name. Run the tests only against a disposable database.
 
@@ -345,7 +417,12 @@ To connect a test till, set `MERCHANT_ID` in the same shell to your testnet gate
 - Put the service behind HTTPS that the test device can reach and trust. Route the full origin, including `/card.html` and its assets. Enter the base origin without `/api/store` during [owner setup](docs/merchant-guide.md#2-set-up-the-owner).
 - After testing, stop the Node process and run `docker stop merchant-tools-db`. This deletes the disposable database.
 
+</details>
+
 ### Configuration
+
+<details>
+<summary>Store, gateway, checkout and mobile environment variables</summary>
 
 See [the environment template](.env.example). Export server variables in the process running the scripts. Expo reads public settings at build time. Keep credentials, recovery phrases and private keys out of `EXPO_PUBLIC_*` variables.
 
@@ -369,22 +446,39 @@ See [the environment template](.env.example). Export server variables in the pro
 | `EXPO_PUBLIC_BSV_BROADCASTER_URL` | Mobile build | Optional HTTPS BSV Broadcaster root for loyalty fees, submission and status. |
 | `TEST_DATABASE_URL` | Test process only | Disposable migrated PostgreSQL instance. Tests insert sample stores. |
 
-For integrated checkout, also configure [location credentials, assigned till identities and optional webhook delivery](docs/integrations.md#server-configuration). Run the additive schema migration before enabling payment links or loyalty grants on an existing store.
+</details>
+
+### API credentials and scheduled jobs
+
+Use [separate credentials for each role](docs/integrations.md#server-configuration). On the store, `POS_LOCATION_KEYS` maps locations to tokens. Give each connector only its own token. The store’s `POS_API_TOKEN` grants access across locations, including dispatch and replay. Configure `TILL_LOCATIONS` to restrict operators to assigned locations. Locations share the shop’s inventory, currency and staff.
+
+For online orders, [enrol a dedicated checkout cashier](docs/commerce.md) and configure `WEBHOOK_URL` and `WEBHOOK_SECRET`. The store sends all locations to one HTTPS receiver. Route events by location if several systems need them.
+
+| Job | Run it with | Purpose |
+| --- | --- | --- |
+| `npm run checkout:recover` | Store database, merchant, network, cashier and gateway settings | Check up to 20 due submissions and recover missed replies. |
+| `npm run pos:dispatch` | `STORE_URL` and the store administrator token | Deliver queued webhooks and retry failed deliveries. |
+| `npm run settlement:sync` | Store database, merchant, network and [provider credentials](docs/commerce.md#match-settlement-proceeds) | Import available settlement records. |
+
+Schedule recovery and dispatch separately on a trusted host, for example once a minute. Monitor pending payments and failed deliveries. A web build alone starts no scheduled jobs.
 
 ## Deploy on Vercel
 
 1. Provision PostgreSQL and run `DATABASE_URL="$DIRECT_DATABASE_URL" npm run db:migrate` from a trusted environment. For an existing shop, follow the [backup and migration procedure](docs/pilot-operations.md#upgrade-a-shop).
-2. [Import your fork](https://vercel.com/new) with the repository root as the project directory. Choose **Other**, Node 22.x and `npm ci`. Include development dependencies for the build. [vercel.json](vercel.json) bundles the store handler and builds the static holder page.
+2. [Import your fork](https://vercel.com/new) with the repository root as the project directory. Choose **Other**, Node 22.x and `npm ci`. Include development dependencies for the build. [vercel.json](vercel.json) bundles the store handler and builds the customer and merchant pages.
 3. Set a pooled TLS `DATABASE_URL`, `MERCHANT_ID`, `BSV_NETWORK` and any rate or broadcaster overrides. Isolate preview deployments from production. Run the receiving gateway separately as a long-lived service.
-4. Check `HEAD /api/store`, [the wallet connection test](public/pay.html), [the holder page](public/card.html) and its [permission manifest](public/manifest.json) over HTTPS. Confirm signed requests reach the service without a login redirect. Set the mobile store origin and pair a test till.
-5. Link your own EAS project. The [development and preview profiles](eas.json) use testnet. The pilot profile selects mainnet. For a configured mainnet shop, run `npm run pilot:check` in the trusted release environment and follow the [release gate](docs/pilot-operations.md#release-gate).
+4. For online checkout, configure the [hosted checkout settings](docs/commerce.md) and [scheduled jobs](#api-credentials-and-scheduled-jobs). Open `/playground.html` to test the static bundle and `/dashboard.html` to verify owner access.
+5. Check `HEAD /api/store`, [the wallet connection test](public/pay.html), [the holder page](public/card.html) and its [permission manifest](public/manifest.json) over HTTPS. Confirm signed requests reach the service without a login redirect. Set the mobile store origin and pair a test till.
+6. For a mobile fork, link your own EAS project. The [development and preview profiles](eas.json) use testnet. The pilot profile selects mainnet. For a configured mainnet shop, run `npm run pilot:check` in the trusted release environment and follow the [release gate](docs/pilot-operations.md#release-gate).
 
 ## Verify a change
 
-Run `npm run typecheck` and `npm test` from the root. For online checkout, run `npm run test:commerce` and `npm run dev:commerce -- --smoke`. Build and test the WordPress ZIP with `npm run woo:pack` and run `bash scripts/woo-test.sh` for the isolated WooCommerce integration test. Without `TEST_DATABASE_URL`, database tests are skipped. To test the packaged endpoint, run the [local database and bundle commands](#run-the-shared-service-locally).
+Run `npm run typecheck` and `npm test` from the root. Without `TEST_DATABASE_URL`, database tests are skipped. To test the packaged endpoint, use the [disposable database instructions](#run-directly-on-node).
 
 | If you changed | Check |
 | --- | --- |
+| Hosted checkout, dashboard or playground | `npm run test:commerce` for browser simulations and `npm run dev:commerce -- --smoke` for the local service |
+| WooCommerce gateway | `npm run woo:pack` for PHP checks and the ZIP, then `bash scripts/woo-test.sh` for a real WooCommerce order with a simulated payment provider |
 | Prices, inventory or tender handling | [Store](qa/store.test.ts), [retail](qa/retail.test.ts) and [PostgreSQL](qa/postgres.test.ts) tests |
 | RPC, gateway or receipt verification | [Transport](qa/transport.test.ts), [bundled handler](qa/bundle.ts) and [gateway fixture](qa/gateway.ts) |
 | App layout or checkout | [Component tests](__tests__) and the [Maestro split-sale flow](qa/split.yaml) on a phone and tablet |
@@ -400,6 +494,8 @@ The [QA record](TESTING.md) includes native build commands, gateway and Desktop 
 | Phone cannot reach the local service | Use an HTTPS origin the phone can reach and trust. Check that the store address omits `/api/store`. |
 | Holder page loads but stays blank | Build the service and verify that `/card.js` and `/card.css` load from the same origin. Open the page inside a compatible wallet. |
 | BSV checkout is unavailable | Check till approval, the merchant identity and network on each service, the availability of a fresh quote for the shop currency and the broadcaster tracking the merchant gateway. |
+| Buyer returned to the shop but the order is unpaid | Look up the original payment ID. If pending, check recovery. If accepted, inspect [webhook deliveries](docs/integrations.md#webhooks) and the saved order mapping. |
+| Dashboard shows no cash sales | Open **Reports** on the till. The dashboard covers hosted, integrated and terminal payments. |
 | Stamps will not update | Verify the original issuing till, the funding output, the fee limit and chain service availability. Check any pending submission before retrying. |
 
 ## Trust model
@@ -431,6 +527,10 @@ For loyalty, choose a stocked reward and fund the separate, limited issuer walle
 
 ## Before taking real payments
 
+Use the checks for the features you enable.
+
+- [ ] For online sales, place a testnet order, interrupt the return to the shop, then replay its signed event. Verify one paid order and one fulfilment. Test expired links, cancellation and pending-payment recovery.
+- [ ] For WooCommerce, test the checkout layouts you offer. Confirm the transaction ID on the paid order. Rehearse a late payment on a cancelled order with [the plugin guide](docs/woocommerce.md).
 - [ ] Use separate testnet and mainnet databases, endpoints and builds. Back up the store and practise restoring it.
 - [ ] Pair two physical devices. Verify cashier approval, revocation, device authentication and a drawer handover.
 - [ ] Pay a testnet invoice with the intended buyer wallet. Check QR scanning, merchant acceptance, broadcast, mining and the receipt in both tills.
@@ -441,6 +541,7 @@ For loyalty, choose a stocked reward and fund the separate, limited issuer walle
 ## Further reading
 
 - [Merchant guide](docs/merchant-guide.md) for the demo, pairing, staff workflows, returns and loyalty.
+- [Product passports](docs/design/passports-and-pos.md) for GS1 scanning, serial tracking and recalls.
 - [Architecture and failure modes](docs/design/2026-12-27-merchant-tools-design.md) and [design decisions](docs/design/decisions.md) for changes to checkout or custody.
 - [Pilot operations](docs/pilot-operations.md) for backups, incident response and till replacement.
 - [Video source and production notes](video/README.md) for adapting the walkthrough.
