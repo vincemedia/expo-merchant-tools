@@ -2,6 +2,17 @@ import i18n from 'i18next'
 
 // The counter has its own vocabulary. Keep it separate from consumer wallet actions.
 const english = {
+  splitHalf: 'Half',
+  splitInput: 'Enter the cash part to see how much is left.',
+  offlineCash: 'Cash only · sales stay on this till until synced.',
+  orderSummary: 'Order summary',
+  showChange: 'Change to give back',
+  dueCash: 'Still due',
+  amountPaid: 'Cash received',
+  switchToCash: 'Use cash only',
+  splitPart: 'Cash portion',
+  expiryWarning: 'Rate expires soon',
+  currencyNote: 'You can refresh the exchange rate without changing the order total.',
   clearAmount: 'Clear amount',
   removeDigit: 'Delete last digit',
   tooManyDigits: 'Use up to 7 digits. Delete a digit or clear the amount.',

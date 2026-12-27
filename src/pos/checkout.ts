@@ -25,3 +25,9 @@ export function validTender(total: number, cash: number, cashOnly: boolean, spli
   if (cashOnly) return cash >= total
   return cash < total && (split ? cash > 0 : cash === 0)
 }
+
+// Only offer amounts that leave at least one minor unit for the other tender.
+export function splitSuggestions(total: number) {
+  const values = [Math.floor(total / 2), 500, 1000, 2000, 5000]
+  return [...new Set(values)].filter(value => value > 0 && value < total).slice(0, 3)
+}

@@ -74,7 +74,7 @@ test('owner permissions, audit and revocation', () => {
   assert.throws(() => send({ type: 'hold', name: 'test', basket }, key))
 })
 
-import { adjustmentAmount, cashSuggestions, tenderAmounts, validTender } from '../src/pos/checkout'
+import { adjustmentAmount, splitSuggestions, cashSuggestions, tenderAmounts, validTender } from '../src/pos/checkout'
 test('quick cash, exact change and split amounts stay in integer minor units', () => {
   assert.deepEqual(cashSuggestions(650), [1000, 2000])
   assert.deepEqual(cashSuggestions(1000), [1500, 2000])
@@ -242,4 +242,14 @@ test('archiving keeps receipts and stock while hiding stale baskets, low stock a
   assert.throws(() => send({ ...hidden.program, reward: item.id }))
   send({ type: 'item', item: current, expected: archive.item })
   assert.equal(send(a).items[1].stock, current.stock - 1)
+})
+
+test('split shortcuts leave a payable remainder, even on odd totals and tiny orders', () => {
+  assert.deepEqual(splitSuggestions(1), [])
+  assert.deepEqual(splitSuggestions(2), [1])
+  assert.deepEqual(splitSuggestions(1000), [500])
+  assert.deepEqual(splitSuggestions(1081), [540, 500, 1000])
+  for (const total of [3, 500, 999, 10000, 50_000_000]) {
+    for (const amount of splitSuggestions(total)) assert.equal(validTender(total, amount, false, true), true)
+  }
 })
