@@ -2,6 +2,23 @@ import i18n from 'i18next'
 
 // The counter has its own vocabulary. Keep it separate from consumer wallet actions.
 const english = {
+  autoStamps: 'Add stamps automatically after payment',
+  autoLimit: 'For this sale only. Allow up to 1,500 sat from the separate loyalty wallet.',
+  stampPending: 'Payment complete · sending stamps…',
+  stampSent: 'Stamps delivered',
+  checkStamps: 'Payment complete · review stamps in Loyalty',
+  fundCheck: 'Optional loyalty wallet',
+  fundLow: 'In Loyalty, open funding and top up the separate wallet before issuing cards.',
+  fundUnavailable: 'Check the funding output in Loyalty and try again.',
+
+  sendToIssuer: 'Show this QR to the issuing till',
+  issuerHint:
+    'Open Loyalty on the issuing till and scan this request within three minutes. Wait for confirmation there before serving a free item.',
+  backToCard: 'Back to card',
+  reviewClaim: 'Review reward from another till',
+  reviewStamps: 'Review stamps from another till',
+  approveUpdate: 'Check access and approve update',
+
   howToSell: 'How will you use this till?',
   fullTill: 'Sell from your catalogue, manage stock and issue receipts here.',
   amountTill: 'Enter the final amount from your other register and accept BSV here.',

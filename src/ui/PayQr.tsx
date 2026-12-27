@@ -15,7 +15,10 @@ const qrFlipIn = css.keyframes({
 })
 
 /** The module grid for `value`, or null if it can't be encoded. */
-function modulesFor(value: string, level: 'Q' | 'H'): { n: number; on: (x: number, y: number) => boolean } | null {
+function modulesFor(
+  value: string,
+  level: 'Q' | 'H' | 'L'
+): { n: number; on: (x: number, y: number) => boolean } | null {
   try {
     const qr = QRCode.create(value, { errorCorrectionLevel: level })
     const n = qr.modules.size
@@ -26,7 +29,7 @@ function modulesFor(value: string, level: 'Q' | 'H'): { n: number; on: (x: numbe
   }
 }
 
-export function PayQr({ value, size = 196, level = 'H' }: { value: string; size?: number; level?: 'Q' | 'H' }) {
+export function PayQr({ value, size = 196, level = 'H' }: { value: string; size?: number; level?: 'Q' | 'H' | 'L' }) {
   const palette = useColors()
   const still = useReducedMotion()
   const grid = useMemo(() => modulesFor(value, level), [value, level])

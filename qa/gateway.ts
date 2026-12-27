@@ -175,6 +175,37 @@ async function main() {
       await till.store(cfg, { device: 'register', id: 'shift', action: { type: 'open', float: 0 } })
     }
     if (pos) {
+      await till.store(cfg, {
+        device: 'register',
+        id: 'eligible',
+        action: {
+          type: 'checkout',
+          basket: { ...empty(), lines: [{ id: 'custom', name: 'Test', price: 500, qty: 1 }] },
+          tender: 'Cash',
+          cash: 500
+        }
+      })
+      await admin.store(shop, { device: 'issuer', id: 'issuer-shift', action: { type: 'open', float: 0 } })
+      const target = 'c'.repeat(32)
+      const handoff = await till.handoff({
+        network: 'test',
+        kind: 'mt.reward.v1',
+        expires: Date.now() + 150000,
+        owner: merchant,
+        serial: target,
+        device: 'register',
+        tip: 'a'.repeat(64),
+        sale: 'eligible'
+      })
+      const grant = { device: 'issuer', sale: 'eligible', target, handoff }
+      assert.equal((await admin.grant(shop, grant)).earned, 1)
+      await assert.rejects(till.grant(cfg, { sale: 'eligible', target, device: 'register' }))
+      await assert.rejects(
+        admin.grant(shop, { ...grant, handoff: { ...handoff, payload: { ...handoff.payload, device: 'other' } } })
+      )
+      await admin.store(shop, { id: 'close-issuer', action: { type: 'close', count: 0 } })
+    }
+    if (pos) {
       const o = {
         externalOrderId: 'ORDER-1042',
         amount: 500,
@@ -320,7 +351,7 @@ async function main() {
     if (lab) {
       const [a, b] = await Promise.all([admin.store(shop), till.store(cfg)])
       assert.deepEqual(a.sales, b.sales)
-      assert.equal(a.sales.length, 1)
+      assert.equal(a.sales.length, pos ? 2 : 1)
       assert.equal(a.sales[0].paid, true)
       if (pos && order) {
         assert.equal(a.sales[0].cash, 0)

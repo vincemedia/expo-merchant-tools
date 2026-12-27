@@ -189,6 +189,16 @@ export function makeClient(
   }
   return {
     info,
+    handoff: (payload: import('./rewards/handoff').Handoff['payload']) => sign(wallet, payload, origin),
+    grant: async (c: Config, grant: import('../../server/rewards').Grant) => {
+      const result = await rpc<{ approved: boolean; earned?: number }>(serviceUrl(c.api) + '/api/store', 'mt.reward', {
+        owner: c.owner,
+        chain,
+        grant
+      })
+      check(result.approved, 'Check stamp permissions on both tills.')
+      return result
+    },
     identity: async () => key((await wallet.getPublicKey({ identityKey: true }, origin)).publicKey),
     orders: async (c: Config, location: string) =>
       (

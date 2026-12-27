@@ -180,6 +180,37 @@ export function Payment({
   const current = page === 'Receipt' ? s.sales.find(x => x.id === t.sale) : undefined
   const freshReceipt = t.from === 'Checkout' || t.from === 'Payment'
   const earned = current && t.config ? stampsDue(t.config.owner, t.user, t.device, s, current) : 0
+  const attempted = useRef('')
+  const [delivery, setDelivery] = useState('')
+  useEffect(() => {
+    const m = t.membership
+    if (
+      !current ||
+      !m?.automatic ||
+      m.receipt !== current.id ||
+      !earned ||
+      !freshReceipt ||
+      t.busy ||
+      demo ||
+      t.offline ||
+      attempted.current === current.id
+    )
+      return
+    attempted.current = current.id
+    void run(async () => {
+      setDelivery(copy('stampPending'))
+      try {
+        const w = t.loyalty()
+        check(w.db().cards[m.serial], 'Check the selected card.')
+        await t.api.grant(t.config!, { target: m.serial, device: t.device, sale: current.id })
+        const updated = await w.update(s, w.db().cards[m.serial].card.color, m.serial, '', current)
+        setDelivery(copy('stampSent') + ' · ' + updated.points + ' / ' + s.program.goal)
+      } catch (e) {
+        setDelivery(copy('checkStamps'))
+        throw e
+      }
+    })
+  }, [current, earned, t.busy, t.offline, t.membership])
   const returning = !!(
     freshReceipt &&
     t.layout?.autoReturn &&
@@ -352,6 +383,11 @@ export function Payment({
             </B>
           )}
         </Row>
+        {!!delivery && (
+          <T center bold>
+            {delivery}
+          </T>
+        )}
         {!!earned && (
           <T center muted>
             {t.membership?.receipt === sale.id

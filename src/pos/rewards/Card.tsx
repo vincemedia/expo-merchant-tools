@@ -1,3 +1,5 @@
+import { details, type Handoff } from './handoff'
+import { verify } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { rewardOrder } from './fulfil'
 import { claimLifetime, createClaim, type Claim } from './claim'
 import { ClaimPanel } from './ClaimPanel'
@@ -35,6 +37,9 @@ export function Cards({
     t.membership && ((attaching && !t.membership.receipt) || (!!t.sale && t.membership.receipt === t.sale))
       ? t.membership.serial
       : ''
+  const [remote, setRemote] = useState<{ serial: string; tip: string; points: number }>()
+  const [handover, setHandover] = useState('')
+  const [incoming, review] = useState<Handoff>()
   const [serial, select] = useState(attached),
     [address, show] = useState(''),
     [fund, F] = useState(''),
@@ -44,7 +49,7 @@ export function Cards({
     [note, N] = useState('')
   const d = w.db(),
     p = t.s.program,
-    card = d.cards[serial],
+    card = d.cards[serial] ?? (remote?.serial === serial ? remote : undefined),
     receipt = t.from === 'Receipt' ? t.s.sales.find(x => x.id === t.sale && x.paid && x.user === t.user) : undefined,
     other = !!receipt?.device && receipt.device !== t.device,
     sale = other ? undefined : receipt
@@ -68,6 +73,27 @@ export function Cards({
         claim && claimValid && Date.now() < claim.expires,
         'Check the reward and start again. This code is no longer valid.'
       )
+    if (!t.demo && remote && remote.serial === serial && !d.cards[serial]) {
+      check(redeem ? claim && proof : sale && earned > 0, 'Check the sale or reward.')
+      if (proof && claim) readProof(proof, claim.challenge, serial)
+      const signed = await t.api.handoff({
+        kind: 'mt.reward.v1',
+        network: chain,
+        owner: t.config!.owner,
+        device: t.device,
+        serial,
+        tip: remote.tip,
+        expires: redeem ? claim!.expires : Date.now() + 180000,
+        sale: redeem ? undefined : sale!.id,
+        fragment: redeem ? claim!.fragment : undefined,
+        proof
+      })
+      setHandover('mt-help:' + JSON.stringify(signed))
+      setClaim(undefined)
+      return
+    }
+    if (!t.demo && sale && !redeem)
+      await t.api.grant(t.config!, { sale: sale.id, target: serial || recipient.trim(), device: t.device })
     const x = await w.update(
       t.s,
       color,
@@ -126,6 +152,62 @@ export function Cards({
     } catch (error) {
       t.fail((error as Error).message)
     }
+  }
+  if (handover)
+    return (
+      <Box>
+        <T bold>{copy('sendToIssuer')}</T>
+        <T>{copy('issuerHint')}</T>
+        <PayQr value={handover} size={250} level="L" />
+        <B soft label={copy('backToCard')} on={() => setHandover('')} />
+      </Box>
+    )
+  if (incoming) {
+    const req = incoming.payload
+    return (
+      <Box>
+        <T bold>{copy(req.sale ? 'reviewStamps' : 'reviewClaim')}</T>
+        <T>{'Till · ' + incoming.identityKey.slice(-10) + ' · Card ' + req.serial.slice(-8)}</T>
+        <T>
+          {req.sale
+            ? 'Paid order · ' + req.sale
+            : 'Confirm the customer is collecting ' + product?.name + ' at the requesting till.'}
+        </T>
+        <B
+          disabled={!t.shift || t.busy || t.offline}
+          label={copy('approveUpdate')}
+          on={() =>
+            void t.run(async () => {
+              const { p: msg, claim, proof } = details(incoming)
+              check(w.db().cards[msg.serial]?.tip === msg.tip, 'Check the latest card on its issuing till.')
+              const grant = await t.api.grant(t.config!, {
+                sale: msg.sale,
+                target: msg.serial,
+                device: t.device,
+                handoff: incoming
+              })
+              const x = await w.update(
+                t.s,
+                color,
+                msg.serial,
+                '',
+                undefined,
+                proof,
+                claim,
+                msg.sale ? { sale: msg.sale, earned: grant.earned!, tip: msg.tip } : undefined
+              )
+              review(undefined)
+              select(msg.serial)
+              if (claim) {
+                await finish()
+                N('Reward recorded. Confirm handover with the requesting till once.')
+              } else N('Stamps delivered · ' + x.points + ' stamps')
+            })
+          }
+        />
+        <B quiet label={copy('backToCard')} on={() => review(undefined)} />
+      </Box>
+    )
   }
   if (claim && !d.pending && !d.fulfil)
     return (
@@ -214,7 +296,7 @@ export function Cards({
               )}
               {attaching ? (
                 <>
-                  {card && (
+                  {card && !!d.cards[serial] && (
                     <B
                       label={copy('useCard')}
                       on={() => {
@@ -222,6 +304,19 @@ export function Cards({
                         t.go(t.from)
                       }}
                     />
+                  )}
+                  {!t.demo && card && d.cards[serial] && d.fund && (
+                    <>
+                      <B
+                        soft
+                        label={copy('autoStamps')}
+                        on={() => {
+                          t.attach({ serial, points: card.points, automatic: true })
+                          t.go(t.from)
+                        }}
+                      />
+                      <T muted>{copy('autoLimit')}</T>
+                    </>
                   )}
                   {attached && (
                     <B
@@ -390,13 +485,25 @@ export function Cards({
                 balanceNow(await w.checkBalance())
                 return
               }
+              if (!t.demo && v.startsWith('mt-help:')) {
+                const req: Handoff = JSON.parse(v.slice(8))
+                await verify(req)
+                const { p } = details(req)
+                check(
+                  p.owner === t.config!.owner && p.network === chain && w.db().cards[p.serial]?.tip === p.tip,
+                  'Check this card on its issuing till.'
+                )
+                review(req)
+                return
+              }
               if (v.startsWith('mt-card:')) {
                 const { network, serial: id, id: tx, index } = cardReference(v)
                 check(network === chain && /^[0-9a-f]{32}$/.test(id), 'Check card or network')
                 const state = await w.inspectCard(id, tx + '.' + index)
                 const ours = d.cards[id]
                 if (ours) check(ours.tip === state.txid, 'Check the card history on its issuing till.')
-                select(ours ? id : '')
+                setRemote(ours ? undefined : { serial: id, tip: state.txid, points: state.points })
+                select(id)
                 R('')
                 setClaim(undefined)
                 N(
@@ -404,7 +511,9 @@ export function Cards({
                     ' / ' +
                     state.goal +
                     ' stamps · ' +
-                    (ours ? 'This till can update the card.' : 'Read only. Use the issuing till for updates.')
+                    (ours
+                      ? 'This till can update the card.'
+                      : 'Ask the issuing till to scan your signed update request.')
                 )
                 return
               }

@@ -284,7 +284,8 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     recipient: string,
     sale?: Sale,
     proof?: Proof,
-    request?: Claim
+    request?: Claim,
+    relay?: { sale: string; earned: number; tip: string }
   ) {
     const d = db(),
       p = s.program,
@@ -294,8 +295,17 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     const before = snapshot(d)
     const item = s.items.find(x => x.id === p.reward && !x.archived)
     check(item, 'Choose a reward product first')
-    const redeem = !sale
-    const points = redeem ? -p.goal : Math.floor((sale.total - sale.tip) / p.step)
+    const redeem = !sale && !relay
+    const points = relay ? relay.earned : sale ? Math.floor((sale.total - sale.tip) / p.step) : -p.goal
+    if (relay)
+      check(
+        !sale &&
+          existing?.tip === relay.tip &&
+          Number.isSafeInteger(points) &&
+          points > 0 &&
+          !d.seen.includes(relay.sale),
+        'Check the previous stamp update.'
+      )
     if (sale) {
       const recorded = s.sales.find(x => x.id === sale.id)
       check(
@@ -404,7 +414,7 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
       ef: tx.toHexEF(),
       recipient: existing ? undefined : recipient,
       keyID,
-      sale: sale?.id,
+      sale: sale?.id ?? relay?.sale,
       reward: redeem ? item.id : undefined,
       approval:
         redeem && proof && request

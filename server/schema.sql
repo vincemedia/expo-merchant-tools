@@ -34,3 +34,10 @@ CREATE TABLE IF NOT EXISTS mt_events (
  due timestamptz NOT NULL DEFAULT now(), error text, history jsonb NOT NULL DEFAULT '[]'
 );
 CREATE INDEX IF NOT EXISTS mt_due ON mt_events(due) WHERE delivered IS NULL;
+
+-- A receipt can pay for only one stamp operation, even across tills.
+CREATE TABLE IF NOT EXISTS mt_stamp_grants (
+ owner text NOT NULL REFERENCES stores(owner) ON DELETE CASCADE,
+ sale text NOT NULL, signer text NOT NULL, target text NOT NULL,
+ PRIMARY KEY(owner,sale)
+);

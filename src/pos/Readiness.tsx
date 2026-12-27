@@ -23,6 +23,7 @@ function Task({ done, label, hint }: { done?: boolean; label: string; hint: stri
   )
 }
 export function Readiness({ t }: { t: Till }) {
+  const [funds, setFunds] = useState<number>()
   const [checks, set] = useState<Checks>(),
     started = useRef(false)
   const [now, tick] = useState(Date.now)
@@ -43,6 +44,13 @@ export function Readiness({ t }: { t: Till }) {
       if (result.gateway) t.setOwnerReady(result.cashier)
       tick(Date.now())
       set(result)
+      if (!t.demo && t.s.items.some(x => x.id === t.s.program.reward && !x.archived))
+        setFunds(
+          await t
+            .loyalty()
+            .checkBalance()
+            .catch(() => -1)
+        )
     })
   }
   useEffect(() => {
@@ -97,6 +105,12 @@ export function Readiness({ t }: { t: Till }) {
           <T>{'Merchant · ' + c.owner}</T>
         </Disclosure>
       </Box>
+      {funds !== undefined && (
+        <Box>
+          <Task done={funds >= 1502} label={copy('fundCheck')} hint={copy(funds < 0 ? 'fundUnavailable' : 'fundLow')} />
+          <B soft label={copy('loyalty')} on={() => t.go('Loyalty')} />
+        </Box>
+      )}
       {(pending || !!t.queue.length) && (
         <B
           label={pending ? 'Review unfinished payments' : 'Review saved cash'}

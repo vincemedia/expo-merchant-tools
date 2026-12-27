@@ -1,3 +1,5 @@
+import { rewards } from './rewards/wallet'
+import type { WalletInterface } from '@bsv/sdk'
 import { haptics } from '../ui/haptics'
 import type { CounterLayout } from './counterLayout'
 import { wasReleased, recoverOutstanding, type GatewaySale, type Outcome } from './recovery'
@@ -120,7 +122,12 @@ export function useTill() {
     setLayout(value)
   }
   const [presenting, present] = React.useState(false)
-  const [membership, attach] = React.useState<{ serial: string; points: number; receipt?: string }>()
+  const [membership, attach] = React.useState<{
+    serial: string
+    points: number
+    receipt?: string
+    automatic?: boolean
+  }>()
   const [preferred, prefer] = React.useState<'Cash' | 'BSV'>('BSV')
   function rememberTender(v: string) {
     if (v === 'Cash' || v === 'BSV') {
@@ -529,6 +536,7 @@ export function useTill() {
       check(wasReleased(next, x.id, x.invoice), 'Check sale in history')
       markReleased(x.id)
     },
+    loyalty: () => rewards(config!.owner, user, demo, managers.permissionsManager as WalletInterface, adminOriginator),
     s,
     b,
     page,

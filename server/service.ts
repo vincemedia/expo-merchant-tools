@@ -1,4 +1,5 @@
 import { transition, waiting } from './payments'
+import { grant } from './rewards'
 import { checkRelease, probeRecovery } from './recovery'
 import { eq, lt, sql } from 'drizzle-orm'
 import { hydrate } from './records'
@@ -19,6 +20,7 @@ import { fresh, check, apply, command, sats, type Store } from '../src/pos/store
 const chain = process.env.BSV_NETWORK === 'mainnet' ? 'main' : 'test'
 if (!['mainnet', 'testnet'].includes(process.env.BSV_NETWORK ?? 'testnet')) throw Error('Bad network')
 const body = z.object({
+  grant: z.unknown().optional(),
   location: z.string().optional(),
   owner: z.string(),
   chain: z.string(),
@@ -41,7 +43,7 @@ export async function service(req: Signed<Rpc>) {
       Number.isSafeInteger(p.time) &&
       Math.abs(now - p.time) < 60000 &&
       /^[0-9a-f]{32}$/.test(p.nonce) &&
-      ['mt.store', 'mt.quote', 'mt.setup', 'mt.orders'].includes(p.method),
+      ['mt.store', 'mt.quote', 'mt.setup', 'mt.orders', 'mt.reward'].includes(p.method),
     'Expired or invalid request'
   )
   const b = body.parse(p.body),
@@ -102,6 +104,11 @@ export async function service(req: Signed<Rpc>) {
         .onConflictDoNothing()
     const [row] = await tx.select().from(stores).where(eq(stores.owner, owner)).for('update')
     check(row, 'Owner must configure the store first')
+    if (p.method === 'mt.reward') {
+      const { s } = await hydrate(tx, owner, row.data)
+      check(user === owner || s.staff[user], 'Waiting for cashier approval')
+      return grant(tx, s, owner, user, chain, b.grant)
+    }
     if (p.method === 'mt.orders') {
       const { s } = await hydrate(tx, owner, row.data)
       check(user === owner || s.staff[user], 'Waiting for cashier approval')
