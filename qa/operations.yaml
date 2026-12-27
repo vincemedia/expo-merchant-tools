@@ -45,7 +45,8 @@ appId: com.vincemedia.merchanttools
     element: "Settings"
     direction: DOWN
 - tapOn: "Settings"
-- tapOn: "Appearance.*"
+- tapOn:
+    id: "pick-Appearance"
 - tapOn: "Dark"
 - assertVisible: "Appearance.*Dark"
 - tapOn: "Back"

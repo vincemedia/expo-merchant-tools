@@ -385,10 +385,13 @@ export function Pick({
   const flip = below < values.length * 50 + 16 && above > below
   return (
     <View style={{ gap: 6 }}>
-      <T muted size={14}>
-        {label}
-      </T>
+      <Pressable accessible={false} onPress={place}>
+        <T muted size={14}>
+          {label}
+        </T>
+      </Pressable>
       <Pressable
+        testID={'pick-' + label}
         accessibilityRole="button"
         accessibilityState={{ expanded: !!anchor }}
         accessibilityLabel={label + ', ' + value}
