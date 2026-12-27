@@ -4,26 +4,31 @@ appId: com.vincemedia.merchanttools
 - tapOn: "Cappuccino"
 - tapOn: "View basket"
 - tapOn: "Hold"
-- tapOn: "Order name"
+- tapOn:
+    id: "input-Order name"
 - inputText: "Window"
 - tapOn: "Apply"
 - tapOn: "Held 1"
 - tapOn: "Resume"
 - tapOn: "View basket"
 - tapOn: "Void order"
-- tapOn: "Reason"
+- tapOn:
+    id: "input-Reason"
 - inputText: "Duplicate"
 - tapOn: "Apply"
 - assertVisible: "Basket is empty"
 - tapOn: "More"
 - tapOn: "Stock"
 - tapOn: "Add product"
-- tapOn: "Name"
+- tapOn:
+    id: "input-Name"
 - inputText: "Short black"
-- tapOn: "Price"
+- tapOn:
+    id: "input-Price"
 - eraseText: 6
 - inputText: "2.50"
-- tapOn: "Stock"
+- tapOn:
+    id: "input-Stock"
 - eraseText: 3
 - inputText: "8"
 - tapOn: "Save product"
@@ -46,7 +51,8 @@ appId: com.vincemedia.merchanttools
 - tapOn: "Back"
 - tapOn: "Shift"
 - assertVisible: "Expected drawer.*5.00"
-- tapOn: "Counted cash"
+- tapOn:
+    id: "input-Counted cash"
 - inputText: "5"
 - tapOn: "Close and lock"
 - assertVisible: "Open demo café"

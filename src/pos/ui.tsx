@@ -200,12 +200,16 @@ export function Field({
 }) {
   const c = useColors(),
     [focus, f] = useState(false)
+  const input = React.useRef<TextInput>(null)
   return (
     <View style={{ gap: 6 }}>
-      <T size={14} muted>
-        {label}
-      </T>
+      <Pressable accessible={false} onPress={() => input.current?.focus()}>
+        <T size={14} muted>{label}</T>
+      </Pressable>
       <TextInput
+        ref={input}
+        testID={'input-' + label}
+        selectTextOnFocus={numeric}
         accessibilityLabel={label}
         autoCapitalize="none"
         autoCorrect={false}

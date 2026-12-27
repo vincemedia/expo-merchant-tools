@@ -9,7 +9,8 @@ appId: com.vincemedia.merchanttools
 - tapOn: "View basket"
 - waitForAnimationToEnd
 - tapOn: "Discount"
-- tapOn: "EUR"
+- tapOn:
+    id: "input-EUR"
 - eraseText: 6
 - inputText: "0.50"
 - tapOn: "Apply"
