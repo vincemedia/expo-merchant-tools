@@ -1,0 +1,52 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: merchant
+      POSTGRES_PASSWORD: ${STORE_DB_PASSWORD:?Set a unique hex storage password}
+    volumes:
+      - store:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres -d merchant']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  store:
+    image: node:22-bookworm-slim
+    user: node
+    init: true
+    working_dir: /app
+    command: ['sh', '-ec', 'node migrate.cjs && exec node start.cjs']
+    volumes:
+      - ./dist/selfhost:/app:ro
+    ports:
+      - '127.0.0.1:${STORE_PORT:-3019}:3019'
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://postgres:${STORE_DB_PASSWORD}@db:5432/merchant
+      MERCHANT_ID: ${MERCHANT_ID:?Set the merchant public identity}
+      MERCHANT_GATEWAY_URL: ${MERCHANT_GATEWAY_URL:-}
+      BSV_NETWORK: ${BSV_NETWORK:-testnet}
+      POS_API_TOKEN: ${POS_API_TOKEN:-}
+      POS_LOCATION_KEYS:
+      WEBHOOK_URL: ${WEBHOOK_URL:-}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
+      TILL_LOCATIONS: ${TILL_LOCATIONS:-}
+      BSV_BROADCASTER_URL: ${BSV_BROADCASTER_URL:-}
+      RATE_URL: ${RATE_URL:-}
+      SECOND_RATE_URL: ${SECOND_RATE_URL:-}
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3019/api/store',{method:'HEAD'}).then(r=>process.exit(r.ok?0:1))"
+        ]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+volumes:
+  store:

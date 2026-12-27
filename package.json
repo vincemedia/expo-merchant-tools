@@ -32,6 +32,7 @@
     "postinstall": "patch-package",
     "test:recovery": "NODE_PATH=\"$PWD/node_modules\" tsx qa/gateway.ts",
     "sandbox": "node scripts/sandbox.mjs",
+    "selfhost": "npm run build:holder && node scripts/selfhost.mjs",
     "pos:create": "tsx examples/pos.ts",
     "pos:dispatch": "tsx examples/dispatch.ts",
     "pos:reconcile": "tsx examples/reconcile.ts",
