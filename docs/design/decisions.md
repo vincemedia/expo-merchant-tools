@@ -16,7 +16,7 @@ Ship one Expo app. Include merchant and cashier modes from the first release. De
 
 ### Outgoing payments
 
-Round 2 supersedes the initial request for live refunds and payouts. Defer every outgoing BSV transfer. Record customer refund requests against the original sale and merchant withdrawal requests against the merchant account. Preserve the requested amount, reason, requester and timestamp. A request leaves the original receipt, sales totals and holdings unchanged. Display it as a request throughout the app and exports. Do not create, sign, queue or broadcast spending transactions.
+Round 2 supersedes the initial request for live refunds and payouts. Defer every outgoing BSV transfer. Record customer refund requests against the original sale and merchant withdrawal requests against the merchant account. Preserve the requested amount, reason, requester and timestamp. A request leaves the original receipt, sales totals and holdings unchanged. Display it as a request throughout the app and exports. Do not create, sign, queue or broadcast outgoing payments. Round 6 separately authorizes building merchant-funded loyalty issuance and card updates.
 
 ## 3. Shared store and payment recovery
 
@@ -46,7 +46,21 @@ Implement Scrip’s loyalty card as a 1Sat Ordinal compatible with BSV Desktop C
 
 Compatibility target: one spendable satoshi with an image inscription, P2PKH destination and MAP name, collection and edition. Test with Desktop’s actual parser and collection model. For wallet-to-wallet delivery, Desktop expects AtomicBEEF and key derivation details in `collectibles_inbox`. Keep private redemption credentials and customer records out of public artwork and metadata.
 
+## 6. Loyalty, store service and pilot
+
+The merchant mints and delivers a 1Sat loyalty card to the customer. Points earn a free product selected from the catalogue. They have no BSV redemption value. The one satoshi carries the collectible. Only issuance and the associated network fees are in scope for loyalty spending. No cash-equivalent rewards, staff payments, customer refunds or withdrawals.
+
+Update the card on chain for stamps and redemptions. No dedicated loyalty server or authoritative points table. A customer and a till must be able to verify card state independently of the shared store. Network access remains necessary to publish a change and check acceptance. Avoid names, payment details and receipt identifiers in public data.
+
+Include a self-hostable PostgreSQL service using Drizzle in this repository. Optimize for Vercel, test locally with PostgreSQL and document deployment. Use the existing merchant gateway for the mainnet pilot. Run automated tests on testnet settings. Building for mainnet does not authorize broadcasts.
+
+### Reference findings
+
+[Twetch's Apu Foxes #37310](https://twetch.com/market/032d07205bb89fc56081925a9cfa6a486a4f32d2620e7c4812a43b79a2c554a7?token=37310) has a stable inscription identifier, a current outpoint and a [history of mint and sale events](https://api.twetch.com/v1/tokens/032d07205bb89fc56081925a9cfa6a486a4f32d2620e7c4812a43b79a2c554a7/37310/provenance). This suggests a way to distinguish a card from its latest state. The history does not demonstrate a stamp update or prove where the marketplace gets every attribute.
+
+Use [1Sat origin tracking](https://github.com/bsv-blockchain/BRCs/blob/master/tokens/0159.md) and [re-inscription](https://docs.1satordinals.com/) for the actual update. Keep the card as the first input and first one-satoshi output. Verify the final transaction's order. Bind merchant authorization to the previous outpoint and resulting points. Validate provenance back to an authorized mint and reject copied state on a new origin. Displaying an image or reading [MAP fields](https://docs.1satordinals.com/adding-metadata) alone cannot authorize a reward. Release a free item only after the redemption transaction is accepted. Recover interrupted updates by their original transaction.
+
 ## Still open
 
-- Loyalty issuance, fee payer and stamp lifecycle
-- Network, rollout and verification
+- Customer approval experience and merchant fee funding on devices
+- Earning rules and whether rewards follow a transferred card
