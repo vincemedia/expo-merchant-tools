@@ -88,20 +88,20 @@ describe('the sheets that need the keyboard use the one hook', () => {
   const read = (rel: string) =>
     inlineEnglish(require('fs').readFileSync(require('path').join(__dirname, '..', rel), 'utf8'))
 
-  it.each(['src/handles/HandleField.tsx', 'app/activity/[id].tsx'])('%s asks through useSheetFocus', file => {
+  it.each(['src/handles/HandleField.tsx', 'wallet-routes/activity/[id].tsx'])('%s asks through useSheetFocus', file => {
     expect(read(file)).toContain('useSheetFocus(')
   })
 
   it('and no longer leans on autoFocus, which a Modal drops', () => {
     // prose about autoFocus is not a use of it
-    const code = read('app/activity/[id].tsx').replace(/^\s*\/\/.*$/gm, '')
+    const code = read('wallet-routes/activity/[id].tsx').replace(/^\s*\/\/.*$/gm, '')
     expect(code).not.toContain('autoFocus')
     expect(read('src/handles/HandleField.tsx')).not.toMatch(/\bautoFocus=\{/)
   })
 
   it('Add to contacts no longer calls a key an identity key at the reader', () => {
     const sheet =
-      /title="Add to contacts"[\s\S]{0,400}?description="([^"]*)"/.exec(read('app/activity/[id].tsx'))?.[1] ?? ''
+      /title="Add to contacts"[\s\S]{0,400}?description="([^"]*)"/.exec(read('wallet-routes/activity/[id].tsx'))?.[1] ?? ''
     expect(sheet).toContain('recognise them next time')
     expect(sheet).not.toMatch(/identity key/i)
   })

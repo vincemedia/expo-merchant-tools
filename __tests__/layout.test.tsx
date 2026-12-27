@@ -34,34 +34,34 @@ describe('the column', () => {
 describe('the screens opt in', () => {
   /** Screen, and the style entries that carry the column on it. */
   const SCREENS: [string, string[]][] = [
-    ['app/index.tsx', ['content']],
-    ['app/activity/index.tsx', ['page']],
-    ['app/activity/[id].tsx', ['pad', 'content']],
-    ['app/send.tsx', ['pad', 'list', 'footer', 'confirm', 'doneBody']],
-    ['app/receive.tsx', ['pad', 'content']],
-    ['app/settings.tsx', ['content']],
-    ['app/contacts/index.tsx', ['pad', 'list']],
+    ['wallet-routes/index.tsx', ['content']],
+    ['wallet-routes/activity/index.tsx', ['page']],
+    ['wallet-routes/activity/[id].tsx', ['pad', 'content']],
+    ['wallet-routes/send.tsx', ['pad', 'list', 'footer', 'confirm', 'doneBody']],
+    ['wallet-routes/receive.tsx', ['pad', 'content']],
+    ['wallet-routes/settings.tsx', ['content']],
+    ['wallet-routes/contacts/index.tsx', ['pad', 'list']],
     // the screens a PageHeader used to centre over a body that still spanned
     // the glass: the header promised a column the body did not keep
-    ['app/handles.tsx', ['content']],
-    ['app/sign-ins.tsx', ['content']],
-    ['app/connected-sites.tsx', ['content']],
-    ['app/contacts/add.tsx', ['content']],
-    ['app/profile.tsx', ['content']],
-    ['app/browser.tsx', ['content']],
-    ['app/coins/[id].tsx', ['content']],
-    ['app/logs.tsx', ['content']],
-    ['app/dev-push.tsx', ['content']],
-    ['app/vault/keys.tsx', ['content']],
-    ['app/app-icon.tsx', ['body']],
+    ['wallet-routes/handles.tsx', ['content']],
+    ['wallet-routes/sign-ins.tsx', ['content']],
+    ['wallet-routes/connected-sites.tsx', ['content']],
+    ['wallet-routes/contacts/add.tsx', ['content']],
+    ['wallet-routes/profile.tsx', ['content']],
+    ['wallet-routes/browser.tsx', ['content']],
+    ['wallet-routes/coins/[id].tsx', ['content']],
+    ['wallet-routes/logs.tsx', ['content']],
+    ['wallet-routes/dev-push.tsx', ['content']],
+    ['wallet-routes/vault/keys.tsx', ['content']],
+    ['wallet-routes/app-icon.tsx', ['body']],
     // the detail a two-pane screen opens, which is a route on a phone and a
     // column on a tablet — so it needs the ceiling in both
-    ['app/contacts/[key].tsx', ['content']],
-    ['app/requests/[id].tsx', ['content']],
+    ['wallet-routes/contacts/[key].tsx', ['content']],
+    ['wallet-routes/requests/[id].tsx', ['content']],
     // app/vault/index.tsx and the Post-quantum screens stand on these two
     ['src/vault/VaultSummary.tsx', ['content']],
     ['src/vaultPqc/PqcPage.tsx', ['content']],
-    ['app/vault/restore.tsx', ['content']]
+    ['wallet-routes/vault/restore.tsx', ['content']]
   ]
   it.each(SCREENS)('%s centres its content', (file, keys) => {
     const src = read(file)
@@ -111,7 +111,7 @@ describe('short and wide', () => {
 
 describe('two columns, where the glass has room for two', () => {
   it('settings puts a sub-screen beside its list rather than on top of it', () => {
-    const src = read('app/settings.tsx')
+    const src = read('wallet-routes/settings.tsx')
     // one list of rows serves both arrangements: the row asks, it does not decide
     expect(src).toContain('const openPane = (id: PaneId) => () => (wide ? setPane(id) : router.push(PANES[id].href))')
     // and a pane with nowhere to be drawn is a pane that has swallowed a tap
@@ -122,17 +122,17 @@ describe('two columns, where the glass has room for two', () => {
   it('each sub-screen is one component, not one per arrangement', () => {
     // the route renders the body; so does the column. Two call sites, one tree.
     for (const [file, body] of [
-      ['app/profile.tsx', 'ProfileBody'],
-      ['app/handles.tsx', 'HandlesBody'],
-      ['app/sign-ins.tsx', 'SignInsBody'],
-      ['app/connected-sites.tsx', 'ConnectedSitesBody'],
-      ['app/app-icon.tsx', 'AppIconBody'],
-      ['app/browser.tsx', 'BrowserBody']
+      ['wallet-routes/profile.tsx', 'ProfileBody'],
+      ['wallet-routes/handles.tsx', 'HandlesBody'],
+      ['wallet-routes/sign-ins.tsx', 'SignInsBody'],
+      ['wallet-routes/connected-sites.tsx', 'ConnectedSitesBody'],
+      ['wallet-routes/app-icon.tsx', 'AppIconBody'],
+      ['wallet-routes/browser.tsx', 'BrowserBody']
     ]) {
       const src = read(file)
       expect(src).toMatch(new RegExp(`export (function|const) ${body}\\b`))
       expect(src).toContain(`<${body} />`)
-      expect(read('app/settings.tsx')).toContain(`import { ${body} } from`)
+      expect(read('wallet-routes/settings.tsx')).toContain(`import { ${body} } from`)
     }
   })
 
@@ -171,7 +171,7 @@ describe('the glass either side of the column', () => {
    * component draws only the page.
    */
   it('draws the margins behind the stack, because a card capped to the column cannot reach them', () => {
-    expect(read('app/_layout.tsx')).toContain('<ColumnGlass />')
+    expect(read('wallet-routes/_layout.tsx')).toContain('<ColumnGlass />')
     const edges = read('src/ui/ColumnEdges.tsx')
     const inScreen = edges.slice(edges.indexOf('export function ColumnEdges'), edges.indexOf('export function ColumnGlass'))
     // nothing in the screen's own layer may be sized or placed from the window
@@ -210,7 +210,7 @@ describe('the glass either side of the column', () => {
   })
 
   it('is behind the content on every screen that is one column on a tablet', () => {
-    for (const file of ['app/index.tsx', 'app/send.tsx', 'app/receive.tsx', 'app/coins/[id].tsx'])
+    for (const file of ['wallet-routes/index.tsx', 'wallet-routes/send.tsx', 'wallet-routes/receive.tsx', 'wallet-routes/coins/[id].tsx'])
       expect(read(file)).toContain('<ColumnEdges')
     // and on the two-pane screens only while they are one: an 11-inch iPad
     // upright is 834pt, too narrow for a second pane and wide enough to
@@ -219,26 +219,26 @@ describe('the glass either side of the column', () => {
     // Settings always has a list to be the master of; Activity and Contacts
     // drop to one column when their list is empty as well as when the window
     // is narrow, so they test the same flag the panes do
-    expect(read('app/settings.tsx')).toContain('{!wide && <ColumnEdges />}')
-    for (const file of ['app/activity/index.tsx', 'app/contacts/index.tsx'])
+    expect(read('wallet-routes/settings.tsx')).toContain('{!wide && <ColumnEdges />}')
+    for (const file of ['wallet-routes/activity/index.tsx', 'wallet-routes/contacts/index.tsx'])
       expect(read(file)).toContain('{!panes && <ColumnEdges />}')
   })
 
   it('the same lift separates the two columns as separates the column from its gutters', () => {
     // a hairline alone left two panes reading as one screen with a scratch
     // down it: the second column is the page, the first is the desk
-    for (const file of ['app/settings.tsx', 'app/activity/index.tsx', 'app/contacts/index.tsx'])
+    for (const file of ['wallet-routes/settings.tsx', 'wallet-routes/activity/index.tsx', 'wallet-routes/contacts/index.tsx'])
       expect(read(file)).toContain('backgroundColor: palette.surfaceRaised + PAGE_LIFT')
   })
 
   it('getting paid is the same page as everything else, with a bigger code on it', () => {
-    expect(read('app/receive.tsx')).toContain('<ColumnEdges />')
+    expect(read('wallet-routes/receive.tsx')).toContain('<ColumnEdges />')
   })
 })
 
 describe('the second column, before anything is chosen for it', () => {
   it('offers the four things Settings is opened for, not a line of grey text', () => {
-    const settings = read('app/settings.tsx')
+    const settings = read('wallet-routes/settings.tsx')
     expect(settings).toContain('<QuickTiles')
     expect(settings).not.toContain('pickOne')
   })
@@ -246,7 +246,7 @@ describe('the second column, before anything is chosen for it', () => {
   it('a tile does exactly what its row does, from one place', () => {
     // the currency row refuses on testnet, where coins have no price; the
     // tile has to refuse identically, so both call the same function
-    const settings = read('app/settings.tsx')
+    const settings = read('wallet-routes/settings.tsx')
     expect(settings).toContain('const chooseCurrency = ')
     expect(settings).toContain('onPress={chooseCurrency}')
     expect(settings).toContain('onCurrency={chooseCurrency}')
@@ -312,8 +312,8 @@ describe('the list beside a detail', () => {
 
 describe('an empty list does not ask you to pick from it', () => {
   it.each([
-    ['app/activity/index.tsx', 'emptyState'],
-    ['app/contacts/index.tsx', 'emptyState']
+    ['wallet-routes/activity/index.tsx', 'emptyState'],
+    ['wallet-routes/contacts/index.tsx', 'emptyState']
   ])('%s puts its empty state in the column, not beside it', (file, name) => {
     const src = read(file)
     // named once and drawn in two places, so the list and the column cannot
@@ -324,7 +324,7 @@ describe('an empty list does not ask you to pick from it', () => {
   })
 
   it('both panes open on something rather than on nothing', () => {
-    expect(read('app/activity/index.tsx')).toContain('else if (!selected && first) setSelected(first)')
-    expect(read('app/contacts/index.tsx')).toContain('else if (!selected && firstContact) setSelected(firstContact)')
+    expect(read('wallet-routes/activity/index.tsx')).toContain('else if (!selected && first) setSelected(first)')
+    expect(read('wallet-routes/contacts/index.tsx')).toContain('else if (!selected && firstContact) setSelected(firstContact)')
   })
 })

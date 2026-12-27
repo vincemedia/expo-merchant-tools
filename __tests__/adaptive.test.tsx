@@ -67,7 +67,7 @@ describe('an overlay opens under the thing that opened it', () => {
   it('home is one column at every width, like every other screen', () => {
     // a second column put the timeline level with the balance, competing
     // with it; the glass it leaves over is given an edge instead
-    const home = read('app/index.tsx')
+    const home = read('wallet-routes/index.tsx')
     expect(home).not.toContain('styles.grid')
     expect(home).not.toContain('spread')
     expect(read('src/home/TopBar.tsx')).toContain('<View style={[styles.inner, column]}>')
@@ -83,10 +83,10 @@ describe('nothing asks what device it is on', () => {
     'src/ui/layout.ts',
     'src/ui/SplitWhenShort.tsx',
     'src/ui/BottomSheet.tsx',
-    'app/index.tsx',
-    'app/activity/index.tsx',
-    'app/contacts/index.tsx',
-    'app/receive.tsx'
+    'wallet-routes/index.tsx',
+    'wallet-routes/activity/index.tsx',
+    'wallet-routes/contacts/index.tsx',
+    'wallet-routes/receive.tsx'
   ]
   it.each(ADAPTIVE)('%s branches on width, never on Platform.isPad', file => {
     expect(code(file)).not.toMatch(/isPad|isTablet/)
@@ -103,8 +103,8 @@ describe('nothing asks what device it is on', () => {
 
 describe('the adaptive screens are gated', () => {
   it.each([
-    ['app/activity/index.tsx', 'OpenPaymentProvider'],
-    ['app/contacts/index.tsx', 'OpenContactProvider']
+    ['wallet-routes/activity/index.tsx', 'OpenPaymentProvider'],
+    ['wallet-routes/contacts/index.tsx', 'OpenContactProvider']
   ])('%s opens a row beside the list only when expanded', (file, provider) => {
     const src = read(file)
     expect(src).toContain('useExpanded()')
@@ -115,8 +115,8 @@ describe('the adaptive screens are gated', () => {
   })
 
   it.each([
-    ['app/activity/index.tsx', 'const nothingToList = items?.length === 0 && requests.length === 0'],
-    ['app/contacts/index.tsx', 'const panes = wide && contacts.list?.length !== 0']
+    ['wallet-routes/activity/index.tsx', 'const nothingToList = items?.length === 0 && requests.length === 0'],
+    ['wallet-routes/contacts/index.tsx', 'const panes = wide && contacts.list?.length !== 0']
   ])('%s does not split in two when there is nothing to pick from', (file, decision) => {
     // a master-detail with an empty master is not a master-detail: the
     // divider marks off a blank column and the empty state floats in the
@@ -176,7 +176,7 @@ describe('the adaptive screens are gated', () => {
   })
 
   it('the pay code grows for a counter, and only there', () => {
-    expect(read('app/receive.tsx')).toContain('const codeSize = roomy ? 320 : 204')
+    expect(read('wallet-routes/receive.tsx')).toContain('const codeSize = roomy ? 320 : 204')
   })
 
   it('a wide, short window lays art beside the words', () => {
@@ -202,7 +202,7 @@ describe('chrome keeps to the content column', () => {
    * detail rows further apart than on any other screen.
    */
   it('a bigger pay code does not mean a wider column', () => {
-    const receive = read('app/receive.tsx')
+    const receive = read('wallet-routes/receive.tsx')
     expect(receive).toContain('const codeSize = roomy ? 320 : 204')
     expect(receive).not.toContain('PANEL_MAX')
     // 320 + 32 of card + 16 of content padding each side
@@ -220,11 +220,11 @@ describe('chrome keeps to the content column', () => {
    * the width of the glass.
    */
   const CTA_CONTAINERS: [string, string][] = [
-    ['app/sign-in.tsx', 'footer'],
-    ['app/sign-ins.tsx', 'footer'],
-    ['app/vault/index.tsx', 'footer'],
-    ['app/vault/restore.tsx', 'block'],
-    ['app/requests/[id].tsx', 'footer'],
+    ['wallet-routes/sign-in.tsx', 'footer'],
+    ['wallet-routes/sign-ins.tsx', 'footer'],
+    ['wallet-routes/vault/index.tsx', 'footer'],
+    ['wallet-routes/vault/restore.tsx', 'block'],
+    ['wallet-routes/requests/[id].tsx', 'footer'],
     ['src/pay/NearbyConfirm.tsx', 'footer'],
     ['src/pay/NearbyPayScreens.tsx', 'footer'],
     ['src/backup/BackupSheet.tsx', 'footer'],
@@ -262,8 +262,8 @@ describe('Android tablets can rotate', () => {
     expect(MEDIUM_AT).toBe(600)
   })
 
-  it('is registered, or it does nothing at all', () => {
-    expect(read('app.config.js')).toContain("'./plugins/withTabletOrientation'")
+  it('the POS allows rotation on both platforms without a portrait override', () => {
+    expect(read('app.config.js')).toContain("orientation: 'default'")
   })
 })
 
@@ -285,23 +285,23 @@ describe('the second column, upright', () => {
     // through the middle of the tabs. Activity never had the bug — its
     // header is the list's ListHeaderComponent — and this is Contacts
     // arriving at the same place by the other road.
-    const src = read('app/contacts/index.tsx')
+    const src = read('wallet-routes/contacts/index.tsx')
     expect(src).toContain('const chrome = (')
     expect(src).toMatch(/width: listPane \}\}>\s*\{chrome\}\s*\{list\}/)
     // it stays out of the FlatList, whose `key` changes with the query: a
     // search field remounted on every keystroke loses the caret
     expect(src).not.toContain('ListHeaderComponent={chrome}')
-    expect(read('app/activity/index.tsx')).toContain('ListHeaderComponent=')
+    expect(read('wallet-routes/activity/index.tsx')).toContain('ListHeaderComponent=')
   })
 
   it.each([
-    ['app/contacts/index.tsx', 'ContactScreen'],
-    ['app/activity/index.tsx', 'TransactionDetail']
+    ['wallet-routes/contacts/index.tsx', 'ContactScreen'],
+    ['wallet-routes/activity/index.tsx', 'TransactionDetail']
   ])('%s tells the detail it is a column, not a screen', (file, component) => {
     expect(read(file)).toMatch(new RegExp(`<${component}[^/]*inPane`))
   })
 
-  it.each(['app/contacts/[key].tsx', 'app/activity/[id].tsx'])(
+  it.each(['wallet-routes/contacts/[key].tsx', 'wallet-routes/activity/[id].tsx'])(
     '%s pays the top inset once, and offers no way back out of a column it never left',
     file => {
       const src = read(file)
@@ -327,8 +327,8 @@ describe('the second column, upright', () => {
   it('all three second columns centre what they show before a row is tapped', () => {
     // 1300pt of column with a grid pinned to the top of it reads as a
     // toolbar over a void; Activity and Contacts already centred theirs
-    expect(read('app/settings.tsx')).toMatch(/<View style=\{styles\.paneEmpty\}>\s*<QuickTiles/)
-    for (const file of ['app/settings.tsx', 'app/activity/index.tsx', 'app/contacts/index.tsx'])
+    expect(read('wallet-routes/settings.tsx')).toMatch(/<View style=\{styles\.paneEmpty\}>\s*<QuickTiles/)
+    for (const file of ['wallet-routes/settings.tsx', 'wallet-routes/activity/index.tsx', 'wallet-routes/contacts/index.tsx'])
       expect(read(file)).toContain("paneEmpty: { flex: 1, justifyContent: 'center' }")
   })
 })

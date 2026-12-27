@@ -4,7 +4,7 @@ import path from 'path'
 import { inlineEnglish } from './support/inlineEnglish'
 
 const read = (rel: string) => inlineEnglish(fs.readFileSync(path.join(__dirname, '..', rel), 'utf8'))
-const keys = () => read('app/vault/keys.tsx')
+const keys = () => read('wallet-routes/vault/keys.tsx')
 
 describe('scan on the Keys and recovery screen', () => {
   test('a permanent "Scan the blockchain for deposits" row sits in the Recovery section', () => {
@@ -26,14 +26,14 @@ describe('scan on the Keys and recovery screen', () => {
 
 describe('restore', () => {
   test('the old route leads to the new screen and never checks eligibility', () => {
-    const src = read('app/vault/manage.tsx')
+    const src = read('wallet-routes/vault/manage.tsx')
     expect(src).toContain('<Redirect href="/vault/restore" />')
     expect(src).not.toContain('VaultScreen')
     expect(src).not.toContain('vaultEligibility')
   })
 
   test('the core’s transfer screen is not mounted: old links lead to the Move money sheet on Vault', () => {
-    const src = read('app/vault-transfer.tsx')
+    const src = read('wallet-routes/vault-transfer.tsx')
     expect(src).toContain('<Redirect href="/vault" />')
     expect(src).not.toContain('VaultTransferScreen')
   })
@@ -88,7 +88,7 @@ describe('tap-only restore', () => {
   })
 
   test('the restore screen has no "without a key" path', () => {
-    const src = read('app/vault/restore.tsx')
+    const src = read('wallet-routes/vault/restore.tsx')
     expect(src).not.toContain('restoreWithoutKey')
     expect(src).not.toContain('withoutKey')
     expect(src).toContain('restore.restoreFromTxids(')
@@ -97,9 +97,9 @@ describe('tap-only restore', () => {
 
   test('no screen or hook calls the no-tap restore', () => {
     const files = [
-      'app/vault/restore.tsx',
-      'app/vault/keys.tsx',
-      'app/vault/index.tsx',
+      'wallet-routes/vault/restore.tsx',
+      'wallet-routes/vault/keys.tsx',
+      'wallet-routes/vault/index.tsx',
       'src/vault/useVaultRestore.ts',
       'src/vault/useVaultScan.ts',
       'src/vault/useCardGate.ts'
@@ -112,7 +112,7 @@ describe('tap-only restore', () => {
   })
 
   test('the Vault page offers the restore, never Set up, for a vault it found', () => {
-    const src = read('app/vault/index.tsx')
+    const src = read('wallet-routes/vault/index.tsx')
     expect(src).toContain('view.showRestore')
     expect(src).toContain('view.showSetup')
   })

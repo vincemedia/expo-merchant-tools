@@ -52,30 +52,15 @@ afterEach(() => {
 })
 
 describe('Android bridge (host wiring)', () => {
-  test('the Android registration runs before the wallet build', () => {
-    const entry = read('index.js')
-    const at = (needle: string) => {
-      const i = entry.indexOf(needle)
-      expect(i).toBeGreaterThan(-1)
-      return i
-    }
-    const crypto = at('globalThis.__bsvNativeCrypto = QuickCrypto')
-    const setup = at('setupAndroidBridge(')
-    const prewarm = at('prewarmStartup()')
-    const router = at("require('expo-router/entry')")
-    expect(crypto).toBeLessThan(setup)
-    expect(setup).toBeLessThan(router)
-    // the wallet build is kicked off by the prewarm; the transport must be registered first (kit spec 6.13 step 3)
-    expect(setup).toBeLessThan(prewarm)
-    // Android only, and the app's own name and vendor
-    expect(entry).toMatch(/Platform\.OS === 'android'/)
-    expect(entry).toMatch(/appName: 'BSV Wallet'/)
-    expect(entry).toMatch(/vendor: 'org\.bsvblockchain\.wallet'/)
-    expect(entry).toMatch(/allowLocalhostHttp: __DEV__/)
+  test('the merchant entry never registers a consumer wallet bridge', () => {
+    expect(read('index.js')).not.toContain('registerAndroidBridge')
+    expect(read('app/_layout.tsx')).not.toContain('<AndroidBridgeHost')
+    expect(read('app/_layout.tsx')).toContain('<PermissionSheet')
+    expect(require('../package.json').expo.autolinking.exclude).toContain('@bsv/expo-android-wallet-bridge')
   })
 
   test('<AndroidBridgeHost /> is mounted inside BrowserBridgeProvider beside PermissionSheet', () => {
-    const layout = read('app/_layout.tsx')
+    const layout = read('wallet-routes/_layout.tsx')
     const open = layout.indexOf('<BrowserBridgeProvider>')
     const close = layout.indexOf('</BrowserBridgeProvider>')
     const host = layout.indexOf('<AndroidBridgeHost />')
@@ -88,7 +73,7 @@ describe('Android bridge (host wiring)', () => {
   })
 
   test('the main tree wraps PermissionSheet in AndroidBridgeSheetGate', () => {
-    const layout = read('app/_layout.tsx')
+    const layout = read('wallet-routes/_layout.tsx')
     expect(layout).toMatch(/import \{[^}]*\bAndroidBridgeSheetGate\b[^}]*\} from '@bsv\/expo-android-wallet-bridge'/)
     const open = layout.indexOf('<AndroidBridgeSheetGate>')
     const sheet = layout.indexOf('<PermissionSheet />')
@@ -102,7 +87,7 @@ describe('Android bridge (host wiring)', () => {
   })
 
   test('<AndroidBridgeHost /> sits inside all four relayed providers', () => {
-    const layout = read('app/_layout.tsx')
+    const layout = read('wallet-routes/_layout.tsx')
     // ThemeContext comes from BrandCoreTheme (the app's palette on the core's ThemeContext)
     const providers = {
       ThemeContext: 'BrandCoreTheme',

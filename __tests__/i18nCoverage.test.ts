@@ -12,10 +12,17 @@ import i18n from 'i18next'
 import { appT, en, useAppT } from '../src/i18n'
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { total, byFile } = require('../scripts/i18n-coverage.cjs') as { total: number; byFile: [string, number][] }
+const { byFile } = require('../scripts/i18n-coverage.cjs') as { total: number; byFile: [string, number][] }
 
 /** What was left when the bundle landed. */
 const BUDGET = 45
+const pos = byFile
+  .filter(([file]) => file.startsWith('src/pos/') || file.startsWith('app/'))
+  .reduce((n, [, count]) => n + count, 0)
+const total = byFile.reduce((n, [, count]) => n + count, 0) - pos
+test('track outstanding English POS copy separately from the consumer wallet', () => {
+  expect(pos).toBeLessThanOrEqual(127)
+})
 
 describe('the bundle', () => {
   it('answers in English with no i18next instance at all', () => {
@@ -60,7 +67,12 @@ describe('the ratchet', () => {
   })
 
   it('the files already migrated stay migrated', () => {
-    const migrated = ['src/pay/failureCopy.ts', 'src/activity/stuck.ts', 'src/pay/RadioHelpSheet.tsx', 'src/home/NeedsYou.tsx']
+    const migrated = [
+      'src/pay/failureCopy.ts',
+      'src/activity/stuck.ts',
+      'src/pay/RadioHelpSheet.tsx',
+      'src/home/NeedsYou.tsx'
+    ]
     for (const f of migrated) expect(byFile.map(([name]) => name)).not.toContain(f)
   })
 })

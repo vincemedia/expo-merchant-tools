@@ -29,18 +29,14 @@ describe('e2e build profile', () => {
     return { ...parent, ...(profile.env ?? {}) }
   }
 
-  test('the e2e profile records payments and does not turn vault or push off', () => {
-    const e2e = env('e2e')
-    expect(e2e.EXPO_PUBLIC_E2E).toBe('1')
-    expect(e2e.EXPO_PUBLIC_E2E_MOCK_BROADCAST).toBe('1')
-    expect(e2e.EXPO_PUBLIC_DIRECT_PAY_ENABLED).toBe('false')
-    expect(e2e.EXPO_PUBLIC_PUSH_SIMULATE).toBe('true')
-    expect(e2e.EXPO_PUBLIC_VAULT_ENABLED).toBe('true')
-    expect(e2e.EXPO_PUBLIC_PUSH_ENABLED).toBe('true')
+  test('only the pilot profile is configured for mainnet', () => {
+    expect(env('development').BSV_NETWORK).toBe('testnet')
+    expect(env('preview').BSV_NETWORK).toBe('testnet')
+    expect(env('pilot').BSV_NETWORK).toBe('mainnet')
   })
 
-  test('production does not set the e2e flags', () => {
-    const production = env('production')
+  test('the pilot does not set consumer e2e flags', () => {
+    const production = env('pilot')
     expect(production.EXPO_PUBLIC_E2E).toBeUndefined()
     expect(production.EXPO_PUBLIC_E2E_MOCK_BROADCAST).toBeUndefined()
     expect(production.EXPO_PUBLIC_PUSH_SIMULATE).toBeUndefined()

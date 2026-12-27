@@ -31,15 +31,9 @@ test('no build profile or script turns the switch on while the toolbox locks to 
   expect(read('package.json')).not.toContain(FLAG)
 })
 
-test('the app hands the switch to the toolbox, off unless it says true', () => {
-  expect(read('app/_layout.tsx')).toContain(`vaultPqcEnabled: process.env.${FLAG} === 'true'`)
-})
-
-test('store builds offer it; the e2e build does not, because the toolbox refuses it there', () => {
-  const on = profiles.filter(([, p]) => p.env?.[FLAG] === 'true').map(([name]) => name)
-  expect(on).toContain('production')
-  expect(on).not.toContain('e2e')
-  expect(read('scripts/e2e/env.sh')).not.toContain(FLAG)
+test('merchant builds do not enable the consumer vault', () => {
+  expect(read('app/_layout.tsx')).toContain('vaultEnabled: false')
+  expect(profiles.filter(([, p]) => p.env?.[FLAG] === 'true')).toEqual([])
 })
 
 test('the templates patch that the toolbox needs is here while @bsv/templates is 2.4.0', () => {

@@ -45,8 +45,8 @@ describe('a box that holds text is a floor, not a ceiling', () => {
     ['src/ui/GlassButton.tsx', ['default', 'lg', 'sm']],
     ['src/handles/HandleField.tsx', ['input']],
     ['src/home/CardStack.tsx', ['cta', 'link']],
-    ['app/send.tsx', ['search', 'from', 'description']],
-    ['app/contacts/index.tsx', ['textButton', 'search', 'batchButton', 'input']],
+    ['wallet-routes/send.tsx', ['search', 'from', 'description']],
+    ['wallet-routes/contacts/index.tsx', ['textButton', 'search', 'batchButton', 'input']],
     ['src/backup/PhraseParts.tsx', ['ghost', 'solid', 'largeDone']],
     ['src/onboarding/CreateWalletSheet.tsx', ['busy']]
   ]

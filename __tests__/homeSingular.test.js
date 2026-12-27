@@ -30,7 +30,7 @@ const BANNED = [
 
 test('nothing replaces a screen with Home (goHome / HomeRedirect instead)', () => {
   const found = []
-  for (const file of [...sources(path.join(root, 'app')), ...sources(path.join(root, 'src'))]) {
+  for (const file of [...sources(path.join(root, 'wallet-routes')), ...sources(path.join(root, 'src'))]) {
     const text = fs.readFileSync(file, 'utf8')
     text.split('\n').forEach((line, i) => {
       if (/^\s*(\/\/|\*|\/\*)/.test(line)) return
@@ -41,6 +41,6 @@ test('nothing replaces a screen with Home (goHome / HomeRedirect instead)', () =
 })
 
 test('Home stays singular in the root stack', () => {
-  const layout = fs.readFileSync(path.join(root, 'app/_layout.tsx'), 'utf8')
+  const layout = fs.readFileSync(path.join(root, 'wallet-routes/_layout.tsx'), 'utf8')
   expect(layout).toMatch(/<StackScreen name="index" dangerouslySingular /)
 })

@@ -161,7 +161,7 @@ it('offers nothing while searching', () => {
 describe('the screen renders it', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const screenSource: string = require('fs').readFileSync(
-    require('path').join(__dirname, '..', 'app/contacts/index.tsx'),
+    require('path').join(__dirname, '..', 'wallet-routes/contacts/index.tsx'),
     'utf8'
   )
 

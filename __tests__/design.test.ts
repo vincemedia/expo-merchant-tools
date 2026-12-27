@@ -1,58 +1,15 @@
-/**
- * The native app must look like the designer's prototype: colours come from
- * the generated tokens (scripts/sync-design-tokens.mjs) and the prototype's
- * typefaces are embedded. Native config cannot import the TS tokens, so these
- * checks keep its copies in step.
- */
 import fs from 'fs'
 import path from 'path'
-import { dark, light } from '../src/theme/tokens'
-
 const appDir = path.resolve(__dirname, '..')
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const config = require('../app.config.js')()
-const plugin = (name: string) => config.plugins.find((p: unknown) => (Array.isArray(p) ? p[0] : p) === name)
+const config = require('../app.config.js')
 
-test('splash backgrounds are the prototype page backgrounds', () => {
-  const [, splash] = plugin('expo-splash-screen')
-  expect(splash.backgroundColor).toBe(light.background)
-  expect(splash.dark.backgroundColor).toBe(dark.background)
-})
-
-/**
- * The toolbox's own type ramps name the app's family too, so a screen the app
- * mounts from that package does not render in San Francisco inside an app
- * that renders in Nunito (in the toolbox since 0.26.0). If a version bump
- * ever drops that, this is what says so -- the
- * seam is easy to miss by eye on a screen that is mostly chrome.
- */
-test('the toolbox type ramps name Nunito, at weights the build embeds', () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { typography } = require('@bsv/expo-wallet-toolbox/core/theme/tokens')
-  const [, fonts] = plugin('expo-font')
-  const embedded = new Set<string>(
-    fonts.android.fonts
-      .find((f: { fontFamily: string }) => f.fontFamily === 'Nunito')
-      .fontDefinitions.map((d: { weight: number }) => String(d.weight))
-  )
-  const ramps = Object.entries(typography as Record<string, { fontFamily?: string; fontWeight?: string }>)
-  expect(ramps.length).toBeGreaterThan(0)
-  for (const [name, style] of ramps) {
-    expect([name, style.fontFamily]).toEqual([name, 'Nunito'])
-    expect([name, embedded.has(String(style.fontWeight))]).toEqual([name, true])
-  }
-})
-
-test('Nunito (400–900) and Caveat (600, 700) are embedded and present', () => {
-  const [, fonts] = plugin('expo-font')
-  const families = Object.fromEntries(
-    fonts.android.fonts.map((f: { fontFamily: string; fontDefinitions: { weight: number }[] }) => [
-      f.fontFamily,
-      f.fontDefinitions.map(d => d.weight)
-    ])
-  )
-  expect(families).toEqual({ Nunito: [400, 500, 600, 700, 800, 900], Caveat: [600, 700] })
-  for (const file of fonts.ios.fonts) expect(fs.existsSync(path.join(appDir, file))).toBe(true)
+test('the merchant app uses the branded icon and both Scrip typefaces', () => {
+  expect(fs.existsSync(path.resolve(appDir, config.icon))).toBe(true)
+  const entry = fs.readFileSync(path.join(appDir, 'app/index.tsx'), 'utf8')
+  expect(entry).toContain('Geist_400Regular')
+  expect(entry).toContain('Geist_600SemiBold')
+  expect(entry).toContain('StoryScript_400Regular')
+  expect(config.userInterfaceStyle).toBe('automatic')
 })
 
 /**
@@ -92,13 +49,20 @@ test('the toolbox copy of BalancedText matches the app it was taken from', () =>
 test('every icon name the mounted screens pass has a lucide twin', () => {
   const tb = path.join(appDir, 'node_modules/@bsv/expo-wallet-toolbox')
   const roots = [
-    'ui/components/ui/AlertCard.tsx', 'ui/components/ui/ErrorBoundary.tsx',
-    'ui/components/ui/PermissionSheet.tsx', 'ui/components/ui/Toast.tsx',
-    'ui/components/vault/VaultCeremonySheet.tsx', 'ui/components/vault/EnrollWizard.tsx',
-    'ui/components/pay/NearbyAdvisoryModal.tsx', 'ui/components/pay/NearbyFlow.tsx',
-    'ui/components/pay/PaymentQrDisplay.tsx', 'ui/components/QRScanner.tsx',
-    'ui/screens/VaultScreen.tsx', 'ui/screens/VaultTransferScreen.tsx',
-    'ui/screens/WalletCheckScreen.tsx', 'ui/screens/WalletConfigScreen.tsx',
+    'ui/components/ui/AlertCard.tsx',
+    'ui/components/ui/ErrorBoundary.tsx',
+    'ui/components/ui/PermissionSheet.tsx',
+    'ui/components/ui/Toast.tsx',
+    'ui/components/vault/VaultCeremonySheet.tsx',
+    'ui/components/vault/EnrollWizard.tsx',
+    'ui/components/pay/NearbyAdvisoryModal.tsx',
+    'ui/components/pay/NearbyFlow.tsx',
+    'ui/components/pay/PaymentQrDisplay.tsx',
+    'ui/components/QRScanner.tsx',
+    'ui/screens/VaultScreen.tsx',
+    'ui/screens/VaultTransferScreen.tsx',
+    'ui/screens/WalletCheckScreen.tsx',
+    'ui/screens/WalletConfigScreen.tsx',
     'ui/screens/TrustScreen.tsx'
   ]
   for (const r of roots) expect([r, fs.existsSync(path.join(tb, r))]).toEqual([r, true])

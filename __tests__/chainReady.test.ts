@@ -5,8 +5,8 @@ import path from 'path'
 const read = (rel: string) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8')
 
 describe('a wallet with no headers', () => {
-  const home = read('app/index.tsx')
-  const welcome = read('app/welcome.tsx')
+  const home = read('wallet-routes/index.tsx')
+  const welcome = read('wallet-routes/welcome.tsx')
   const hook = read('src/state/useChainReady.ts')
 
   it('cannot be made without a connection, and neither can one be restored', () => {
@@ -34,7 +34,7 @@ describe('a wallet with no headers', () => {
     // set, never cleared: nothing anywhere may put it back to false
     expect(hook).toContain("setPref('chainReady', true)")
     expect(read('src/state/useChainReady.ts')).not.toContain("setPref('chainReady', false)")
-    const sets = [read('app/index.tsx'), read('app/welcome.tsx'), read('src/state/prefs.ts'), hook]
+    const sets = [read('wallet-routes/index.tsx'), read('wallet-routes/welcome.tsx'), read('src/state/prefs.ts'), hook]
       .join('\n')
       .match(/setPref\('chainReady',\s*\w+\)/g)
     expect(sets).toEqual(["setPref('chainReady', true)"])
@@ -73,8 +73,8 @@ describe('the wait while a wallet is made', () => {
    */
   it('is not a loading skeleton, and Home’s skeletons are untouched', () => {
     expect(art).not.toContain('SkeletonBar')
-    expect(read('app/welcome.tsx')).not.toContain('HomeArriving')
-    const home = read('app/index.tsx')
+    expect(read('wallet-routes/welcome.tsx')).not.toContain('HomeArriving')
+    const home = read('wallet-routes/index.tsx')
     expect(home).toContain('TxRowSkeleton')
     expect(home).toContain('AssetRowSkeleton')
     expect(home).toContain('loading={balanceLoading}')

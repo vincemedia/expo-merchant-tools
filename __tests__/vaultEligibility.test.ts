@@ -69,11 +69,11 @@ describe('vaultEligibility', () => {
 
 describe('the Vault routes', () => {
   test('setup.tsx refuses on the route itself', () => {
-    expect(read('app/vault/setup.tsx')).toContain('useVaultEligibility')
+    expect(read('wallet-routes/vault/setup.tsx')).toContain('useVaultEligibility')
   })
 
   test('index.tsx checks before it pushes to setup', () => {
-    const src = read('app/vault/index.tsx')
+    const src = read('wallet-routes/vault/index.tsx')
     const check = src.indexOf('vaultEligibility()')
     const push = src.indexOf("router.push('/vault/setup')")
     expect(check).toBeGreaterThan(-1)
@@ -81,11 +81,11 @@ describe('the Vault routes', () => {
   })
 
   test('manage.tsx stays open for an existing Vault', () => {
-    expect(read('app/vault/manage.tsx')).not.toContain('vaultEligibility')
+    expect(read('wallet-routes/vault/manage.tsx')).not.toContain('vaultEligibility')
   })
 
   test('the Vault page scans the chain only on a tap, and always offers Restore', () => {
-    const src = read('app/vault/index.tsx')
+    const src = read('wallet-routes/vault/index.tsx')
     expect(src).toContain('useVaultScan')
     // no scan starts by itself: the one scan.scan() is in startScan, and startScan runs only on a press
     expect(src.match(/scan\.scan\(\)/g)).toHaveLength(1)

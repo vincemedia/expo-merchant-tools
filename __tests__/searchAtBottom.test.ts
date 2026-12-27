@@ -14,7 +14,7 @@ import path from 'path'
 import { inlineEnglish } from './support/inlineEnglish'
 
 const read = (rel: string) => inlineEnglish(fs.readFileSync(path.join(__dirname, '..', rel), 'utf8'))
-const home = read('app/index.tsx')
+const home = read('wallet-routes/index.tsx')
 const bar = read('src/home/TopBar.tsx')
 
 describe('the setting', () => {
@@ -25,7 +25,7 @@ describe('the setting', () => {
   })
 
   it('is a switch in Settings, under the Vault button', () => {
-    const settings = read('app/settings.tsx')
+    const settings = read('wallet-routes/settings.tsx')
     const vault = settings.indexOf('label="Vault button"')
     const search = settings.indexOf('label="Search at bottom"')
     expect(vault).toBeGreaterThan(-1)

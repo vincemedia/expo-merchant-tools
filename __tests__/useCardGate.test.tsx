@@ -153,7 +153,7 @@ test('the set-up and keys screens hand the gate and the restore exit to the wiza
   const fs = require('fs') as typeof import('fs')
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const path = require('path') as typeof import('path')
-  for (const file of ['app/vault/setup.tsx', 'app/vault/keys.tsx']) {
+  for (const file of ['wallet-routes/vault/setup.tsx', 'wallet-routes/vault/keys.tsx']) {
     const src = fs.readFileSync(path.join(__dirname, '..', file), 'utf8')
     expect(src).toContain('cardGate={cardGate}')
     expect(src).toContain("onRestoreVault={() => router.replace('/vault/restore')}")

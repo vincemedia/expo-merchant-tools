@@ -20,7 +20,7 @@
     "build:preview": "eas build --profile preview --platform all",
     "native:check": "node scripts/native-binaries.cjs check",
     "native:update": "node scripts/native-binaries.cjs update",
-    "test": "npm run test:pos",
+    "test": "npm run test:pos && npm run test:wallet -- --maxWorkers=2",
     "typecheck": "tsc --noEmit",
     "postinstall": "patch-package",
     "test:pos": "tsx --test qa/*.test.ts",

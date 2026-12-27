@@ -200,25 +200,13 @@ describe('native-binaries CLI', () => {
   })
 })
 
-describe('release scripts', () => {
-  const scripts = require('../package.json').scripts
-  test('release:ios runs the check first, then the toolbox version check', () => {
-    expect(scripts['release:ios'].startsWith('npm run native:check && ')).toBe(true)
-    const rest = scripts['release:ios'].slice('npm run native:check && '.length)
-    expect(rest).toContain('eas build')
-    const guard = 'node scripts/check-toolbox-version.cjs declared && '
-    expect(rest.startsWith(guard)).toBe(true)
-    expect(rest.slice(guard.length).startsWith('DIR=')).toBe(true)
-  })
-  test('release:android checks the toolbox version first', () => {
-    const guard = 'node scripts/check-toolbox-version.cjs declared && '
-    expect(scripts['release:android'].startsWith(guard)).toBe(true)
-    expect(scripts['release:android'].slice(guard.length).startsWith('DIR=')).toBe(true)
-  })
-  test('release:local contains release:ios; check and update scripts exist', () => {
-    expect(scripts['release:local']).toContain('release:ios')
-    expect(scripts['native:check']).toBe('node scripts/native-binaries.cjs check')
-    expect(scripts['native:update']).toBe('node scripts/native-binaries.cjs update')
-    expect(scripts['release:android']).not.toContain('native:check')
+describe('Merchant Tools signing backend', () => {
+  test('the optional signing binaries stay excluded on iOS', () => {
+    const pkg = require('../package.json')
+    expect(pkg.expo.autolinking.ios.exclude).toEqual(
+      expect.arrayContaining(['react-native-engine-native', 'react-native-secp-native'])
+    )
+    expect(pkg.scripts['native:check']).toBe('node scripts/native-binaries.cjs check')
+    expect(pkg.scripts['native:update']).toBe('node scripts/native-binaries.cjs update')
   })
 })

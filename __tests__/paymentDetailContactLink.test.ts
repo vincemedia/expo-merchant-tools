@@ -10,7 +10,7 @@ import fs from 'fs'
 import path from 'path'
 import { inlineEnglish } from './support/inlineEnglish'
 
-const screen = inlineEnglish(fs.readFileSync(path.join(__dirname, '..', 'app/activity/[id].tsx'), 'utf8'))
+const screen = inlineEnglish(fs.readFileSync(path.join(__dirname, '..', 'wallet-routes/activity/[id].tsx'), 'utf8'))
 /** the block that draws the portrait, the title and the date */
 const who = /<Animated\.View style=\{\[styles\.who[\s\S]*?<\/Animated\.View>/.exec(screen)?.[0] ?? ''
 
