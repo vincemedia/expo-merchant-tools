@@ -32,6 +32,15 @@ All amounts below came from the local café demo. Dedicated targets ran alongsid
 
 The silent walkthrough uses real simulator screens and explanatory captions. It covers the demo only. The testnet and physical-device checks below remain open.
 
+## BSV and security follow-up · 27 December 2026
+
+The [security review](docs/security-review.md) records the remaining native key-handling findings and dependency advisories. This pass used generated fixture identities, local HTTP, a disposable PostgreSQL 16 database and simulated broadcaster responses.
+
+- A clean install applied all repository patches. TypeScript, 1,845 Jest tests and 15 POS, service and loyalty tests passed, including PostgreSQL concurrency. The till rejects live wallet and selected-profile network mismatches before signing.
+- A signed receipt stayed pending until the correct transaction reached the required network state. A committed sale remained recoverable without a second broadcaster read. A provisional POST response alone could not complete a saved loyalty update.
+- The bundled API accepted a signed setup, rejected a repeated nonce and refused GET. The standalone host served the holder page, script and permission manifest with the expected headers.
+- The local gateway fixture recovered the original receipt after losing the settlement response. The Desktop parser accepted the sample collectible. No live gateway, physical wallet or funded transactions were used.
+
 ## Repeat the automated checks
 
 Use the [local database instructions](README.md#run-the-shared-service-locally). `TEST_DATABASE_URL` must point to a disposable migrated database. Without it the database race test is skipped.

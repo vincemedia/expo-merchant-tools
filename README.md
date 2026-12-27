@@ -169,7 +169,7 @@ Practise a cash sale, BSV acceptance, an interrupted payment and a drawer count 
 1. Review the fiat total, BSV amount, quote source and countdown. Refresh an expired quote. The amount rounds up to whole satoshis.
 2. Tap **Request BSV**. The customer scans the signed invoice and approves the purchase in a compatible wallet.
 3. Tap **Scan customer payment**. Scan the returned code, keeping the camera steady if the code is animated.
-4. Wait for the paid receipt on the till before handing over goods. The customer's screen alone cannot confirm merchant acceptance.
+4. Wait for the paid receipt on the till before handing over goods. The store checks the signed receipt and independently verifies the transaction status. The customer's screen alone cannot confirm merchant acceptance.
 
 ### When a payment stops halfway
 
@@ -180,7 +180,9 @@ Practise a cash sale, BSV acceptance, an interrupted payment and a drawer count 
 | Reservation pending | Retry the reservation. Wait for the invoice before asking the customer to pay. |
 | Quote expired before submission | Cancel the unpaid invoice and review a new quote. |
 | Awaiting merchant confirmation | **Retry confirmation** checks the existing invoice and reuses the saved submission if needed. |
-| Payment received · Till update pending | The merchant has accepted the payment. Retry to update the shop's records. |
+| Payment received · Till update pending | The gateway accepted the payment. Keep the order open. Retry confirmation to check the network and finish the store update. |
+| Waiting for network verification | Keep the goods at the counter. Retry confirmation for this transaction. If it persists, have the owner check that the gateway and store use the same broadcaster. |
+| Check transaction with the owner | Pause the sale and reconcile the gateway and network records. Never ask for a replacement payment based on this message. |
 | Check previous sale | Cash may already be recorded. Choose **Retry same sale**. |
 | Sale not recorded after a stock rejection | Return any cash collected and correct the basket before starting again. |
 
@@ -272,7 +274,7 @@ A live till needs the shared store even for cash. It saves an interrupted checko
 <details>
 <summary><strong>Does a paid receipt mean a BSV transaction has been mined?</strong></summary>
 
-The receipt confirms merchant acceptance. Mining happens separately. Check the transaction ID in **Payment details** against the merchant wallet when reconciling settlement.
+For a live BSV sale the till requires merchant acceptance and network visibility without a reported competing transaction. Mining happens separately. Check the transaction ID in **Payment details** against the merchant wallet when reconciling settlement.
 
 </details>
 
@@ -336,10 +338,11 @@ For a live till connection, set `MERCHANT_ID` to the gateway merchant's compress
 | BSV_NETWORK | Mobile build and service | testnet by default, mainnet for the explicit pilot. Use separate deployments and databases. |
 | DATABASE_URL | Service only | PostgreSQL connection. Use a pooled TLS URL for Vercel. |
 | MERCHANT_ID | Service only | Public identity key of the authorised merchant, 66 hex characters. |
+| BSV_BROADCASTER_URL | Service only | Optional HTTPS root of the BSV Broadcaster tracking gateway payments. Omit the trailing `/tx`. Defaults to the public instance for the chosen network. |
 | RATE_URL | Service only | Optional HTTPS CoinGecko simple-price compatible endpoint. Must return bitcoin-cash-sv, the lower-case currency price and last_updated_at in seconds. |
 | PORT | Self-host | HTTP port, default 3019. |
 | EXPO_PUBLIC_STORE_URL | Mobile build | Optional default store origin. Staff can enter this during setup. |
-| EXPO_PUBLIC_BSV_BROADCASTER_URL | Mobile build | Optional network-specific ARC origin for loyalty fees, submission and status. |
+| EXPO_PUBLIC_BSV_BROADCASTER_URL | Mobile build | Optional HTTPS BSV Broadcaster root for loyalty fees, submission and status. |
 | TEST_DATABASE_URL | Test process only | Disposable migrated PostgreSQL instance. Tests insert sample stores. |
 
 Use the [environment template](.env.example). Never set a signing key, recovery phrase, database URL or credential in an EXPO_PUBLIC variable.
@@ -349,7 +352,7 @@ Use the [environment template](.env.example). Never set a signing key, recovery 
 1. Provision PostgreSQL. From a trusted release environment run `DATABASE_URL="$DIRECT_DATABASE_URL" npm run db:migrate` against the intended database. The schema is idempotent. Verify backup and restore before enrolling tills.
 2. [Import this private repository on Vercel](https://vercel.com/new) with its root as the project directory. Choose **Other**, Node 22.x and `npm ci`. Keep the checked-in [Vercel settings](vercel.json). The build bundles the TypeScript service with esbuild, serves the static holder files from public and packages the Node handler at `/api/store`. Include development dependencies at build time.
 3. Set DATABASE_URL, MERCHANT_ID, BSV_NETWORK and any rate override in the server environment. Use a nearby deployment region. Keep preview credentials and data isolated from production. The Drizzle client uses at most three connections per warm instance and disables prepared statements for transaction pooling.
-4. Verify the GET refusal and holder page over HTTPS. Check that the signed store endpoint is reachable from a real till and has no authentication interstitial. Configure the mobile store URL, then use an existing gateway on the same network. The gateway is a separate long-running wallet service, outside the Vercel function.
+4. Verify the GET refusal, holder page and [permission manifest](public/manifest.json) over HTTPS. Check that the signed store endpoint is reachable from a real till and has no authentication interstitial. Configure the mobile store URL, then use an existing gateway on the same network. The gateway is a separate long-running wallet service, outside the Vercel function.
 5. The EAS development and preview profiles use testnet. The pilot profile selects mainnet. Link EAS to a new Merchant Tools project before cloud builds. Verify signing identities, on-device authentication and both sides of checkout before distributing a pilot build. Never point a test build at the live store.
 
 ### Verify a change
@@ -374,8 +377,20 @@ Without `TEST_DATABASE_URL`, the concurrency test is skipped. The [QA record](TE
 | Store responds with 405 in a browser | Expected for a GET to `/api/store`. Run the signed handler test above. A login page or redirect will prevent the till from connecting. |
 | Phone cannot reach the local service | Use an HTTPS origin the phone can reach and trust. Check that the store address omits `/api/store`. |
 | Holder page loads but stays blank | Build the service and verify that `/card.js` loads from the same origin. Open the page inside a compatible wallet. |
-| BSV checkout is unavailable | Check till approval, the merchant identity and network on each service, and the availability of a fresh quote for the shop currency. |
+| BSV checkout is unavailable | Check till approval, the merchant identity and network on each service, the availability of a fresh quote for the shop currency and the broadcaster tracking the merchant gateway. |
 | Stamps will not update | Verify the original issuing till, the funding output, the fee limit and chain service availability. Check any pending submission before retrying. |
+
+## Trust model
+
+**Who holds the funds?** Customers approve purchases in their wallets. The merchant gateway controls the receiving wallet. The shared store holds no payment keys. It controls stock, prices, permissions, quotes and reporting, so protect the database and the account deploying it. Refunds and withdrawals only create requests.
+
+**When is BSV accepted?** The gateway verifies the BRC-29 output and transaction ancestry. The store checks the signed receipt against the reserved sale, then checks the exact transaction ID with BSV Broadcaster. It requires `SEEN_ON_NETWORK` or later and no reported competing transaction. A successful submission or `ACCEPTED_BY_NETWORK` alone leaves payment pending. This zero-confirmation policy trusts the gateway, broadcaster and network's first-seen behaviour. It does not cover miner collusion.
+
+**Which services need to agree?** Use a gateway that broadcasts to the instance the store queries. Before funding a till or accepting a card transfer, verify the loyalty broadcaster can see those transactions too. A missing transaction on that instance leaves the operation pending. The app preserves the original transaction and never automatically collects a replacement payment.
+
+**What can served code do?** The holder page requests grouped access to the wallet's collectibles basket. It requests no spending allowance or blanket signing permission. JavaScript served from that origin can exercise any permissions the customer has granted, including earlier grants. Protect hosting and build access. Revoke wallet permissions if the site is compromised.
+
+**What if a till is lost?** The native app signs loyalty transactions using a separate per-till key stored in SecureStore. The fee limits are enforced locally. A compromised device could spend the funded balance. Revoking a cashier stops store access but cannot reclaim a key or move its existing cards. See the [security review and remaining checks](docs/security-review.md).
 
 ## Before taking real payments
 
