@@ -1,7 +1,8 @@
 import { InvoiceTools } from './BookDocuments'
 import { seller, taxText } from './documents'
 import { requestedAmount } from './store'
-import { Guest, CustomerPayment } from './Guest'
+import { CheckoutForm } from './CheckoutForm'
+import { CustomerPayment } from './Guest'
 import { paper } from './print'
 import { lineName } from './store'
 import { receiptPrefix, repeatOrder } from './receipts'
@@ -9,18 +10,14 @@ import { Evidence } from './ProductLabel'
 import { passportLink } from './passport'
 import { copy } from '../i18n/merchant'
 import React, { useEffect, useRef, useState } from 'react'
-import { View, useWindowDimensions, Share, Keyboard, AppState } from 'react-native'
+import { View, useWindowDimensions, Share, AppState } from 'react-native'
 import { AirGapDecoder, isAirGapPart } from '@bsv/air-gap'
 import { frameBytesFromQr } from '@bsv/expo-wallet-toolbox/core/localpay/codec'
 import { encodePos } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { chain } from './gateway'
 import { broadcasterUrl, transactionStatus, type Verdict } from './broadcaster'
-import { TenderMark } from './marks'
-import { splitSuggestions, cashSuggestions, tenderAmounts, validTender } from './checkout'
 import {
-  Monitor,
   Coffee,
-  PieChart,
   Repeat2,
   QrCode,
   CheckCircle2,
@@ -34,18 +31,7 @@ import {
 import { PayQr } from '../ui/PayQr'
 import { B, T, Box, Row, Field, Page, useColors, Disclosure, Sheet } from './ui'
 import { Scan } from './Counter'
-import {
-  paymentMethods,
-  totals,
-  money,
-  parseAmount,
-  sats,
-  check,
-  type Tender,
-  type Sale,
-  type Basket,
-  type Settings
-} from './store'
+import { totals, money, parseAmount, check, type Sale, type Basket, type Settings } from './store'
 import type { Till } from './useTill'
 export function Lines({ sale }: { sale: Basket & ReturnType<typeof totals> & { config: Settings } }) {
   const m = (n: number) => money(n, sale.config.currency)
@@ -162,15 +148,21 @@ function StatusCheck({ id }: { id: string }) {
 }
 
 const delays = [2000, 3000, 5000, 8000, 12000]
-export function Payment({ t, explore }: { t: Till; explore: () => void }) {
-  const { s, b, q, demo, ticket, job, page, go, run } = t,
+export function Payment({
+  t,
+  explore,
+  splitOpen,
+  editSplit
+}: {
+  t: Till
+  explore: () => void
+  splitOpen: boolean
+  editSplit: (open: boolean) => void
+}) {
+  const { s, b, demo, ticket, job, page, go, run } = t,
     c = useColors(),
     { width } = useWindowDimensions()
-  const localCash = t.offline || t.queue.length > 0
-  const free = page === 'Checkout' && totals(b, s.config).total === 0
   const [guest, display] = useState(false),
-    [chosen, M] = useState<Tender>(t.preferred),
-    [raw, V] = useState(''),
     [now, N] = useState(Date.now()),
     [scan, F] = useState(false),
     [progress, G] = useState(''),
@@ -178,8 +170,7 @@ export function Payment({ t, explore }: { t: Till; explore: () => void }) {
     [refund, H] = useState(''),
     [details, showDetails] = useState(false),
     [code, showCode] = useState(false),
-    [repeat, showRepeat] = useState(false),
-    [split, setSplit] = useState(false)
+    [repeat, showRepeat] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const delay = delays[attempt]
   const auto = !!ticket?.frame && !demo && !!delay && !/mismatch|invalid|owner|wrong|refused|competing/i.test(t.error)
@@ -197,18 +188,11 @@ export function Payment({ t, explore }: { t: Till; explore: () => void }) {
   }, [auto, t.busy, delay, ticket?.id, ticket?.txid])
   const decoder = useRef(new AirGapDecoder())
   useEffect(() => {
-    if (page !== 'Payment' && (page !== 'Checkout' || localCash || chosen !== 'BSV' || free)) return
+    if (page !== 'Payment') return
     N(Date.now())
     const timer = setInterval(() => N(Date.now()), 1000)
     return () => clearInterval(timer)
-  }, [page, localCash, chosen, free])
-  useEffect(() => {
-    if (page === 'Checkout' && !job && !free && !localCash && chosen === 'BSV' && t.bsvReady) void run(t.quote)
-  }, [page, localCash, chosen, t.bsvReady])
-  useEffect(() => {
-    setSplit(false)
-    V('')
-  }, [localCash])
+  }, [page])
   const m = (n: number) => money(n, s.config.currency)
   if (page === 'Receipt') {
     const sale = s.sales.find(x => x.id === t.sale)
@@ -606,312 +590,14 @@ export function Payment({ t, explore }: { t: Till; explore: () => void }) {
       </Page>
     )
   }
-  const totalsNow = totals(b, s.config),
-    total = totalsNow.total
-  const method = free || localCash ? 'Cash' : chosen
-  const cashOnly = method === 'Cash'
-  let amounts: ReturnType<typeof tenderAmounts> | undefined
-  try {
-    amounts = tenderAmounts(total, free ? '' : raw)
-  } catch {
-    /* Invalid while editing. */
-  }
-  const { cash, due, change } = amounts ?? { cash: 0, due: total, change: 0 }
-  const remainingMs = q ? Math.max(0, q.expires - Math.max(now, Date.now())) : 0
-  const valid = remainingMs > 0
-  const seconds = Math.ceil(remainingMs / 1000)
-  const wide = width >= 760
-  const lines = <Lines sale={{ ...b, ...totalsNow, config: s.config }} />
-  const count = b.lines.reduce((sum, line) => sum + line.qty, 0)
-  const blocked =
-    (localCash && (!cashOnly || split || free || !!b.tab || b.lines.some(l => l.passport))) ||
-    t.busy ||
-    !amounts ||
-    !validTender(total, cash, cashOnly, split) ||
-    (method === 'BSV' && (!valid || !t.bsvReady))
-  const customerView = !free && (
-    <B
-      soft
-      icon={Monitor}
-      label={copy('posCustomerView')}
-      on={() => {
-        V('')
-        setSplit(false)
-        display(true)
-      }}
-    />
-  )
-  const amountHeader = (
-    <View style={{ alignItems: 'center', gap: 2 }}>
-      <T muted size={15}>
-        {!cashOnly && split && cash > 0 && due > 0 ? 'Due in ' + method : 'Order total'}
-      </T>
-      <T center size={42} bold>
-        {m(cashOnly || !due ? total : due)}
-      </T>
-      {method === 'BSV' && valid && q && due > 0 && <T muted>{(sats(due, q.rate) / 1e8).toFixed(8)} BSV</T>}
-    </View>
-  )
   return (
-    <View style={{ flex: 1, flexDirection: 'row', width: '100%', maxWidth: 1140, alignSelf: 'center' }}>
-      {wide && (
-        <View style={{ flex: 1 }}>
-          <Page style={{ paddingRight: 4 }}>
-            {amountHeader}
-            <T size={18} bold>
-              {copy('orderSummary')} · {count}
-            </T>
-            {lines}
-            {customerView}
-          </Page>
-        </View>
-      )}
-      <View style={{ flex: wide ? 1.24 : 1 }}>
-        <Page fit={wide} style={{ paddingBottom: wide ? 10 : 18, gap: 12 }}>
-          {!wide && amountHeader}
-          {localCash && (free || !!b.tab || b.lines.some(l => l.passport)) && <T>{copy('reconnectOrderHint')}</T>}
-          {free ? (
-            <Box>
-              <T bold center>
-                {copy('freeOrder')}
-              </T>
-              <T center muted>
-                {copy('freeHint')}
-              </T>
-            </Box>
-          ) : (
-            <Box>
-              <T bold size={18}>
-                {copy('paymentMethod')}
-              </T>
-              {localCash && <T bold>{copy('offlineCash')}</T>}
-              <Row style={{ gap: 8 }}>
-                {paymentMethods(demo)
-                  .filter(x => !localCash || x === 'Cash')
-                  .map(option => {
-                    const selected = method === option
-                    return (
-                      <B
-                        key={option}
-                        selected={selected}
-                        soft={!selected}
-                        label={option}
-                        on={() => {
-                          if (selected) return
-                          Keyboard.dismiss()
-                          M(option)
-                          V('')
-                          setSplit(false)
-                          t.fail('')
-                        }}
-                        style={{ flex: 1, paddingHorizontal: 4, flexDirection: 'column', gap: 4 }}
-                      >
-                        {selected ? (
-                          <View style={{ height: 40, justifyContent: 'center' }}>
-                            <CheckCircle2 size={26} color={c.onGold} />
-                          </View>
-                        ) : (
-                          <TenderMark tender={option} />
-                        )}
-                        <T bold color={selected ? c.onGold : c.ink}>
-                          {option}
-                        </T>
-                      </B>
-                    )
-                  })}
-              </Row>
-              {method === 'BSV' && (
-                <T muted size={15}>
-                  {demo
-                    ? 'Try paying with Bitcoin SV (BSV). No wallet needed.'
-                    : 'The customer pays with a Bitcoin SV (BSV) wallet.'}
-                </T>
-              )}
-              {method === 'Card' && (
-                <T muted size={15}>
-                  {copy('practiceCardHint')}
-                </T>
-              )}
-              {!cashOnly && total > 1 && (
-                <B
-                  quiet
-                  style={{ backgroundColor: split ? c.well : c.wash }}
-                  icon={split ? ChevronUp : PieChart}
-                  label={split ? 'Remove cash portion' : 'Split with cash'}
-                  on={() => {
-                    Keyboard.dismiss()
-                    setSplit(!split)
-                    V('')
-                  }}
-                />
-              )}
-              {(cashOnly || split) && (
-                <>
-                  <T muted size={15}>
-                    {cashOnly
-                      ? copy('cashAdvice')
-                      : 'Enter the cash the customer gives you. They’ll pay the rest by ' + method + '.'}
-                  </T>
-                  <Field
-                    label={cashOnly ? copy('amountPaid') : copy('splitPart')}
-                    numeric
-                    value={raw}
-                    set={V}
-                    placeholder="0.00"
-                  />
-                  <Row style={{ flexWrap: 'wrap', gap: 8 }}>
-                    {(cashOnly ? [total, ...cashSuggestions(total)] : splitSuggestions(total)).map((value, index) => (
-                      <B
-                        key={value}
-                        soft
-                        selected={cash === value && !!amounts}
-                        label={
-                          cashOnly && value === total
-                            ? copy('exact')
-                            : !cashOnly && index === 0
-                              ? copy('splitHalf') + ' · ' + m(value)
-                              : m(value)
-                        }
-                        style={{
-                          flexGrow: 1,
-                          paddingHorizontal: 8,
-                          backgroundColor: cash === value && amounts ? c.wash : c.well,
-                          borderWidth: 1,
-                          borderColor: cash === value && amounts ? c.gold : 'transparent'
-                        }}
-                        on={() => {
-                          V((value / 100).toFixed(2))
-                          Keyboard.dismiss()
-                        }}
-                      />
-                    ))}
-                  </Row>
-                  {!amounts ? (
-                    <T color={c.red}>{copy('invalidAmount')}</T>
-                  ) : !cashOnly && !due ? (
-                    <>
-                      <T color={c.red}>{copy('fullCash')}</T>
-                      <B
-                        soft
-                        label={copy('switchToCash')}
-                        on={() => {
-                          Keyboard.dismiss()
-                          M('Cash')
-                          setSplit(false)
-                          t.fail('')
-                        }}
-                      />
-                    </>
-                  ) : null}
-                </>
-              )}
-              {method === 'BSV' &&
-                (!t.bsvReady ? (
-                  <>
-                    <T>{copy('setupBSV')}</T>
-                    {t.owner && (
-                      <B
-                        disabled={t.busy}
-                        label={copy('posEnableBSVOnThisOwnerTill')}
-                        on={() => void run(t.enableOwner)}
-                      />
-                    )}
-                  </>
-                ) : valid && q ? (
-                  <Disclosure
-                    label={
-                      (seconds <= 20 ? copy('expiryWarning') : 'Exchange rate') +
-                      ' · ' +
-                      Math.floor(seconds / 60) +
-                      ':' +
-                      String(seconds % 60).padStart(2, '0') +
-                      ' left'
-                    }
-                  >
-                    <T>
-                      1 BSV = {m(q.rate)} · {q.source.split('/')[0]}
-                    </T>
-                    <T muted>{copy('currencyNote')}</T>
-                    <B soft label={copy('refreshQuote')} disabled={t.busy} on={() => void run(t.quote)} />
-                  </Disclosure>
-                ) : (
-                  <>
-                    <T muted>
-                      {t.busy ? 'Getting the latest price in BSV…' : 'You need a current exchange rate to request BSV.'}
-                    </T>
-                    <B soft label={copy('refreshQuote')} disabled={t.busy} on={() => void run(t.quote)} />
-                  </>
-                ))}
-            </Box>
-          )}
-          {!wide && customerView}
-          {guest && <Guest t={t} close={() => display(false)} />}
-          {!wide && <Disclosure label={copy('orderSummary') + ' · ' + count}>{lines}</Disclosure>}
-        </Page>
-        <View
-          style={{
-            width: '100%',
-            maxWidth: 760,
-            alignSelf: 'center',
-            gap: 7,
-            paddingHorizontal: 16,
-            paddingVertical: 10,
-            backgroundColor: c.card,
-            borderTopWidth: wide ? 0 : 1,
-            borderColor: c.edge,
-            ...(wide && {
-              width: 'auto',
-              alignSelf: 'stretch',
-              marginHorizontal: 16,
-              borderRadius: 24,
-              marginBottom: 12,
-              paddingVertical: 16
-            })
-          }}
-        >
-          {amounts && !free && cashOnly && (
-            <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
-              <T bold>{copy(due ? 'dueCash' : change ? 'showChange' : 'exactCash')}</T>
-              <View accessibilityLiveRegion="polite">
-                <T size={24} bold color={due ? (cash ? c.red : c.ink) : c.green}>
-                  {m(due || change || total)}
-                </T>
-              </View>
-            </Row>
-          )}
-          {amounts && !cashOnly && split && due > 0 && (
-            <View accessibilityLiveRegion="polite">
-              <T bold center>
-                {cash ? 'Cash ' + m(cash) + ' · ' + method + ' ' + m(due) : copy('splitInput')}
-              </T>
-            </View>
-          )}
-          {demo && (
-            <T center size={14} color={c.accentText}>
-              {copy('demo')}
-            </T>
-          )}
-          <B
-            disabled={blocked}
-            label={
-              free
-                ? copy('finishFree')
-                : method === 'BSV'
-                  ? copy('requestBSV')
-                  : cashOnly
-                    ? localCash
-                      ? 'Save cash on this till'
-                      : copy('confirmCash')
-                    : 'Finish practice card payment'
-            }
-            on={() =>
-              void run(() =>
-                t.charge({ type: 'checkout', basket: b, cash, tender: method, quote: method === 'BSV' ? q : undefined })
-              )
-            }
-          />
-        </View>
-      </View>
-    </View>
+    <CheckoutForm
+      key={t.offline || t.queue.length ? 'offline' : 'online'}
+      t={t}
+      splitOpen={splitOpen}
+      editSplit={editSplit}
+    >
+      <Lines sale={{ ...b, ...totals(b, s.config), config: s.config }} />
+    </CheckoutForm>
   )
 }

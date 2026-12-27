@@ -5,6 +5,7 @@ import {
   Image,
   useWindowDimensions,
   BackHandler,
+  Keyboard,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
@@ -41,6 +42,11 @@ export default function Merchant() {
   const c = useColors()
   const t = useTill(),
     { s, config, go, page } = t
+  const [splitOpen, editSplit] = useState(false)
+  const splitting = splitOpen && page === 'Checkout' && !t.job && !t.ticket && !t.offline && !t.queue.length
+  useEffect(() => {
+    if (!splitting) editSplit(false)
+  }, [splitting])
   const [guided, guide] = useState(false)
   const [exploring, explore] = useState(false)
   const [setupRole, setSetupRole] = useState<SetupRole>('')
@@ -67,6 +73,7 @@ export default function Merchant() {
   ] as const
   const isRoot = nav.some(([n]) => n === page)
   const title: Partial<Record<PageName, string>> = {
+    Checkout: splitting ? copy('splitTitle') : 'Checkout',
     Tabs: 'Held orders',
     Payment: 'BSV payment',
     Books: 'Accounts',
@@ -74,7 +81,14 @@ export default function Merchant() {
     Audit: 'Activity'
   }
   const { width, height, fontScale } = useWindowDimensions()
-  const back = () => go(backPage(page, t.from, width >= 760))
+  const back = () => {
+    if (splitting) {
+      Keyboard.dismiss()
+      editSplit(false)
+      return
+    }
+    go(backPage(page, t.from, width >= 760))
+  }
   const short = height < 500
   const showBrand = !!s.config.logo && width >= 520 && page === 'Counter'
   useEffect(() => {
@@ -188,7 +202,7 @@ export default function Merchant() {
         {exploring && canExplore && (
           <Demo t={t} close={() => explore(false)} start={() => guide(true)} setup={leavePractice} />
         )}
-        {guided && walkthrough && <Guide t={t} stop={() => guide(false)} />}
+        {guided && walkthrough && !splitting && <Guide t={t} stop={() => guide(false)} />}
         {!!config && !t.demo && (t.offline || t.queue.length > 0) && (
           <B
             soft
@@ -219,7 +233,7 @@ export default function Merchant() {
         {!config ? (
           <Setup t={t} initial={setupRole} />
         ) : pay ? (
-          <Payment key={page} t={t} explore={() => explore(true)} />
+          <Payment key={page} splitOpen={splitting} editSplit={editSplit} t={t} explore={() => explore(true)} />
         ) : page === 'Counter' || page === 'Basket' ? (
           <Counter t={t} />
         ) : page === 'Loyalty' ? (

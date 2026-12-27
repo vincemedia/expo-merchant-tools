@@ -199,6 +199,7 @@ export function Field({
   set,
   numeric,
   secret,
+  currency,
   search,
   placeholder
 }: {
@@ -207,6 +208,7 @@ export function Field({
   set: (x: string) => void
   numeric?: boolean
   secret?: boolean
+  currency?: string
   search?: boolean
   placeholder?: string
 }) {
@@ -273,9 +275,14 @@ export function Field({
           borderRadius: 15,
           borderWidth: 2,
           borderColor: focus ? c.ring : 'transparent',
-          paddingHorizontal: search ? 10 : 0
+          paddingHorizontal: search || currency ? 10 : 0
         }}
       >
+        {!!currency && (
+          <T muted bold>
+            {currency}
+          </T>
+        )}
         {search && <Search color={c.muted} size={18} />}
         <TextInput
           ref={input}
@@ -300,7 +307,8 @@ export function Field({
             minHeight: 50,
             fontFamily: 'Nunito',
             fontWeight: '500',
-            fontSize: 17,
+            fontSize: currency ? 24 : 17,
+            ...(currency && { textAlign: 'right', fontVariant: ['tabular-nums'] }),
             color: c.ink
           }}
         />
