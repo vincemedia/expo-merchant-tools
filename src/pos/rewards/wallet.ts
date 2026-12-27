@@ -155,7 +155,8 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     )
     const data: Ledger = restored.data
     check(!data.pending && !data.fulfil && Array.isArray(data.seen) && data.cards, 'Invalid snapshot')
-    const pub = PrivateKey.fromHex(restored.issuer).toPublicKey().toString()
+    const signingKey = PrivateKey.fromHex(restored.issuer),
+      pub = signingKey.toPublicKey().toString()
     for (const [serial, entry] of Object.entries(data.cards)) {
       check(serial === entry.card.serial, 'Card reference mismatch')
       await status(entry.tip)
@@ -170,8 +171,7 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
       const [id, n] = data.fund.split('.')
       const tx = await load(id)
       check(
-        tx.outputs[Number(n)]?.lockingScript.toHex() ===
-          new P2PKH().lock(PrivateKey.fromHex(restored.issuer).toAddress()).toHex(),
+        tx.outputs[Number(n)]?.lockingScript.toHex() === new P2PKH().lock(signingKey.toAddress()).toHex(),
         'Backup funding key mismatch'
       )
       await status(id)
@@ -232,7 +232,11 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     const points = redeem ? -p.goal : Math.floor((sale.total - sale.tip) / p.step)
     if (sale)
       check(
-        sale.paid && sale.user === user && !d.seen.includes(sale.id) && points > 0,
+        sale.paid &&
+          sale.user === user &&
+          (!sale.device || sale.device === Storage.getItemSync('mt.device')) &&
+          !d.seen.includes(sale.id) &&
+          points > 0,
         'Choose an eligible, unstamped sale from this till'
       )
     if (redeem)

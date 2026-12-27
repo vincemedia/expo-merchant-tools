@@ -38,7 +38,9 @@ export function Cards({
   const d = w.db(),
     p = t.s.program,
     card = d.cards[serial],
-    sale = t.s.sales.find(x => x.id === t.sale && x.paid && x.user === t.user)
+    receipt = t.s.sales.find(x => x.id === t.sale && x.paid && x.user === t.user),
+    other = !!receipt?.device && receipt.device !== t.device,
+    sale = other ? undefined : receipt
   const earned = sale && !d.seen.includes(sale.id) ? Math.floor((sale.total - sale.tip) / p.step) : 0
   const product = t.s.items.find(i => i.id === p.reward)
   async function finish() {
@@ -167,7 +169,9 @@ export function Cards({
                     ? d.seen.includes(sale.id)
                       ? 'This sale already earned stamps.'
                       : 'This sale is below ' + money(p.step, t.s.config.currency) + ' before tips. No stamps earned.'
-                    : 'To add stamps, open a paid receipt in Sales and tap Loyalty card. Each sale counts once.'}
+                    : other
+                      ? 'Open this receipt on the original till to collect stamps.'
+                      : 'To add stamps, open a paid receipt in Sales and tap Loyalty card. Each sale counts once.'}
                 </T>
               )}
               {card && card.points >= p.goal && (

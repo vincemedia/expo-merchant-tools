@@ -743,7 +743,14 @@ export function Office({ t, theme, setTheme }: { t: Till; theme: string; setThem
           ))}
         </Disclosure>
         {groups.map(group => {
-          const entries = group.items.filter(x => !x[2] || owner)
+          const entries = group.items.filter(
+            x =>
+              (!x[2] || owner) &&
+              (x[0] !== 'Kitchen' ||
+                s.config.kitchen ||
+                s.kitchen?.length ||
+                s.sales.some(x => x.stage && x.stage !== 'Collected'))
+          )
           return entries.length ? (
             <View key={group.name} style={{ gap: 7 }}>
               <T muted bold size={14} style={{ paddingLeft: 8 }}>

@@ -219,6 +219,7 @@ export type Sale = Basket &
     id: string
     at: number
     shift: string
+    device?: string
     user: string
     tender: Tender
     cash: number
@@ -379,6 +380,8 @@ export function apply(
     case 'import': {
       manager()
       for (const i of a.items) {
+        check(!i.serialRequired || !!gtin(i.barcode), 'Use a valid GTIN for serial scanning')
+        check(new Set(i.options?.map(o => o.name)).size === (i.options?.length || 0), 'Duplicate extra')
         check(
           i.id !== 'custom' && !s.items.some(x => x.id === i.id || sameBarcode(x.barcode, i.barcode)),
           'Duplicate product or barcode'
@@ -533,14 +536,18 @@ export function apply(
           'Expired quote or reused invoice'
         )
       stock(a.basket, -1)
+      // Reprints use the current logo. Never duplicate a JPEG on every sale.
+      const receiptConfig = { ...s.config }
+      delete receiptConfig.logo
       const sale = {
+        device: input.device,
         ...a.basket,
         ...t,
         id,
         shift: x.id,
         user,
         at: a.offline?.at ?? now,
-        config: s.config,
+        config: receiptConfig,
         tender: a.tender,
         cash: a.cash,
         paid: !bsv,

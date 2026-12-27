@@ -201,7 +201,16 @@ export function Health({ t }: { t: Till }) {
       {sales.map(x => (
         <Box key={x.id}>
           <T bold>{'#' + x.id.slice(-6) + ' · ' + money(x.total - x.cash, t.s.config.currency)}</T>
-          <T>{states[x.id] || (x.paid ? 'Network verified at checkout' : 'Pending · do not collect again')}</T>
+          <T>
+            {states[x.id] ||
+              (t.demo
+                ? x.paid
+                  ? 'Practice payment · no funds moved'
+                  : 'Unfinished practice order'
+                : x.paid
+                  ? 'Network verified at checkout'
+                  : 'Pending · do not collect again')}
+          </T>
           {x.paid ? (
             <B soft label={copy('posViewReceipt')} on={() => t.receipt(x.id)} />
           ) : (

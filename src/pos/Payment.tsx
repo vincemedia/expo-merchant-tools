@@ -217,7 +217,7 @@ export function Payment({ t }: { t: Till }) {
       sale.config.name,
       sale.id,
       sale.service,
-      new Date(sale.at).toLocaleString(),
+      new Date(sale.at).toLocaleString(undefined, { timeZone: sale.config.zone }),
       ...sale.lines.flatMap(l => [
         l.qty + ' × ' + lineName(l) + ' ' + m(l.qty * l.price),
         l.passport && passportLink(l.passport)
@@ -332,7 +332,17 @@ export function Payment({ t }: { t: Till }) {
           <T muted>Use AirPrint or your installed printer service. Choose 80 mm for a compatible receipt printer.</T>
           <Row>
             {(['PDF', 'Print', '80 mm'] as const).map(x => (
-              <B key={x} soft style={{ flex: 1 }} label={x} on={() => void run(() => paper(sale, txt, x))} />
+              <B
+                key={x}
+                soft
+                style={{ flex: 1 }}
+                label={x}
+                on={() =>
+                  void run(() =>
+                    paper({ ...sale, config: { ...sale.config, logo: sale.config.logo || s.config.logo } }, txt, x)
+                  )
+                }
+              />
             ))}
           </Row>
         </Disclosure>

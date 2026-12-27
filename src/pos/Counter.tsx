@@ -106,7 +106,7 @@ export function Counter({ t }: { t: Till }) {
   type Entry = Pick<Item, 'name' | 'price' | 'id' | 'tax' | 'options'> & { passport?: Passport }
   const [customize, choose] = useState<Entry>(),
     [extras, select] = useState<string[]>([]),
-    [undo, restore] = useState<typeof b>(),
+    [undo, restore] = useState<{ before: typeof b; after: typeof b }>(),
     [special, filter] = useState(''),
     [notes, note] = useState(false)
   const [size, resize] = useState(() => Storage.getItemSync('catalogueSize') || 'Standard')
@@ -138,12 +138,12 @@ export function Counter({ t }: { t: Till }) {
       onMoveShouldSetPanResponder: (_, g) => g.dx < -18 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
       onPanResponderRelease: (_, g) => {
         if (g.dx < -62) {
-          if (add(item, -(b.lines.find(l => l === item)?.qty || 1))) restore(b)
+          add(item, -(b.lines.find(l => l === item)?.qty || 1), true)
         }
       }
     }).panHandlers
   }
-  function add(item: Entry, delta = 1) {
+  function add(item: Entry, delta = 1, swiped = false) {
     const matches = (x: Entry) =>
       x.id === item.id &&
       x.price === item.price &&
@@ -185,9 +185,10 @@ export function Counter({ t }: { t: Till }) {
     if (delta > 0) {
       Keyboard.dismiss()
     }
-    restore(undefined)
+    const next = lines.length ? { ...b, lines, discount: Math.min(b.discount, gross) } : empty()
+    restore(swiped ? { before: b, after: next } : undefined)
     t.fail('')
-    basket(lines.length ? { ...b, lines, discount: Math.min(b.discount, gross) } : empty())
+    basket(next)
     return true
   }
   function scan(value: string) {
@@ -278,12 +279,12 @@ export function Counter({ t }: { t: Till }) {
             />
           </View>
         )}
-        {undo && (
+        {undo?.after === b && (
           <B
             soft
             label={copy('posUndoRemoval')}
             on={() => {
-              basket(undo)
+              basket(undo.before)
               restore(undefined)
             }}
           />

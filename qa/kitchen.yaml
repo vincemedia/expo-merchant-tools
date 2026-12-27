@@ -1,0 +1,38 @@
+appId: com.vincemedia.merchanttools
+---
+- tapOn: 'More'
+- scrollUntilVisible:
+    element: 'Settings'
+    direction: DOWN
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element: 'Branding and shop preferences'
+    direction: DOWN
+- tapOn: 'Branding and shop preferences'
+- scrollUntilVisible:
+    element: 'Save shop'
+    direction: DOWN
+- tapOn:
+    id: 'pick-Kitchen tickets'
+- tapOn: 'On'
+- tapOn: 'Save shop'
+- tapOn: 'Counter'
+- tapOn: 'How to make a sale'
+- scrollUntilVisible:
+    element: 'Guide me through a sale'
+    direction: DOWN
+- tapOn: 'Guide me through a sale'
+- assertVisible: '1 / 5.*'
+- tapOn: 'Flat white'
+- tapOn: 'View basket'
+- tapOn: 'Review.*3.80'
+- tapOn: 'Request BSV'
+- tapOn: 'Finish practice payment'
+- assertVisible: '5 / 5.*'
+- tapOn: 'Finish guide'
+- tapOn: 'New sale'
+- tapOn: 'More'
+- tapOn: 'Kitchen'
+- tapOn: 'Mark ready'
+- tapOn: 'Collected'
+- assertVisible: 'No kitchen tickets'
