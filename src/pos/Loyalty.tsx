@@ -1,38 +1,109 @@
 import { Cards } from './rewards/Card'
 import React, { useState } from 'react'
 import { View } from 'react-native'
-import { Coffee } from 'lucide-react-native'
-import { B, Box, T, Page, Pick, Field } from './ui'
+import { copy } from '../i18n/merchant'
+import { Coffee, Gift, Pencil, Check } from 'lucide-react-native'
+import { B, Box, T, Page, Pick, Field, Row, Sheet } from './ui'
 import { money, parseAmount } from './store'
 import type { Till } from './useTill'
 export const colors = { Blue: '#145ae0', Plum: '#672d78', Forest: '#126449' }
 export function Loyalty({ t }: { t: Till }) {
   const { s } = t,
+    [editing, edit] = useState(false),
     [p, P] = useState(s.program),
     [step, S] = useState(String(p.step / 100)),
     [goal, G] = useState(String(p.goal))
   const names = s.items.map(i => i.name + ' · ' + i.id.slice(-5)),
     ix = s.items.findIndex(i => i.id === p.reward)
+  const ready =
+    ix >= 0 &&
+    p.title.trim() &&
+    /^\d+$/.test(goal) &&
+    Number(goal) >= 2 &&
+    Number(goal) <= 30 &&
+    /^\d{1,7}([.,]\d{1,2})?$/.test(step) &&
+    Number(step.replace(',', '.')) > 0
+  function reset() {
+    edit(false)
+    P(s.program)
+    S(String(s.program.step / 100))
+    G(String(s.program.goal))
+    t.fail('')
+  }
   return (
     <Page>
-      <Box style={{ backgroundColor: colors[p.color], padding: 22 }}>
-        <T color="#fff" script size={33}>
-          {p.title}
-        </T>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {Array.from({ length: p.goal }, (_, i) => (
-            <View key={i} style={{ padding: 11, borderRadius: 28, backgroundColor: '#ffffff30' }}>
-              <Coffee color="#fff" size={20} />
-            </View>
-          ))}
-        </View>
-        <T color="#fff">
-          1 stamp per {money(p.step, s.config.currency)} · {p.goal} for a free {s.items[ix]?.name ?? 'product'}
-        </T>
-      </Box>
-      <Cards t={t} color={colors[s.program.color]} />
-      {t.owner && (
-        <Box>
+      <Cards
+        t={t}
+        color={colors[s.program.color]}
+        preview={points => {
+          const current = s.program,
+            reward = s.items.find(x => x.id === current.reward)
+          const earned = points ?? 0
+          return (
+            <Box style={{ backgroundColor: colors[current.color], padding: 22, gap: 16 }}>
+              <Row>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <T color="#ffffffd9" size={14} bold>
+                    {s.config.name}
+                  </T>
+                  <T color="#fff" script size={33}>
+                    {current.title}
+                  </T>
+                </View>
+                <Gift color="#fff" size={30} />
+              </Row>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 9 }}>
+                {Array.from({ length: current.goal }, (_, i) => {
+                  const stamped = i < earned
+                  const Icon = stamped ? Check : Coffee
+                  return (
+                    <View
+                      key={i}
+                      style={{
+                        width: 42,
+                        height: 42,
+                        borderRadius: 24,
+                        borderColor: '#ffffff70',
+                        borderWidth: 1,
+                        borderStyle: stamped ? 'solid' : 'dashed',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: stamped ? 'white' : '#ffffff14'
+                      }}
+                    >
+                      <Icon
+                        color={stamped ? colors[current.color] : '#ffffffce'}
+                        strokeWidth={stamped ? 3 : 1.75}
+                        size={21}
+                      />
+                    </View>
+                  )
+                })}
+              </View>
+              {points !== undefined && (
+                <T bold color="#fff" size={20}>
+                  {points} / {current.goal} stamps
+                </T>
+              )}
+              <T color="#fff">
+                {money(current.step, s.config.currency)} per stamp · {current.goal} for a free{' '}
+                {reward?.name ?? 'product'}
+              </T>
+            </Box>
+          )
+        }}
+      />
+      {t.owner && <B soft icon={Pencil} label={copy('design')} on={() => edit(true)} />}
+      {t.owner && editing && (
+        <Sheet title={copy('design')} close={reset}>
+          <Box style={{ backgroundColor: colors[p.color] }}>
+            <T script color="#fff" size={28}>
+              {p.title || 'Loyalty card'}
+            </T>
+            <T color="#fff">
+              {goal} stamps · {s.items[ix]?.name ?? 'Choose a product'}
+            </T>
+          </Box>
           <Field label="Programme name" value={p.title} set={title => P({ ...p, title })} />
           <Pick
             label="Card colour"
@@ -48,18 +119,19 @@ export function Loyalty({ t }: { t: Till }) {
             set={v => P({ ...p, reward: s.items[names.indexOf(v)].id })}
           />
           <Field label="Spend per stamp" numeric value={step} set={S} />
-          <Field label="Stamps per reward" numeric value={goal} set={G} />
+          <Field label="Stamps per reward (2–30)" numeric value={goal} set={G} />
           <B
             label="Save programme"
-            disabled={ix < 0}
+            disabled={!ready || t.busy}
             on={() =>
               void t.run(async () => {
                 await t.submit({ ...p, step: parseAmount(step), goal: Number(goal) })
-                t.go('More')
+                edit(false)
               })
             }
           />
-        </Box>
+          {!!t.error && <T>{t.error}</T>}
+        </Sheet>
       )}
     </Page>
   )

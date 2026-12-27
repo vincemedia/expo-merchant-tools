@@ -70,6 +70,7 @@ export function useTill() {
     }
   }
   function go(p: PageName) {
+    if (p === 'Counter') R('')
     E('')
     P(p)
   }

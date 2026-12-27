@@ -1,14 +1,24 @@
+import { copy } from '../../i18n/merchant'
 import React, { useState } from 'react'
 import { useWallet } from '@bsv/expo-wallet-toolbox'
 import type { WalletInterface } from '@bsv/sdk'
 import { randomId } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { Scan } from '../Counter'
-import { B, Box, T, Pick, Field } from '../ui'
+import { B, Box, T, Pick, Field, useColors } from '../ui'
 import { PayQr } from '../../ui/PayQr'
 import { check, money } from '../store'
 import type { Till } from '../useTill'
 import { rewards } from './wallet'
-export function Cards({ t, color }: { t: Till; color: string }) {
+export function Cards({
+  t,
+  color,
+  preview
+}: {
+  t: Till
+  color: string
+  preview: (points?: number) => React.ReactNode
+}) {
+  const c = useColors()
   const { managers, adminOriginator } = useWallet()
   const w = rewards(t.config!.owner, t.user, t.demo, managers.permissionsManager as WalletInterface, adminOriginator)
   const [serial, select] = useState(''),
@@ -56,18 +66,23 @@ export function Cards({ t, color }: { t: Till; color: string }) {
       code
     )
     select(x.card.serial)
-    N('Card updated · ' + x.points + ' stamps')
+    N(x.points === 1 ? 'First stamp added' : 'Card updated · ' + x.points + ' stamps')
     if (redeem) await finish()
   }
   const serials = Object.keys(d.cards)
   return (
     <>
+      {preview(card?.points)}
       <Box>
         <T bold size={20}>
-          Customer card
+          {copy('card')}
         </T>
-        {t.demo && <T muted>Practice cards stay on this device.</T>}
-        {!!note && <T bold>{note}</T>}
+        {t.demo && <T muted>{copy('practice')}</T>}
+        {!!note && (
+          <T color={c.green} bold>
+            {note}
+          </T>
+        )}
         {d.pending ? (
           <B
             label="Retry saved update"
@@ -94,21 +109,20 @@ export function Cards({ t, color }: { t: Till; color: string }) {
               }}
             />
             {!t.demo && <B soft label="Scan wallet or card" on={() => S('select')} />}
-            {!!card && (
-              <>
-                <T bold size={26}>
-                  {card.points} / {p.goal} stamps
-                </T>
-                <T muted>
-                  #{serial.slice(0, 12)} · {product?.name}
-                </T>
-              </>
+            {card && product && (
+              <T muted>
+                {card.points >= p.goal
+                  ? product.stock
+                    ? 'Reward ready'
+                    : 'Reward out of stock'
+                  : p.goal - card.points + ' more for a free ' + product.name}
+              </T>
             )}
             {!t.demo && !card && <Field label="Customer wallet identity" value={recipient} set={R} />}
             {sale && earned > 0 ? (
               <>
                 <T>
-                  {money(sale.total - sale.tip, sale.config.currency)} · +{earned} stamps
+                  {money(sale.total - sale.tip, sale.config.currency)} · +{earned} {earned === 1 ? 'stamp' : 'stamps'}
                 </T>
                 <B
                   label={card ? 'Add stamps' : 'Issue and stamp'}
@@ -116,6 +130,8 @@ export function Cards({ t, color }: { t: Till; color: string }) {
                   on={() => void t.run(() => update())}
                 />
               </>
+            ) : note ? (
+              <B label={copy('newSale')} on={() => t.go(t.shift ? 'Counter' : 'Shift')} />
             ) : (
               <T muted>Open an eligible paid receipt to add stamps. Each sale counts once.</T>
             )}

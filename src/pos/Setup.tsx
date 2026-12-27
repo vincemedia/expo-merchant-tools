@@ -1,5 +1,6 @@
+import { copy } from '../i18n/merchant'
 import React, { useState } from 'react'
-import { View } from 'react-native'
+import { View, Image } from 'react-native'
 import { useWallet, useRecoveryDeps } from '@bsv/expo-wallet-toolbox'
 import { createNewWallet } from '@bsv/expo-wallet-toolbox/core/recovery/createWallet'
 import { restoreWallet } from '@bsv/expo-wallet-toolbox/core/recovery/restoreWallet'
@@ -7,7 +8,7 @@ import { classifyImportInput } from '@bsv/expo-wallet-toolbox/core/recovery/secr
 import { encodePos, decodePos, type Invite, type Signed } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { Store as Shop, Coffee, ScanLine } from 'lucide-react-native'
 import { PayQr } from '../ui/PayQr'
-import { B, Box, T, Page, Field, Pick, Seg, useColors } from './ui'
+import { B, Box, T, Row, Page, Field, Pick, Seg, useColors } from './ui'
 import { fresh, defaults, check, parseAmount, type Settings } from './store'
 import { chain } from './gateway'
 import { Scan } from './Counter'
@@ -60,14 +61,21 @@ export function Setup({ t }: { t: Till }) {
     [invite, I] = useState<Invite>()
   const { run, connect, stored, busy } = t
   return (
-    <Page style={{ paddingTop: 40 }}>
-      <T script size={54} center>
+    <Page style={{ paddingTop: mode ? 12 : 28, maxWidth: 560, gap: 14 }}>
+      {!mode && (
+        <Image
+          accessible={false}
+          source={require('../../assets/merchant-tools.png')}
+          style={{ width: 70, height: 70, borderRadius: 19, alignSelf: 'center' }}
+        />
+      )}
+      <T script size={mode ? 38 : 49} center>
         Merchant Tools
       </T>
       {!mode ? (
         <>
           <T center muted>
-            Sales, stock and rewards in one till.
+            {copy('welcome')}
           </T>
           {stored &&
             (selectedNetwork !== chain ? (
@@ -83,23 +91,25 @@ export function Setup({ t }: { t: Till }) {
                 on={() => void run(() => connect(stored))}
               />
             ))}
-          <Box style={{ marginTop: 16 }}>
+          <Box style={{ marginTop: 8, padding: 20 }}>
             <T bold size={21}>
-              Set up this device
+              {copy('setup')}
             </T>
-            <B label="Merchant" icon={Shop} on={() => M('Merchant')} />
-            <B soft icon={ScanLine} label="Pair cashier till" on={() => M('Cashier')} />
+            <B label={copy('owner')} icon={Shop} on={() => M('Merchant')} />
+            <B soft icon={ScanLine} label={copy('pair')} on={() => M('Cashier')} />
             <T muted center size={14}>
               {chain === 'main' ? 'Mainnet · Real payments' : 'Testnet · Test payments only'}
             </T>
           </Box>
-          <Box style={{ backgroundColor: c.wash }}>
-            <Coffee size={29} color={c.blue} />
-            <T bold size={21}>
-              Caffeine Corner
-            </T>
-            <T>Try a café shift with sample products, simulated payments and no wallet setup.</T>
-            <B label="Open demo café" on={() => void run(() => connect())} />
+          <Box style={{ backgroundColor: c.wash, padding: 20 }}>
+            <Row>
+              <Coffee size={24} color={c.blue} />
+              <T bold size={21}>
+                Caffeine Corner
+              </T>
+            </Row>
+            <T>{copy('demoHint')}</T>
+            <B label={copy('demoShop')} on={() => void run(() => connect())} />
           </Box>
         </>
       ) : (
