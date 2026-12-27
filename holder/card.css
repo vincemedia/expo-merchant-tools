@@ -96,8 +96,7 @@ footer {
 }
 #view,
 section,
-.stack,
-details[open] > *:not(summary) {
+.stack {
   display: grid;
   gap: 14px;
   min-width: 0;
@@ -183,17 +182,57 @@ textarea {
   resize: vertical;
   min-height: 86px;
 }
+footer {
+  padding: 26px 8px 10px;
+  font-size: 15px;
+}
+footer h2,
+footer strong,
+summary {
+  color: var(--ink);
+}
+footer > p {
+  margin: 8px 0 16px;
+}
+details {
+  border-top: 1px solid var(--edge);
+}
 summary {
   cursor: pointer;
-  min-height: 44px;
-  padding: 10px 0;
+  min-height: 48px;
+  padding: 14px 0;
   font-weight: 700;
 }
-details[open] > *:not(summary) {
+summary::marker {
+  color: var(--focus);
+}
+details .stack {
+  gap: 12px;
+  padding: 0 0 14px;
+}
+footer ol {
+  margin: 0;
+  padding-left: 1.5em;
+}
+footer li + li {
   margin-top: 10px;
 }
-footer {
-  padding: 10px 8px;
+footer li::marker {
+  color: var(--ink);
+  font-weight: 700;
+}
+footer a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 700;
+  text-underline-offset: 3px;
+  padding: 8px 0;
+}
+footer > a {
+  border-top: 1px solid var(--edge);
+  padding-top: 16px;
 }
 :focus-visible {
   outline: 3px solid var(--focus);

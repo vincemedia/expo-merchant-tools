@@ -25,23 +25,150 @@
         <noscript>Enable JavaScript in your wallet to check your card.</noscript>
       </div>
       <p role="status" id="status" aria-live="polite"></p>
-      <footer>
+      <footer aria-label="Loyalty card help">
+        <h2>New to Merchant Tools?</h2>
+        <p>
+          This is the customer side of the open-source Merchant Tools checkout. A shop issues your card after a
+          qualifying purchase.
+        </p>
         <details>
-          <summary>How does this work?</summary>
-          <p>Show your card QR to earn stamps. You don’t need to sign anything to collect them.</p>
-          <p>
-            For a free item, scan the till QR, compare the code and approve in your wallet. Show your new QR to the
-            cashier. Only that till can use it for this request.
-          </p>
-          <p>
-            Your wallet signs a one-time message to show you hold the card. This never asks for a payment. Never share
-            your recovery words.
-          </p>
-          <p>
-            Checking stamps sends public transaction IDs to WhatsOnChain. Anyone with your card code can see its stamp
-            history.
-          </p>
+          <summary>Try the café demo without a wallet</summary>
+          <div class="stack">
+            <p>
+              The mobile app’s demo café uses pretend money. Its practice cards stay on the device and won’t appear
+              here.
+            </p>
+            <ol>
+              <li>
+                Choose <strong>Open demo café</strong>. On the keypad, tap <strong>5 → 0 → 00</strong> to enter €50.00,
+                then <strong>Add amount</strong>.
+              </li>
+              <li>
+                On a phone, tap <strong>View basket</strong>. Review the order, then choose
+                <strong>BSV → Request BSV → Finish practice payment</strong>.
+              </li>
+              <li>
+                On the receipt, tap <strong>Loyalty card → Create card and add stamps</strong>. At one stamp per €5, you
+                now have ten. Tap <strong>Give free Cappuccino</strong> to spend them.
+              </li>
+            </ol>
+            <nav aria-label="Café demo on GitHub">
+              <a
+                href="https://github.com/vincemedia/expo-merchant-tools/blob/main/docs/merchant-guide.md#your-first-sale"
+                target="_blank"
+                rel="noopener noreferrer"
+                >See a sample sale without installing anything</a
+              >
+              <a
+                href="https://github.com/vincemedia/expo-merchant-tools/blob/main/README.md#quick-start"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Get the app running on iOS or Android</a
+              >
+              <a
+                href="https://github.com/vincemedia/expo-merchant-tools/blob/main/docs/merchant-guide.md#try-a-practice-reward"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Follow the practice sale on GitHub</a
+              >
+            </nav>
+          </div>
         </details>
+        <details>
+          <summary>Get a card and earn stamps</summary>
+          <div class="stack">
+            <p>
+              At a participating shop, open the shop’s card page in BSV Desktop or a compatible wallet with
+              Collectibles. Your wallet and the till must use the same BSV network.
+            </p>
+            <ol>
+              <li>
+                Tap <strong>Connect wallet</strong> and allow access to Collectibles. If you already have cards, tap
+                <strong>Receive a new card</strong>.
+              </li>
+              <li>
+                After you pay, show the cashier your wallet QR. Accept the card in <strong>Collectibles</strong>, then
+                tap <strong>Refresh cards</strong> here.
+              </li>
+              <li>
+                Next time, open the shop’s card and show its QR at the same till. Tap <strong>Refresh stamps</strong> to
+                see your new total. Earning stamps needs no signature.
+              </li>
+            </ol>
+            <p>
+              Each shop chooses how much you need to spend and which free item you can earn. Stamps have no cash value.
+            </p>
+            <a
+              href="https://github.com/vincemedia/expo-merchant-tools/blob/main/docs/merchant-guide.md#issue-stamp-and-redeem"
+              target="_blank"
+              rel="noopener noreferrer"
+              >See the cashier’s steps on GitHub</a
+            >
+          </div>
+        </details>
+        <details>
+          <summary>Claim a free item</summary>
+          <div class="stack">
+            <ol>
+              <li>
+                Once you have enough stamps, show your card to the cashier at the till that issued it. Ask them to start
+                your reward.
+              </li>
+              <li>
+                Tap <strong>Claim a reward</strong> and scan the till QR. If your camera is unavailable, choose
+                <strong>Use a till link</strong> and paste the link from the cashier.
+              </li>
+              <li>
+                Check the item, stamp cost and six characters on both screens. If they match, approve the cost shown in
+                your wallet, for example <strong>Use 10 stamps</strong>.
+              </li>
+              <li>
+                Show the new confirmation QR only to that cashier. Wait for the till to confirm before collecting your
+                item.
+              </li>
+            </ol>
+            <p>
+              The code lasts three minutes. If time runs out, ask the cashier to check whether the reward went through
+              before starting again.
+            </p>
+            <a
+              href="https://github.com/vincemedia/expo-merchant-tools/blob/main/docs/wallet.md#redemption-from-a-customer-wallet"
+              target="_blank"
+              rel="noopener noreferrer"
+              >How the wallet and till verify a reward</a
+            >
+          </div>
+        </details>
+        <details>
+          <summary>What am I sharing?</summary>
+          <div class="stack">
+            <p>
+              Connecting lets this page read your wallet’s public identity and look for cards in Collectibles. The
+              wallet QR shares your public identity with the cashier.
+            </p>
+            <p>
+              Checking stamps sends public transaction IDs to WhatsOnChain. Anyone with your card code can see its stamp
+              history. Choose <strong>Check stamps without connecting</strong> and paste a full
+              <code>mt-card:</code> code to see the balance only.
+            </p>
+            <p>
+              For a reward, your wallet signs a one-time message proving you hold the card. This never requests a
+              payment. Never share your recovery words.
+            </p>
+            <a
+              href="https://github.com/vincemedia/expo-merchant-tools/blob/main/README.md#trust-model"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Read about wallet permissions and privacy</a
+            >
+          </div>
+        </details>
+        <a
+          href="https://github.com/vincemedia/expo-merchant-tools/blob/main/docs/merchant-guide.md#test-with-a-wallet-and-a-till"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Set up a testnet till and wallet on GitHub</a
+        >
       </footer>
     </main>
     <template id="art">
