@@ -23,3 +23,7 @@ temp/
 GoogleService-Info.plist
 google-services.json
 qa/results/
+
+# Local film project and published documentation media
+/video/
+/docs/images/

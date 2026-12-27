@@ -15,3 +15,7 @@ credentials.json
 *.apk
 *.aab
 *.log
+
+# Local film project and published documentation media
+/video/
+/docs/images/

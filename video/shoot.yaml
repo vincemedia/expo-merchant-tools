@@ -1,0 +1,35 @@
+appId: com.vincemedia.merchanttools
+---
+- extendedWaitUntil:
+    visible: "Open demo café"
+    timeout: 120000
+- tapOn: "Open demo café"
+- assertVisible: "Cappuccino"
+- takeScreenshot: zero
+- tapOn: "Cappuccino"
+- takeScreenshot: one
+- tapOn: "Cappuccino"
+- takeScreenshot: two
+- tapOn: "Flat white"
+- tapOn: "View basket"
+- takeScreenshot: basket
+- tapOn: "Review.*10.80"
+- tapOn: "Split with cash"
+- tapOn:
+    id: "input-Cash portion"
+- inputText: "2.80"
+- tapOn: "Done editing"
+- tapOn: "Request BSV"
+- assertVisible: "Finish practice payment"
+- takeScreenshot: request
+- tapOn: "Finish practice payment"
+- tapOn: "Loyalty card"
+- takeScreenshot: card
+- tapOn: "Create card and add stamps"
+- assertVisible: "2 / 10 stamps"
+- tapOn: "New sale"
+- tapOn: "Today"
+- takeScreenshot: report
+- tapOn: "More"
+- tapOn: "Stock"
+- takeScreenshot: inventory
