@@ -1,8 +1,12 @@
-import { WalletClient, Script, Utils, P2PKH, PublicKey } from '@bsv/sdk'
+import { balance, cardLock, lookup } from '../src/pos/rewards/chain'
+import { WalletClient, Script, Utils, PublicKey } from '@bsv/sdk'
 import QRCode from 'qrcode'
 const wallet = new WalletClient('auto', location.hostname)
 const el = (id: string) => document.getElementById(id)!
 const button = el('redeem') as HTMLButtonElement
+const challengeField = el('challenge') as HTMLInputElement
+if (/^#[0-9a-f]{32}$/.test(location.hash)) challengeField.value = location.hash.slice(1)
+let selection = 0
 const show = async (title: string, text: string) => {
   el('label').textContent = title
   const qr = el('qr') as HTMLCanvasElement
@@ -18,6 +22,8 @@ function run(task: () => Promise<void>) {
 el('connect').onclick = () =>
   run(async () => {
     const network = (await wallet.getNetwork({})).network
+    if (!['mainnet', 'testnet'].includes(network)) throw Error('Unsupported network')
+    const api = lookup(network === 'mainnet' ? 'main' : 'test')
     const { publicKey } = await wallet.getPublicKey({ identityKey: true })
     await show('Receive a card · ' + network, publicKey)
     const { outputs } = await wallet.listOutputs({
@@ -47,6 +53,21 @@ el('connect').onclick = () =>
       item.onclick = () =>
         run(async () => {
           await show('Collect stamps · ' + serial.slice(0, 8), serial)
+          const current = ++selection
+          const [id, vout] = o.outpoint.split('.')
+          el('status').textContent = 'Checking the latest stamps…'
+          void api
+            .load(id)
+            .then(tx => balance({ tx, index: Number(vout) }, serial, api))
+            .then(
+              result => {
+                if (current === selection) el('status').textContent = result.points + ' / ' + result.goal + ' stamps'
+              },
+              () => {
+                if (current === selection)
+                  el('status').textContent = 'Balance unavailable. Ask the till to check your card.'
+              }
+            )
           button.disabled = false
           button.onclick = () =>
             run(async () => {
@@ -62,9 +83,8 @@ el('connect').onclick = () =>
               const params = { protocolID, keyID, counterparty }
               const { publicKey } = await wallet.getPublicKey({ ...params, forSelf: true })
               if (
-                !o.lockingScript!.includes(
-                  '68' + new P2PKH().lock(PublicKey.fromString(publicKey).toAddress()).toHex() + '6a'
-                )
+                cardLock(Script.fromHex(o.lockingScript!)) !==
+                Utils.toHex(PublicKey.fromString(publicKey).toHash() as number[])
               )
                 throw Error('Wrong wallet')
               const { signature } = await wallet.createSignature({

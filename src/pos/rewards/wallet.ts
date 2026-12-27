@@ -1,42 +1,16 @@
-import { Transaction, PrivateKey, Utils, type WalletInterface, Random, P2PKH } from '@bsv/sdk'
+import { PrivateKey, Utils, type WalletInterface, Random, P2PKH } from '@bsv/sdk'
 import { MessageBoxClient } from '@bsv/message-box-client'
 import * as SecureStore from 'expo-secure-store'
 import Storage from 'expo-sqlite/kv-store'
 import { randomId, key } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { chain } from '../gateway'
 import { check, type Sale, type Store } from '../store'
+import { lookup, get, trace } from './chain'
 import { type Proof, type Card, build, transfer, verifyHolder, type Coin, ordinal } from './token'
 const broadcaster =
   process.env.EXPO_PUBLIC_BSV_BROADCASTER_URL ||
   (chain === 'main' ? 'https://arcade-us-1.bsvblockchain.tech' : 'https://arcade-v2-testnet-us-1.bsvblockchain.tech')
-const lookup = 'https://api.whatsonchain.com/v1/bsv/' + chain
-const validTx = /^[a-f0-9]{64}$/
-async function get(url: string, options: RequestInit = {}) {
-  const r = await fetch(url, { ...options, signal: AbortSignal.timeout(15000) })
-  check(r.ok, 'Chain data unavailable. Try again.')
-  return r
-}
-async function load(id: string) {
-  check(validTx.test(id), 'Invalid transaction')
-  const hex = (await (await get(lookup + '/tx/' + id + '/beef')).text()).trim()
-  const tx = Transaction.fromHexBEEF(hex, id)
-  check(tx.id('hex') === id, 'Transaction mismatch')
-  return tx
-}
-async function unspent({ tx, index }: Coin) {
-  const utxo = { txid: tx.id('hex'), vout: index }
-  const [r] = await (
-    await get(lookup + '/utxos/spent', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ utxos: [utxo] })
-    })
-  ).json()
-  check(
-    r?.error === '' && r?.utxo?.txid === utxo.txid && r.utxo.vout === index && r.spentIn === undefined,
-    'Output spent or unavailable. Refresh before continuing.'
-  )
-}
+const { load, unspent } = lookup(chain)
 async function status(id: string) {
   const r = await (await get(broadcaster + '/tx/' + id)).json()
   check(
@@ -51,31 +25,7 @@ async function resolveHolder(origin: string, proof: Proof, challenge: string) {
   const current = { tx: await load(id), index: Number(vout) }
   verifyHolder(proof, challenge, current)
   await unspent(current)
-  let { tx, index } = current
-  // Trace sat positions back through transfers, including transactions with extra funding inputs.
-  for (let depth = 0; depth < 100; depth++) {
-    check(tx.outputs[index]?.satoshis === 1, 'Lost card origin')
-    if (tx.id('hex') === origin) {
-      check(index === 1, 'Wrong credential')
-      return
-    }
-    let offset = tx.outputs.slice(0, index).reduce((a, o) => a + o.satoshis!, 0)
-    let prev: Coin | undefined
-    for (const input of tx.inputs) {
-      const source = input.sourceTransaction ?? (await load(input.sourceTXID!))
-      const value = source.outputs[input.sourceOutputIndex].satoshis!
-      if (offset < value) {
-        check(value === 1, 'Card was merged')
-        prev = { tx: source, index: input.sourceOutputIndex }
-        break
-      }
-      offset -= value
-    }
-    check(prev, 'Card ancestry unavailable')
-    tx = prev.tx
-    index = prev.index
-  }
-  throw Error('Card history needs review')
+  await trace(current, load, c => c.tx.id('hex') === origin && c.index === 1)
 }
 type RecordCard = { card: Card; origin: string; tip: string; points: number }
 type Pending = {
@@ -96,8 +46,8 @@ type Ledger = {
   pending?: Pending
   fulfil?: { txid: string; reward: string }
 }
-export function rewards(user: string, demo: boolean, wallet: WalletInterface, originator: string) {
-  const k = 'mt.' + chain + '.' + user
+export function rewards(owner: string, user: string, demo: boolean, wallet: WalletInterface, originator: string) {
+  const k = ['mt', chain, owner, user].join('.')
   const db = (): Ledger => JSON.parse(Storage.getItemSync(k) || 'null') ?? { spent: 0, date: '', cards: {}, seen: [] }
   const save = (data: Ledger) => Storage.setItemSync(k, JSON.stringify(data))
   async function signer() {
@@ -136,8 +86,22 @@ export function rewards(user: string, demo: boolean, wallet: WalletInterface, or
       p = d.pending
     check(p, 'No saved transaction')
     await signer()
-    await get(broadcaster + '/tx', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: p.ef })
-    await status(p.updated.tip)
+    const accepted = () =>
+      status(p.updated.tip).then(
+        () => true,
+        () => false
+      )
+    if (!(await accepted())) {
+      // Repost only this exact transaction. A lost HTTP response may mean it already landed.
+      await get(broadcaster + '/tx', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: p.ef }).catch(
+        () => undefined
+      )
+      for (const delay of [0, 1000, 2500, 4000]) {
+        await new Promise(resolve => setTimeout(resolve, delay))
+        if (await accepted()) break
+        check(delay !== 4000, 'Awaiting network verification. Retry this saved update.')
+      }
+    }
     if (p.recipient) {
       const inbox = new MessageBoxClient({ walletClient: wallet, host: 'https://message-box-us-1.bsvb.tech' })
       await inbox.sendMessage({

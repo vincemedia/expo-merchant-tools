@@ -1,4 +1,5 @@
 import { LockingScript, P2PKH, PublicKey, PrivateKey, Transaction, Utils, Signature, Hash } from '@bsv/sdk'
+import { cardLock } from './chain'
 import { check } from '../store'
 export const transfer: [2, string] = [2, '1sat ordinal transfer']
 const hex = (text: string) => Utils.toHex(Utils.toArray(text, 'utf8'))
@@ -122,9 +123,9 @@ export function verifyHolder(proof: Proof, challenge: string, output: Coin) {
   )
   const pk = PublicKey.fromString(proof.publicKey)
   const script = output.tx.outputs[output.index].lockingScript
-  const pkh = new P2PKH().lock(pk.toAddress()).toHex()
+  const pkh = Utils.toHex(pk.toHash() as number[])
   check(
-    script.toHex().includes('68' + pkh + '6a') &&
+    cardLock(script) === pkh &&
       pk.verify(
         Utils.toArray('merchant tools redeem ' + proof.outpoint + ' ' + challenge, 'utf8'),
         Signature.fromDER(proof.signature)

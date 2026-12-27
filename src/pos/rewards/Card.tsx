@@ -10,13 +10,14 @@ import type { Till } from '../useTill'
 import { rewards } from './wallet'
 export function Cards({ t, color }: { t: Till; color: string }) {
   const { managers, adminOriginator } = useWallet()
-  const w = rewards(t.user, t.demo, managers.permissionsManager as WalletInterface, adminOriginator)
+  const w = rewards(t.config!.owner, t.user, t.demo, managers.permissionsManager as WalletInterface, adminOriginator)
   const [serial, select] = useState(''),
     [address, show] = useState(''),
     [fund, F] = useState(''),
     [recipient, R] = useState(''),
     [scan, S] = useState(''),
     [code, C] = useState(''),
+    [expires, expiry] = useState(0),
     [note, N] = useState('')
   const d = w.db(),
     p = t.s.program,
@@ -44,6 +45,7 @@ export function Cards({ t, color }: { t: Till; color: string }) {
   }
   async function update(proof?: string, redeem = false) {
     check(t.shift, 'Open a shift first')
+    if (redeem && !t.demo) check(code && Date.now() < expires, 'Start a new redemption challenge')
     const x = await w.update(
       t.s,
       color,
@@ -121,14 +123,16 @@ export function Cards({ t, color }: { t: Till; color: string }) {
               <B
                 label={'Redeem · ' + product?.name}
                 disabled={!product?.stock || !t.shift || t.busy}
-                on={() => (t.demo ? void t.run(() => update(undefined, true)) : C(randomId()))}
+                on={() =>
+                  t.demo ? void t.run(() => update(undefined, true)) : (expiry(Date.now() + 180000), C(randomId()))
+                }
               />
             )}
             {!!code && (
               <>
-                <T>Enter this challenge in the card holder page, then scan its proof.</T>
+                <T>Open the holder page or enter this challenge there within 3 minutes. Scan the signed proof.</T>
                 <T bold>{code}</T>
-                <PayQr value={code} />
+                <PayQr value={t.config!.api.replace(/\/$/, '') + '/card.html#' + code} />
                 <B label="Scan holder proof" on={() => S('proof')} />
               </>
             )}
@@ -169,6 +173,8 @@ export function Cards({ t, color }: { t: Till; color: string }) {
                 await update(v, true)
                 return
               }
+              C('')
+              N('')
               if (d.cards[v]) select(v)
               else if (/^0[23][a-f0-9]{64}$/i.test(v)) {
                 select('')

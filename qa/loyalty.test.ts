@@ -61,3 +61,54 @@ test('two linked outputs, controlled re-inscription, ownership challenge and fee
     )
   }
 })
+
+import { balance, trace } from '../src/pos/rewards/chain'
+import { ordinal } from '../src/pos/rewards/token'
+test('a transferred credential resolves the latest merchant state and a copied card fails ancestry', async () => {
+  const key = PrivateKey.fromRandom(),
+    customer = PrivateKey.fromRandom(),
+    receiver = PrivateKey.fromRandom()
+  const tx = new Transaction()
+  tx.addOutput({ satoshis: 20000, lockingScript: new P2PKH().lock(key.toAddress()) })
+  const args = { key, card, points: 10, rate: 100, budget: 1500 }
+  const { tx: mint } = await build({ ...args, fund: { tx, index: 0 }, recipient: customer.toPublicKey().toString() })
+  const { tx: updated } = await build({
+    ...args,
+    points: 0,
+    fund: { tx: mint, index: 2 },
+    prior: { tx: mint, index: 0 }
+  })
+  const moved = new Transaction()
+  moved.addInput({
+    sourceTransaction: mint,
+    sourceOutputIndex: 1,
+    unlockingScriptTemplate: new P2PKH().unlock(customer)
+  })
+  moved.addOutput({ satoshis: 1, lockingScript: ordinal(receiver.toPublicKey().toString(), card) })
+  await moved.sign()
+  const coin = { tx: moved, index: 0 }
+  const isOrigin = (c: typeof coin) => c.tx.id('hex') === mint.id('hex') && c.index === 1
+  const load = async (id: string) => {
+    assert.equal(id, updated.id('hex'))
+    return updated
+  }
+  assert.equal(await trace(coin, load, isOrigin), mint)
+  const { points, goal, txid } = await balance(coin, card.serial, {
+    unspent: async () => {},
+    spent: async c => (c.tx === mint ? updated.id('hex') : null),
+    load
+  })
+  assert.deepEqual({ points, goal, txid }, { points: 0, goal: 10, txid: updated.id('hex') })
+  const fake = new Transaction()
+  fake.addOutput(moved.outputs[0])
+  await assert.rejects(trace({ tx: fake, index: 0 }, load, isOrigin))
+  await assert.rejects(
+    balance(coin, card.serial, {
+      unspent: async () => {
+        throw Error('spent')
+      },
+      spent: async () => null,
+      load
+    })
+  )
+})
