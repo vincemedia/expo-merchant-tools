@@ -85,6 +85,8 @@ Start with shop settings when a change should vary by merchant. Owners can confi
 | Colours, typography, controls and copy | [Theme](src/pos/theme.ts), [shared components](src/pos/ui.tsx), [merchant strings](src/i18n/merchant.ts) and the screen containing the text. |
 | Demo products and their photos | Edit `menu` in [store.ts](src/pos/store.ts) and match each ID and name in [productPhoto.ts](src/pos/productPhoto.ts). Reset the demo to reload the seed. |
 | Navigation, catalogue and payment flow | [App entry](app/index.tsx), [counter](src/pos/Counter.tsx), [payment](src/pos/Payment.tsx) and [till state](src/pos/useTill.ts). |
+| Item choices, quantities and discounts | [Item editor](src/pos/LineEditor.tsx), [basket edits](src/pos/basketEdit.ts) and [pricing tests](qa/basket-edit.test.ts). |
+| Second customer screen | [Customer display adapter](src/pos/customerDisplay.ts). Connect your own display driver to the same guest flow. |
 | Pricing, discounts, permissions and stock | [Shared schemas and sale rules](src/pos/store.ts), [checkout helpers](src/pos/checkout.ts) and [domain tests](qa/store.test.ts). |
 | Printed receipts, reporting and exports | [Receipt data](src/pos/receipts.ts), [printing](src/pos/print.ts), [period and tax calculations](src/pos/reports.ts) and [CSV generation](src/pos/Office.tsx). |
 | Loyalty issuance and customer proof | [Till rewards](src/pos/rewards), [holder page](holder/card.ts) and [wallet integration](docs/wallet.md). Each issuing till needs a separately funded wallet for live card transactions. |
@@ -92,6 +94,10 @@ Start with shop settings when a change should vary by merchant. Owners can confi
 **Adding a field to a sale?** For example, to keep a purchase order number on reprints, add an optional validated field to the basket schema, set it in the order UI, and carry it into the receipt and export. Test an older sale without the field, an offline retry and a reprint. The store parses commands with Zod, so adding a property only in the UI can silently drop it.
 
 ## Connect an existing POS
+
+A line stores its charged unit price in minor currency units, including extras and any per-unit discount. `unitDiscount` records the reduction for reporting. Do not subtract it again. The separate basket discount is allocated across the reduced lines. Keep receipts and accounting totals in sync using the [shared sale rules](src/pos/store.ts).
+
+For a second screen, register `connectCustomerDisplay(render)` from your display integration at startup. Your renderer receives review, BSV request and completion frames only while customer view is open. Clear the display on `null`, enforce the request expiry on the display itself and call the returned disconnect function during teardown. The starter ships the on-device guest flow and this adapter. You supply the hardware driver or a secure connection to another screen.
 
 ### Import the catalogue
 
