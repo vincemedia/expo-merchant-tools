@@ -1,0 +1,46 @@
+# Merchant Tools pilot operations
+
+Use a separate gateway, database and build for each network. Start with the demo, then the automated tests on a disposable database, then an isolated testnet shop. Keep one cashier identity per till. The [test record](../TESTING.md) separates simulations from physical checks.
+
+## Upgrade a shop
+
+1. Close shifts after syncing cash. Make sure no device has an unfinished payment or loyalty update. Schedule downtime and stop writes to the old service.
+2. Back up PostgreSQL and rehearse a restore into an empty, isolated database. Use your provider’s protected backup storage or a restricted encrypted volume. The following commands assume local PostgreSQL connection profiles named `merchant` and `merchant_drill`. Keep passwords out of command history.
+
+   ```sh
+   umask 077
+   pg_dump --format=custom --file=merchant.dump 'service=merchant'
+   pg_restore --exit-on-error --no-owner --dbname='service=merchant_drill' merchant.dump
+   ```
+
+3. Compare store and invoice counts. On an already migrated database, compare sale totals, drawer balances, the latest paid receipt and audit entries as well. Test restoration behind a separate test service with live integrations disabled. Never run two writers against the same shop.
+4. Run `DATABASE_URL="$DIRECT_DATABASE_URL" npm run db:migrate` with the direct connection. Switch all writers to the new service together. The first successful write for an older shop moves existing collections into indexed tables in the same transaction. Before that write, the original document remains readable. Once converted, the older service cannot read the full shop. Deploy a compatible fix or restore the pre-upgrade backup before permitting any new sales.
+5. Check signed access with an owner and cashier. Add and edit one product, sell it, replay a saved command and compare stock and reports on both tills. Verify that revoking the cashier blocks their next sync. Keep the pilot small. Changed snapshots still require server-side hydration and initial sync returns the operator’s full visible history. Monitor response sizes and latency as images and receipts accumulate.
+
+## Check the service
+
+Use `curl --head "$EXPO_PUBLIC_STORE_URL/api/store"` over HTTPS. Expect HTTP 204, a request ID and the intended network. HTTP 503 indicates a failed readiness check. GET remains disabled. This probe checks the server configuration and schema. It does not sign a payment. Set `STORE_METRICS=1` for JSON logs containing request ID, status and elapsed time. Alert on repeated failed probes, elevated errors, rising latency and failed database backups. Restrict log access. Never log signed bodies, QR payloads or wallet secrets.
+
+The optional second rate feed must have a different hostname and use the same simple-price format. Use independently sourced prices. Each observation must be no more than two minutes old and cannot be in the future. If either feed fails, or the difference exceeds 2% of the smaller rounded price, BSV quoting stops. Investigate both feeds. Do not edit an existing invoice.
+
+## Recover a shift
+
+| What staff see | What to do |
+| --- | --- |
+| Offline, cash only | An unlocked shift can save up to 100 positive cash orders. Keep the device. Don’t use another till to re-enter these sales. Starting a shift, BSV, split payments, held orders, passport lines and free rewards need connectivity. |
+| Cash sales to sync | Reconnect and tap **Sync cash sales**. Each sale retains its original ID, shift, time, total and tax. Already recorded entries are recognised. Unsynced entries are excluded from shared reports and the drawer count. |
+| Store rejected this order | Check stock, prices and the shift with the owner. Correct the cause and retry. Only record a cancellation after returning the cash. An ambiguous timeout never enables that action. Escalate unresolved conflicts before closing or switching staff. |
+| BSV payment pending | Leave the original order open. The owner can use **More → Payments → Recover signed receipt**. Recovery checks the gateway signature, invoice, amount and network. Check the original till before retrying. Never collect twice. |
+| Missing loyalty update | Keep the original till and retry its saved update. Once a redemption is accepted, retry recording the free product if necessary. Only serve it when instructed. |
+
+## Replace a loyalty till
+
+In **Loyalty wallet setup → Protect this till**, save a fresh encrypted copy after each update. Store it separately from the operator’s wallet recovery material. Confirm the file is available before retiring a device. A copy covers that operator, shop and network. It excludes other tills, the payment wallet and the offline sale queue.
+
+On an empty replacement, restore the same operator identity and choose **Restore encrypted backup** before creating a new funding address. The app verifies the operator, network, issuer locks and unspent outputs. A stale copy can fail and cannot recover subsequent changes. Never operate two copies. Revoke a lost device’s store access, stop funding it and review the affected cards. Restoring a copy cannot invalidate a stolen key.
+
+## Release gate
+
+- Run `npm run pilot:check` from a trusted release host with the intended service and public mobile variables. It checks the mainnet profile, EAS project ID format, database configuration, live price response, broadcaster settings and deployed service readiness. It never submits a transaction. Compare the actual gateway identity and deployment separately.
+- Resolve the [security review](security-review.md), verify wallet and backup compatibility on real hardware, and finish the [device checklist](../TESTING.md#required-before-real-funds). Test a low-value incoming payment only with merchant approval. Compare wallet, receipt, stock, tax and reports after a restart.
+- Set the EAS project ID and public mobile variables in the build environment. Keep database and merchant service credentials out of mobile builds. Use `preview` for internal testnet builds, `pilot` for approved internal mainnet builds and `production` for store distribution. The profiles do not provision signing identities, publish a release or submit an app for review.

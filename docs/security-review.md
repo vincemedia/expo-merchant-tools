@@ -20,7 +20,7 @@ The gateway must submit received payments to the broadcaster the store queries. 
 
 The [BSV Blockchain toolkit](https://github.com/bsv-blockchain/bsv-ai-toolkit) supplied the development guidance and local `@bsv/mcp` 2.0.1 checker. The checker classified this repository as a wallet client (shape A). The existing merchant wallet is a separate service. The loyalty issuer is a native wallet inside each approved till.
 
-The final static run reported **four G-06 errors** for private key handling and no warnings. These remain visible in the tool. They require a custody decision before changing the implementation.
+The final static run reported **five G-06 errors** for private key handling and no warnings. These remain visible in the tool. They require a custody decision before changing the implementation.
 
 - [Native loyalty wallet](../src/pos/rewards/wallet.ts) generates and restores the merchant-funded signing key on the issuing till. This is the explicitly selected custody model. The key is held in SecureStore at rest and enters the app process to sign. A device compromise can defeat local limits. Fund minimally and preserve the original device. Moving signing to a separate wallet requires a migration plan for existing outputs.
 - [Backup printing](../src/print/printBackup.ts) and [cloud backup deletion](../src/sync/SyncSheet.tsx) decode legacy wallet material in inherited consumer flows. The POS has no navigation into those features. Reassess them before exposing consumer wallet routes. The holder page and store do not need any of these keys.
@@ -37,7 +37,11 @@ The final static run reported **four G-06 errors** for private key handling and 
 
 The [bOpen review tools](https://github.com/b-open-io/prompts/tree/HEAD/modules/review/skills) supplied the local code-audit scripts and Codex Security preflight. The optional paid CLI scan was excluded to keep source local. The pattern scan found no hardcoded secrets or high-priority markers. It flagged 18 log or debug statements in inherited code, tooling and test fixtures. None was in the POS, holder or store service. This scan covers the tracked snapshot, not Git history or deployed secrets.
 
-The production dependency audit went from 31 findings to 26, with both critical findings resolved. The remaining 15 high and 11 moderate include transitive reports. The affected dependency paths involve Firebase, Expo tooling, SVG parsing, internationalisation and networking. The count includes packages that depend on the same affected package. It does not establish runtime exposure. Review `npm audit --omit=dev` before release and retest native patches with any Expo, Firebase or wallet upgrade. No forced major upgrade or downgrade was applied.
+The production dependency audit went from 31 findings to 22, with both critical findings resolved. The remaining 11 high and 11 moderate include transitive reports. The affected dependency paths involve Firebase, Expo tooling, SVG parsing, internationalisation and networking. The count includes packages that depend on the same affected package. It does not establish runtime exposure. Review `npm audit --omit=dev` before release and retest native patches with any Expo, Firebase or wallet upgrade. No forced major upgrade or downgrade was applied.
+
+The clean install also reported a security deprecation notice for the inherited `react-native-quick-crypto@0.7.17`. The current native patch addresses GCM authentication handling. It does not resolve the entire upstream notice. Review the installed component, upgrade the wallet bootstrap and test compatibility with existing encrypted wallets on both platforms before a funded release. Audit counts alone cannot clear this gate.
+
+The five G-06 findings cover three signing-key operations in the native loyalty wallet and two inherited wallet paths. An encrypted operator-bound backup exports the signing key inside wallet ciphertext. Restoring it checks outstanding outputs but cannot revoke a lost device or stop an operator from running duplicate copies. Limits are local. Keep the available balance small.
 
 ## Verification boundary
 

@@ -1,5 +1,22 @@
 # Merchant Tools QA
 
+## Retail and recovery checks · 27 December 2026
+
+| Local check | What passed |
+| --- | --- |
+| TypeScript and Jest | 170 suites, 1,853 tests in the development checkout. The clean archive also ran the suite before the backup test was added. One generated iOS project check skips when that project is absent. |
+| Store and POS | 33 tests passed with PostgreSQL 16. Coverage includes legacy upgrade, revision patches, final-stock and serial races, concurrent owner and cashier recovery, offline cash retries, mixed tax, modifiers, drawer movements and request decisions. |
+| Build and HTTP | Clean install, both native debug builds, both Hermes exports and the bundled store handler. Signed setup succeeded, nonce replay failed, HEAD reported the test network and GET returned 405. |
+| Backup rehearsal | Restored the disposable database into a second database. Both had 8 shops, 12 sales, 49 audit entries and 6 invoices at the time of the drill. |
+| Loyalty | The backup test used BSV SDK operator wallets with in-memory storage and simulated chain responses. Verified recovery of the original funding address, stamp state and spend counters. Rejected another operator, wrong shop, existing installation, spent output and an unfinished backup. |
+| Interoperability | The sibling gateway fixture accepted pairing, a signed QR invoice and a BRC-29 output, then recovered a lost response. Desktop Collectibles parsed the membership artwork. The DPP application’s report fixture preserved separate passed and unknown checks. |
+| Phone flows | The [first shift](qa/first-shift.yaml) and [retail sale](qa/retail.yaml) ran on iPhone and Android. A €3.50 drink with a €0.50 extra and a 10% tip showed €4.40 through payment and customer receipt. The iPhone also completed the [guided sale and kitchen flow](qa/kitchen.yaml) through collection. |
+| Tablet flows | The [two-pane test](qa/tablet.yaml) passed on an iPad Air 11-inch simulator and the dedicated Android emulator in a landscape tablet configuration with dark mode. Both completed a €7.30 cash sale. |
+
+These checks ran in stages. The Android emulator lost its debug connection once. Testing resumed on the same isolated device. Product save now stays visible, incomplete extras survive editing, and fractional input such as `.50` works. The affected Android steps passed after correction. The tests used practice money, local fixtures and test identities. They did not send funds or deploy a service.
+
+Use a fresh demo for the retail test. The kitchen test starts at an empty demo counter with kitchen tickets off. The simulator tests do not establish printer, camera, real-wallet or store-submission readiness. See [pilot operations](docs/pilot-operations.md) for deployment checks and the restore drill.
+
 ## Local run · 27 December 2026
 
 | Check | Result |
@@ -152,6 +169,9 @@ maestro --device "$FRESH_PHONE" test qa/receipt-search.yaml
 On an independent tablet at setup or with an open demo shift and empty basket run `maestro --device "$TABLET" test qa/tablet.yaml`. The two-product total assumes the default cafe inventory and tax settings.
 
 ## Required before real funds
+
+- Verify an encrypted loyalty backup and replacement on physical devices, including a spent or stale snapshot. Check a current DPP report on a real serial label. Test receipt output through AirPrint and the intended Android print service, including paper width, long orders and shop logos.
+- Reconcile an isolated offline cash queue after another till consumes the last item. Verify the owner can see the final recorded outcome and that no paper or digital receipt claims a pending BSV sale was paid.
 
 - Verify operator recovery, device authentication, approved and revoked cashier identities, gateway service identity and network, pinned app versions and quote freshness with a staging deployment. Rehearse losing connectivity at each payment boundary on two physical devices.
 - Pay a testnet invoice with the actual buyer wallet and verify merchant internalization, BEEF ancestry, broadcast status, signed receipt, stock, till totals and subsequent mining. Check camera scanning of both single and animated QR codes. The simulator tests do not exercise physical cameras, biometrics or payment transport over the air.

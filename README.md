@@ -74,6 +74,8 @@ npx expo run:ios --device "<simulator UDID>" --port 8197
 npx expo run:android --device "<emulator serial>" --port 8197
 ```
 
+**Want help as you go?** In the demo, tap **? → Guide me through a sale**. The prompts follow your order from the first tap to the receipt. Open **More → Getting started** for shop setup. To start over, choose **More → Settings → Reset demo**. This clears practice orders, stock changes and cards on this device.
+
 ### Your first sale
 
 New to the till? Tap **?** on the counter, in the basket or at checkout for a short guide. You can close it without losing the order. The demo uses pretend money. At work, wait for **Paid** on your till before handing over the order. If a payment takes longer than expected, keep the order open and ask the owner for help. Never ask the customer to pay twice.
@@ -152,6 +154,20 @@ Practise a cash sale, BSV acceptance, an interrupted payment and a drawer count 
 
 **Before opening**, check the float in **More → Shift**. Each device can follow the system theme or choose **Light** or **Dark** in **More → Settings → Appearance**.
 
+### Set up the catalogue
+
+In **More → Stock**, open a product and expand **Photo, extras and product details**. Add a picture, pin a favourite or set an item-specific tax rate. Set a size or milk choice as an optional extra with an additional price. Extras can be combined. If two sizes are mutually exclusive or carry separate stock, create two products.
+
+**Import CSV** previews up to 100 new products per file. Use a UTF-8 file up to 64 KB with these columns. Use the shop currency and whole stock counts.
+
+```csv
+name,category,price,stock,barcode
+"Coffee, large",Drinks,4.50,20,401
+Oat cookie,Food,2.50,12,402
+```
+
+Open **Settings → Branding and shop preferences** for the shop logo, receipt message, time zone and kitchen tickets. Choose **Default payment** on each till. The live choices are Bitcoin SV and cash.
+
 ### Restock the shop
 
 Owners can see how many products need restocking in **More → Stock**. Choose **Low** for products with one to three units left or **Out** for sold-out products. Search by name, category or barcode to narrow the list.
@@ -190,6 +206,13 @@ Tap the item, then use **+1**, **+5** or **+10** to add a delivery, or enter the
 
 </details>
 
+### Serve a busy queue
+
+- Scroll across the categories to find **Pinned**, **Recent**, **Popular** and **Compact grid**. Type a barcode and press Enter to add a matching item. Swipe a basket line left to remove the whole line. **Undo removal** stays available for six seconds.
+- Use **Order notes** for takeaway instructions or a name. When kitchen tickets are enabled, a paid order goes to **More → Kitchen**. Tap **Mark ready** and then **Collected** when the order leaves the counter.
+- At checkout, choose **Customer view** to show the order and let the customer choose a tip. Return to the cashier to count cash or request BSV. **Show customer QR** displays a live signed request. **Show customer receipt** displays the final amount. These views share the till screen. Keep the device in staff hands.
+- In **Shift → Cash in or out**, record a reason for float changes, cash removed or petty cash. This updates expected cash in the drawer and leaves sales unchanged.
+
 ### When a regular asks for the same order
 
 <table>
@@ -210,9 +233,11 @@ On the next visit, the drinks cost €4 each. **Repeat order** checks availabili
 
 1. In **More → Stock**, save the product’s barcode or paste its GS1 Digital Link into **Barcode**. Stock keeps the model number (GTIN).
 2. Scan a label at the counter, or paste its link into search and tap **Review product link**. For a practice sale, save barcode `09522156492290` on a new product and enter `01/09522156492290/21/792B7797E3D8` in search.
-3. Check the name and price. If there’s a serial on the item, type it exactly as printed. A mismatch blocks **Add labelled item**. Scan each serialised unit separately. A regular catalogue tap records quantity only.
+3. Check the name and price. If there’s a serial on the item, type it exactly as printed. A mismatch blocks **Add labelled item**. Scan each serialised unit separately. For products marked **Serial number → Required**, a regular catalogue tap prompts for the label. A recall blocks the sale.
 
 The till checks the GTIN check digit and the catalogue match locally. Anyone can copy a label. For evidence about the product, tap **Check history with BSV**. This sends the product link, including any serial, to the external verifier. You can reopen it from **Payment details** later. See [supported labels and verifier comparison](docs/design/passports-and-pos.md).
+
+**Check evidence here → Get report** requests a fresh report from `dpp.bsvb.net` using the canonical GS1 identifier and any serial. Compare the subject, signature, issuer, history, inclusion and credential checks separately. Review failed checks with the owner. An unavailable or unknown result leaves the question open. Batch, manufacturing, expiry and recall information comes from your catalogue. None of these checks proves that the physical item is genuine.
 
 ### Accept BSV
 
@@ -238,7 +263,12 @@ The till checks the GTIN check digit and the catalogue match locally. Anyone can
 
 If the original device is lost or a payment stays unresolved, ask the owner to reconcile the gateway and store records. Preserve the installation and its data.
 
+Owners can open **More → Payments** to check an accepted transaction or recover a signed receipt. This uses the original invoice and never initiates a second charge. An unresolved transaction stays open for investigation.
+
 ### Receipts and the day’s takings
+
+- Choose **Print or save PDF** for a digital copy, the system print dialog or an 80 mm layout. Receipt printers need a compatible installed print service. Test margins on the actual printer.
+- In **Reports**, select a period or enter a custom date range. Review the preceding period, busy hours, average items, cashier totals, discounts, cancellations, rewards, product sales and estimated stock cover. The stamped-receipt count is local to this till. Days of stock are an estimate based on sales during the selected period.
 
 <table>
 <tr>
@@ -253,9 +283,9 @@ If the original device is lost or a payment stays unresolved, ask the owner to r
 - **Receipt QR** shows a code for a paid order. In **Sales**, scan the code or paste the last line of a shared receipt into **Find receipt**. The code only finds an order the operator can already see in this shop. It cannot authorise a payment or refund.
 - **Filter sales** by payment status, tender, split payments or refund requests. Search by product, GTIN, serial, amount, payment method, order number, invoice or transaction ID.
 - For a live BSV sale, open **Payment details → Check BSV status** to see whether the network has seen or mined the transaction. This leaves the original receipt unchanged.
-- Tap **Request a refund** on a paid receipt, enter the amount and reason, then tap **Save refund request**. This tells the owner and leaves the customer’s money untouched. Previous requests reduce the amount still available to request. The original sale and totals stay intact.
+- Tap **Request a refund** on a paid receipt, enter the amount and reason, then tap **Save refund request**. This tells the owner and leaves the customer’s money untouched. Open and approved requests count against the available amount. Declining a request releases it. The original sale and totals stay intact.
 - **Reports** groups sales by period and tax rate. Open **Sales breakdown** for tax, tips and totals, or **Export files** to download the records. **Accounts** shows the journal. **BSV sales** shows accepted BSV at the original sale rates. Check the merchant wallet for current holdings and confirmation status.
-- **Requests** shows past requests. Owners can open **New withdrawal request** to record one. No request sends money. The [staff payout proposal](docs/design/staff-payouts.md) explains the deferred workflow.
+- **Requests** shows past requests. Owners can open **New withdrawal request** to record one. Owners can approve, decline or resolve a request with a review note. No request sends money. The [staff payout proposal](docs/design/staff-payouts.md) explains the deferred workflow.
 
 ## Loyalty
 
@@ -282,6 +312,10 @@ Stamps earn a product and have no cash redemption value. A customer can collect 
 2. **Issue.** The customer opens `/card.html` on your store origin in a compatible BRC-100 wallet and shows their identity QR. From the paid receipt choose **Loyalty card**, scan the identity and tap **Create card and add stamps**. The customer accepts the credential in Desktop Collectibles.
 3. **Stamp.** At the issuing till, scan the card QR from the holder page and choose **Add stamps** on a new eligible receipt. Each receipt counts once.
 4. **Redeem.** Select the card and choose **Give free** followed by the product name. The customer signs the short-lived challenge on the holder page. Scan the proof and wait for **Serve one free…** before handing over the item. If the sale record needs recovery after the chain update, retry **Record free product**.
+
+**Check a card anywhere.** Scan the current holder’s card QR on another approved till to read the public history. On the holder page, paste a complete `mt-card` code to check stamps without connecting a wallet. The code reveals public transaction information. It cannot authorise redemption or verify a shop’s identity.
+
+**Look after the till.** Use **Check fee balance** to see how many updates the tracked output can cover at the spending cap. **Find deposit** works when there is one eligible deposit. Otherwise scan or enter the intended output. Use **Protect this till** for an encrypted copy and follow the [replacement procedure](docs/pilot-operations.md#replace-a-loyalty-till). A snapshot cannot recover newer changes. Only the original issuer or its recovered signer can update that card.
 
 ### How the card works
 
@@ -320,7 +354,7 @@ An approved cashier can apply a discount or void an unpaid basket during an unlo
 <details>
 <summary><strong>Can we keep selling if the connection drops?</strong></summary>
 
-A live till needs the shared store even for cash. It saves an interrupted checkout locally so you can [recover the original sale](#when-a-payment-stops-halfway) when the connection returns. The café is available for offline practice.
+If the shift is already unlocked, the till can save up to 100 cash sales locally while offline. Tap **Sync cash sales** after reconnecting. Until then the other tills, shared reports and drawer count exclude them. Recheck stock if another till has sold the same products. Keep the original till and [follow the recovery steps](docs/pilot-operations.md#recover-a-shift) before switching staff. BSV, split payments, held orders, passport lines and free rewards need a connection.
 
 </details>
 
@@ -392,6 +426,9 @@ For a live till connection, set `MERCHANT_ID` to the gateway merchant's compress
 | DATABASE_URL | Service only | PostgreSQL connection. Use a pooled TLS URL for Vercel. |
 | MERCHANT_ID | Service only | Public identity key of the authorised merchant, 66 hex characters. |
 | BSV_BROADCASTER_URL | Service only | Optional HTTPS root of the BSV Broadcaster tracking gateway payments. Omit the trailing `/tx`. Defaults to the public instance for the chosen network. |
+| SECOND_RATE_URL | Service only | Optional independent feed with the same format as RATE_URL. A second host is required and prices must agree within 2%. |
+| STORE_METRICS | Service only | Set to 1 to log a request ID, HTTP status and processing time. |
+| EAS_PROJECT_ID | Mobile build | Project UUID for the linked Merchant Tools project. |
 | RATE_URL | Service only | Optional HTTPS CoinGecko simple-price compatible endpoint. Must return bitcoin-cash-sv, the lower-case currency price and last_updated_at in seconds. |
 | PORT | Self-host | HTTP port, default 3019. |
 | EXPO_PUBLIC_STORE_URL | Mobile build | Optional default store origin. Staff can enter this during setup. |
@@ -402,6 +439,8 @@ Use the [environment template](.env.example). Never set a signing key, recovery 
 
 ### Deploy on Vercel
 
+For an existing shop, read the [backup, migration and rollback procedure](docs/pilot-operations.md#upgrade-a-shop) first. Use a direct database connection for migrations and a pooled connection at runtime.
+
 When upgrading an existing shop, update the store service and all tills together. The stock editor sends the original product alongside the update so the service can detect conflicting changes. Older builds lack that check. No database migration is needed for this change.
 
 1. Provision PostgreSQL. From a trusted release environment run `DATABASE_URL="$DIRECT_DATABASE_URL" npm run db:migrate` against the intended database. The schema is idempotent. Verify backup and restore before enrolling tills.
@@ -409,6 +448,8 @@ When upgrading an existing shop, update the store service and all tills together
 3. Set DATABASE_URL, MERCHANT_ID, BSV_NETWORK and any rate override in the server environment. Use a nearby deployment region. Keep preview credentials and data isolated from production. The Drizzle client uses at most three connections per warm instance and disables prepared statements for transaction pooling.
 4. Verify the GET refusal, holder page and [permission manifest](public/manifest.json) over HTTPS. Check that the signed store endpoint is reachable from a real till and has no authentication interstitial. Configure the mobile store URL, then use an existing gateway on the same network. The gateway is a separate long-running wallet service, outside the Vercel function.
 5. The EAS development and preview profiles use testnet. The pilot profile selects mainnet. Link EAS to a new Merchant Tools project before cloud builds. Verify signing identities, on-device authentication and both sides of checkout before distributing a pilot build. Never point a test build at the live store.
+
+After configuring the owner, check `HEAD /api/store` and run `npm run pilot:check` from the trusted release environment for an authorised mainnet deployment. Follow the [release gate](docs/pilot-operations.md#release-gate) before signing a build. Setting a build profile does not deploy or publish it.
 
 ### Verify a change
 

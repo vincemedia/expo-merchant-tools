@@ -36,6 +36,8 @@ Public card data includes artwork, merchant name, serial, stamp count, goal and 
 
 ## Boundaries
 
-The pilot targets one merchant per service. The store keeps the current shop and its histories in a single JSONB record, suitable for a small pilot. Before adding many locations or high-volume retention, partition immutable events, index receipts, paginate history and add an independent audit sink. The rate provider is a single source. Harden it with a second feed and a divergence policy before wider rollout.
+The pilot targets one merchant per service. The owner row serialises writes. Collections are stored in indexed PostgreSQL tables with versioned JSONB records. Initial sync returns an authorised snapshot. Unchanged polls check access without hydrating the shop. Other syncs merge changed records and deletions using the previous revision. The server still hydrates shop history on changes. Test larger stores before expanding the pilot.
+
+Unlocked tills can stage unreserved cash sales locally. Replaying a sale and recording a cash return use the same command ID. The server rechecks the shift, tax, amount, available stock and access. See [pilot operations](../pilot-operations.md) for recovery, database restore and the optional second price source.
 
 This build covers counter and back-office flows. Hosted remote checkout, payment links, banking, realtime settlement adapters for other currencies, tax-provider integrations, disposal accounting and scheduled sweeps from the Scrip concept remain outside the pilot. Only the demo simulates other tenders. Refunds and withdrawals are logged requests. Staff payouts are deferred.
