@@ -16,14 +16,26 @@ module.exports = {
     infoPlist: {
       NSFaceIDUsageDescription: 'Unlock a merchant shift.',
       NSCameraUsageDescription: 'Scan items, invitations and payments.',
-      NSBluetoothAlwaysUsageDescription: 'Receive local customer payments.',
-      NSLocalNetworkUsageDescription: 'Connect to your store and nearby wallets.',
-      NSBonjourServices: ['_bsvpay._tcp']
+      NSLocalNetworkUsageDescription: 'Connect to a store service on your local network.'
     }
   },
   android: {
     package: id,
     allowBackup: false,
+    blockedPermissions: [
+      'ACCESS_COARSE_LOCATION',
+      'ACCESS_FINE_LOCATION',
+      'BLUETOOTH',
+      'BLUETOOTH_ADMIN',
+      'BLUETOOTH_ADVERTISE',
+      'BLUETOOTH_CONNECT',
+      'BLUETOOTH_SCAN',
+      'NEARBY_WIFI_DEVICES',
+      'CHANGE_WIFI_STATE',
+      'CHANGE_WIFI_MULTICAST_STATE',
+      'MODIFY_AUDIO_SETTINGS',
+      'NFC'
+    ].map(name => 'android.permission.' + name),
     permissions: ['android.permission.CAMERA', 'android.permission.INTERNET']
   },
   plugins: [
@@ -41,6 +53,7 @@ module.exports = {
       }
     ],
     './plugins/withSharedNativePods',
+    './plugins/withTillPermissions',
     ['expo-camera', { recordAudioAndroid: false, cameraPermission: 'Scan items, invitations and payments.' }],
     ['expo-build-properties', { ios: { deploymentTarget: '16.4', useFrameworks: 'static' } }]
   ]
