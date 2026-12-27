@@ -49,7 +49,7 @@ appId: com.vincemedia.merchanttools
 - tapOn: "Request .* in BSV"
 - assertVisible: "Time left to pay.*"
 - tapOn: "Finish practice payment"
-- tapOn: "Receipt QR"
+- tapOn: "Receipt options"
 - assertVisible: "Scan in Sales.*"
 - assertVisible: "Caffeine Corner"
 - assertVisible: ".*15.00"

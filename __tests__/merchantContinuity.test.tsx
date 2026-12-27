@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react-native'
 import { useTill } from '../src/pos/useTill'
 import { apply, defaults, empty, fresh, menu } from '../src/pos/store'
 
+jest.mock('../src/ui/haptics', () => ({ haptics: { success: jest.fn() } }))
 const mockData = new Map<string, string>()
 const mockStore = jest.fn(),
   mockCheck = jest.fn(),

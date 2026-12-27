@@ -1,0 +1,46 @@
+appId: com.vincemedia.merchanttools
+---
+- extendedWaitUntil:
+    visible: "Open demo café"
+    timeout: 120000
+- tapOn: "Open demo café"
+- tapOn: "Keypad"
+- tapOn: "4"
+- tapOn: "5"
+- tapOn: "00"
+- tapOn: "Add amount"
+- tapOn: "Checkout.*45.00"
+- tapOn: "Request .* in BSV"
+- tapOn: "Finish practice payment"
+- tapOn: "Loyalty card"
+- tapOn: "Create card and add stamps"
+- assertVisible: "9 / 10 stamps"
+- assertNotVisible: "Give free .*"
+- tapOn: "New sale"
+- tapOn: "Keypad"
+- tapOn: "5"
+- tapOn: "00"
+- tapOn: "Add amount"
+- tapOn: "Checkout.*5.00"
+- tapOn: "Exact cash.*"
+- tapOn: "Confirm cash received"
+- tapOn: "Loyalty card"
+- tapOn:
+    id: "pick-Card"
+- tapOn: "Practice card 1"
+- tapOn: "Add stamps"
+- assertVisible: "10 / 10 stamps"
+- scrollUntilVisible:
+    element: "Give free Cappuccino"
+    direction: DOWN
+- tapOn: "Give free Cappuccino"
+- assertVisible: "Serve one free Cappuccino"
+- assertVisible: "0 / 10 stamps"
+- assertNotVisible: "Give free Cappuccino"
+- tapOn: "New sale"
+- tapOn: "Sales"
+- tapOn:
+    text: "Sale reward-.*"
+- assertVisible: ".*Complete.*No payment needed"
+- assertVisible: ".*0.00"
+- assertNotVisible: "Loyalty card"

@@ -15,7 +15,7 @@ export function backPage(page: PageName, from: PageName, wide: boolean): PageNam
     case 'Receipt':
       return from === 'Treasury' || from === 'Requests' ? from : 'Sales'
     case 'Loyalty':
-      return from === 'Receipt' ? 'Receipt' : 'More'
+      return ['Receipt', 'Basket', 'Counter'].includes(from) ? from : 'More'
     case 'Shift':
     case 'Reports':
       return from === 'Today' ? 'Today' : 'More'

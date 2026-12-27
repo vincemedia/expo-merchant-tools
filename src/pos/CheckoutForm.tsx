@@ -1,3 +1,4 @@
+import { basketWidth } from './counterLayout'
 import React, { useEffect, useState, type ReactNode } from 'react'
 import { Keyboard, View, useWindowDimensions } from 'react-native'
 import { CheckCircle2, ChevronDown, Monitor, PieChart, ReceiptText } from 'lucide-react-native'
@@ -277,15 +278,26 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
           <B quiet label={copy('splitRemove')} on={removeCash} />
         </View>
       ) : (
-        total > 1 && (
+        <Row style={{ flexWrap: 'wrap' }}>
           <B
-            quiet
-            style={{ backgroundColor: c.well }}
-            icon={PieChart}
-            label={copy('splitStart')}
-            on={() => editSplit(true)}
+            soft
+            style={{ flexGrow: 1 }}
+            label={copy('exactCash') + ' · ' + m(total)}
+            on={() => {
+              choose('Cash')
+              enter((total / 100).toFixed(2))
+            }}
           />
-        )
+          {total > 1 && (
+            <B
+              quiet
+              style={{ backgroundColor: c.well }}
+              icon={PieChart}
+              label={copy('splitStart')}
+              on={() => editSplit(true)}
+            />
+          )}
+        </Row>
       )}
     </Box>
   )
@@ -312,10 +324,18 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
       </Page>
     )
   return (
-    <View style={{ flex: 1, flexDirection: 'row', width: '100%', maxWidth: split ? 540 : 1140, alignSelf: 'center' }}>
+    <View
+      style={{
+        flex: 1,
+        flexDirection: sideBySide && !t.layout?.left ? 'row-reverse' : 'row',
+        width: '100%',
+        maxWidth: split ? 540 : undefined,
+        alignSelf: 'center'
+      }}
+    >
       {sideBySide && (
-        <View style={{ flex: 1 }}>
-          <Page style={{ paddingRight: 4 }}>{order}</Page>
+        <View style={{ width: basketWidth(width, t.layout) }}>
+          <Page style={{ paddingHorizontal: 14 }}>{order}</Page>
         </View>
       )}
       <View style={{ flex: sideBySide ? 1.24 : 1 }}>
@@ -399,7 +419,21 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
           )}
         </View>
       </View>
-      {panel === 'customer' && <Guest t={t} close={close} />}
+      {panel === 'customer' && (
+        <Guest
+          t={t}
+          close={close}
+          pay={
+            !split && bsv && canCharge && !cash
+              ? () => {
+                  close()
+                  t.present(true)
+                  submit()
+                }
+              : undefined
+          }
+        />
+      )}
       {panel === 'order' && (
         <Sheet title={copy('orderSummary')} close={close}>
           {children}

@@ -1,3 +1,4 @@
+import { stampsDue } from './rewards/wallet'
 import { InvoiceTools } from './BookDocuments'
 import { seller, taxText } from './documents'
 import { requestedAmount } from './store'
@@ -162,7 +163,7 @@ export function Payment({
   const { s, b, demo, ticket, job, page, go, run } = t,
     c = useColors(),
     { width } = useWindowDimensions()
-  const [guest, display] = useState(false),
+  const [guest, display] = useState(!!t.presenting),
     [now, N] = useState(Date.now()),
     [scan, F] = useState(false),
     [progress, G] = useState(''),
@@ -171,6 +172,44 @@ export function Payment({
     [details, showDetails] = useState(false),
     [code, showCode] = useState(false),
     [repeat, showRepeat] = useState(false)
+  const [paperError, setPaperError] = useState(false)
+  const [paused, stay] = useState(false),
+    [countdown, count] = useState(10)
+  const current = page === 'Receipt' ? s.sales.find(x => x.id === t.sale) : undefined
+  const freshReceipt = t.from === 'Checkout' || t.from === 'Payment'
+  const earned = current && t.config ? stampsDue(t.config.owner, t.user, t.device, s, current) : 0
+  const returning = !!(
+    freshReceipt &&
+    t.layout?.autoReturn &&
+    current?.paid &&
+    current.total > 0 &&
+    current.cash <= current.total &&
+    !earned &&
+    !t.membership &&
+    !t.busy &&
+    !t.error &&
+    !paused &&
+    !guest &&
+    !code &&
+    !details &&
+    !refund &&
+    !reason &&
+    !t.ticket &&
+    !t.job
+  )
+  useEffect(() => {
+    if (!returning) return
+    if (!countdown) {
+      go('Counter')
+      return
+    }
+    const timer = setTimeout(() => count(n => n - 1), 1000)
+    const listener = AppState.addEventListener('change', () => stay(true))
+    return () => {
+      clearTimeout(timer)
+      listener.remove()
+    }
+  }, [returning, countdown])
   const [attempt, setAttempt] = useState(0)
   const delay = delays[attempt]
   const auto = !!ticket?.frame && !demo && !!delay && !/mismatch|invalid|owner|wrong|refused|competing/i.test(t.error)
@@ -241,7 +280,7 @@ export function Payment({
       .filter(Boolean)
       .join('\n')
     return (
-      <Page>
+      <Page onTouch={() => stay(true)}>
         <Box style={{ backgroundColor: c.green, alignItems: 'center', padding: 22, gap: 6 }}>
           <CheckCircle2 size={37} color={c.onGreen} />
           <T center bold size={39} color={c.onGreen}>
@@ -268,48 +307,80 @@ export function Payment({
               (sale.total ? 'Paid' : 'Order complete') +
               (change ? ' · Change ' + m(change) : '')
             }
-            close={() => display(false)}
+            close={() => {
+              display(false)
+              t.present(false)
+            }}
           >
             <CheckCircle2 size={92} color={c.green} />
             <T center size={24}>
               {sale.config.footer || 'Thank you!'}
             </T>
+            {!!earned && (
+              <T center bold>
+                {'+' + earned + (earned === 1 ? ' stamp' : ' stamps') + ' · ' + copy('loyalty')}
+              </T>
+            )}
           </CustomerPayment>
         )}
         <B label={copy('newSale')} icon={Plus} on={() => go(t.shift ? 'Counter' : 'Shift')} />
-        <B soft label={copy('posShowCustomerReceipt')} on={() => display(true)} />
+        {returning && <B quiet label={copy('keepOpen') + ' · ' + countdown + 's'} on={() => stay(true)} />}
         <Row>
           <B
             soft
             style={{ flex: 1 }}
-            icon={Share2}
-            label={copy('share')}
-            on={() => void Share.share({ message: txt })}
+            label={copy('receiptTools')}
+            icon={QrCode}
+            on={() => {
+              stay(true)
+              showCode(true)
+            }}
           />
-          <B soft style={{ flex: 1 }} icon={Gift} label={copy('loyalty')} on={() => go('Loyalty')} />
-        </Row>
-        <Row>
-          <B quiet style={{ flex: 1 }} icon={QrCode} label={copy('receiptCode')} on={() => showCode(true)} />
-          {t.shift && (
-            <B
-              quiet
-              style={{ flex: 1 }}
-              icon={Repeat2}
-              label={copy('repeat')}
-              disabled={t.busy}
-              on={() =>
-                void run(async () => {
-                  if (!demo && !(await t.refresh())) return
-                  showRepeat(true)
-                })
-              }
-            />
+          {!!earned && (
+            <B soft style={{ flex: 1 }} icon={Gift} label={copy('loyalty')} on={() => go('Loyalty')}>
+              <Gift color={c.ink} size={19} />
+              <T bold>{'+' + earned + (earned === 1 ? ' stamp' : ' stamps')}</T>
+            </B>
           )}
         </Row>
+        {!!earned && (
+          <T center muted>
+            {t.membership?.receipt === sale.id
+              ? 'Selected card · ' + t.membership.points + ' / ' + s.program.goal + ' stamps'
+              : copy('loyalty')}
+          </T>
+        )}
+        {t.shift && !freshReceipt && (
+          <B
+            quiet
+            style={{ flex: 1 }}
+            icon={Repeat2}
+            label={copy('repeat')}
+            disabled={t.busy}
+            on={() =>
+              void run(async () => {
+                if (!demo && !(await t.refresh())) return
+                showRepeat(true)
+              })
+            }
+          />
+        )}
+
         {demo && <B soft icon={Coffee} label={copy('demoNext')} on={explore} disabled={t.busy} />}
         {repeat && <RepeatOrder t={t} sale={sale} close={() => showRepeat(false)} />}
         {code && (
-          <Sheet title={copy('receiptCode')} close={() => showCode(false)}>
+          <Sheet title={copy('receiptTools')} close={() => showCode(false)}>
+            <B
+              soft
+              label={copy('posShowCustomerReceipt')}
+              on={() => {
+                showCode(false)
+                display(true)
+              }}
+            />
+            <T center bold>
+              {copy('receiptCode')}
+            </T>
             <View style={{ alignSelf: 'center' }}>
               <PayQr value={reference} size={Math.min(290, width - 112)} />
             </View>
@@ -330,28 +401,37 @@ export function Payment({
               </T>
             </Box>
             <B label={copy('share')} icon={Share2} on={() => void Share.share({ message: txt })} />
+            {paperError && <T color={c.red}>{copy('paperFallback')}</T>}
+            <Disclosure label={copy('posPrintOrSavePDF')}>
+              <T muted>{copy('receiptPrinterHint')}</T>
+              <Row>
+                {(['PDF', 'Print', '80 mm'] as const).map(x => (
+                  <B
+                    key={x}
+                    soft
+                    style={{ flex: 1 }}
+                    label={x}
+                    on={() =>
+                      void run(async () => {
+                        try {
+                          await paper(
+                            { ...sale, config: { ...sale.config, logo: sale.config.logo || s.config.logo } },
+                            txt,
+                            x
+                          )
+                        } catch {
+                          setPaperError(true)
+                        }
+                      })
+                    }
+                  />
+                ))}
+              </Row>
+            </Disclosure>
           </Sheet>
         )}
         <Lines sale={sale} />
         {t.owner && <InvoiceTools t={t} key={sale.id} sale={sale} />}
-        <Disclosure label={copy('posPrintOrSavePDF')}>
-          <T muted>{copy('receiptPrinterHint')}</T>
-          <Row>
-            {(['PDF', 'Print', '80 mm'] as const).map(x => (
-              <B
-                key={x}
-                soft
-                style={{ flex: 1 }}
-                label={x}
-                on={() =>
-                  void run(() =>
-                    paper({ ...sale, config: { ...sale.config, logo: sale.config.logo || s.config.logo } }, txt, x)
-                  )
-                }
-              />
-            ))}
-          </Row>
-        </Disclosure>
         <Box>
           <Row>
             <T bold style={{ flex: 1 }}>
@@ -537,6 +617,14 @@ export function Payment({
                   <T center bold>
                     {copy('noMoney')}
                   </T>
+                  {guest && (
+                    <CustomerPayment
+                      shop={stored.config.name}
+                      amount={m(stored.total - stored.cash)}
+                      caption={copy('noMoney')}
+                      close={() => display(false)}
+                    />
+                  )}
                   <B label={copy('finishDemo')} on={() => void run(() => t.accept())} />
                 </>
               ) : (
@@ -549,7 +637,14 @@ export function Payment({
                   <T center muted>
                     {copy('waitForPaid')}
                   </T>
-                  <B soft label={copy('posShowCustomerQR')} on={() => display(true)} />
+                  <B
+                    soft
+                    label={copy('posShowCustomerQR')}
+                    on={() => {
+                      t.present(true)
+                      display(true)
+                    }}
+                  />
                   {guest && (
                     <CustomerPayment
                       shop={stored.config.name}

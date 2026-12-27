@@ -1,3 +1,4 @@
+import { basketWidth } from './counterLayout'
 import { cafeDisplay, productPhoto } from './productPhoto'
 import Storage from 'expo-sqlite/kv-store'
 import { suggestions } from './catalogue'
@@ -201,10 +202,12 @@ export function Counter({ t }: { t: Till }) {
   const [customize, choose] = useState<Entry>(),
     [extras, select] = useState<string[]>([]),
     [undo, restore] = useState<{ before: typeof b; after: typeof b }>(),
-    [special, filter] = useState(''),
+    [special, filter] = useState(t.layout?.favourites && s.items.some(i => i.rank && !i.archived) ? 'Pinned' : ''),
     [notes, note] = useState(false)
   const sizeKey = t.demo ? 'sample.catalogueSize' : 'catalogueSize'
-  const [size, resize] = useState(() => Storage.getItemSync(sizeKey) || 'Standard')
+  const [size, resize] = useState(
+    () => Storage.getItemSync(sizeKey) || (!wide && width >= 360 ? 'Compact' : 'Standard')
+  )
   const compact = size === 'Compact'
   const available = s.items.filter(i => !i.archived)
   function pick(item: Entry) {
@@ -464,6 +467,17 @@ export function Counter({ t }: { t: Till }) {
             </T>
             <T>{m(sum.tax)}</T>
           </Row>
+          {s.items.some(i => i.id === s.program.reward && !i.archived) && (
+            <B
+              quiet
+              label={
+                t.membership && !t.membership.receipt
+                  ? 'Card · ' + t.membership.points + ' / ' + s.program.goal + ' stamps'
+                  : copy('loyalty')
+              }
+              on={() => go('Loyalty')}
+            />
+          )}
           <B label={'Review order · ' + m(sum.total)} icon={ShoppingBag} on={() => go('Checkout')} />
         </>
       )}
@@ -481,7 +495,7 @@ export function Counter({ t }: { t: Till }) {
         ...(!showBasket && wide && { maxWidth: 600, marginHorizontal: 'auto' })
       }}
     >
-      <Seg values={['Items', 'Keypad']} value={tab} set={mode} />
+      {tab === 'Keypad' && <Seg values={['Items', 'Keypad']} value={tab} set={mode} />}
       {tab === 'Keypad' ? (
         <>
           <ScrollView contentContainerStyle={{ flexGrow: 1, gap: 12 }}>
@@ -589,6 +603,14 @@ export function Counter({ t }: { t: Till }) {
                 onChangeText={search}
                 style={{ minHeight: 48, color: c.ink, flex: 1, fontSize: 15, fontFamily: 'Nunito', fontWeight: '500' }}
                 onSubmitEditing={() => {
+                  if (['/pay', '/hold', '/basket', '/scan'].includes(query.trim())) {
+                    const cmd = query.trim()
+                    search('')
+                    if (cmd === '/scan') return show('scan')
+                    if (!count) return t.fail('Add an item first.')
+                    if (cmd === '/hold') return open('Hold order')
+                    return go(cmd === '/pay' ? 'Checkout' : 'Basket')
+                  }
                   if (looksLikeLink(query)) return scan(query)
                   const exact = query.trim() && items.find(i => sameBarcode(i.barcode, query.trim()))
                   if (exact || items.length === 1) {
@@ -603,6 +625,11 @@ export function Counter({ t }: { t: Till }) {
                 </B>
               )}
             </Row>
+            {!searchFocused && !query && (
+              <B soft label="Keypad" on={showKeypad}>
+                <Calculator size={22} color={c.ink} />
+              </B>
+            )}
             <B soft label={copy('scan')} on={() => show('scan')}>
               <ScanBarcode color={c.ink} />
             </B>
@@ -813,29 +840,44 @@ export function Counter({ t }: { t: Till }) {
         </Row>
       )}
       {!wide && count > 0 && (
-        <B
-          label={copy('posViewBasket')}
-          hint={count + (count === 1 ? ' item, ' : ' items, ') + m(sum.total)}
-          on={() => go('Basket')}
-          style={{ paddingHorizontal: 18, minHeight: 54 }}
-        >
-          <ShoppingBag size={21} color={c.onGold} />
-          <T style={{ flex: 1 }} bold color={c.onGold}>
-            {'View basket · ' + count}
-          </T>
-          <T bold size={20} color={c.onGold}>
-            {m(sum.total)}
-          </T>
-          <ChevronRight size={17} color={c.onGold} />
-        </B>
+        <Row>
+          <B soft label={copy('posViewBasket')} hint={count + ' items'} on={() => go('Basket')}>
+            <ShoppingBag size={21} color={c.ink} />
+            <T bold>{count}</T>
+          </B>
+          <B
+            label={copy('checkoutNow') + ' · ' + m(sum.total)}
+            on={() => go('Checkout')}
+            style={{ flex: 1, minHeight: 54 }}
+          >
+            <T bold color={c.onGold}>
+              {copy('checkoutNow')}
+            </T>
+            <T bold size={19} color={c.onGold}>
+              {m(sum.total)}
+            </T>
+            <ChevronRight size={17} color={c.onGold} />
+          </B>
+        </Row>
       )}
     </View>
   )
   return (
-    <View style={{ flex: 1, flexDirection: 'row' }}>
+    <View style={{ flex: 1, flexDirection: t.layout?.left ? 'row-reverse' : 'row' }}>
       {!only && catalogue}
       {showBasket && (
-        <View style={only ? { flex: 1 } : { width: Math.min(405, width * 0.43), paddingRight: 14, paddingBottom: 12 }}>
+        <View
+          style={
+            only
+              ? { flex: 1 }
+              : {
+                  width: basketWidth(width, t.layout),
+                  paddingLeft: t.layout?.left ? 14 : 0,
+                  paddingRight: t.layout?.left ? 0 : 14,
+                  paddingBottom: 12
+                }
+          }
+        >
           {list}
         </View>
       )}

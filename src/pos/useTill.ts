@@ -1,3 +1,5 @@
+import { haptics } from '../ui/haptics'
+import type { CounterLayout } from './counterLayout'
 import { wasReleased, recoverOutstanding, type GatewaySale, type Outcome } from './recovery'
 import React from 'react'
 import { useNetInfo } from '@react-native-community/netinfo'
@@ -111,6 +113,14 @@ export function useTill() {
     user = config?.user || '',
     owner = user === config?.owner
   const prefix = config ? storeKey(config) : ''
+  const [layout, setLayout] = React.useState<CounterLayout>({})
+  function setCounter(change: CounterLayout) {
+    const value = { ...layout, ...change }
+    save(prefix + '.layout', value)
+    setLayout(value)
+  }
+  const [presenting, present] = React.useState(false)
+  const [membership, attach] = React.useState<{ serial: string; points: number; receipt?: string }>()
   const [preferred, prefer] = React.useState<'Cash' | 'BSV'>('BSV')
   function rememberTender(v: string) {
     if (v === 'Cash' || v === 'BSV') {
@@ -149,13 +159,18 @@ export function useTill() {
     }
   }
   function go(p: PageName) {
+    if (!['Payment', 'Receipt', 'Checkout'].includes(p)) present(false)
     if (p !== 'Payments') markReleased('')
     if (p !== page) setFrom(page)
-    if (p === 'Counter') R('')
+    if (p === 'Counter') {
+      R('')
+      if (membership?.receipt) attach(undefined)
+    }
     E('')
     P(p)
   }
   function basket(next: Basket) {
+    if (!next.lines.length || next.tab !== b.tab) attach(undefined)
     save(prefix + '.basket', next)
     B(next)
   }
@@ -212,6 +227,8 @@ export function useTill() {
     report({})
     if (!sample && t && state.sales.some(x => x.id === t.id)) await api.checkTicket(c, t, state)
     cache(state, k)
+    setLayout((read(k + '.layout') as CounterLayout) || {})
+    attach(undefined)
     prefer(read(k + '.preferred') === 'Cash' ? 'Cash' : 'BSV')
     C(c)
     const queued: CashEntry[] = read(k + '.cashQueue') || []
@@ -263,6 +280,7 @@ export function useTill() {
     )
   }
   function lock() {
+    attach(undefined)
     revision.current++
     R('')
     C(undefined)
@@ -312,7 +330,9 @@ export function useTill() {
     return next
   }
   function finish(id: string) {
+    haptics.success?.()
     basket(empty())
+    if (membership && !membership.receipt) attach({ ...membership, receipt: id })
     Q(undefined)
     saveTicket(undefined)
     saveJob(undefined)
@@ -509,6 +529,12 @@ export function useTill() {
     sale,
     config,
     remember: (cfg: Config) => save('connection.' + chain, cfg),
+    presenting,
+    present,
+    membership,
+    attach,
+    layout,
+    setCounter,
     preferred,
     bsvReady: demo || bsvReady,
     enableOwner: async () => {
@@ -519,7 +545,8 @@ export function useTill() {
     rememberTender,
     resetDemo: () => {
       if (demo && !ticket && !job) {
-        for (const k of ['.store', '.basket', '.preferred', '.catalogueSize']) Storage.removeItemSync(prefix + k)
+        for (const k of ['.store', '.basket', '.preferred', '.layout', '.catalogueSize'])
+          Storage.removeItemSync(prefix + k)
         Storage.removeItemSync(['mt', chain, 'owner', 'owner'].join('.'))
         lock()
       }

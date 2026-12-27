@@ -49,6 +49,7 @@ appId: com.vincemedia.merchanttools
 - tapOn: 'Exact'
 - tapOn: 'Confirm cash received'
 - assertVisible: '.*Paid.*Cash.*'
+- tapOn: "Receipt options"
 - tapOn: 'Show customer receipt'
 - assertVisible: '.*4.40'
 - tapOn: 'Back to cashier'

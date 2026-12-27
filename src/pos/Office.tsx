@@ -396,6 +396,40 @@ export function Office({
             values={['BSV', 'Cash']}
             set={t.rememberTender}
           />
+          <Disclosure label={copy('counterSettings')}>
+            <Pick
+              label={copy('initialCategory')}
+              values={['All', 'Favourites']}
+              value={t.layout.favourites ? 'Favourites' : 'All'}
+              set={v => t.setCounter({ favourites: v === 'Favourites' })}
+            />
+            <Pick
+              label={copy('saleReturn')}
+              values={['Stay on receipt', 'After 10 seconds']}
+              value={t.layout.autoReturn ? 'After 10 seconds' : 'Stay on receipt'}
+              set={v => t.setCounter({ autoReturn: v === 'After 10 seconds' })}
+            />
+            <T muted>{copy('saleReturnHint')}</T>
+            <Pick
+              label={copy('basketSide')}
+              values={['Right', 'Left']}
+              value={t.layout.left ? 'Left' : 'Right'}
+              set={v => t.setCounter({ left: v === 'Left' })}
+            />
+            <Pick
+              label={copy('basketSize')}
+              values={['Standard', 'Wide']}
+              value={t.layout.roomy ? 'Wide' : 'Standard'}
+              set={v => t.setCounter({ roomy: v === 'Wide' })}
+            />
+            <Pick
+              label={copy('landscapeNavigation')}
+              values={['Bottom tabs', 'Side rail']}
+              value={t.layout.rail ? 'Side rail' : 'Bottom tabs'}
+              set={v => t.setCounter({ rail: v === 'Side rail' })}
+            />
+            <T muted>{copy('shortcutHelp')}</T>
+          </Disclosure>
           {t.demo && <ResetDemo t={t} />}
           <Pick
             mark={v => {

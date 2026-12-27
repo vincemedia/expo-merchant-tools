@@ -56,6 +56,7 @@ export function T({
       style={[
         {
           ...typeStyle(size, bold || heading, script),
+          fontVariant: ['tabular-nums'],
           color: color ?? (muted ? c.muted : c.ink),
           textAlign: center ? 'center' : 'auto'
         },
@@ -77,11 +78,12 @@ export function Box({ children, style }: Kids) {
   )
 }
 const FormScroll = createContext<React.RefObject<ScrollView | null> | null>(null)
-export function Page({ children, style, fit }: Kids & { fit?: boolean }) {
+export function Page({ children, style, fit, onTouch }: Kids & { fit?: boolean; onTouch?: () => void }) {
   const scroll = useRef<ScrollView>(null)
   return (
     <FormScroll.Provider value={scroll}>
       <ScrollView
+        onTouchStart={onTouch}
         ref={scroll}
         style={fit ? { flexGrow: 0 } : undefined}
         keyboardShouldPersistTaps="handled"

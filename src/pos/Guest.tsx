@@ -6,7 +6,7 @@ import { B, Box, Row, T, useColors } from './ui'
 import { adjustmentAmount } from './checkout'
 import { lineName, money, totals } from './store'
 import type { Till } from './useTill'
-export function Guest({ t, close }: { t: Till; close: () => void }) {
+export function Guest({ t, close, pay }: { t: Till; close: () => void; pay?: () => void }) {
   const c = useColors(),
     { b, s, basket } = t,
     summary = totals(b, s.config),
@@ -102,7 +102,8 @@ export function Guest({ t, close }: { t: Till; close: () => void }) {
               {m(summary.total)}
             </T>
           </View>
-          <B label={copy('posBackToCashier')} on={close} />
+          {pay && <B label={copy('requestBSV').replace('{{amount}}', m(summary.total))} disabled={t.busy} on={pay} />}
+          <B soft label={copy('posBackToCashier')} on={close} />
         </ScrollView>
       </SafeAreaView>
     </Modal>

@@ -30,7 +30,12 @@ export function Cards({
   const w = rewards(t.config!.owner, t.user, t.demo, managers.permissionsManager as WalletInterface, adminOriginator)
   const [balance, balanceNow] = useState<number>(),
     [fundNote, feedback] = useState('')
-  const [serial, select] = useState(''),
+  const attaching = (t.from === 'Counter' || t.from === 'Basket') && !!t.b.lines.length && !t.sale
+  const attached =
+    t.membership && ((attaching && !t.membership.receipt) || (!!t.sale && t.membership.receipt === t.sale))
+      ? t.membership.serial
+      : ''
+  const [serial, select] = useState(attached),
     [address, show] = useState(''),
     [fund, F] = useState(''),
     [recipient, R] = useState(''),
@@ -194,7 +199,7 @@ export function Cards({
                     : p.goal - card.points + ' more for a free ' + product.name}
                 </T>
               )}
-              {!t.demo && !card && (
+              {!attaching && !t.demo && !card && (
                 <>
                   <T muted>To make a new card, scan the customer’s wallet identity code.</T>
                   <Disclosure label={copy('manualCard')}>
@@ -207,7 +212,30 @@ export function Cards({
                   )}
                 </>
               )}
-              {sale && earned > 0 ? (
+              {attaching ? (
+                <>
+                  {card && (
+                    <B
+                      label={copy('useCard')}
+                      on={() => {
+                        t.attach({ serial, points: card.points })
+                        t.go(t.from)
+                      }}
+                    />
+                  )}
+                  {attached && (
+                    <B
+                      quiet
+                      label={copy('removeCard')}
+                      on={() => {
+                        t.attach(undefined)
+                        t.go(t.from)
+                      }}
+                    />
+                  )}
+                  <T muted>{copy('attachHint')}</T>
+                </>
+              ) : sale && earned > 0 ? (
                 <>
                   <T>
                     {money(sale.total - sale.tip, sale.config.currency)} · +{earned} {earned === 1 ? 'stamp' : 'stamps'}
@@ -231,7 +259,7 @@ export function Cards({
                       : 'To add stamps, open a paid receipt in Sales and tap Loyalty card. Each sale counts once.'}
                 </T>
               )}
-              {card && product && card.points >= p.goal && (
+              {!attaching && card && product && card.points >= p.goal && (
                 <B
                   label={(t.demo ? 'Give free ' : 'Start reward · ') + product.name}
                   disabled={!ready || t.busy}

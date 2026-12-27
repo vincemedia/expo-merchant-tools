@@ -2,6 +2,24 @@ import i18n from 'i18next'
 
 // The counter has its own vocabulary. Keep it separate from consumer wallet actions.
 const english = {
+  counterSettings: 'Counter preferences',
+  basketSide: 'Tablet basket side',
+  basketSize: 'Tablet basket width',
+  landscapeNavigation: 'Landscape tablet navigation',
+  initialCategory: 'Show first',
+  saleReturn: 'After payment',
+  saleReturnHint: 'Automatic return waits if change, stamps or a payment check need attention.',
+  shortcutHelp: 'With a keyboard, type /pay, /basket, /hold or /scan in Search and press Enter.',
+  attachHint: 'Choose an existing card. Confirm stamps after payment. New cards are issued from the receipt.',
+  useCard: 'Use this card for this sale',
+  removeCard: 'Remove card from sale',
+  paperFallback: 'Printing unavailable. Share the receipt or save a PDF.',
+  receiptTools: 'Receipt options',
+  keepOpen: 'Keep receipt open',
+  tillStatus: 'Till status',
+  lockTillNow: 'Lock till',
+  checkoutNow: 'Checkout',
+
   booksJournalLayout: 'Journal layout',
   booksExportSalesAndCreditLines: 'Export sales and credit lines',
   booksAccountingArchive: 'Accounting archive',

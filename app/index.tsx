@@ -26,10 +26,15 @@ import {
   LayoutGrid,
   Bookmark,
   ArrowLeft,
+  Lock,
+  Clock,
+  Wifi,
+  WifiOff,
   RefreshCw
 } from 'lucide-react-native'
-import { useColors, dark, Row, T, B } from '../src/pos/ui'
+import { useColors, dark, Row, T, B, Sheet } from '../src/pos/ui'
 import { useTill, type PageName } from '../src/pos/useTill'
+import { money } from '../src/pos/store'
 import { chain } from '../src/pos/gateway'
 import { Payment } from '../src/pos/Payment'
 import { Counter } from '../src/pos/Counter'
@@ -65,12 +70,21 @@ export default function Merchant() {
   useEffect(() => {
     if (!walkthrough) guide(false)
   }, [walkthrough])
-  const nav = [
-    ['Today', House],
-    ['Counter', Store],
-    ['Sales', ReceiptText],
-    ['More', LayoutGrid]
-  ] as const
+  const [status, details] = useState(false)
+  const [collapsed, collapse] = useState(false)
+  const nav = !t.owner
+    ? ([
+        ['Counter', Store],
+        ['Tabs', Bookmark],
+        ['Sales', ReceiptText],
+        ['Shift', Clock]
+      ] as const)
+    : ([
+        ['Today', House],
+        ['Counter', Store],
+        ['Sales', ReceiptText],
+        ['More', LayoutGrid]
+      ] as const)
   const isRoot = nav.some(([n]) => n === page)
   const title: Partial<Record<PageName, string>> = {
     Checkout: splitting ? copy('splitTitle') : 'Checkout',
@@ -82,12 +96,14 @@ export default function Merchant() {
     Audit: 'Activity'
   }
   const { width, height, fontScale } = useWindowDimensions()
+  const rail = t.layout?.rail && width > height && width >= 1050 && isRoot
   const back = () => {
     if (splitting) {
       Keyboard.dismiss()
       editSplit(false)
       return
     }
+    if (page === 'More' && !t.owner) return go('Counter')
     go(backPage(page, t.from, width >= 760))
   }
   const short = height < 500
@@ -200,7 +216,12 @@ export default function Merchant() {
             {['Counter', 'Basket', 'Checkout'].includes(page) && !t.job && !t.ticket && (
               <SaleHelp demo={t.demo} start={guided ? undefined : () => guide(true)} />
             )}
-            {page === 'Counter' && (
+            {!t.owner && isRoot && (
+              <B quiet label="More" on={() => go('More')}>
+                <LayoutGrid color={c.ink} size={20} />
+              </B>
+            )}
+            {page === 'Counter' && t.owner && (
               <B label={'Held ' + s.tabs.length} soft on={() => go('Tabs')} style={{ gap: 6, paddingHorizontal: 10 }}>
                 <Bookmark color={c.ink} size={19} />
                 {width >= 370 && fontScale <= 1.2 && (
@@ -228,12 +249,64 @@ export default function Merchant() {
             ) : (
               !t.demo &&
               !pay && (
-                <B quiet label="Refresh" on={() => void t.run(t.refresh)}>
-                  <RefreshCw color={c.ink} size={20} />
+                <B quiet label={copy('tillStatus')} on={() => details(true)}>
+                  {t.offline ? (
+                    <WifiOff color={c.red} size={20} />
+                  ) : (
+                    <Wifi color={waiting || t.queue.length ? c.goldDeep : c.green} size={20} />
+                  )}
                 </B>
               )
             )}
           </Row>
+        )}
+        {!!config && status && (
+          <Sheet title={copy('tillStatus')} close={() => details(false)}>
+            <T bold>{s.config.name + ' · ' + (t.offline ? 'Offline' : 'Connected')}</T>
+            <T muted>{(chain === 'main' ? 'Mainnet' : 'Testnet') + ' · ' + (t.owner ? 'Owner' : config.name)}</T>
+            {!!t.queue.length && (
+              <B
+                soft
+                label={t.queue.length + ' cash sales to sync'}
+                on={() => {
+                  details(false)
+                  go('Queue')
+                }}
+              />
+            )}
+            {s.sales
+              .filter(x => !x.paid && x.tender === 'BSV')
+              .map(x => (
+                <B
+                  key={x.id}
+                  soft
+                  label={
+                    money(x.total - x.cash, x.config.currency) + ' pending · ' + new Date(x.at).toLocaleTimeString()
+                  }
+                  on={() => {
+                    details(false)
+                    go('Payments')
+                  }}
+                />
+              ))}
+            <B
+              soft
+              icon={RefreshCw}
+              label="Refresh"
+              on={() => {
+                details(false)
+                void t.run(t.refresh)
+              }}
+            />
+            <B
+              icon={Lock}
+              label={copy('lockTillNow')}
+              on={() => {
+                details(false)
+                t.lock()
+              }}
+            />
+          </Sheet>
         )}
         {exploring && canExplore && (
           <Demo t={t} close={() => explore(false)} start={() => guide(true)} setup={leavePractice} />
@@ -274,59 +347,75 @@ export default function Merchant() {
             </Row>
           </View>
         )}
-        {!config ? (
-          <Setup t={t} initial={setupRole} />
-        ) : pay ? (
-          <Payment key={page} splitOpen={splitting} editSplit={editSplit} t={t} explore={() => explore(true)} />
-        ) : page === 'Counter' || page === 'Basket' ? (
-          <Counter t={t} />
-        ) : page === 'Loyalty' ? (
-          <Loyalty t={t} />
-        ) : (
-          <Office explore={() => explore(true)} key={page} t={t} theme={theme} setTheme={setTheme} />
-        )}
-        {config && isRoot && !t.job && !t.ticket && (
-          <Row
-            style={{
-              paddingTop: short ? 0 : 4,
-              backgroundColor: c.card,
-              gap: 0,
-              borderTopWidth: 1,
-              borderColor: c.edge
-            }}
-          >
-            {nav.map(([v, Icon]) => (
-              <B
-                key={v}
-                label={v}
-                selected={v === page}
-                quiet
-                style={{
-                  flex: 1,
-                  paddingHorizontal: 2,
-                  paddingVertical: 5,
-                  flexDirection: short || width >= 760 ? 'row' : 'column',
-                  gap: short || width >= 760 ? 8 : 3
-                }}
-                on={() => go(v === 'Counter' && !t.shift ? 'Shift' : v)}
-              >
-                <View
-                  style={{
-                    backgroundColor: v === page ? c.gold : c.card,
-                    paddingVertical: 5,
-                    paddingHorizontal: 17,
-                    borderRadius: 24
-                  }}
+        <View style={{ flex: 1, flexDirection: rail ? 'row-reverse' : 'column' }}>
+          <View style={{ flex: 1 }}>
+            {!config ? (
+              <Setup t={t} initial={setupRole} />
+            ) : pay ? (
+              <Payment key={page} splitOpen={splitting} editSplit={editSplit} t={t} explore={() => explore(true)} />
+            ) : page === 'Counter' || page === 'Basket' ? (
+              <Counter t={t} />
+            ) : page === 'Loyalty' ? (
+              <Loyalty t={t} />
+            ) : (
+              <Office explore={() => explore(true)} key={page} t={t} theme={theme} setTheme={setTheme} />
+            )}
+          </View>
+          {config && isRoot && !t.job && !t.ticket && (
+            <Row
+              style={{
+                ...(rail && { flexDirection: 'column', width: collapsed ? 64 : 112 }),
+                paddingTop: short ? 0 : 4,
+                backgroundColor: c.card,
+                gap: 0,
+                borderTopWidth: 1,
+                borderColor: c.edge
+              }}
+            >
+              {rail && (
+                <B
+                  quiet
+                  label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+                  on={() => collapse(!collapsed)}
                 >
-                  <Icon size={21} color={v === page ? c.onGold : c.muted} />
-                </View>
-                <T bold size={12} color={v === page ? c.ink : c.muted}>
-                  {v}
-                </T>
-              </B>
-            ))}
-          </Row>
-        )}
+                  <LayoutGrid size={21} color={c.ink} />
+                </B>
+              )}
+              {nav.map(([v, Icon]) => (
+                <B
+                  key={v}
+                  label={v}
+                  selected={v === page}
+                  quiet
+                  style={{
+                    flex: 1,
+                    paddingHorizontal: 2,
+                    paddingVertical: 5,
+                    flexDirection: !rail && (short || width >= 760) ? 'row' : 'column',
+                    gap: short || width >= 760 ? 8 : 3
+                  }}
+                  on={() => go(v === 'Counter' && !t.shift ? 'Shift' : v)}
+                >
+                  <View
+                    style={{
+                      backgroundColor: v === page ? c.gold : c.card,
+                      paddingVertical: 5,
+                      paddingHorizontal: 17,
+                      borderRadius: 24
+                    }}
+                  >
+                    <Icon size={21} color={v === page ? c.onGold : c.muted} />
+                  </View>
+                  {!(rail && collapsed) && (
+                    <T bold size={12} color={v === page ? c.ink : c.muted}>
+                      {v === 'Tabs' ? 'Orders' : v}
+                    </T>
+                  )}
+                </B>
+              ))}
+            </Row>
+          )}
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   )

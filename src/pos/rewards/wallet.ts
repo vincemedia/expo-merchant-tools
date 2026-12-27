@@ -42,6 +42,18 @@ type Ledger = {
   pending?: Pending
   fulfil?: { txid: string; reward: string }
 }
+export function stampsDue(owner: string, user: string, device: string, store: Store, sale: Sale) {
+  if (
+    !sale.paid ||
+    sale.user !== user ||
+    (sale.device && sale.device !== device) ||
+    !store.items.some(i => i.id === store.program.reward && !i.archived)
+  )
+    return 0
+  const ledger: Ledger | null = JSON.parse(Storage.getItemSync(['mt', chain, owner, user].join('.')) || 'null')
+  if (ledger?.seen.includes(sale.id)) return 0
+  return Math.floor((sale.total - sale.tip) / store.program.step)
+}
 export function rewards(owner: string, user: string, demo: boolean, wallet: WalletInterface, originator: string) {
   const k = ['mt', chain, owner, user].join('.')
   const db = (): Ledger => JSON.parse(Storage.getItemSync(k) || 'null') ?? { spent: 0, date: '', cards: {}, seen: [] }

@@ -201,3 +201,21 @@ test('unresolved orders route staff to the original payment before they can coll
   press('Review payment')
   expect(go).toHaveBeenCalledWith('Payments')
 })
+test('exact cash fills the total but still requires confirmation', () => {
+  const { press, charge } = checkout()
+  press('Exact cash · €10.80')
+  expect(charge).not.toHaveBeenCalled()
+  press('Confirm cash received')
+  expect(charge).toHaveBeenCalledWith(expect.objectContaining({ cash: 1080, tender: 'Cash' }))
+})
+test('customer view can request the complete BSV amount including a tip', () => {
+  const present = jest.fn()
+  const { press, charge, screen } = checkout({ present })
+  press('Customer view')
+  press('10%')
+  fireEvent.press(screen.getAllByRole('button', { name: 'Request €11.88 in BSV' }).at(-1)!)
+  expect(present).toHaveBeenCalledWith(true)
+  expect(charge).toHaveBeenCalledWith(
+    expect.objectContaining({ cash: 0, tender: 'BSV', basket: expect.objectContaining({ tip: 108 }) })
+  )
+})
