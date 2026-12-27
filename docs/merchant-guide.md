@@ -314,6 +314,27 @@ See [the accounting guide](accounting.md) for a worked example, file formats and
 <td width="36%"><img src="images/rewards.png" alt="A Roast Rewards card with two of ten stamps earned."></td>
 <td valign="top">
 
+### Try a practice reward
+
+Use the **Merchant Tools mobile app** for this exercise. You can [see a sample sale in screenshots](#your-first-sale) before installing anything. To run it yourself, [clone the starter and install its dependencies](../README.md#quick-start), then [build the iOS or Android app](../README.md#run-the-mobile-app). The café works offline. You won’t need an account, wallet, payment gateway or money.
+
+1. Choose **Open demo café**. In the default café, €5 earns one stamp and ten stamps earn a cappuccino. For a single sale that earns all ten, choose **Keypad**, tap **5 → 0 → 00**, check that the amount is **€50.00** and tap **Add amount**.
+2. On a phone, tap **View basket**. On a tablet, use the basket beside the catalogue. Review the €50.00 order. Choose **BSV → Request BSV → Finish practice payment**.
+3. On the paid receipt, tap **Loyalty card → Create card and add stamps**. Check for **10 / 10 stamps**. Tap **Give free Cappuccino**. The till records a free item, reduces stock by one and leaves **0 / 10 stamps**.
+4. To earn more on the same card, complete another practice sale of at least €5. On its receipt, choose **Loyalty card**, select your practice card and tap **Add stamps**.
+
+Practice cards stay on this device. The demo skips the customer wallet, QR exchange and on-chain update. To try those steps, use [a testnet shop and two devices](#test-with-a-wallet-and-a-till).
+
+### Test with a wallet and a till
+
+Use a phone or tablet for the till and a second device for the customer wallet. The publicly hosted [example card page](https://expo-merchant-tools.vercel.app/card.html) is a wallet interface. It cannot issue a card on its own or connect to a practice sale.
+
+1. **Prepare a test shop.** [Set up the store and gateway](#set-up-a-shop) using a test database, an existing testnet merchant gateway and a testnet build of Merchant Tools. [Host the store and card page together over HTTPS](../README.md#deploy-on-vercel). Open a shift on the owner till or an approved cashier till.
+2. **Configure a quick test.** Add a stocked reward product. In **More → Loyalty → Edit programme**, choose the product, set a threshold of 5 in your shop currency and a goal of 2. Save the programme. [Fund the issuing till](#issue-stamp-and-redeem) with a small amount of testnet BSV for the card and network fees.
+3. **Open the customer page.** Use BSV Desktop with Collectibles support or a [compatible BRC-100 wallet](wallet.md#redemption-from-a-customer-wallet) on testnet. Open `https://<your-store-host>/card.html` in the wallet, tap **Connect wallet** and allow access to Collectibles. Choose **Receive a new card** if the wallet already holds cards.
+4. **Issue and stamp.** Record a test cash sale of 5 before tips. Follow [the cashier steps below](#issue-stamp-and-redeem) to scan the wallet QR and issue a card. Accept the card in Collectibles, tap **Refresh cards** and open it. Check for one stamp. On a second sale of 5 at the same till, scan the card QR and add the second stamp. Tap **Refresh stamps**.
+5. **Redeem once.** Follow [Start a reward](#issue-stamp-and-redeem). Check that the wallet shows the selected item, two stamps and the same six characters as the till. After the till confirms, check for zero stamps in the wallet and one free item in Sales.
+
 ### Ten stamps for a cappuccino
 
 The café gives one stamp for every complete €5 on a paid receipt. Discounts reduce the qualifying spend, tax counts and tips do not. €10.80 earns two stamps. The extra €0.80 does not carry over.
