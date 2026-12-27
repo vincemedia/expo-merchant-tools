@@ -92,7 +92,7 @@ export function journal(s: Store, inRange: (at: number) => boolean = () => true)
   }
   for (const x of s.sales) {
     const time = x.postedAt ?? x.at
-    if (!x.paid || !inRange(time)) continue
+    if (x.payment || !x.paid || !inRange(time)) continue
     gross += x.total
     const h = {
       key: 'sale/' + x.id,

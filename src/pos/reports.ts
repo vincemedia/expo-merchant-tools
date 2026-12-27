@@ -21,14 +21,14 @@ export function periodSales(s: Store, period: string, from: string, to: string, 
     const day = local(at).day
     return valid && day >= start && day <= end
   }
-  const sales = s.sales.filter(x => x.paid && inRange(x.postedAt ?? x.at))
+  const sales = s.sales.filter(x => x.paid && !x.payment && inRange(x.postedAt ?? x.at))
   const prevStart =
     valid && period !== 'All sales' ? offset(start, -1 - (Date.parse(end) - Date.parse(start)) / 86400000) : undefined
   let previous = 0
   if (prevStart)
     for (const x of s.sales) {
       const d = local(x.postedAt ?? x.at).day
-      if (x.paid && d >= prevStart && d < start) previous += x.total
+      if (x.paid && !x.payment && d >= prevStart && d < start) previous += x.total
     }
   return { sales, valid, inRange, start, end, previous: prevStart ? previous : undefined }
 }

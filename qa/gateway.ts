@@ -1,3 +1,6 @@
+import { createMerchant, type Payment } from '../packages/payments'
+import { createServer } from 'node:http'
+import { randomUUID } from 'node:crypto'
 import { inspectShop } from '../src/pos/shopChecks'
 // Run against a sibling checkout. No merchant keys, real funds, broadcast or live service.
 import { pathToFileURL } from 'node:url'
@@ -68,11 +71,41 @@ async function main() {
     delete process.env.SECOND_RATE_URL
   }
   const backend = lab ? await import('../server/service') : undefined
+  const integrated = lab && process.argv.includes('--integrated')
+  let order: Payment | undefined
+  let server: ReturnType<typeof createServer> | undefined
+  let pos: ReturnType<typeof createMerchant> | undefined
+  let attempts = 0
+  const received = new Set<string>()
+  if (integrated) {
+    const handler = (await import('../server/handler')).default
+    server = createServer(handler)
+    await new Promise<void>(resolve => server!.listen(0, '127.0.0.1', resolve))
+    const endpoint = 'http://127.0.0.1:' + (server.address() as { port: number }).port
+    process.env.WEBHOOK_URL = 'https://hook.invalid/'
+    pos = createMerchant({
+      url: endpoint,
+      token: (process.env.POS_API_TOKEN = randomUUID()),
+      webhookSecret: (process.env.WEBHOOK_SECRET = randomUUID())
+    })
+    pos.on('payment.accepted', async (p, id) => {
+      assert.equal(p.id, order!.id)
+      received.add(id)
+    })
+  }
   let delayed = true,
     dropCommit = true,
     disconnected = false
   const original = global.fetch
   global.fetch = async (input, init) => {
+    if (integrated && String(input).startsWith('http://127.0.0.1:')) return original(input, init)
+    if (integrated && String(input) === 'https://hook.invalid/') {
+      const h = new Headers(init!.headers)
+      if (JSON.parse(String(init!.body)).type === 'payment.accepted' && attempts++ === 0)
+        return new Response(null, { status: 503 })
+      await pos!.handleWebhook(String(init!.body), h.get('x-mt-time')!, h.get('x-mt-signature')!)
+      return new Response(null, { status: 204 })
+    }
     if (disconnected) throw Error('Network unavailable')
     if (backend && String(input).startsWith('https://rates.invalid/'))
       return Response.json({ 'bitcoin-cash-sv': { eur: 50, last_updated_at: Math.floor(Date.now() / 1000) } })
@@ -141,11 +174,34 @@ async function main() {
       assert.equal((await admin.discover(shop.api, merchant, 'https://different.invalid')).recoveryReady, false)
       await till.store(cfg, { device: 'register', id: 'shift', action: { type: 'open', float: 0 } })
     }
+    if (pos) {
+      const o = {
+        externalOrderId: 'ORDER-1042',
+        amount: 500,
+        currency: 'EUR',
+        locationId: 'cafe',
+        productIds: ['coffee']
+      }
+      const [a, b] = await Promise.all([pos.createPayment(o), pos.createPayment(o)])
+      assert.deepEqual(a, b)
+      await assert.rejects(pos.createPayment({ ...o, amount: 501 }), /different details/)
+      const other = await pos.createPayment({ ...o, locationId: 'other' })
+      assert.equal((await pos.cancel(other.id)).status, 'cancelled')
+      assert.equal((await pos.recover('cafe', 'ORDER-1042')).id, a.id)
+      assert.deepEqual(await till.orders(cfg, 'cafe'), [a])
+      order = a
+    }
     const ticket = await till.issue(
       cfg,
       fresh(),
-      { ...empty(), lines: [{ ...menu[0], qty: 2 }], discount: 50 },
-      150,
+      order
+        ? {
+            ...empty(),
+            payment: { locationId: order.locationId, paymentId: order.id, externalOrderId: order.externalOrderId },
+            lines: [{ id: 'custom', name: 'Payment', price: order.amount, qty: 1 }]
+          }
+        : { ...empty(), lines: [{ ...menu[0], qty: 2 }], discount: 50 },
+      order ? 0 : 150,
       lab
         ? await till.quote(cfg)
         : {
@@ -185,6 +241,16 @@ async function main() {
     const store = lab
       ? await till.store(cfg, { id: ticket.id, device: 'register', action: ticket.action }, ticket)
       : fresh()
+    if (pos && order) {
+      assert.equal((await pos.getPayment(order.id)).status, 'pending')
+      await assert.rejects(pos.cancel(order.id))
+      await admin.store(shop, { device: 'admin', id: 'open', action: { type: 'open', float: 0 } })
+      const duplicate = await admin.issue(shop, store, ticket.action.basket, 0, await admin.quote(shop))
+      await assert.rejects(
+        admin.store(shop, { device: 'admin', id: duplicate.id, action: duplicate.action }, duplicate),
+        /already taken/
+      )
+    }
     if (!lab)
       store.sales.push({
         ...ticket.action.basket,
@@ -256,14 +322,38 @@ async function main() {
       assert.deepEqual(a.sales, b.sales)
       assert.equal(a.sales.length, 1)
       assert.equal(a.sales[0].paid, true)
-      assert.equal(a.sales[0].cash, 150)
-      assert.equal(a.sales[0].total, 650)
-      assert.equal(a.sales[0].txid, tx.id('hex'))
-      assert.equal(a.items[0].stock, menu[0].stock - 2)
-      assert.equal(a.sequence, 1)
-      console.log(
-        'Two devices agree on one receipt, one stock change and the original cash split after network and store reply loss.'
-      )
+      if (pos && order) {
+        assert.equal(a.sales[0].cash, 0)
+        assert.equal(a.sales[0].tax, 0)
+        assert.equal(a.sales[0].receiptNo, undefined)
+        assert.equal(a.items[0].stock, menu[0].stock)
+        const paid = await pos.getPayment(order.id)
+        assert.equal(paid.txid, tx.id('hex'))
+        assert.ok(paid.receipt)
+        assert.equal((await pos.reconcile()).totals[0].amount, '500')
+        await pos.dispatch()
+        const events = await pos.deliveries(order.id)
+        assert.equal(events.length, 3)
+        const failed = events.find(e => e.error)!
+        assert.equal(failed.history[0].status, 503)
+        assert.equal(received.size, 0)
+        await pos.replay(failed.event.id)
+        await pos.dispatch()
+        assert.equal(received.size, 1)
+        assert.equal((await pos.deliveries(order.id)).find(e => e.event.id === failed.event.id)!.history.length, 2)
+        console.log(
+          'External POS recovered one signed payment. Duplicate till blocked, webhook retried and ledger reconciled.'
+        )
+      } else {
+        assert.equal(a.sales[0].cash, 150)
+        assert.equal(a.sales[0].total, 650)
+        assert.equal(a.sales[0].txid, tx.id('hex'))
+        assert.equal(a.items[0].stock, menu[0].stock - 2)
+        assert.equal(a.sequence, 1)
+        console.log(
+          'Two devices agree on one receipt, one stock change and the original cash split after network and store reply loss.'
+        )
+      }
     }
     const result = await till.settle(cfg, JSON.parse(JSON.stringify(saved)), 'check', store)
     assert.ok(result)
@@ -271,6 +361,7 @@ async function main() {
     assert.equal(credits, 1)
     console.log('Passed signed pairing, QR invoice, BRC-29 output and lost-response settlement recovery')
   } finally {
+    server?.close()
     global.fetch = original
     if (lab) await (await import('../server/db')).client.end()
   }

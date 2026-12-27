@@ -460,7 +460,7 @@ export function useTill() {
       const state = await api.store(config!)
       if (state.sales.some(x => x.id === ticket.id)) await submit({ type: 'cancel', sale: ticket.id })
     }
-    basket({ ...ticket.action.basket, tab: undefined })
+    basket(ticket.action.basket.payment ? empty() : { ...ticket.action.basket, tab: undefined })
     saveTicket(undefined)
     go('Counter')
   }

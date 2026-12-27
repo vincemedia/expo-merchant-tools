@@ -90,7 +90,15 @@ const line = z.object({
   options,
   tax: rate
 })
+const payment = z
+  .object({
+    locationId: id,
+    paymentId: z.string().uuid().optional(),
+    externalOrderId: z.string().min(1).max(120).optional()
+  })
+  .strict()
 const basket = z.object({
+  payment: payment.optional(),
   note: z.string().max(240).optional(),
   service: z.enum(['Eat in', 'Takeaway']).optional(),
   lines: z.array(line).min(1).max(200),
@@ -408,6 +416,7 @@ export function apply(
     check(shift, 'Open a shift first')
     return shift
   }
+  if ('basket' in a && a.basket.payment) check(a.type === 'checkout', 'Payment requests cannot be held or edited.')
   const stock = (b: Basket, sign: number) => {
     for (const l of b.lines) {
       if (l.id === 'custom') {
@@ -665,7 +674,7 @@ export function apply(
       break
     case 'request':
       if (a.sale) {
-        const sale = s.sales.find(x => x.id === a.sale && x.paid)
+        const sale = s.sales.find(x => x.id === a.sale && x.paid && !x.payment)
         check(
           sale && (admin || sale.user === user) && a.amount + requestedAmount(s, a.sale) <= sale.total,
           'Check the remaining refundable amount'
@@ -678,6 +687,21 @@ export function apply(
       const x = active()
       check(!s.sales.some(y => y.user === user && !y.paid), 'Resolve the existing payment first')
       check(paymentMethods(demo).includes(a.tender), 'Demo tender')
+      if (a.basket.payment) {
+        const { payment: p, lines, tab, tip, discount } = a.basket
+        check(
+          a.tender === 'BSV' &&
+            !a.cash &&
+            !tab &&
+            !tip &&
+            !discount &&
+            lines.length === 1 &&
+            lines[0].id === 'custom' &&
+            lines[0].qty === 1 &&
+            !!p.paymentId === !!p.externalOrderId,
+          'Invalid terminal payment'
+        )
+      }
       consume(a.basket)
       const t = totals(a.basket, s.config)
       if (a.expected)
@@ -722,7 +746,7 @@ export function apply(
         tender: a.tender,
         cash: a.cash,
         paid: !bsv,
-        stage: s.config.kitchen ? ('Preparing' as const) : undefined,
+        stage: s.config.kitchen && !a.basket.payment ? ('Preparing' as const) : undefined,
         quote: a.quote,
         invoice: a.invoice,
         sats: bsv ? sats(t.total - a.cash, a.quote!.rate) : 0
@@ -770,7 +794,7 @@ export function apply(
         sale.paid = true
         sale.txid = a.txid
         sale.at = now
-        receipt(s, sale, now)
+        if (!sale.payment) receipt(s, sale, now)
       }
       metadata.order = sale.id
       detail += ' ' + sale.id

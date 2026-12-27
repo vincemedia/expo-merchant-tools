@@ -1,3 +1,4 @@
+import { transition, waiting } from './payments'
 import { checkRelease, probeRecovery } from './recovery'
 import { eq, lt, sql } from 'drizzle-orm'
 import { hydrate } from './records'
@@ -18,6 +19,7 @@ import { fresh, check, apply, command, sats, type Store } from '../src/pos/store
 const chain = process.env.BSV_NETWORK === 'mainnet' ? 'main' : 'test'
 if (!['mainnet', 'testnet'].includes(process.env.BSV_NETWORK ?? 'testnet')) throw Error('Bad network')
 const body = z.object({
+  location: z.string().optional(),
   owner: z.string(),
   chain: z.string(),
   command: command.optional(),
@@ -39,7 +41,7 @@ export async function service(req: Signed<Rpc>) {
       Number.isSafeInteger(p.time) &&
       Math.abs(now - p.time) < 60000 &&
       /^[0-9a-f]{32}$/.test(p.nonce) &&
-      ['mt.store', 'mt.quote', 'mt.setup'].includes(p.method),
+      ['mt.store', 'mt.quote', 'mt.setup', 'mt.orders'].includes(p.method),
     'Expired or invalid request'
   )
   const b = body.parse(p.body),
@@ -100,6 +102,11 @@ export async function service(req: Signed<Rpc>) {
         .onConflictDoNothing()
     const [row] = await tx.select().from(stores).where(eq(stores.owner, owner)).for('update')
     check(row, 'Owner must configure the store first')
+    if (p.method === 'mt.orders') {
+      const { s } = await hydrate(tx, owner, row.data)
+      check(user === owner || s.staff[user], 'Waiting for cashier approval')
+      return waiting(tx, owner, user, b.location || 'default')
+    }
     if (row.data.revision && !cmd && (p.method === 'mt.quote' || b.since === row.data.revision)) {
       if (user !== owner) {
         const [access] = await tx.execute(
@@ -160,6 +167,7 @@ export async function service(req: Signed<Rpc>) {
           session.network === chain && !session.asset && session.identityKey === owner && session.amount === sale.sats,
           'Wrong payment amount'
         )
+        await transition(tx, owner, sale, 'pending')
         await tx.insert(invoices).values({ invoice: inv.invoice, owner, order: sale.id })
       }
       if (a.type === 'accept') {
@@ -168,8 +176,16 @@ export async function service(req: Signed<Rpc>) {
           receipt && receipt.txid === a.txid && receipt.invoice === sale.invoice && receipt.amount === sale.sats,
           'Invalid receipt'
         )
+        await transition(tx, owner, sale, 'accepted', b.receipt)
         await tx.update(invoices).set({ txid: receipt.txid }).where(eq(invoices.order, sale.id))
       }
+      if (a.type === 'release' || a.type === 'cancel')
+        await transition(
+          tx,
+          owner,
+          s.sales.find(x => x.id === a.sale)!,
+          'cancelled'
+        )
       await data.write(out)
     }
     return data.reply(view(out, user, owner), b.since)

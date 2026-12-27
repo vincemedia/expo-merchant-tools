@@ -21,3 +21,16 @@ END $$;
 CREATE INDEX IF NOT EXISTS shop_sales_time ON shop_sales(owner, ((payload->>'at')::bigint));
 CREATE INDEX IF NOT EXISTS shop_sales_operator ON shop_sales(owner,(payload->>'user'));
 CREATE INDEX IF NOT EXISTS shop_products_code ON shop_items(owner,(payload->>'barcode'));
+
+CREATE TABLE IF NOT EXISTS mt_payments (
+ id uuid PRIMARY KEY, owner text NOT NULL REFERENCES stores(owner) ON DELETE CASCADE,
+ location text NOT NULL, external_id text NOT NULL, payload jsonb NOT NULL,
+ UNIQUE(owner,location,external_id)
+);
+CREATE INDEX IF NOT EXISTS mt_queue ON mt_payments(owner,location,(payload->>'status'));
+CREATE TABLE IF NOT EXISTS mt_events (
+ id uuid PRIMARY KEY, payment_id uuid NOT NULL REFERENCES mt_payments(id) ON DELETE CASCADE,
+ event jsonb NOT NULL, attempts integer NOT NULL DEFAULT 0, delivered timestamptz,
+ due timestamptz NOT NULL DEFAULT now(), error text, history jsonb NOT NULL DEFAULT '[]'
+);
+CREATE INDEX IF NOT EXISTS mt_due ON mt_events(due) WHERE delivered IS NULL;

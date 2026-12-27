@@ -140,7 +140,7 @@ export function receipt(s: Store, sale: Sale, now: number) {
 export function lots(s: Store) {
   const balances = new Map(
     s.sales
-      .filter(x => x.paid && x.tender === 'BSV')
+      .filter(x => x.paid && !x.payment && x.tender === 'BSV')
       .map(x => [x.id, { sale: x, sats: x.sats, basis: x.total - x.cash }])
   )
   for (const e of s.books ?? [])

@@ -2,7 +2,7 @@ import type { Basket, Settings } from './store'
 export function taxBands(b: Basket, c: Settings) {
   const sums = new Map<number, number>()
   for (const l of b.lines) {
-    const rate = l.tax ?? c.tax
+    const rate = b.payment ? 0 : (l.tax ?? c.tax)
     sums.set(rate, (sums.get(rate) || 0) + l.price * l.qty)
   }
   const gross = [...sums.values()].reduce((a, v) => a + v, 0)

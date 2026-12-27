@@ -189,6 +189,14 @@ export function makeClient(
   }
   return {
     info,
+    orders: async (c: Config, location: string) =>
+      (
+        await rpc<{ orders: import('../../packages/payments').Payment[] }>(
+          serviceUrl(c.api) + '/api/store',
+          'mt.orders',
+          { owner: c.owner, chain, location }
+        )
+      ).orders,
     async enableOwner(c: Config, name: string) {
       const current = await info(c.gateway)
       check(current.user === c.owner && current.owner === c.owner && c.user === c.owner, 'Owner wallet required')

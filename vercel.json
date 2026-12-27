@@ -72,5 +72,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/v1/:path*",
+      "destination": "/api/store?mtRoute=:path*"
+    }
   ]
 }

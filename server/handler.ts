@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { paymentApi } from './payments'
 import { ready } from './readiness'
 import { readCommand, BodyTooLarge } from './request'
 import { service, OrderRejected } from './service'
@@ -15,6 +16,10 @@ export default async function handle(req: IncomingMessage & { body?: unknown }, 
     )
   res.setHeader('content-type', 'application/json')
   res.setHeader('cache-control', 'no-store')
+  const url = new URL(req.url || '/api/store', 'http://localhost')
+  if (url.pathname === '/api/store' && url.searchParams.has('mtRoute'))
+    url.pathname = '/api/v1/' + url.searchParams.get('mtRoute')
+  if (url.pathname.startsWith('/api/v1/')) return paymentApi(req, res, url)
   if (req.method === 'HEAD') {
     try {
       await ready()
