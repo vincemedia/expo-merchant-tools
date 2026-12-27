@@ -57,6 +57,10 @@ Start with the [adapter example](../README.md#automate-delivery). Give the conne
 
 **Sales and credits.** A €10.80 sale including 9% tax posts €9.91 of revenue and €0.89 of tax. Crediting its €3.80 flat white reverses €3.49 of revenue and €0.31 of tax. In the same period that leaves €7.00 including €0.58 of tax. A later credit belongs to the later posting period in this starter. Approving a request or returning stock alone changes neither amount.
 
+<img src="images/accounts-credit.png" width="290" alt="The café’s Accounts screen after a €3.80 credit shows €6.42 of revenue and €0.58 of tax.">
+
+Replay the [invoice and credit walkthrough](../qa/books.yaml) with the [device test instructions](../TESTING.md#device-matrix).
+
 **Cash.** Expected drawer equals opening float plus retained cash plus signed movements. A credit settled from the active owner drawer creates one refund movement. The journal posts it once through the credit. Use external clearing for refunds handled elsewhere. Count differences post against the drawer difference role. Opening float is a balance carried into the shift. Cash transfers and petty cash need matching bank or expense records.
 
 **BSV.** Each accepted purchase starts a lot for the BSV portion at its original fiat amount. In **BSV sales**, compare the outstanding units to a matching statement. Record an external conversion against a specific lot, including gross proceeds and a fiat fee. The journal credits the allocated basis, debits net bank proceeds and fees, and records the difference as gain or loss. The final slice consumes all remaining basis. Other wallet activity, BSV-denominated fees, external BSV refunds and loyalty wallet spends need independent reconciliation. These records never broadcast a payment.

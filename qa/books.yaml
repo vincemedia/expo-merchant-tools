@@ -1,0 +1,88 @@
+appId: com.vincemedia.merchanttools
+---
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Open demo café"
+    timeout: 120000
+- tapOn: "Open demo café"
+- assertVisible: "Cappuccino"
+- tapOn: "Cappuccino"
+- tapOn: "Cappuccino"
+- tapOn: "Flat white"
+- tapOn: "View basket"
+- assertVisible: "Review.*10.80"
+- tapOn: "Review.*10.80"
+- assertVisible: "Request BSV"
+- tapOn: "Split with cash"
+- tapOn:
+    id: "input-Cash portion"
+- inputText: "2.80"
+- tapOn: "Done editing"
+- assertVisible: ".*8.00.*"
+- tapOn: "Request BSV"
+- assertVisible: "Finish practice payment"
+- tapOn: "Finish practice payment"
+- assertVisible: ".*Paid.*Cash.*BSV.*"
+- scrollUntilVisible:
+    element: "Create a customer invoice"
+    direction: DOWN
+- tapOn: "Create a customer invoice"
+- scrollUntilVisible:
+    element: "Issue invoice"
+    direction: DOWN
+- tapOn:
+    id: "input-Customer or company"
+- inputText: "Sample buyer"
+- tapOn: "Done editing"
+- tapOn:
+    id: "input-Billing address"
+- inputText: "1 Example Place"
+- tapOn: "Done editing"
+- tapOn: "Issue invoice"
+- assertVisible: "Invoice I-000002.*"
+- scrollUntilVisible:
+    element: "Request a refund"
+    direction: DOWN
+- tapOn: "Request a refund"
+- scrollUntilVisible:
+    element: "Save refund request"
+    direction: DOWN
+- tapOn:
+    id: "input-Amount"
+- inputText: "3.80"
+- tapOn: "Done editing"
+- tapOn:
+    id: "input-Reason"
+- inputText: "Flat white"
+- tapOn: "Done editing"
+- tapOn: "Save refund request"
+- tapOn: "Review request"
+- scrollUntilVisible:
+    element: "Save decision"
+    direction: DOWN
+- tapOn:
+    id: "input-Review note"
+- inputText: "Checked"
+- tapOn: "Done editing"
+- tapOn: "Save decision"
+- tapOn: "Record a credit"
+- scrollUntilVisible:
+    element: "Record credit .*"
+    direction: DOWN
+- assertVisible: "Reduces tax by.*0.31"
+- tapOn:
+    id: "input-Unique credit reference"
+- inputText: "Test001"
+- tapOn: "Done editing"
+- tapOn: "Record credit .*"
+- assertVisible: "Credit note C-000003.*"
+- tapOn: "Back"
+- tapOn: "More"
+- scrollUntilVisible:
+    element: "Accounts"
+    direction: DOWN
+- tapOn: "Accounts"
+- assertVisible: ".*7.00.*"
+- assertVisible: ".*0.58.*"

@@ -109,6 +109,7 @@ Start each row at setup with fresh demo data. Reuse the same café throughout a 
 
 | Maestro files in order | What to check |
 | --- | --- |
+| [Accounts](qa/books.yaml) | Use a fresh demo. Split €10.80, issue a customer invoice, approve a €3.80 refund request and record the external credit. Check €7.00 after credits and €0.58 tax. |
 | [Try the café](qa/demo.yaml) | On an unpaired phone, complete guided BSV checkout, verify the owner handoff, check the report and return from cashier setup with an intact basket. |
 | [First shift](qa/first-shift.yaml) → [handover](qa/handover.yaml) | Cashier setup and recovery form, guide, €10.80 split, two stamps, cash change, €7.80 drawer, variance reason, close and reopen |
 | [Returns](qa/returns.yaml) → [archive](qa/archive.yaml) | Open the café first. Review a €3.80 request, restock once, check the original receipt, hide and restore a product. These can follow handover. |
@@ -123,6 +124,12 @@ Start each row at setup with fresh demo data. Reuse the same café throughout a 
 | [Tablet](qa/tablet.yaml) | Switch catalogue and keypad, add and remove items in the adjacent basket and complete a €7.30 cash sale |
 
 At **restart**, terminate only com.vincemedia.merchanttools on the chosen phone. Reopen the same installation with the same data and finish recovery within the quote window. Never erase the app between pending and recovery. If a quote has expired, review its status and cancel only when unpaid before trying again.
+
+## Accounting regression checks
+
+The [accounting fixtures](qa/books.test.ts) exercise rounding, role mapping, close guards, BSV lot allocation, credit-only periods, safe CSV values and document rendering. [PostgreSQL tests](qa/postgres.test.ts) race two credits, check cashier isolation on full and incremental reads and verify a read-only accounting snapshot. [Screen tests](__tests__/merchantBooks.test.tsx) cover approval, issue controls and export choices.
+
+The accounting build passed 48 domain and service tests with disposable PostgreSQL 16, 49 app tests, TypeScript, the bundled HTTP check and both mobile exports. The [Accounts flow](qa/books.yaml) passed on an isolated iPhone 17 simulator running iOS 26.5 with the development client. It checked the invoice and credit numbers and the [resulting totals](docs/images/accounts-credit.png). File generation and the refusal to overwrite an existing export were checked on a disposable shop. Repeat on the devices and with the accounting import template intended for your deployment.
 
 ## Required before real funds
 
