@@ -1,3 +1,5 @@
+import { sats } from './sats'
+export { sats } from './sats'
 import { totals } from './tax'
 export { totals, taxBands } from './tax'
 import { drawer, bookActions, recordBook, receipt, type BookEvent, saleParts } from './accounting'
@@ -269,8 +271,6 @@ export function eligible(item: Item, l: Basket['lines'][number]) {
   check(!item.serialRequired || !!l.passport?.serial, 'Scan the unique product label')
   check(!item.recall, 'Recalled product. Do not sell.')
 }
-export const sats = (cents: number, rate: number) =>
-  Number((BigInt(cents) * 100000000n + BigInt(rate) - 1n) / BigInt(rate))
 export function money(value: number, currency: string) {
   return new Intl.NumberFormat('en-IE', { style: 'currency', currency }).format(value / 100)
 }

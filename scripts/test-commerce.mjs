@@ -61,3 +61,52 @@ async function openDemo(name) {
   close()
   console.log('Dashboard filters, pagination, refund review and reset passed offline.')
 }
+{
+  const { d, button, click, close } = await openDemo('playground')
+  const label = () => d.body.textContent
+  const event = () => JSON.parse(d.querySelector('pre').textContent)
+  const amount = d.querySelectorAll('input')[1]
+  function change(value) {
+    const w = d.defaultView
+    Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, 'value').set.call(amount, value)
+    amount.dispatchEvent(new w.Event('input', { bubbles: true }))
+  }
+  change('0')
+  await wait(25)
+  assert.ok(button('Create checkout').disabled)
+  change('5,01')
+  await wait(25)
+  await click('GBP')
+  await click('Create checkout')
+  assert.equal(event().payment.amount, 501)
+  assert.equal(event().payment.currency, 'GBP')
+  assert.equal(event().payment.sats, 10020000)
+  await click('Simulate approval')
+  const accepted = event()
+  assert.equal(accepted.type, 'payment.accepted')
+  await click('Replay event')
+  assert.deepEqual(event(), accepted)
+  assert.match(label(), /Orders released · 1/)
+  await click('Start over')
+  await click('Lost reply')
+  await click('Create checkout')
+  await click('Simulate approval')
+  assert.equal(event().type, 'payment.pending')
+  await click('Recover receipt')
+  assert.equal(event().type, 'payment.accepted')
+  await click('Start over')
+  await click('Conflicting transaction')
+  await click('Create checkout')
+  await click('Simulate approval')
+  assert.equal(event().type, 'payment.pending')
+  assert.match(label(), /Orders released · 0/)
+  assert.equal(button('Recover receipt'), undefined)
+  await click('Start over')
+  await click('Create checkout')
+  await click('Cancel order')
+  assert.equal(event().type, 'payment.cancelled')
+  close()
+  console.log(
+    'Offline playground passed amount validation, quotation, cancellation, recovery, conflict and webhook replay.'
+  )
+}

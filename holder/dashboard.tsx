@@ -134,6 +134,7 @@ function DashboardApp() {
             <button onClick={lock}>{demo ? 'Exit demo' : 'Lock'}</button>
           </div>
         )}
+        {!data && <a href="/playground.html">Developer playground</a>}
       </header>
       {!data ? (
         <article className="welcome">

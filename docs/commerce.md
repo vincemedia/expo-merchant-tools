@@ -67,3 +67,9 @@ Open `/dashboard.html` at the store origin. Use **Explore demo café** to practi
 The seven UTC days show accepted payments in the shop currency by acceptance date. Matched net covers only payments with an imported settlement. Searching by order, location, transaction or payment ID filters the list independently of these totals. Open a row for settlement details. The dashboard covers API payments across hosted, terminal and integrated locations. Cash sales and standalone orders stay in the till reports.
 
 The web UI adapts the supplied Commerceo overview, metric cards, weekly chart and order list to Merchant Tools. The pages share the existing React build and use local Nunito fonts. They require no separate admin service or proprietary template assets.
+
+## Developer playground
+
+Open `/playground.html` on a built store or in the local lab. No login is needed. Enter an example order, choose a currency and simulate a successful payment, lost gateway reply, network conflict or cancellation. Replay an accepted event to see why fulfilment must be idempotent. The TypeScript example updates with the order.
+
+The playground runs locally in the browser. It uses the till’s satoshi rounding function and a fixed example rate. Events contain placeholders and cannot pass authentication. Run the lab to exercise real service calls and signature checks with disposable identities.

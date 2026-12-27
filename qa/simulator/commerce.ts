@@ -203,6 +203,12 @@ async function main() {
   console.log('Disposable checkout lab at ' + origin + ' · simulated BSV, no real wallet. Ctrl+C removes the store.')
   if (process.argv.includes('--smoke')) {
     assert.equal((await realFetch(origin + '/api/store', { method: 'HEAD' })).status, 204)
+    for (const asset of ['dashboard.html', 'playground.html', 'commerce.css', 'playground.js', 'dashboard.js']) {
+      const response = await realFetch(origin + '/' + asset)
+      assert.equal(response.status, 200)
+      if (asset.endsWith('.html')) assert.equal(response.headers.get('x-frame-options'), 'DENY')
+      assert.ok((await response.text()).length > 100)
+    }
     const terms = {
       locationId: 'web',
       externalOrderId: 'smoke',

@@ -356,3 +356,32 @@ code {
     margin-top: 12px;
   }
 }
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: stretch;
+}
+.stack label {
+  display: grid;
+  gap: 6px;
+  font-weight: bold;
+}
+.stack pre {
+  font-size: 14px;
+  line-height: 1.55;
+  border-radius: 16px;
+  background: var(--well);
+  padding: 16px;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 420px;
+  overflow: auto;
+}
+.stack [aria-pressed='true']:disabled {
+  opacity: 1;
+}
+.intro h1 {
+  margin: 8px 0;
+}
