@@ -239,6 +239,70 @@ test(
         assert.equal(saved.items.find(i => i.id === item.id)!.stock, 4)
         assert.equal(saved.sales.filter(x => x.lines[0].passport?.serial === '792B7797E3D8').length, 1)
       })
+      await t.test(
+        'lost till with a split payment: only a fresh final gateway check releases stock and cash once',
+        async child => {
+          const { wasReleased } = await import('../src/pos/recovery')
+          const before = await call()
+          const stock = (data: Store) => data.items.find(x => x.id === tea.id)!.stock
+          const id = randomId()
+          const request = await sign(w, { ...inv, invoice: randomId(), subtotal: 7000000, tip: 0 })
+          const pending = await call(
+            { ...checkout, basket: { ...checkout.basket, tip: 100 }, cash: 100, invoice: request.payload.invoice },
+            other,
+            id,
+            { invoice: await sign(w, { ...request.payload, tip: 2000000, subtotal: 5000000 }) }
+          )
+          assert.equal(stock(pending), stock(before) - 1)
+          await assert.rejects(call(a, other), /Resolve the existing payment/)
+          await assert.rejects(call({ type: 'close', count: 0 }, other), /pending payments/)
+          const release: Action = {
+            type: 'release',
+            invoice: request.payload.invoice,
+            sale: id,
+            returned: 100,
+            reason: 'Customer left after cash return'
+          }
+          const relay = async (method = 'sales') => ({
+            recovery: await sign(w, { method, time: Date.now(), nonce: randomId(), version: 1, body: {} } as Rpc)
+          })
+          const commandId = randomId()
+          const send = async () => call(release, w, commandId, await relay())
+          await assert.rejects(call(release, other, commandId, await relay()), /Owner/)
+          await assert.rejects(call(release, w, commandId), /Owner/)
+          process.env.MERCHANT_GATEWAY_URL = 'https://gateway.invalid'
+          await assert.rejects(call(release, w, commandId, await relay('invite')), /request/)
+          let mode = 'open'
+          const original = global.fetch
+          const signed = await sign(w, { ...request.payload, tip: 2000000, subtotal: 5000000 })
+          child.mock.method(global, 'fetch', async (url: string, opts: RequestInit) => {
+            assert.equal(url, 'https://gateway.invalid/rpc')
+            assert.equal(JSON.parse(String(opts.body)).payload.method, 'sales')
+            assert.equal(opts.redirect, 'error')
+            if (mode === 'timeout') throw Error('Connection lost')
+            return Response.json({
+              result:
+                mode === 'missing'
+                  ? []
+                  : [{ request: signed, pending: mode === 'pending', receipt: mode === 'paid' ? receipt : undefined }]
+            })
+          })
+          await assert.rejects(send(), /gateway/)
+          child.mock.method(Date, 'now', () => inv.expires + 91000)
+          for (mode of ['missing', 'pending', 'paid', 'timeout']) await assert.rejects(send())
+          mode = 'expired'
+          await assert.rejects(call({ ...release, returned: 0 }, w, commandId, await relay()), /cash/)
+          const released = await send()
+          assert.equal(stock(released), stock(before))
+          assert.equal(stock(await send()), stock(before))
+          assert.ok(wasReleased(released, id, release.invoice))
+          assert.ok(wasReleased(await call(undefined, other), id, release.invoice))
+          assert.equal(released.audit.filter(x => x.released?.invoice === release.invoice).length, 1)
+          assert.ok(!released.sales.find(x => x.id === id))
+          assert.equal(released.sequence, before.sequence)
+          global.fetch = original
+        }
+      )
       await t.test('a revoked till cannot read new data, poll a known revision or submit another sale', async () => {
         const before = await call(undefined, other)
         const revoked = await call({ type: 'staff', key, name: 'Ella', active: false })

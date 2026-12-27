@@ -72,6 +72,14 @@ export function makeClient(
         chain,
         owner: c.owner,
         command,
+        recovery:
+          command?.action.type === 'release'
+            ? await sign(
+                wallet,
+                { method: 'sales', version: 1, body: {}, nonce: randomId(), time: Date.now() } as Rpc,
+                origin
+              )
+            : undefined,
         invoice: ticket?.invoice,
         receipt: ticket?.receipt,
         since: previous?.revision

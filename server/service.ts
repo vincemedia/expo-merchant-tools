@@ -1,3 +1,4 @@
+import { checkRelease } from './recovery'
 import { eq, lt, sql } from 'drizzle-orm'
 import { hydrate } from './records'
 import { prices } from './rates'
@@ -22,6 +23,7 @@ const body = z.object({
   command: command.optional(),
   since: z.string().max(80).optional(),
   invoice: z.custom<Signed<MerchantRequest>>().optional(),
+  recovery: z.custom<Signed<Rpc>>().optional(),
   receipt: z.custom<Signed<Receipt>>().optional()
 })
 // Only this domain rejection (inside the locked transaction, before writes)
@@ -46,6 +48,11 @@ export async function service(req: Signed<Rpc>) {
     a = cmd?.action
   // Verify signed evidence before asking the broadcaster. Keep network I/O
   // outside the store lock. An already committed retry must work in an outage.
+  let release: Awaited<ReturnType<typeof checkRelease>> | undefined
+  if (a?.type === 'release') {
+    check(p.method === 'mt.store' && user === owner && b.recovery, 'Owner recovery request required')
+    release = await checkRelease(owner, chain, b.recovery, a.invoice)
+  }
   let receipt: Receipt | undefined
   if (p.method === 'mt.store' && a?.type === 'accept') {
     receipt = await verify(b.receipt!, owner)
@@ -100,6 +107,17 @@ export async function service(req: Signed<Rpc>) {
     if (!cmd && b.since && b.since === s.revision) return { unchanged: true }
     let out = s
     if (cmd && a && !s.audit.some(x => x.id === cmd.id)) {
+      if (a.type === 'release') {
+        const sale = s.sales.find(x => x.id === a.sale)
+        check(
+          release &&
+            sale &&
+            sale.sats === release.sats &&
+            sale.user === release.user &&
+            sale.invoice === release.invoice,
+          'Check the original invoice.'
+        )
+      }
       try {
         out = apply(s, owner, user, cmd, now)
       } catch (e) {
@@ -167,6 +185,9 @@ function view(s: Store, user: string, owner: string): Store {
     ...s,
     staff: { [user]: s.staff[user] },
     audit: [],
+    releases: s.audit.flatMap(e =>
+      e.order && e.released?.user === user ? [{ order: e.order, invoice: e.released.invoice }] : []
+    ),
     books: [],
     kitchen: s.sales
       .filter(x => x.user !== user && x.paid && x.stage && x.stage !== 'Collected')

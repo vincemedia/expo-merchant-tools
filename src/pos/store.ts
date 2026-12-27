@@ -140,6 +140,7 @@ const event = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('accept'), sale: id, txid: z.string().regex(/^[a-f0-9]{64}$/) }),
   z.object({ type: z.literal('cancel'), sale: id }),
+  z.object({ type: z.literal('release'), sale: id, invoice: id, returned: amount, reason: name }),
   z.object({
     type: z.literal('program'),
     reward: id,
@@ -275,9 +276,11 @@ export type Store = {
     before?: number
     after?: number
     movement?: string
+    released?: { user: string; invoice: string; cash: number }
     order?: string
     discount?: number
   }[]
+  releases?: { order: string; invoice: string }[]
   // Amounts reserved by another operator on this cashier's own receipts.
   otherRefunds?: Record<string, number>
   requests: {
@@ -655,6 +658,27 @@ export function apply(
       sale.parts = saleParts(sale, s.items)
       if (sale.paid) receipt(s, sale, now)
       s.sales.unshift(sale)
+      break
+    }
+    case 'release': {
+      manager()
+      const sale = s.sales.find(x => x.id === a.sale)
+      check(
+        sale && sale.tender === 'BSV' && !sale.paid && sale.invoice === a.invoice,
+        'Check the original unpaid invoice.'
+      )
+      check(a.returned === sale.cash, 'Check that all cash has been returned.')
+      stock(sale, 1)
+      s.sales = s.sales.filter(y => y.id !== sale.id)
+      metadata.order = sale.id
+      metadata.released = { user: sale.user, invoice: a.invoice, cash: sale.cash }
+      detail =
+        'Released unpaid #' +
+        sale.id.slice(-6) +
+        ' · cash returned ' +
+        money(sale.cash, sale.config.currency) +
+        ' · ' +
+        a.reason
       break
     }
     case 'cancel':
