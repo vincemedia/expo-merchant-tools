@@ -24,6 +24,7 @@ it('clamps a menu to the usable viewport in a sheet or landscape split view', ()
     maxHeight: 344
   })
   expect(menuBounds({ ...anchor, y: 60 }, { ...screen, height: 155 }, safe, 420)).toMatchObject({
-    top: 32, maxHeight:81
+    top: 32,
+    maxHeight: 81
   })
 })

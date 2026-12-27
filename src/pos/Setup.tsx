@@ -9,7 +9,7 @@ import { createNewWallet } from '@bsv/expo-wallet-toolbox/core/recovery/createWa
 import { restoreWallet } from '@bsv/expo-wallet-toolbox/core/recovery/restoreWallet'
 import { classifyImportInput } from '@bsv/expo-wallet-toolbox/core/recovery/secret'
 import { serviceUrl } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
-import { Store as Shop, Coffee, ScanLine, UserPlus } from 'lucide-react-native'
+import { Store as Shop, LockKeyhole, Coffee, ScanLine, UserPlus } from 'lucide-react-native'
 import { PayQr } from '../ui/PayQr'
 import { B, Box, T, Row, Page, Field, Pick, Seg, useColors, Disclosure } from './ui'
 import { fresh, defaults, check, parseAmount, type Settings } from './store'
@@ -136,7 +136,15 @@ export function Setup({ t }: { t: Till }) {
     </>
   )
   return (
-    <Page key={mode} style={{ paddingTop: mode ? 12 : 22, maxWidth: 560, gap: 14 }}>
+    <Page
+      key={mode}
+      style={{
+        paddingTop: mode ? 12 : 22,
+        maxWidth: 560,
+        gap: 14,
+        ...(!mode && { flexGrow: 1, justifyContent: 'center' })
+      }}
+    >
       {!mode && (
         <Image
           accessible={false}
@@ -169,12 +177,13 @@ export function Setup({ t }: { t: Till }) {
               />
             ) : (
               <B
+                icon={LockKeyhole}
                 label={walletBuilt ? 'Unlock ' + stored.name : 'Opening wallet…'}
                 disabled={busy || !walletBuilt}
                 on={() => void run(() => connect(stored))}
               />
             ))}
-          <Box style={{ backgroundColor: c.wash, padding: 20 }}>
+          <Box style={{ backgroundColor: stored ? c.card : c.wash, padding: 20 }}>
             <Row>
               <Coffee size={24} color={c.accentText} />
               <T bold size={21}>
@@ -182,7 +191,7 @@ export function Setup({ t }: { t: Till }) {
               </T>
             </Row>
             <T>{copy('demoHint')}</T>
-            <B label={copy('demoShop')} disabled={busy} on={() => void run(() => connect())} />
+            <B soft={!!stored} label={copy('demoShop')} disabled={busy} on={() => void run(() => connect())} />
           </Box>
           <Box style={{ padding: 20 }}>
             {stored ? (

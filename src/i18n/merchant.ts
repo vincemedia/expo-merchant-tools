@@ -2,6 +2,12 @@ import i18n from 'i18next'
 
 // The counter has its own vocabulary. Keep it separate from consumer wallet actions.
 const english = {
+  heldLabel: 'Held',
+  optionalTip: 'Add a tip?',
+  noGratuity: 'No tip',
+  totalWithoutTip: 'Order total',
+  exactCash: 'Exact cash',
+  tipAdded: 'Tip added',
   setupCounter: 'Find a tool',
   toolsHint: 'Search tools, e.g. refunds or stock',
   noTools: 'No matching tools',

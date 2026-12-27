@@ -1,9 +1,30 @@
 import React, { useEffect, useState } from 'react'
-import { View, BackHandler, ActivityIndicator, KeyboardAvoidingView, Platform, AppState } from 'react-native'
+import {
+  View,
+  Image,
+  useWindowDimensions,
+  BackHandler,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  AppState
+} from 'react-native'
+import { backPage } from '../src/pos/navigation'
+import { copy } from '../src/i18n/merchant'
 import { useAppearance } from '../src/pos/Appearance'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { StatusBar } from 'expo-status-bar'
-import { House, Store, ReceiptText, LayoutGrid, Bookmark, ArrowLeft, RefreshCw } from 'lucide-react-native'
+import {
+  CircleAlert,
+  X,
+  House,
+  Store,
+  ReceiptText,
+  LayoutGrid,
+  Bookmark,
+  ArrowLeft,
+  RefreshCw
+} from 'lucide-react-native'
 import { useColors, dark, Row, T, B } from '../src/pos/ui'
 import { useTill, type PageName } from '../src/pos/useTill'
 import { chain } from '../src/pos/gateway'
@@ -37,20 +58,14 @@ export default function Merchant() {
     Treasury: 'BSV sales',
     Audit: 'Activity'
   }
-  const back = () =>
-    go(
-      page === 'Checkout'
-        ? 'Basket'
-        : page === 'Receipt'
-          ? 'Sales'
-          : ['Tabs', 'Basket'].includes(page)
-            ? 'Counter'
-            : 'More'
-    )
+  const { width, height, fontScale } = useWindowDimensions()
+  const back = () => go(backPage(page, t.from, width >= 760))
+  const short = height < 500
+  const showBrand = !!s.config.logo && width >= 520 && page === 'Counter'
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (!config || isRoot) return false
-      if (!t.ticket && !t.job) back()
+      if (!t.ticket && !t.job && !t.busy) back()
       return true
     })
     return () => sub.remove()
@@ -70,26 +85,60 @@ export default function Merchant() {
       <StatusBar style={c === dark ? 'light' : 'dark'} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         {config && (
-          <Row style={{ paddingHorizontal: 14, paddingVertical: 9 }}>
+          <Row style={{ paddingHorizontal: 14, paddingVertical: short ? 2 : 9, gap: width < 370 ? 4 : 10 }}>
             {!isRoot && !t.ticket && !t.job && (
-              <B soft label="Back" on={back}>
+              <B soft disabled={t.busy} label="Back" on={back}>
                 <ArrowLeft color={c.ink} size={21} />
               </B>
             )}
+            {showBrand && (
+              <Image
+                accessible={false}
+                source={{ uri: s.config.logo }}
+                style={{ width: 44, height: 44, borderRadius: 14 }}
+              />
+            )}
             <View style={{ flex: 1 }}>
-              <T heading size={page === 'Counter' ? 20 : 24} bold lines={1}>
+              <T
+                heading
+                size={page === 'Counter' ? 20 : 24}
+                bold
+                lines={!short && (width < 380 || fontScale > 1.15) ? 2 : 1}
+              >
                 {page === 'Counter' ? s.config.name : (title[page] ?? page)}
               </T>
-              <T muted size={13}>
+              <T muted size={13} lines={1}>
                 {t.demo ? 'Demo café' : chain === 'main' ? 'Mainnet' : 'Testnet'} · {t.owner ? 'Owner' : config.name}
               </T>
             </View>
             {['Counter', 'Basket', 'Checkout'].includes(page) && !t.job && !t.ticket && (
               <SaleHelp demo={t.demo} start={guided ? undefined : () => guide(true)} />
             )}
-            {page === 'Counter' && <B label={'Held ' + s.tabs.length} icon={Bookmark} soft on={() => go('Tabs')} />}
+            {page === 'Counter' && (
+              <B label={'Held ' + s.tabs.length} soft on={() => go('Tabs')} style={{ gap: 6, paddingHorizontal: 10 }}>
+                <Bookmark color={c.ink} size={19} />
+                {width >= 370 && fontScale <= 1.2 && (
+                  <T bold size={15}>
+                    {copy('heldLabel')}
+                  </T>
+                )}
+                <View
+                  style={{
+                    backgroundColor: s.tabs.length ? c.gold : c.card,
+                    borderRadius: 14,
+                    minWidth: 24,
+                    paddingHorizontal: 5,
+                    paddingVertical: 2
+                  }}
+                >
+                  <T center size={14} bold color={s.tabs.length ? c.onGold : c.muted}>
+                    {s.tabs.length}
+                  </T>
+                </View>
+              </B>
+            )}
             {t.busy ? (
-              <ActivityIndicator />
+              <ActivityIndicator color={c.accentText} />
             ) : (
               !t.demo &&
               !pay && (
@@ -112,12 +161,20 @@ export default function Merchant() {
           />
         )}
         {!!t.error && (
-          <View accessibilityRole="alert" accessibilityLiveRegion="assertive">
-            <B label={'Dismiss error · ' + t.error.slice(0, 240)} quiet on={() => t.fail('')}>
-              <T color={c.red} size={14}>
+          <View
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+            style={{ marginHorizontal: 14, marginBottom: 8, backgroundColor: c.red + '12', borderRadius: 18 }}
+          >
+            <Row style={{ paddingLeft: 14, paddingRight: 4, gap: 8 }}>
+              <CircleAlert color={c.red} size={20} />
+              <T bold style={{ flex: 1, paddingVertical: 10 }} size={14}>
                 {t.error.slice(0, 240)}
               </T>
-            </B>
+              <B label={copy('dismissError')} quiet on={() => t.fail('')}>
+                <X color={c.ink} size={19} />
+              </B>
+            </Row>
           </View>
         )}
         {!config ? (
@@ -132,14 +189,28 @@ export default function Merchant() {
           <Office key={page} t={t} theme={theme} setTheme={setTheme} />
         )}
         {config && isRoot && !t.job && !t.ticket && (
-          <Row style={{ paddingTop: 6, backgroundColor: c.card, gap: 0 }}>
+          <Row
+            style={{
+              paddingTop: short ? 0 : 4,
+              backgroundColor: c.card,
+              gap: 0,
+              borderTopWidth: 1,
+              borderColor: c.edge
+            }}
+          >
             {nav.map(([v, Icon]) => (
               <B
                 key={v}
                 label={v}
                 selected={v === page}
                 quiet
-                style={{ flex: 1, paddingHorizontal: 2, paddingVertical: 5, flexDirection: 'column', gap: 3 }}
+                style={{
+                  flex: 1,
+                  paddingHorizontal: 2,
+                  paddingVertical: 5,
+                  flexDirection: short || width >= 760 ? 'row' : 'column',
+                  gap: short || width >= 760 ? 8 : 3
+                }}
                 on={() => go(v === 'Counter' && !t.shift ? 'Shift' : v)}
               >
                 <View

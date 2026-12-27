@@ -2,7 +2,7 @@ import { copy } from '../i18n/merchant'
 import React from 'react'
 import { Image, Modal, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { B, Row, T, useColors } from './ui'
+import { B, Box, Row, T, useColors } from './ui'
 import { adjustmentAmount } from './checkout'
 import { lineName, money, totals } from './store'
 import type { Till } from './useTill'
@@ -11,6 +11,9 @@ export function Guest({ t, close }: { t: Till; close: () => void }) {
     { b, s, basket } = t,
     summary = totals(b, s.config),
     m = (n: number) => money(n, s.config.currency)
+  const options = [0, 5, 10, 15]
+    .map(percent => ({ percent, amount: adjustmentAmount(summary.gross, b.discount, 'Tip', percent) }))
+    .filter((option, i, all) => all.findIndex(x => x.amount === option.amount) === i)
   return (
     <Modal visible animationType="fade" onRequestClose={close}>
       <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
@@ -20,7 +23,7 @@ export function Guest({ t, close }: { t: Till; close: () => void }) {
             width: '100%',
             alignSelf: 'center',
             padding: 24,
-            gap: 20,
+            gap: 14,
             flexGrow: 1,
             justifyContent: 'center'
           }}
@@ -39,41 +42,62 @@ export function Guest({ t, close }: { t: Till; close: () => void }) {
               Practice order
             </T>
           )}
-          {b.lines.map((l, i) => (
-            <Row key={i}>
-              <T style={{ flex: 1 }} size={19}>
-                {l.qty} × {lineName(l)}
+          <Box>
+            {b.lines.map((l, i) => (
+              <Row key={i}>
+                <T style={{ flex: 1 }} size={19}>
+                  {l.qty} × {lineName(l)}
+                </T>
+                <T bold size={19}>
+                  {m(l.price * l.qty)}
+                </T>
+              </Row>
+            ))}
+            {!!b.discount && <T center>{'Discount −' + m(b.discount)}</T>}
+            <T muted center>
+              {(s.config.included ? 'Tax included · ' : 'Tax added · ') + m(summary.tax)}
+            </T>
+          </Box>
+          {(options.length > 1 || b.tip > 0) && (
+            <Box>
+              <T size={21} bold center>
+                {copy('optionalTip')}
               </T>
-              <T bold size={19}>
-                {m(l.price * l.qty)}
-              </T>
-            </Row>
-          ))}
-          {!!b.discount && <T center>{'Discount −' + m(b.discount)}</T>}
-          <T muted center>
-            {(s.config.included ? 'Tax included · ' : 'Tax added · ') + m(summary.tax)}
-          </T>
-          <T size={48} bold center>
-            {m(summary.total)}
-          </T>
-          <T bold center>
-            {'Tip · ' + m(b.tip)}
-          </T>
-          <Row style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
-            {[0, 5, 10, 15].map(p => {
-              const tip = adjustmentAmount(summary.gross, b.discount, 'Tip', p)
-              return (
-                <B
-                  key={p}
-                  label={p ? p + '%' : 'No tip'}
-                  selected={b.tip === tip}
-                  soft={b.tip !== tip}
-                  disabled={summary.total - b.tip + tip > 100000000}
-                  on={() => basket({ ...b, tip })}
-                />
-              )
-            })}
-          </Row>
+              <Row style={{ flexWrap: 'wrap', gap: 10 }}>
+                {options.map(({ percent: p, amount: tip }) => {
+                  const selected = tip === b.tip
+                  const label = p ? p + '%' : copy('noGratuity')
+                  return (
+                    <B
+                      key={p}
+                      label={label}
+                      hint={m(tip)}
+                      soft={!selected}
+                      selected={selected}
+                      style={{ flexGrow: 1, flexBasis: '45%', flexDirection: 'column', gap: 2, borderRadius: 20 }}
+                      disabled={summary.total - b.tip + tip > 100000000}
+                      on={() => basket({ ...b, tip })}
+                    >
+                      <T bold color={selected ? c.onGold : c.ink} size={18}>
+                        {label}
+                      </T>
+                      <T size={15} color={selected ? c.onGold : c.muted}>
+                        {m(tip)}
+                      </T>
+                    </B>
+                  )
+                })}
+              </Row>
+            </Box>
+          )}
+          <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>
+            <T center muted>
+              {b.tip ? copy('tipAdded') + ' · ' + m(b.tip) : copy('totalWithoutTip')}
+            </T>
+            <T size={42} bold center>
+              {m(summary.total)}
+            </T>
+          </View>
           <B label={copy('posBackToCashier')} on={close} />
         </ScrollView>
       </SafeAreaView>

@@ -77,12 +77,13 @@ export function Box({ children, style }: Kids) {
   )
 }
 const FormScroll = createContext<React.RefObject<ScrollView | null> | null>(null)
-export function Page({ children, style }: Kids) {
+export function Page({ children, style, fit }: Kids & { fit?: boolean }) {
   const scroll = useRef<ScrollView>(null)
   return (
     <FormScroll.Provider value={scroll}>
       <ScrollView
         ref={scroll}
+        style={fit ? { flexGrow: 0 } : undefined}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[

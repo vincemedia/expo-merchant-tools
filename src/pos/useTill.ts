@@ -41,6 +41,7 @@ export function useTill() {
     [s, S] = React.useState<Store>(fresh(undefined, true)),
     [b, B] = React.useState(empty),
     [page, P] = React.useState<PageName>('Counter'),
+    [from, setFrom] = React.useState<PageName>('Counter'),
     [sale, R] = React.useState(''),
     [bsvReady, ready] = React.useState(false),
     [busy, L] = React.useState(false),
@@ -129,6 +130,7 @@ export function useTill() {
     }
   }
   function go(p: PageName) {
+    if (p !== page) setFrom(page)
     if (p === 'Counter') R('')
     E('')
     P(p)
@@ -407,6 +409,7 @@ export function useTill() {
     s,
     b,
     page,
+    from,
     sale,
     config,
     remember: (cfg: Config) => save('connection.' + chain, cfg),

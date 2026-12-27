@@ -616,6 +616,18 @@ export function Payment({ t }: { t: Till }) {
     !amounts ||
     !validTender(total, cash, cashOnly, split) ||
     (method === 'BSV' && (!valid || !t.bsvReady))
+  const customerView = !free && (
+    <B
+      soft
+      icon={Monitor}
+      label={copy('posCustomerView')}
+      on={() => {
+        V('')
+        setSplit(false)
+        display(true)
+      }}
+    />
+  )
   const amountHeader = (
     <View style={{ alignItems: 'center', gap: 2 }}>
       <T muted size={15}>
@@ -637,11 +649,12 @@ export function Payment({ t }: { t: Till }) {
               {copy('orderSummary')} · {count}
             </T>
             {lines}
+            {customerView}
           </Page>
         </View>
       )}
       <View style={{ flex: wide ? 1.24 : 1 }}>
-        <Page style={{ paddingBottom: 18, gap: 12 }}>
+        <Page fit={wide} style={{ paddingBottom: wide ? 10 : 18, gap: 12 }}>
           {!wide && amountHeader}
           {localCash && (free || !!b.tab || b.lines.some(l => l.passport)) && (
             <T>Reconnect for free, held or serialised orders.</T>
@@ -820,18 +833,7 @@ export function Payment({ t }: { t: Till }) {
                 ))}
             </Box>
           )}
-          {!free && (
-            <B
-              soft
-              icon={Monitor}
-              label={copy('posCustomerView')}
-              on={() => {
-                V('')
-                setSplit(false)
-                display(true)
-              }}
-            />
-          )}
+          {!wide && customerView}
           {guest && <Guest t={t} close={() => display(false)} />}
           {!wide && <Disclosure label={copy('orderSummary') + ' · ' + count}>{lines}</Disclosure>}
         </Page>
@@ -844,16 +846,24 @@ export function Payment({ t }: { t: Till }) {
             paddingHorizontal: 16,
             paddingVertical: 10,
             backgroundColor: c.card,
-            borderTopWidth: 1,
-            borderColor: c.edge
+            borderTopWidth: wide ? 0 : 1,
+            borderColor: c.edge,
+            ...(wide && {
+              width: 'auto',
+              alignSelf: 'stretch',
+              marginHorizontal: 16,
+              borderRadius: 24,
+              marginBottom: 12,
+              paddingVertical: 16
+            })
           }}
         >
           {amounts && !free && cashOnly && (
             <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
-              <T bold>{copy(due ? 'dueCash' : 'showChange')}</T>
+              <T bold>{copy(due ? 'dueCash' : change ? 'showChange' : 'exactCash')}</T>
               <View accessibilityLiveRegion="polite">
                 <T size={24} bold color={due ? (cash ? c.red : c.ink) : c.green}>
-                  {m(due || change)}
+                  {m(due || change || total)}
                 </T>
               </View>
             </Row>
