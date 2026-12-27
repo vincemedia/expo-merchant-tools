@@ -4,7 +4,7 @@
 
 # Merchant Tools
 
-**Accept Bitcoin SV (BSV) at your existing checkout or build your own mobile till.**
+**Accept Bitcoin SV (BSV) in an online shop, at an existing checkout or on your own mobile till.**
 
 [![Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-18794e?style=flat-square)](LICENSE)
 [![Expo 57](https://img.shields.io/badge/Expo-57-161619?style=flat-square&logo=expo)](package.json)
@@ -21,10 +21,18 @@
 
 **Who it’s for** — Developers and POS integrators helping merchants extend their existing systems or build a branded till for owners and cashiers.
 
-**How** — [Send an order from your POS](#connect-an-existing-pos) and receive a signed payment event, or [fork the app](#customise-the-app) and [export its sales journal](#connect-an-accounting-system). Both use a self-hosted store built with Node, Drizzle and PostgreSQL.
+**How** — [Add hosted checkout](docs/commerce.md), [send an order from your POS](#connect-an-existing-pos) and receive a signed payment event, or [fork the app](#customise-the-app) and [export its sales journal](#connect-an-accounting-system). These paths use a self-hosted store built with Node, Drizzle and PostgreSQL.
 
 > [!IMPORTANT]
 > **Pilot limitations** — Live tills support cash, BSV and splits between the two. BSV is the only supported cryptocurrency and requires a separate merchant gateway. An owner can run a cash-only till without it. Card payments are simulated. The app records refund and withdrawal requests but sends no payouts. [Adapt tax and accounting rules to your market](docs/accounting.md#adapting-a-fork-to-a-market) and [review the go-live checks](#before-taking-real-payments).
+
+## Sell online
+
+Your shop keeps its cart, tax rules, stock and order history. A customer approves a signed invoice in their BSV wallet. The service checks the gateway receipt and the transaction on the network, then sends a signed webhook. The till can stay closed.
+
+- **WooCommerce** — [Install the gateway](docs/woocommerce.md) for classic or Blocks checkout. The guide covers the upstream BSV review, setup, retries and migration.
+- **Custom storefront** — [Embed the button](docs/commerce.md#embed-the-storefront-button) and adapt the [server-side cart and order checks](examples/storefront.ts). Price orders on the server. Release an order only after checking the event against your saved payment.
+- **Back office** — [Review payments in the dashboard](docs/commerce.md#merchant-dashboard), [match settlement statements](docs/commerce.md#match-settlement-proceeds) and [sign refund decisions](docs/commerce.md#owner-approved-returns). The adapter reads your provider’s records. Conversion, payouts and actual reimbursements stay with your existing systems.
 
 ## Choose a till mode
 
@@ -58,6 +66,21 @@ git clone https://github.com/vincemedia/expo-merchant-tools.git
 cd expo-merchant-tools
 npm ci
 ```
+
+### Try an online order
+
+With Docker running, start the disposable shop and simulated gateway.
+
+```sh
+npm run dev:commerce
+```
+
+Open [the local shop](http://127.0.0.1:3377), create an order and simulate approval. Check for an accepted payment. The lab uses PostgreSQL, disposable identities and signed test receipts. It never broadcasts. Stop it with Ctrl+C to remove the database.
+
+- [Developer playground](http://127.0.0.1:3377/playground.html) — change the amount, lose a reply, simulate conflicting transactions and replay an event. Copy the generated TypeScript into your backend.
+- [Merchant dashboard](http://127.0.0.1:3377/dashboard.html) — choose **Explore demo café** to search orders and review a partial refund. This sample dataset is independent of the lab order.
+
+The playground and dashboard demo run entirely in the browser. The service build includes both pages at the same paths. Only the local lab exposes simulation routes. Follow the [online checkout guide](docs/commerce.md) for a connected gateway, the dedicated cashier identity, webhook delivery and recovery jobs.
 
 ### Run the developer sandbox
 
@@ -331,7 +354,10 @@ See [the environment template](.env.example). Export server variables in the pro
 | `BSV_NETWORK` | Mobile build and service | testnet by default, mainnet for the explicit pilot. Use separate deployments and databases. |
 | `DATABASE_URL` | Service only | PostgreSQL connection. Use a pooled TLS URL for Vercel. |
 | `MERCHANT_ID` | Service only | Public identity key of the authorised merchant, 66 hex characters. |
-| `MERCHANT_GATEWAY_URL` | Service only | Pin the reference gateway’s HTTPS root for [owner recovery](docs/pilot-operations.md#recover-a-shift). Without it, recording signed receipts still works but releasing an expired order on a replacement till is disabled. |
+| `MERCHANT_GATEWAY_URL` | Service only | Required by hosted checkout. Pin the reference gateway’s HTTPS root for [owner recovery](docs/pilot-operations.md#recover-a-shift). Without it, recording signed receipts still works but releasing an expired order on a replacement till is disabled. |
+| `CHECKOUT_ORIGIN`, `CHECKOUT_RETURN_ORIGINS` | Hosted checkout | Public service origin and allowed shop origins. See [server setup](docs/commerce.md). |
+| `CHECKOUT_SECRET`, `CHECKOUT_CASHIER_KEY` | Hosted checkout | Independent link secret and an unfunded cashier signing key. Keep both in server secret storage. |
+| `SETTLEMENT_ORIGIN`, `SETTLEMENT_TOKEN` | Sync job | Optional provider adapter and read-only credential. |
 | `EXPO_PUBLIC_MERCHANT_GATEWAY_URL` | Mobile build | Optional default HTTPS gateway root for owner setup. Match the service setting. |
 | `BSV_BROADCASTER_URL` | Service only | Optional HTTPS root of the BSV Broadcaster tracking gateway payments. Omit the trailing `/tx`. Defaults to the public instance for the chosen network. |
 | `SECOND_RATE_URL` | Service only | Optional independent feed with the same format as RATE_URL. A second host is required and prices must agree within 2%. |
@@ -355,7 +381,7 @@ For integrated checkout, also configure [location credentials, assigned till ide
 
 ## Verify a change
 
-Run `npm run typecheck` and `npm test` from the root. Without `TEST_DATABASE_URL`, database tests are skipped. To test the packaged endpoint, run the [local database and bundle commands](#run-the-shared-service-locally).
+Run `npm run typecheck` and `npm test` from the root. For online checkout, run `npm run test:commerce` and `npm run dev:commerce -- --smoke`. Build and test the WordPress ZIP with `npm run woo:pack` and run `bash scripts/woo-test.sh` for the isolated WooCommerce integration test. Without `TEST_DATABASE_URL`, database tests are skipped. To test the packaged endpoint, run the [local database and bundle commands](#run-the-shared-service-locally).
 
 | If you changed | Check |
 | --- | --- |
@@ -378,7 +404,7 @@ The [QA record](TESTING.md) includes native build commands, gateway and Desktop 
 
 ## Trust model
 
-**Who holds the funds?** Customers approve purchases in their wallets. The merchant gateway controls the receiving wallet. The shared store holds no payment keys. It controls stock, prices, permissions, quotes and reporting, so protect the database and the account deploying it. Refunds and withdrawals only create requests.
+**Who holds the funds?** Customers approve purchases in their wallets. The merchant gateway controls the receiving wallet. Hosted checkout gives the shared service a dedicated unfunded cashier identity to issue invoices and submit customer responses. It retains pending signed payment data for recovery. Protect the service, database, backups and publishing account. Never supply the merchant receiving key. Refund approvals and withdrawal requests send no money.
 
 **When is BSV accepted?** The gateway verifies the BRC-29 output and transaction ancestry. The store checks the signed receipt against the reserved sale, then checks the exact transaction ID with BSV Broadcaster. It requires `SEEN_ON_NETWORK` or later and no reported competing transaction. A successful submission or `ACCEPTED_BY_NETWORK` alone leaves payment pending. This zero-confirmation policy trusts the gateway, broadcaster and network's first-seen behaviour. It does not cover miner collusion.
 
@@ -422,5 +448,7 @@ For loyalty, choose a stocked reward and fund the separate, limited issuer walle
 ## Licence
 
 Merchant Tools is open source under the [Apache License 2.0](LICENSE). It builds on Bitcoin SV Wallet. See [NOTICE](NOTICE) for attribution and [PATENTS](PATENTS) for the accompanying patent statement.
+
+The [WooCommerce plugin](integrations/woocommerce/merchant-tools-bsv) is distributed separately under [GPL-2.0-or-later](integrations/woocommerce/merchant-tools-bsv/COPYING). See its [upstream attribution](integrations/woocommerce/merchant-tools-bsv/readme.txt).
 
 [Back to the top](#merchant-tools)

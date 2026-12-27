@@ -3,3 +3,7 @@ Derived from the following Apache-2.0 project
 
 bitcoin-sv-wallet
 Copyright 2026 BSV Association
+
+The separate Merchant Tools BSV for WooCommerce plugin adapts BSVanon
+SendBSV 6.1.1 under GPL-2.0-or-later. See the plugin's readme.txt and
+COPYING in integrations/woocommerce/merchant-tools-bsv.
