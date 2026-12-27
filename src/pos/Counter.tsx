@@ -167,7 +167,17 @@ export function Counter({ t }: { t: Till }) {
   function showKeypad() {
     Keyboard.dismiss()
     mode('Keypad')
+    if (only) go('Counter')
   }
+  const hasCatalogue = s.items.length > 0
+  const basketHint =
+    !only && tab === 'Keypad'
+      ? 'keypadHint'
+      : !hasCatalogue || (!only && !items.length)
+        ? 'manualPriceHint'
+        : 'firstOrderHint'
+  // On an unconfigured tablet, keep the first product prompt and the keypad in one column.
+  const showBasket = only || (wide && (hasCatalogue || count > 0))
   const list = (
     <View
       style={{ flex: 1, gap: 14, padding: 16, ...(wide && !only && { backgroundColor: c.well, borderRadius: 26 }) }}
@@ -189,9 +199,9 @@ export function Counter({ t }: { t: Till }) {
             <EmptyState
               scene="basket"
               title={copy('firstOrder')}
-              hint={copy(!only && tab === 'Keypad' ? 'keypadHint' : 'firstOrderHint')}
+              hint={copy(basketHint)}
               action={
-                only || tab === 'Keypad'
+                hasCatalogue && (only || tab === 'Keypad')
                   ? { label: copy('browse'), icon: Store, on: browse }
                   : { label: copy('enterPrice'), icon: Calculator, on: showKeypad }
               }
@@ -261,7 +271,15 @@ export function Counter({ t }: { t: Till }) {
   const cols = wide && width >= 1180 ? 4 : wide && width >= 900 ? 3 : 2
   const keypadValue = Number(keypad)
   const catalogue = (
-    <View style={{ flex: 1, gap: 10, paddingHorizontal: 16, paddingBottom: 12 }}>
+    <View
+      style={{
+        flex: 1,
+        gap: 10,
+        paddingHorizontal: 16,
+        paddingBottom: 12,
+        ...(!showBasket && wide && { maxWidth: 600, marginHorizontal: 'auto' })
+      }}
+    >
       <Seg values={['Items', 'Keypad']} value={tab} set={mode} />
       {tab === 'Keypad' ? (
         <ScrollView contentContainerStyle={{ flexGrow: 1, gap: 12 }}>
@@ -340,9 +358,9 @@ export function Counter({ t }: { t: Till }) {
                     key={x}
                     quiet
                     label={x}
-                    selected={!query && cat === x}
+                    selected={cat === x}
                     style={{
-                      backgroundColor: !query && x === cat ? c.primary : c.well,
+                      backgroundColor: x === cat ? c.primary : c.well,
                       minHeight: 44,
                       paddingHorizontal: 16
                     }}
@@ -351,7 +369,7 @@ export function Counter({ t }: { t: Till }) {
                       search('')
                     }}
                   >
-                    <T bold size={14} color={!query && cat === x ? c.inverse : c.muted}>
+                    <T bold size={14} color={cat === x ? c.inverse : c.muted}>
                       {x}
                     </T>
                   </B>
@@ -497,7 +515,7 @@ export function Counter({ t }: { t: Till }) {
   return (
     <View style={{ flex: 1, flexDirection: 'row' }}>
       {!only && catalogue}
-      {(wide || only) && (
+      {showBasket && (
         <View style={only ? { flex: 1 } : { width: Math.min(405, width * 0.43), paddingRight: 14, paddingBottom: 12 }}>
           {list}
         </View>

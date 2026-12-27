@@ -1,10 +1,13 @@
 import React from 'react'
 import { fireEvent, render } from '@testing-library/react-native'
 import { EmptyState, orderAction } from '../src/pos/EmptyState'
+import { Counter } from '../src/pos/Counter'
+import { empty, fresh } from '../src/pos/store'
 import { Loyalty } from '../src/pos/Loyalty'
 import type { Till } from '../src/pos/useTill'
 import type { Scene } from '../src/pos/EmptyArt'
 
+jest.mock('expo-camera', () => ({}))
 jest.mock('../src/ui/haptics', () => ({ haptics: { tap: jest.fn() } }))
 jest.mock('../src/ui/motion', () => ({ useReducedMotion: () => true }))
 jest.mock('../src/pos/rewards/Card', () => ({
@@ -83,4 +86,17 @@ it('keeps the artwork out of the accessibility tree with Reduce Motion on', () =
     ).toHaveLength(0)
     tree.unmount()
   }
+})
+
+it('gives staff a usable counter before the owner has added any products', () => {
+  const t = till({ b: empty(), s: fresh(), owner: false, page: 'Counter' })
+  const tree = render(<Counter t={t} />)
+  expect(tree.queryByRole('button', { name: 'Manage stock' })).toBeNull()
+  fireEvent.press(tree.getByRole('button', { name: 'Enter a price' }))
+  expect(tree.getByRole('button', { name: 'Add amount' })).toBeTruthy()
+  fireEvent.press(tree.getByRole('button', { name: 'Items' }))
+  const owner = till({ b: empty(), s: fresh(), page: 'Counter' })
+  tree.rerender(<Counter t={owner} />)
+  fireEvent.press(tree.getByRole('button', { name: 'Manage stock' }))
+  expect(owner.go).toHaveBeenCalledWith('Stock')
 })

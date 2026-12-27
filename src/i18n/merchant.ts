@@ -112,6 +112,7 @@ const english = {
   stockHealthy: 'No products are running low.',
   allAvailable: 'Nothing is sold out.',
   enterPrice: 'Enter a price',
+  manualPriceHint: 'Use the keypad to sell an item that isn’t listed.',
   keypadHint: 'Enter the price, then tap Add amount.',
   startOrder: 'Start an order',
   viewBasket: 'View basket',
