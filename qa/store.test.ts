@@ -73,3 +73,15 @@ test('owner permissions, audit and revocation', () => {
   send({ type: 'staff', active: false, name: 'Ella', key })
   assert.throws(() => send({ type: 'hold', name: 'test', basket }, key))
 })
+
+import { cashSuggestions, tenderAmounts } from '../src/pos/checkout'
+test('quick cash, exact change and split amounts stay in integer minor units', () => {
+  assert.deepEqual(cashSuggestions(650), [1000, 2000])
+  assert.deepEqual(cashSuggestions(1000), [1500, 2000])
+  assert.deepEqual(cashSuggestions(0), [])
+  assert.deepEqual(cashSuggestions(100_000_000), [])
+  assert.deepEqual(tenderAmounts(650, '', true), { cash: 650, due: 0, change: 0 })
+  assert.deepEqual(tenderAmounts(650, '10', true), { cash: 1000, due: 0, change: 350 })
+  assert.deepEqual(tenderAmounts(650, '2,50', false), { cash: 250, due: 400, change: 0 })
+  assert.throws(() => tenderAmounts(650, '-2', true))
+})

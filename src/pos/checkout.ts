@@ -1,0 +1,13 @@
+import { parseAmount } from './store'
+
+// Keep recommendations in minor units. A round amount is often handed over as notes.
+export function cashSuggestions(total: number) {
+  if (total <= 0) return []
+  const notes = [500, 1000, 2000, 5000, 10000]
+  const higher = notes.map(value => (Math.floor(total / value) + 1) * value)
+  return [...new Set(higher)].filter(v => v <= 100_000_000).slice(0, 2)
+}
+export function tenderAmounts(total: number, text: string, cashOnly: boolean) {
+  const cash = text.trim() ? parseAmount(text) : cashOnly ? total : 0
+  return { cash, due: Math.max(total - cash, 0), change: Math.max(cash - total, 0) }
+}

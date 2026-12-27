@@ -355,6 +355,7 @@ export function Pick({
   values,
   set,
   disabled = [],
+  mark,
   colors = {}
 }: {
   label: string
@@ -362,6 +363,7 @@ export function Pick({
   values: string[]
   set: (v: string) => void
   disabled?: string[]
+  mark?: (value: string) => ReactNode
   colors?: Record<string, string>
 }) {
   const c = useColors(),
@@ -372,7 +374,10 @@ export function Pick({
   const [anchor, show] = useState<{ x: number; y: number; w: number; h: number }>(),
     [active, focus] = useState(0),
     [ring, setRing] = useState(false)
-  const place = () => trigger.current?.measureInWindow((x, y, w, h) => show({ x, y, w, h }))
+  const place = () => {
+    Keyboard.dismiss()
+    trigger.current?.measureInWindow((x, y, w, h) => show({ x, y, w, h }))
+  }
   useEffect(() => {
     if (anchor) place()
   }, [width, height])
@@ -414,7 +419,7 @@ export function Pick({
     bottom = (anchor?.y ?? 0) + (anchor?.h ?? 0) + 6,
     above = (anchor?.y ?? 0) - safe.top - 18,
     below = height - safe.bottom - bottom - 12
-  const flip = below < values.length * 50 + 16 && above > below
+  const flip = below < values.length * (mark ? 64 : 50) + 16 && above > below
   return (
     <View style={{ gap: 6 }}>
       <Pressable accessible={false} onPress={place}>
@@ -443,6 +448,7 @@ export function Pick({
         }}
       >
         <Row>
+          {mark?.(value)}
           <T bold style={{ flex: 1 }}>
             {value}
           </T>
@@ -489,6 +495,7 @@ export function Pick({
                   }}
                 >
                   <Row>
+                    {mark?.(v)}
                     {colors[v] && (
                       <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: colors[v] }} />
                     )}

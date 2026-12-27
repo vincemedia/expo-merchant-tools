@@ -1,3 +1,4 @@
+import { copy } from '../i18n/merchant'
 import { ProductMark } from './marks'
 import React, { useState } from 'react'
 import { View, ScrollView, useWindowDimensions, TextInput, Keyboard } from 'react-native'
@@ -103,8 +104,8 @@ export function Counter({ t }: { t: Till }) {
         <T size={24} bold style={{ flex: 1 }}>
           {only ? (count === 1 ? '1 item' : count + ' items') : 'Basket · ' + count}
         </T>
-        <B label="Hold" soft icon={Bookmark} disabled={!count} on={() => open('Hold order')} />
-        <B label="Void order" quiet disabled={!count} on={() => open('Void order')}>
+        <B label={copy('hold')} soft icon={Bookmark} disabled={!count} on={() => open('Hold order')} />
+        <B label={copy('voidOrder')} quiet disabled={!count} on={() => open('Void order')}>
           <Trash2 color={c.red} size={20} />
         </B>
       </Row>
@@ -113,12 +114,12 @@ export function Counter({ t }: { t: Till }) {
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 16 }}>
             <ShoppingBag size={36} color={c.muted} strokeWidth={1.5} />
             <T bold size={19}>
-              Ready for an order
+              {copy('firstOrder')}
             </T>
             <T muted center>
-              Tap an item or enter an amount to start.
+              {copy('firstOrderHint')}
             </T>
-            {only && <B label="Browse items" on={() => go('Counter')} />}
+            {only && <B label={copy('browse')} on={() => go('Counter')} />}
           </View>
         )}
         {b.lines.map(l => (
@@ -208,7 +209,7 @@ export function Counter({ t }: { t: Till }) {
             ))}
           </Row>
           <B
-            label="Add amount"
+            label={copy('amount')}
             disabled={!keypadValue}
             on={() => {
               add({ id: 'custom', price: keypadValue, name: 'Custom amount' })
@@ -222,8 +223,8 @@ export function Counter({ t }: { t: Till }) {
             <Row style={{ backgroundColor: c.card, flex: 1, paddingHorizontal: 14, borderRadius: 28 }}>
               <Search size={18} color={c.muted} />
               <TextInput
-                accessibilityLabel="Find an item"
-                placeholder="Search or enter barcode"
+                accessibilityLabel={copy('find')}
+                placeholder={copy('search')}
                 returnKeyType="search"
                 autoCorrect={false}
                 autoCapitalize="none"
@@ -240,12 +241,12 @@ export function Counter({ t }: { t: Till }) {
                 }}
               />
               {!!query && (
-                <B quiet label="Clear search" on={() => search('')}>
+                <B quiet label={copy('clear')} on={() => search('')}>
                   <X size={17} color={c.ink} />
                 </B>
               )}
             </Row>
-            <B soft label="Scan barcode" on={() => show('scan')}>
+            <B soft label={copy('scan')} on={() => show('scan')}>
               <ScanBarcode color={c.ink} />
             </B>
           </Row>
@@ -294,7 +295,7 @@ export function Counter({ t }: { t: Till }) {
                 {query ? (
                   <B
                     soft
-                    label="Show all items"
+                    label={copy('allItems')}
                     on={() => {
                       search('')
                       category('All')
@@ -302,9 +303,9 @@ export function Counter({ t }: { t: Till }) {
                     }}
                   />
                 ) : t.owner ? (
-                  <B label="Manage stock" on={() => go('Stock')} />
+                  <B label={copy('manageStock')} on={() => go('Stock')} />
                 ) : (
-                  <T muted>Ask the owner to add products.</T>
+                  <T muted>{copy('noProducts')}</T>
                 )}
               </Box>
             )}
@@ -434,7 +435,7 @@ export function Counter({ t }: { t: Till }) {
               set={V}
             />
             <B
-              label="Apply"
+              label={copy('apply')}
               disabled={!value.trim()}
               on={() =>
                 void t.run(async () => {
