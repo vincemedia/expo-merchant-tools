@@ -44,7 +44,7 @@ export function Readiness({ t }: { t: Till }) {
       if (result.gateway) t.setOwnerReady(result.cashier)
       tick(Date.now())
       set(result)
-      if (!t.demo && t.s.items.some(x => x.id === t.s.program.reward && !x.archived))
+      if (!t.demo && t.loyalty && t.s.items.some(x => x.id === t.s.program.reward && !x.archived))
         setFunds(
           await t
             .loyalty()
@@ -118,7 +118,7 @@ export function Readiness({ t }: { t: Till }) {
         />
       )}
       <Box>
-        {(!t.layout.mode || t.layout.mode === 'Standalone POS') && (
+        {(!t.layout?.mode || t.layout?.mode === 'Standalone POS') && (
           <>
             <Task
               done={t.s.items.some(x => !x.archived)}

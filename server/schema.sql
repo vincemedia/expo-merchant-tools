@@ -41,3 +41,9 @@ CREATE TABLE IF NOT EXISTS mt_stamp_grants (
  sale text NOT NULL, signer text NOT NULL, target text NOT NULL,
  PRIMARY KEY(owner,sale)
 );
+
+CREATE TABLE IF NOT EXISTS mt_presentations (
+ invoice text PRIMARY KEY REFERENCES invoices(invoice) ON DELETE CASCADE,
+ capability text UNIQUE NOT NULL, expires bigint NOT NULL, request jsonb,
+ amount integer NOT NULL, currency text NOT NULL, response text, closed boolean NOT NULL DEFAULT false
+);

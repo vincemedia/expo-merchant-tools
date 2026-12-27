@@ -1,6 +1,7 @@
 import { createMerchant, type Payment } from '../packages/payments'
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
+import { authorizePurchase } from '../holder/customer'
 import { inspectShop } from '../src/pos/shopChecks'
 // Run against a sibling checkout. No merchant keys, real funds, broadcast or live service.
 import { pathToFileURL } from 'node:url'
@@ -273,6 +274,36 @@ async function main() {
       ? await till.store(cfg, { id: ticket.id, device: 'register', action: ticket.action }, ticket)
       : fresh()
     if (pos && order) {
+      const endpoint = 'http://127.0.0.1:' + (server!.address() as { port: number }).port + '/api/v1/present'
+      const present = async (key: string, frame?: string) =>
+        original(endpoint, { method: 'POST', body: JSON.stringify({ key, frame }) })
+      assert.equal((await present('0'.repeat(64))).status, 400)
+      const key = ticket.capability!
+      const link = await (await present(key)).json()
+      assert.equal(link.amount, 500)
+      assert.equal((await present(key, 'AAA=')).status, 400)
+      let response = ''
+      await authorizePurchase(
+        Object.assign(buyer, {
+          getNetwork,
+          createAction: async (a: any) => {
+            assert.equal(a.options.noSend, true)
+            return { signableTransaction: { reference: 'test', tx: [] } }
+          },
+          signAction: async () => ({ tx: tx.toAtomicBEEF() }),
+          abortAction: async () => ({ aborted: true })
+        }),
+        link.code,
+        v => {
+          response = v
+        }
+      )
+      assert.equal((await present(key, response)).status, 200)
+      assert.equal((await present(key, response)).status, 200)
+      assert.equal(await admin.collect(shop, ticket.action.invoice!), undefined)
+      const collected = await till.collect(cfg, ticket.action.invoice!)
+      assert.equal(receive(ticket, collected!).txid, saved.txid)
+      await assert.rejects(till.store(cfg, { id: 'cancel', action: { type: 'cancel', sale: ticket.id } }), /response/)
       assert.equal((await pos.getPayment(order.id)).status, 'pending')
       await assert.rejects(pos.cancel(order.id))
       await admin.store(shop, { device: 'admin', id: 'open', action: { type: 'open', float: 0 } })

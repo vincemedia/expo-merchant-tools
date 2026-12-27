@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Pay with BSV · Merchant Tools</title>
+    <link rel="stylesheet" href="./card.css" />
+    <script src="./pay.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="10" fill="#ffaf00" />
+          <path d="M7 12h18v13H7zM6 12l3-6h14l3 6c0 4-5 5-6.7 2-1.6 3-5 3-6.6 0C11 17 6 16 6 12" fill="#262628" />
+          <path d="M13 25v-6h6v6" fill="#ffaf00" />
+        </svg>
+        <strong>Merchant Tools</strong>
+        <span id="network"></span>
+      </header>
+      <div id="view">
+        <section>
+          <h1 id="name">Pay with BSV</h1>
+          <h2 id="amount"></h2>
+          <p id="detail"></p>
+          <p id="status" aria-live="polite">Checking the merchant invoice…</p>
+          <button id="proceed" hidden>Check wallet</button>
+          <p>Need help? Ask the cashier for a two-way wallet QR. Never share your recovery words.</p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

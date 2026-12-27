@@ -8,7 +8,7 @@ createServer((req, res) => {
   if (
     req.method === 'GET' &&
     asset &&
-    ['/card.html', '/card.js', '/card.css', '/manifest.json'].includes(asset.source)
+    ['/pay.html', '/pay.js', '/card.html', '/card.js', '/card.css', '/manifest.json'].includes(asset.source)
   ) {
     try {
       const file = readFileSync('public' + asset.source)

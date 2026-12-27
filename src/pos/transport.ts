@@ -22,6 +22,7 @@ export class RejectedSale extends Error {}
 export type TillSigner = Signer & Pick<WalletInterface, 'getNetwork'>
 export type Config = { gateway: string; api: string; owner: string; user: string; name: string }
 export type Ticket = {
+  capability?: string
   id: string
   action: Extract<Action, { type: 'checkout' }>
   invoice: Signed<MerchantRequest>
@@ -80,6 +81,7 @@ export function makeClient(
                 origin
               )
             : undefined,
+        capability: ticket?.capability,
         invoice: ticket?.invoice,
         receipt: ticket?.receipt,
         since: previous?.revision
@@ -130,6 +132,7 @@ export function makeClient(
     )
     return {
       id: randomId(),
+      capability: randomId() + randomId(),
       invoice,
       action: { type: 'checkout', basket, tender: 'BSV', cash, invoice: p.invoice, quote }
     }
@@ -189,6 +192,14 @@ export function makeClient(
   }
   return {
     info,
+    collect: async (c: Config, invoice: string) => {
+      const r = await rpc<{ frame: string | null }>(serviceUrl(c.api) + '/api/store', 'mt.collect', {
+        owner: c.owner,
+        chain,
+        collect: invoice
+      })
+      return r.frame ? Uint8Array.from(Utils.toArray(r.frame, 'base64')) : undefined
+    },
     handoff: (payload: import('./rewards/handoff').Handoff['payload']) => sign(wallet, payload, origin),
     grant: async (c: Config, grant: import('../../server/rewards').Grant) => {
       const result = await rpc<{ approved: boolean; earned?: number }>(serviceUrl(c.api) + '/api/store', 'mt.reward', {

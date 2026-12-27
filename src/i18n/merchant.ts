@@ -2,6 +2,12 @@ import i18n from 'i18next'
 
 // The counter has its own vocabulary. Keep it separate from consumer wallet actions.
 const english = {
+  oneScan: 'Scan with your camera, check the amount and approve in your wallet. Keep this screen open.',
+  responseQr: 'Use two-way wallet QR instead',
+  linkQr: 'Use single-scan checkout',
+  linkFailed: 'Can’t check for a response. Reconnect and check this order before retrying.',
+  sharePayment: 'Share private payment link',
+
   autoStamps: 'Add stamps automatically after payment',
   autoLimit: 'For this sale only. Allow up to 1,500 sat from the separate loyalty wallet.',
   stampPending: 'Payment complete · sending stamps…',

@@ -53,3 +53,17 @@ export function useCustomerDisplay(frame?: CustomerFrame) {
     }
   }, [data])
 }
+
+// A native NFC driver can present an expiring NDEF URI. Clear it whenever
+// guest view is hidden, the invoice changes or the display expires.
+export function connectNfc(driver: { present: (url: string, expires: number) => void; clear: () => void }) {
+  return connectCustomerDisplay(frame => {
+    if (
+      frame?.stage === 'request' &&
+      /^https:\/\/[^/]+\/pay\.html#[0-9a-f]{64}$/.test(frame.qr) &&
+      frame.expires > Date.now()
+    )
+      driver.present(frame.qr, frame.expires)
+    else driver.clear()
+  })
+}

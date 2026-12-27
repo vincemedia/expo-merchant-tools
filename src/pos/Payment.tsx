@@ -165,6 +165,15 @@ export function Payment({
   const { s, b, demo, ticket, job, page, go, run } = t,
     c = useColors(),
     { width } = useWindowDimensions()
+  const [manual, setManual] = useState(false),
+    [linkFailed, failed] = useState(false)
+  const link =
+    !demo && ticket?.capability && t.config?.api
+      ? t.config.api.replace(/\/$/, '') + '/pay.html#' + ticket.capability
+      : ''
+  const oneScan = !!link && !manual
+  const qr = oneScan ? link : ticket?.invoice ? encodePos(ticket.invoice) : ''
+  const reserved = !!ticket && s.sales.some(x => x.id === ticket.id && !x.paid)
   const [guest, display] = useState(!!t.presenting),
     [now, N] = useState(Date.now()),
     [scan, F] = useState(false),
@@ -174,6 +183,41 @@ export function Payment({
     [details, showDetails] = useState(false),
     [code, showCode] = useState(false),
     [repeat, showRepeat] = useState(false)
+  useEffect(() => {
+    if (
+      !link ||
+      !reserved ||
+      !ticket ||
+      ticket.frame ||
+      t.busy ||
+      t.offline ||
+      scan ||
+      !ticket.action.invoice ||
+      Date.now() > ticket.invoice.payload.expires
+    )
+      return
+    let active = true
+    let timer: ReturnType<typeof setTimeout>
+    const poll = async () => {
+      try {
+        const data = await t.api.collect(t.config!, ticket.action.invoice!)
+        if (!active) return
+        failed(false)
+        if (data) {
+          await run(() => t.accept(data))
+          return
+        }
+      } catch {
+        if (active) failed(true)
+      }
+      if (active) timer = setTimeout(poll, 2600)
+    }
+    timer = setTimeout(poll, 1400)
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [reserved, link, ticket, t.busy, t.offline, scan])
   const [paperError, setPaperError] = useState(false)
   const [paused, stay] = useState(false),
     [countdown, count] = useState(10)
@@ -682,8 +726,21 @@ export function Payment({
                   <T bold center>
                     {copy('showCode')}
                   </T>
-                  <PayQr value={encodePos(ticket.invoice)} level="Q" size={Math.min(330, width - 116)} />
-                  <T center>{copy('scanCode')}</T>
+                  <PayQr value={qr} level="Q" size={Math.min(330, width - 116)} />
+                  <T center>{copy(oneScan ? 'oneScan' : 'scanCode')}</T>
+                  {!!link && (
+                    <>
+                      <B quiet label={copy(oneScan ? 'responseQr' : 'linkQr')} on={() => setManual(!manual)} />
+                      {oneScan && (
+                        <B
+                          soft
+                          label={copy('sharePayment')}
+                          on={() => void run(() => Share.share({ message: link }))}
+                        />
+                      )}
+                      {linkFailed && <T>{copy('linkFailed')}</T>}
+                    </>
+                  )}
                   <T center muted>
                     {copy('waitForPaid')}
                   </T>
@@ -700,19 +757,23 @@ export function Payment({
                       shop={stored.config.name}
                       amount={m(stored.total - stored.cash)}
                       request={{
-                        qr: encodePos(ticket.invoice),
+                        qr,
                         expires: Math.min(p?.expires ?? Infinity, ticket.action.quote!.expires)
                       }}
                       caption={(stored.sats / 1e8).toFixed(8) + ' BSV'}
                       close={() => display(false)}
                     >
-                      <PayQr value={encodePos(ticket.invoice)} level="Q" size={Math.min(360, width - 100)} />
+                      <PayQr value={qr} level="Q" size={Math.min(360, width - 100)} />
                       <T center>
-                        {'Scan with your wallet, then show your payment code to the cashier. ' + remaining + 's left.'}
+                        {oneScan
+                          ? copy('oneScan')
+                          : 'Scan with your wallet, then show your payment code to the cashier. ' +
+                            remaining +
+                            's left.'}
                       </T>
                     </CustomerPayment>
                   )}
-                  <B label={copy('scanPayment')} on={() => F(true)} />
+                  {!oneScan && <B label={copy('scanPayment')} on={() => F(true)} />}
                 </>
               )}
             </>

@@ -1,4 +1,3 @@
-import { rewards } from './rewards/wallet'
 import type { WalletInterface } from '@bsv/sdk'
 import { haptics } from '../ui/haptics'
 import type { CounterLayout } from './counterLayout'
@@ -536,7 +535,14 @@ export function useTill() {
       check(wasReleased(next, x.id, x.invoice), 'Check sale in history')
       markReleased(x.id)
     },
-    loyalty: () => rewards(config!.owner, user, demo, managers.permissionsManager as WalletInterface, adminOriginator),
+    loyalty: () =>
+      (require('./rewards/wallet') as typeof import('./rewards/wallet')).rewards(
+        config!.owner,
+        user,
+        demo,
+        managers.permissionsManager as WalletInterface,
+        adminOriginator
+      ),
     s,
     b,
     page,

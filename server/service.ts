@@ -1,4 +1,5 @@
 import { transition, waiting } from './payments'
+import { collect, register, closePresentation } from './presentation'
 import { grant } from './rewards'
 import { checkRelease, probeRecovery } from './recovery'
 import { eq, lt, sql } from 'drizzle-orm'
@@ -20,6 +21,8 @@ import { fresh, check, apply, command, sats, type Store } from '../src/pos/store
 const chain = process.env.BSV_NETWORK === 'mainnet' ? 'main' : 'test'
 if (!['mainnet', 'testnet'].includes(process.env.BSV_NETWORK ?? 'testnet')) throw Error('Bad network')
 const body = z.object({
+  capability: z.string().optional(),
+  collect: z.string().optional(),
   grant: z.unknown().optional(),
   location: z.string().optional(),
   owner: z.string(),
@@ -43,7 +46,7 @@ export async function service(req: Signed<Rpc>) {
       Number.isSafeInteger(p.time) &&
       Math.abs(now - p.time) < 60000 &&
       /^[0-9a-f]{32}$/.test(p.nonce) &&
-      ['mt.store', 'mt.quote', 'mt.setup', 'mt.orders', 'mt.reward'].includes(p.method),
+      ['mt.store', 'mt.quote', 'mt.setup', 'mt.orders', 'mt.reward', 'mt.collect'].includes(p.method),
     'Expired or invalid request'
   )
   const b = body.parse(p.body),
@@ -104,6 +107,15 @@ export async function service(req: Signed<Rpc>) {
         .onConflictDoNothing()
     const [row] = await tx.select().from(stores).where(eq(stores.owner, owner)).for('update')
     check(row, 'Owner must configure the store first')
+    if (p.method === 'mt.collect') {
+      if (user !== owner) {
+        const [access] = await tx.execute(
+          sql`SELECT id FROM shop_staff WHERE owner=${owner} AND id=${user} AND payload IS NOT NULL`
+        )
+        check(access, 'Waiting for cashier approval')
+      }
+      return collect(tx, owner, user, b.collect || '')
+    }
     if (p.method === 'mt.reward') {
       const { s } = await hydrate(tx, owner, row.data)
       check(user === owner || s.staff[user], 'Waiting for cashier approval')
@@ -176,6 +188,7 @@ export async function service(req: Signed<Rpc>) {
         )
         await transition(tx, owner, sale, 'pending')
         await tx.insert(invoices).values({ invoice: inv.invoice, owner, order: sale.id })
+        if (b.capability) await register(tx, sale, b.invoice!, b.capability)
       }
       if (a.type === 'accept') {
         const sale = out.sales.find(x => x.id === a.sale)!
@@ -193,6 +206,8 @@ export async function service(req: Signed<Rpc>) {
           s.sales.find(x => x.id === a.sale)!,
           'cancelled'
         )
+      if (a.type === 'accept' || a.type === 'release' || a.type === 'cancel')
+        await closePresentation(tx, s.sales.find(x => x.id === a.sale)!.invoice!, a.type !== 'cancel')
       await data.write(out)
     }
     return data.reply(view(out, user, owner), b.since)
