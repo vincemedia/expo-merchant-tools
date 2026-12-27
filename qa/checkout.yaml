@@ -16,7 +16,7 @@ appId: com.vincemedia.merchanttools
 - tapOn: "Apply"
 - tapOn: "Review.*6.50"
 - assertVisible: ".*6.50.*"
-- tapOn: "Request BSV"
+- tapOn: "Request .* in BSV"
 - tapOn: "Finish practice payment"
 - assertVisible: ".*Paid.*BSV.*"
 - tapOn: "New sale"

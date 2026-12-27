@@ -20,17 +20,17 @@ appId: com.vincemedia.merchanttools
 - tapOn: "View basket"
 - assertVisible: "Review.*10.80"
 - tapOn: "Review.*10.80"
-- assertVisible: "Request BSV"
+- assertVisible: "Request .* in BSV"
 - tapOn: "Split with cash"
 - assertVisible:
-    text: "Request BSV"
+    text: "Enter cash received"
     enabled: false
 - tapOn:
-    id: "input-Cash portion"
+    id: "input-How much cash did you receive."
 - inputText: "2.80"
 - tapOn: "Done editing"
-- assertVisible: ".*8.00.*"
-- tapOn: "Request BSV"
+- assertVisible: "Request .*8.00 in BSV"
+- tapOn: "Request .*8.00 in BSV"
 - assertVisible: "Finish practice payment"
 - tapOn: "Finish practice payment"
 - assertVisible: ".*Paid.*Cash.*BSV.*"

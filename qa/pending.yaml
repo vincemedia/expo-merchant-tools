@@ -9,5 +9,5 @@ appId: com.vincemedia.merchanttools
 - tapOn: "Add amount"
 - tapOn: "View basket"
 - tapOn: "Review.*50.00"
-- tapOn: "Request BSV"
+- tapOn: "Request .* in BSV"
 - assertVisible: "Finish practice payment"

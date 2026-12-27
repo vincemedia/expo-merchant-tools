@@ -12,7 +12,7 @@ appId: com.vincemedia.merchanttools
 - tapOn: "Flat white"
 - tapOn: "View basket"
 - tapOn: "Review.*7.30"
-- tapOn: "Request BSV"
+- tapOn: "Request .* in BSV"
 - assertNotVisible: "Explore the demo"
 - tapOn: "Finish practice payment"
 - assertVisible: ".*Paid.*BSV.*"

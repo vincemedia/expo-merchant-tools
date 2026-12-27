@@ -51,7 +51,7 @@ appId: com.vincemedia.merchanttools
 - tapOn: "Cappuccino"
 - tapOn: "View basket"
 - tapOn: "Review.*3.50"
-- tapOn: "Request BSV"
+- tapOn: "Request .* in BSV"
 - tapOn: "Finish practice payment"
 - assertVisible: ".*Paid.*BSV.*"
 - tapOn: "New sale"

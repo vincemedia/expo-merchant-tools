@@ -46,7 +46,7 @@ appId: com.vincemedia.merchanttools
 - tapOn: "View basket"
 - assertVisible: "GTIN.*792B7797E3D8"
 - tapOn: "Review.*15.00"
-- tapOn: "Request BSV"
+- tapOn: "Request .* in BSV"
 - assertVisible: "Time left to pay.*"
 - tapOn: "Finish practice payment"
 - tapOn: "Receipt QR"
