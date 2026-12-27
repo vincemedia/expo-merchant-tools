@@ -6,6 +6,14 @@ appId: com.vincemedia.merchanttools
 - tapOn:
     text: "Counter"
     optional: true
+- assertVisible: "Ready for an order"
+- tapOn: "Enter a price"
+- assertVisible: "Add amount"
+- tapOn: "Browse items"
+- tapOn: "Cappuccino"
+- assertVisible: "Review.*3.50"
+- tapOn: "Remove Cappuccino"
+- assertVisible: "Ready for an order"
 - tapOn: "Cappuccino"
 - assertVisible: "Review.*3.50"
 - assertVisible: "Flat white"

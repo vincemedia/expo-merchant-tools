@@ -84,6 +84,15 @@ The simulator checks establish behaviour. To assess comprehension, use a fresh d
 
 Treat collecting twice, handing over goods before payment or confusing a refund request with a completed refund as issues to resolve before independent use.
 
+## Illustrated empty states · 27 December 2026
+
+Run `maestro --device "$FRESH_PHONE" test qa/empty-states.yaml` on a fresh demo. It creates a simulated BSV sale. Use separate demo data for the first-shift walkthrough.
+
+- The [phone flow](qa/empty-states.yaml) passed on a dedicated iPhone 16 and Android API 36 emulator. It covered the first sale, held orders, returning to a basket, removing the last item, failed searches, stock filters, reports, BSV sales and finding a paid receipt from Requests. The initial iPhone run exposed a partly hidden search action. The compact layout kept **Show all items** above the keyboard on both phones.
+- The [tablet flow](qa/tablet.yaml) passed on an iPad Air 11-inch simulator. The empty basket switched to the keypad and back, returned after the last removal, and gave way to a €7.30 cash sale. The Android emulator also showed the two-column layout in dark mode at 1920 × 1200 and 240 dpi. With reduced motion enabled, two captures of Held orders a second apart were identical.
+- The [component tests](__tests__/merchantEmptyStates.test.tsx) covered all eleven scenes at rest, accessible headings, shift and basket actions, and owner and cashier choices for an empty shop. Live staff approval and funded loyalty updates were outside this demo run.
+- TypeScript, both Expo exports, 1,852 Jest tests and 26 POS, database and loyalty tests passed with PostgreSQL 16.
+
 ## Repeat the automated checks
 
 Use the [local database instructions](README.md#run-the-shared-service-locally). `TEST_DATABASE_URL` must point to a disposable migrated database. Without it the database race test is skipped.

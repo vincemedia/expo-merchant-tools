@@ -174,6 +174,22 @@ Tap the item, then use **+1**, **+5** or **+10** to add a delivery, or enter the
 | Take exact cash | Choose **Cash → Exact** after counting the cash. For a larger note, tap the amount or type it to see change. The till waits for an amount before enabling confirmation. |
 | Finish the shift | **More → Shift**. Enter all the cash you counted, including starting cash. If the count is short or over, count again and tell the owner. Save the actual count with **Close and lock**. |
 
+<details>
+<summary><strong>What if there’s nothing on the screen yet?</strong></summary>
+
+<table>
+<tr>
+<td width="33%"><img src="docs/images/empty-sales.png" alt="The empty receipt printer in Sales with Start an order."></td>
+<td width="33%"><img src="docs/images/empty-held.png" alt="A coffee cup marks the empty Held orders screen in dark mode."></td>
+<td width="33%"><img src="docs/images/empty-search.png" alt="No items found with Show all items above the open keyboard."></td>
+</tr>
+<tr><th>Before the first sale</th><th>No orders on hold</th><th>No search results</th></tr>
+</table>
+
+**Start an order** opens the counter. If you already have items in the basket, **View basket** takes you back to them. **Show all items** clears the search and resets the category. If the shop hasn’t added any products yet, use **Keypad** to enter a price or ask the owner to open **Stock**.
+
+</details>
+
 ### When a regular asks for the same order
 
 <table>
