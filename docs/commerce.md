@@ -39,3 +39,7 @@ Wire the shop route to [beginCheckout](../examples/storefront.ts). Pass the conf
 With Node 22, dependencies installed and Docker running, run `npm run dev:commerce`. Open the printed loopback address, create an order and simulate approval. Set LAB_PORT to change port 3377. Ctrl+C removes the disposable database. Run `npm run dev:commerce -- --smoke` for the automated round trip.
 
 The lab runs a real PostgreSQL store, a local HTTP payment API and an in-process testnet gateway simulator. It generates disposable identities, pairs a cashier and validates the output, signed receipt, network gate and webhook. Rates, buyer funding, network visibility and delivery are simulated. No wallet is connected and no transaction is broadcast. The production server never imports the lab. For the external gateway controller test use `npm run sandbox -- ../bsv-merchant`.
+
+## Wallet handoff
+
+Choose **Connect wallet** to wait for BSV Desktop or the wallet in the current browser to unlock. The page checks the network before offering approval and again before signing. **Use another wallet** generates a QR locally and offers a private HTTPS link to open in BSV Browser. Approve on one device only. Keep the link out of analytics, logs and support tickets. For an explicitly trusted app handler see the [wallet link settings](integrations.md#wallet-compatibility). No customer wallet keys or payment frames pass through a pairing relay.

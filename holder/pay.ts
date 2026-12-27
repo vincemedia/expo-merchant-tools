@@ -1,3 +1,5 @@
+import QRCode from 'qrcode'
+import { connectForPayment, walletLink } from './handoff'
 import { WalletClient } from '@bsv/sdk'
 import { authorizePurchase, inspectInvoice } from './customer'
 const wallet = new WalletClient('auto', location.hostname)
@@ -35,12 +37,17 @@ async function send(frame?: string) {
   return res.json()
 }
 let checks = 0
+let finished = false
+let poll: ReturnType<typeof setTimeout> | undefined
 async function showResult(r: Awaited<ReturnType<typeof send>>) {
+  if (finished) return true
   if (!hosted || !(r.submitted || r.status === 'expired' || r.status === 'cancelled')) return false
+  clearTimeout(poll)
   button.hidden = true
   $('handoff')?.remove()
   const paid = r.status === 'accepted'
   if (paid || !r.submitted) {
+    finished = true
     $('name').textContent = paid ? 'Payment verified' : r.status === 'expired' ? 'Quote expired' : 'Checkout cancelled'
     status(paid ? 'The shop has received your payment.' : 'Return to the shop to check this order before trying again.')
     if (r.returnUrl) action('Return to shop', async () => location.assign(r.returnUrl))
@@ -51,7 +58,10 @@ async function showResult(r: Awaited<ReturnType<typeof send>>) {
     }
     action('Check payment', update)
     if (++checks <= 12)
-      setTimeout(() => void update().catch(() => status('Check the original payment again. Do not pay twice.')), 5000)
+      poll = setTimeout(
+        () => void update().catch(() => status('Check the original payment again. Do not pay twice.')),
+        5000
+      )
   }
   return true
 }
@@ -61,7 +71,7 @@ async function start() {
     status('Check your wallet connection and network. No payment or signature is requested.')
     action('Check wallet', async () => {
       try {
-        const { network } = await wallet.getNetwork({})
+        const network = await connectForPayment(wallet)
         status(
           'Connected to ' +
             network +
@@ -89,6 +99,7 @@ async function start() {
   const store = 'mt.response.' + key + (invoice || '')
   function submitted() {
     button.hidden = true
+    $('handoff')?.remove()
     status('Response sent. Wait for the cashier to confirm payment. Do not pay again.')
     sessionStorage.removeItem(store)
   }
@@ -109,24 +120,84 @@ async function start() {
     status('You already signed this invoice. Retry only the saved response.')
     return action('Retry the same response', retry)
   }
-  const scheme = document.querySelector<HTMLMetaElement>('meta[name="mt-wallet-link"]')?.content
-  if (scheme && /^[a-z][a-z0-9+.-]{1,39}:\/\/pay$/i.test(scheme) && !/^https?:/i.test(scheme)) {
+  const handoff = $('handoff')
+  handoff.hidden = false
+  const alternate = $('other') as HTMLButtonElement
+  const link = walletLink(
+    document.querySelector<HTMLMetaElement>('meta[name="mt-wallet-link"]')?.content,
+    location.href
+  )
+  if (link) {
     const open = document.createElement('a')
     open.textContent = 'Open in wallet'
-    open.href = scheme + '?url=' + encodeURIComponent(location.href)
-    button.after(open)
+    open.href = link
+    handoff.prepend(open)
+  }
+  alternate.onclick = async () => {
+    const panel = $('phone')
+    if (!panel.hidden) {
+      panel.hidden = true
+      alternate.setAttribute('aria-expanded', 'false')
+      clearTimeout(poll)
+      button.hidden = false
+      return
+    }
+    panel.hidden = false
+    alternate.setAttribute('aria-expanded', 'true')
+    button.hidden = true
+    const copy = $('copy-link')
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(location.href)
+        copy.textContent = 'Copied · keep this link private'
+      } catch {
+        copy.textContent = 'Copy this page’s address into your wallet'
+      }
+    }
+    const watch = async () => {
+      if (panel.hidden || !handoff.isConnected || finished) return
+      try {
+        const result = await send()
+        if (await showResult(result)) return
+        if (result.submitted) return submitted()
+        if (result.code !== r.code || Date.now() >= r.expires) throw Error()
+        if (!panel.hidden) poll = setTimeout(() => void watch(), 4000)
+      } catch {
+        status('Check the original order in your wallet before retrying.')
+      }
+    }
+    if (hosted) poll = setTimeout(() => void watch(), 4000)
+    try {
+      await QRCode.toCanvas($('phone-qr') as HTMLCanvasElement, location.href, {
+        width: 480,
+        margin: 4,
+        errorCorrectionLevel: 'M'
+      })
+    } catch {
+      $('phone-qr').hidden = true
+    }
   }
   status(
     hosted
       ? 'Check the shop and total. Your wallet may charge a network fee.'
       : 'Compare the shop and both amounts with the till. Your wallet may charge a network fee.'
   )
-  action('Check wallet', async () => {
-    const { network } = await wallet.getNetwork({})
+  action('Connect wallet', async () => {
+    let network
+    status('Unlock your BSV wallet to continue. No payment is requested yet.')
+    alternate.disabled = true
+    try {
+      network = await connectForPayment(wallet)
+    } catch {
+      return status('Unlock BSV Desktop and retry, or open this private link inside BSV Browser on your phone.')
+    } finally {
+      alternate.disabled = false
+    }
     if (network !== (s.network === 'test' ? 'testnet' : 'mainnet'))
       return status('Use a wallet on the same network as the till.')
     status('Review the amount and fee in your wallet before approving.')
     action('Approve ' + s.amount + ' sat in wallet', async () => {
+      handoff.hidden = true
       const fresh = await send()
       if (await showResult(fresh)) return
       if (fresh.submitted) return submitted()

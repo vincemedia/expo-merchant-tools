@@ -26,6 +26,14 @@
           <p id="detail"></p>
           <p id="status" aria-live="polite">Checking the merchant invoice…</p>
           <button id="proceed" hidden>Check wallet</button>
+          <div id="handoff" hidden>
+            <button type="button" class="link" id="other" aria-controls="phone" aria-expanded="false">Use another wallet</button>
+            <div class="receive-qr center" id="phone" hidden>
+              <canvas id="phone-qr" aria-label="Private payment link"></canvas>
+              <p>Scan in BSV Browser or paste the link in your wallet. Approve on one device only.</p>
+              <button type="button" id="copy-link" class="secondary">Copy private link</button>
+            </div>
+          </div>
           <p id="help">Need help? Ask the cashier for a two-way wallet QR. Never share your recovery words.</p>
         </section>
       </div>
