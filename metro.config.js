@@ -1,4 +1,4 @@
-// Metro config for the BSV Wallet app.
+// Metro configuration for Merchant Tools.
 const { getDefaultConfig } = require('expo/metro-config')
 const path = require('path')
 

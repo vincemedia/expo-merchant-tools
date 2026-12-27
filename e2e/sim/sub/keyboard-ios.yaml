@@ -1,9 +1,0 @@
-# After Enter. Android: Enter closed the keyboard, and hideKeyboard would be
-# a Back press that leaves the page.
-appId: org.bsvblockchain.wallet
----
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - hideKeyboard

@@ -20,11 +20,6 @@ credentials.json
 .claude/worktrees/
 .worktrees/
 
-# Maestro debug output and a package.json backup the iOS script restores on exit.
-e2e/artifacts/
-package.json.e2e-bak
-
-
 # Local service configuration and merchant working notes
 /GoogleService-Info.plist
 /google-services.json
