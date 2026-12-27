@@ -139,6 +139,10 @@ The accounting build passed 48 domain and service tests with disposable PostgreS
 
 ## Payment recovery lab
 
+The recovery round passed 67 domain and service tests with disposable PostgreSQL 16, 72 app tests, TypeScript, the bundled API check and both variants of the reference gateway fixture. The [recovery drill](qa/recovery-drill.yaml) passed on an isolated iPhone 16 simulator and a Pixel 6 Android emulator. A €10.80 practice order kept its €2.80 cash portion. Replaying a paid receipt left one sale and 38 cappuccinos. Abandoning the separate unpaid order restored all 40 and recorded no sale. The café history stayed empty.
+
+[Restart tests](__tests__/merchantContinuity.test.tsx) exercise a replacement cashier, a missing reservation, a matching owner release during startup or refresh and a lost cancellation reply. [Setup tests](__tests__/merchantReadiness.test.tsx) separate testnet checkout from mainnet guidance. See [the physical-device checklist](#required-before-real-funds) for the remaining pilot work.
+
 Run the [gateway fixture](qa/gateway.ts) with a sibling checkout or an adapter directory. The path must expose `service/controller.ts` with the reference `PosService` constructor, `call(signedRpc)` and `emptyState()`. Use an isolated test adapter with in-memory storage and the supplied acceptance callback. Never give it real wallet keys or production endpoints.
 
 ```sh
