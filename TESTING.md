@@ -1,5 +1,26 @@
 # Merchant Tools QA
 
+## Shop setup, handover and returns · 27 December 2026
+
+Use a fresh café on a dedicated test device. Run these flows in order. Always pass the simulator UDID or emulator serial explicitly. The final two flows also work independently from an open, empty demo counter with the original products.
+
+```sh
+maestro --device "$DEVICE" test qa/first-shift.yaml
+maestro --device "$DEVICE" test qa/handover.yaml
+maestro --device "$DEVICE" test qa/returns.yaml
+maestro --device "$DEVICE" test qa/archive.yaml
+```
+
+- **Shift reconciliation** checks the €15.80 demo with €7.80 in the drawer and €8.00 paid in BSV. Closing with €7 requires an explanation. Reopen the shop, inspect the previous shift for the note and start a fresh shift.
+- **Returns** sells a flat white for €3.80, requests the full amount and records the owner’s approval. Receive the item once, check that the return action disappears and verify the original receipt remains paid. No money moves.
+- **Catalogue** archives the flat white, checks it disappears from the counter, restores it and checks it is available again.
+- **PostgreSQL 16** passed 40 POS and service tests with no skips. Two simultaneous setup attempts preserved one shop. Concurrent returns changed inventory once. A revoked cashier could neither poll a known revision nor post a sale. The bundled HTTP handler accepted signed setup, rejected a repeated nonce and returned the expected readiness headers.
+- **Gateway fixture** verified legacy and extended invitations, rejected altered addresses and wrong-network codes, activated the owner till and paired an independent cashier. It also checked the QR invoice, BRC-29 output and lost settlement response. The Desktop fixture accepted the card image. These tests use generated identities and simulated acceptance.
+- **Build checks** passed for TypeScript, both native debug builds and both mobile exports. Metro used file resolution for `@bsv/btms-permission-module` on both platforms. The production dependency audit reported 11 high and 11 moderate findings with no critical findings. Review these before release. Several proposed fixes change the Expo or native library major version.
+- **Wallet suite** passed 1,853 tests in 170 suites serially. Two vault PIN sheet checks timed out under concurrent simulator load. The isolated file passed all 17 tests before the serial rerun.
+
+The first-shift and handover checks ran in stages on a dedicated iPhone 16 and Android API 36 phone. Both retained the variance note after locking. The Android emulator stopped during refund review. On reopening the same emulator, the request was still available. The owner completed the return and confirmed the receipt status. Both phones hid and restored the archived product. The iPad Air 11-inch simulator and the isolated Android emulator at 1920 × 1200 in dark mode passed the two-pane checkout. Use physical devices for camera, biometrics, printer and buyer-wallet checks before rollout.
+
 ## Retail and recovery checks · 27 December 2026
 
 | Local check | What passed |
