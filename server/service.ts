@@ -1,3 +1,4 @@
+import { decideRefund } from './refunds'
 import { transition, waiting } from './payments'
 import { collect, register, closePresentation } from './presentation'
 import { grant } from './rewards'
@@ -46,7 +47,7 @@ export async function service(req: Signed<Rpc>) {
       Number.isSafeInteger(p.time) &&
       Math.abs(now - p.time) < 60000 &&
       /^[0-9a-f]{32}$/.test(p.nonce) &&
-      ['mt.store', 'mt.quote', 'mt.setup', 'mt.orders', 'mt.reward', 'mt.collect'].includes(p.method),
+      ['mt.store', 'mt.quote', 'mt.setup', 'mt.orders', 'mt.reward', 'mt.collect', 'mt.refund'].includes(p.method),
     'Expired or invalid request'
   )
   const b = body.parse(p.body),
@@ -77,6 +78,10 @@ export async function service(req: Signed<Rpc>) {
   const response = await db.transaction(async tx => {
     await tx.delete(nonces).where(lt(nonces.expires, now))
     await tx.insert(nonces).values({ nonce: user + p.nonce, expires: now + 121000 })
+    if (p.method === 'mt.refund') {
+      check(user === owner, 'Owner access required')
+      return decideRefund(tx, owner, req)
+    }
     if (p.method === 'mt.setup') {
       check(user === owner, 'Owner access required')
       if (!cmd) {

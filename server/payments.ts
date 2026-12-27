@@ -7,6 +7,7 @@ import { readCommand, BodyTooLarge } from './request'
 import { signature, type Payment, type PaymentEvent } from '../packages/payments'
 import { check, type Sale } from '../src/pos/store'
 import { Failure, fail, record, location, order, ref } from './paymentRecords'
+import { requestRefund, readRefund } from './refunds'
 import { createCheckout, refreshHosted, cancelHosted } from './hosted'
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 const uuid = z.string().uuid()
@@ -169,6 +170,9 @@ export async function paymentApi(req: IncomingMessage, res: ServerResponse, url:
       return location.parse(s)
     }
     if (post && path === 'dispatch' && admin) return send(await dispatch(owner))
+    if (post && path === 'refunds') return send(await requestRefund(owner, network, scope, await readCommand(req)))
+    if (!post && path.startsWith('refunds/'))
+      return send(await readRefund(owner, network, scope, uuid.parse(path.slice(8))))
     if (post && path === 'checkouts') return send(await createCheckout(owner, await readCommand(req), at))
     if (post && path === 'checkouts/refresh') {
       const { id } = z.object({ id: uuid }).parse(await readCommand(req))

@@ -53,3 +53,9 @@ Run `npm run settlement:sync -- <from-ms> <until-ms>` on the backend after migra
 ```
 
 All amounts except sats are minor units. Use one complete settlement per payment. The database enforces unique references per provider and one match per payment. It retains the fee, net and difference from the original sale. Retry after fixing errors. No currency is sold or withdrawn. The [local lab](../qa/simulator/commerce.ts) includes a working fixture. Its smoke test checks that a second sync finds nothing to post.
+
+## Owner-approved returns
+
+For an accepted hosted order, call `merchant.requestRefund({paymentId, externalRefundId, amount, reason})` from the external system or run `npm run refund:review -- <payment-id> R1 250 "Returned item"`. Reuse the same refund reference for retries. Each pending or approved request reserves part of the original total. Declines free that amount. The owner signs the exact terms in the dashboard. Staff cannot sign for them.
+
+Run `npm run refund:review -- <request-id>` to verify the receipt and owner signature against MERCHANT_ID before handing an approved record to a back office. Deduplicate on idempotencyKey. Keep the actual refund and credit note in the original system. Approval never transfers BSV, changes stock or marks a customer reimbursed. For standalone orders use the existing till returns workflow.

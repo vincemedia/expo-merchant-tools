@@ -8,6 +8,32 @@ servers:
 security:
   - token: []
 paths:
+  /refunds:
+    post:
+      operationId: requestRefund
+      description: Request a partial or full refund review on an accepted hosted order. No funds move.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paymentId,externalRefundId,amount,reason]
+              properties:
+                paymentId: {type: string, format: uuid}
+                externalRefundId: {type: string, maxLength: 120}
+                amount: {type: integer, minimum: 1}
+                reason: {type: string, maxLength: 240}
+      responses:
+        '200': {description: Original or newly created review request}
+        default: {$ref: '#/components/responses/Failure'}
+  /refunds/{id}:
+    get:
+      operationId: getRefund
+      parameters: [{$ref: '#/components/parameters/id'}]
+      responses:
+        '200': {description: Review request and optional signed owner decision}
+        default: {$ref: '#/components/responses/Failure'}
   /checkouts:
     post:
       operationId: createCheckout

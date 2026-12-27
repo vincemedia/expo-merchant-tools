@@ -42,7 +42,8 @@
     "pos:listen": "tsx examples/webhook.ts",
     "woo:pack": "node scripts/woo.mjs",
     "dev:commerce": "node scripts/sandbox.mjs --serve",
-    "settlement:sync": "tsx examples/settlements.ts"
+    "settlement:sync": "tsx examples/settlements.ts",
+    "refund:review": "tsx examples/refund.ts"
   },
   "dependencies": {
     "@bsv/air-gap": "^0.1.4",

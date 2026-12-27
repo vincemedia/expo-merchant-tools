@@ -23,6 +23,17 @@ export type Payment = Order & {
 }
 export type CheckoutOrder = Order & { successUrl?: string; cancelUrl?: string }
 export type Checkout = { payment: Payment; url: string; expires: number }
+export type RefundRequest = { paymentId: string; externalRefundId: string; amount: number; reason: string }
+export type Refund = RefundRequest & {
+  id: string
+  status: 'requested' | 'declined' | 'approved'
+  currency: string
+  txid: string
+  locationId: string
+  externalOrderId: string
+  createdAt: number
+  decidedAt?: number
+}
 export type EventName = `payment.${Payment['status']}`
 export type PaymentEvent = { version: 1; id: string; type: EventName; payment: Payment }
 export type Delivery = {
@@ -68,6 +79,8 @@ export function createMerchant({ url, token, webhookSecret }: { url: string; tok
   }
   const id = encodeURIComponent
   return {
+    requestRefund: (refund: RefundRequest) => request<Refund>('refunds', refund),
+    getRefund: (key: string) => request<Refund & { decision: unknown }>('refunds/' + id(key)),
     createCheckout: (order: CheckoutOrder) => request<Checkout>('checkouts', order),
     refreshCheckout: (id: string) => request<Payment>('checkouts/refresh', { id }),
     createPayment: (order: Order) => request<Payment>('payments', order),

@@ -4,7 +4,14 @@ import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import assert from 'node:assert/strict'
 import { ProtoWallet, PrivateKey, Transaction, P2PKH, PublicKey } from '@bsv/sdk'
-import { decodePaymentRequest, type Invite, type Signed } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
+import {
+  sign,
+  randomId,
+  type Rpc,
+  decodePaymentRequest,
+  type Invite,
+  type Signed
+} from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { FRAME_VERSION, sealFrame } from '@bsv/expo-wallet-toolbox/core/localpay/codec'
 import { PosService } from './service/controller'
 import { makeClient } from '../../src/pos/transport'
@@ -209,6 +216,38 @@ async function main() {
     assert.equal((await syncSettlements(merchant, 'test')).converted, 1)
     assert.equal((await syncSettlements(merchant, 'test')).checked, 0)
     console.log('Provider settlement recorded exactly once.')
+    const args = { paymentId: order.payment.id, amount: 600, reason: 'Wrong size', externalRefundId: 'R1' }
+    const [refund, again] = await Promise.all([shop.requestRefund(args), shop.requestRefund(args)])
+    assert.equal(refund.id, again.id)
+    await assert.rejects(shop.requestRefund({ ...args, externalRefundId: 'R2' }))
+    const { service } = await import('../../server/service')
+    const { id, paymentId, externalRefundId, amount, currency, reason, txid } = refund
+    const approve = async (wallet: ProtoWallet, n: number) =>
+      sign<Rpc>(wallet, {
+        version: 1,
+        method: 'mt.refund',
+        nonce: randomId(),
+        time: Date.now(),
+        body: {
+          owner: merchant,
+          chain: 'test',
+          refund: { id, paymentId, externalRefundId, amount: n, currency, reason, txid, status: 'approved' }
+        }
+      })
+    await assert.rejects(service(await approve(buyer, amount)))
+    await assert.rejects(service(await approve(merchantWallet, amount - 1)))
+    const signed = await approve(merchantWallet, amount)
+    await service(signed)
+    await assert.rejects(service(signed))
+    const reviewed = await shop.getRefund(id)
+    assert.equal(reviewed.status, 'approved')
+    assert.deepEqual(reviewed.decision, signed)
+    const { verifiedRefund } = await import('../../packages/accounting/refunds')
+    const original = await shop.getPayment(order.payment.id)
+    assert.equal((await verifiedRefund(original, reviewed, merchant)).amount, 600)
+    await assert.rejects(verifiedRefund(original, { ...reviewed, amount: 599 }, merchant))
+    assert.equal(seen.size, 1)
+    console.log('Refund approval is owner-only, bound to the exact terms, and sends no funds.')
     console.log('One hosted payment, one simulated credit and one signed accepted event.')
     server.close()
     await client.end()

@@ -61,3 +61,9 @@ CREATE TABLE IF NOT EXISTS mt_settlements (
  provider text NOT NULL, reference text NOT NULL, entry jsonb NOT NULL,
  UNIQUE(provider,reference)
 );
+
+CREATE TABLE IF NOT EXISTS mt_refunds (
+ id uuid PRIMARY KEY, payment_id uuid NOT NULL REFERENCES mt_payments(id) ON DELETE CASCADE,
+ external_id text NOT NULL, payload jsonb NOT NULL, decision jsonb,
+ UNIQUE(payment_id,external_id)
+);
