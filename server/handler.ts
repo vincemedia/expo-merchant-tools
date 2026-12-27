@@ -1,3 +1,4 @@
+import { readCommand, BodyTooLarge } from './request'
 import { service, OrderRejected } from './service'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 export default async function handle(req: IncomingMessage & { body?: unknown }, res: ServerResponse) {
@@ -8,15 +9,13 @@ export default async function handle(req: IncomingMessage & { body?: unknown }, 
     return res.end()
   }
   try {
-    let raw = ''
-    if (!req.body)
-      for await (const chunk of req) {
-        raw += chunk
-        if (raw.length > 150000) throw Error('Too large')
-      }
-    const output = await service(req.body ?? JSON.parse(raw))
+    const output = await service(await readCommand(req))
     res.end(JSON.stringify({ result: output }))
   } catch (e) {
+    if (e instanceof BodyTooLarge) {
+      res.statusCode = 413
+      return res.end(JSON.stringify({ error: 'Store request too large.' }))
+    }
     if (e instanceof OrderRejected) {
       res.statusCode = 409
       return res.end(JSON.stringify({ rejected: true, error: e.message.slice(0, 160) }))
