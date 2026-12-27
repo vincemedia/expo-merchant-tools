@@ -1,4 +1,5 @@
 // This process is only launched by the disposable local sandbox. No production imports it.
+import { serveAsset } from '../../server/assets'
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
@@ -175,6 +176,7 @@ async function main() {
         res.setHeader('content-type', 'text/html; charset=utf-8')
         return res.end(readFileSync('qa/simulator/lab.html'))
       }
+      if (serveAsset(req, res)) return
       if (req.method === 'POST' && req.headers['content-type'] === 'application/json') {
         const b = (await readCommand(req)) as { key: string }
         res.setHeader('content-type', 'application/json')
@@ -246,6 +248,25 @@ async function main() {
     const original = await shop.getPayment(order.payment.id)
     assert.equal((await verifiedRefund(original, reviewed, merchant)).amount, 600)
     await assert.rejects(verifiedRefund(original, { ...reviewed, amount: 599 }, merchant))
+    const report = async (wallet: ProtoWallet, search = '') =>
+      service(
+        await sign<Rpc>(wallet, {
+          version: 1,
+          method: 'mt.dashboard',
+          nonce: randomId(),
+          time: Date.now(),
+          body: { owner: merchant, chain: 'test', query: { search } }
+        })
+      ) as Promise<import('../../server/dashboard').Dashboard>
+    await assert.rejects(report(buyer))
+    const overview = await report(merchantWallet)
+    assert.equal(overview.refunds[0].status, 'approved')
+    assert.equal(overview.days[6].gross, 1080)
+    assert.equal(overview.days[6].net, 1068)
+    assert.equal(overview.payments[0].settlement?.fee, 12)
+    assert.equal((await report(merchantWallet, 'missing')).payments.length, 0)
+    assert(!JSON.stringify(overview).includes('signature'))
+    console.log('Owner dashboard permissions, totals, settlement and search passed.')
     assert.equal(seen.size, 1)
     console.log('Refund approval is owner-only, bound to the exact terms, and sends no funds.')
     console.log('One hosted payment, one simulated credit and one signed accepted event.')
@@ -253,7 +274,8 @@ async function main() {
     await client.end()
   }
 }
-main().catch(() => {
+main().catch(err => {
+  if (process.argv.includes('--smoke')) console.error(err.message)
   console.error('Local checkout lab failed. Check the port and PostgreSQL.')
-  process.exitCode = 1
+  process.exit(1)
 })

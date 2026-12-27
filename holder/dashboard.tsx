@@ -1,0 +1,311 @@
+import React, { useEffect, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { connectOwner, type Filter } from './owner'
+import { demoOwner } from './sample'
+import type { Dashboard } from '../server/dashboard'
+import type { Refund } from '../packages/payments'
+
+const base: Filter = { page: 0, refundPage: 0, search: '' }
+const money = (n: number, c: string) =>
+  new Intl.NumberFormat(undefined, { style: 'currency', currency: c }).format(n / 100)
+const date = (n: number) => new Date(n).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+// Commerceo's overview grid, statistics cards, earnings chart and order list,
+// adapted to the local payment model and the till's paper and gold theme.
+function Overview({ data }: { data: Dashboard }) {
+  const { days, currency } = data
+  const gross = days.reduce((a, d) => a + d.gross, 0),
+    count = days.reduce((a, d) => a + d.count, 0)
+  const max = Math.max(1, ...days.map(d => d.gross))
+  const stats = [
+    ['Gross accepted', money(gross, currency)],
+    ['Payments', String(count)],
+    ['Average sale', count ? money(Math.round(gross / count), currency) : '—'],
+    [
+      'Matched net',
+      money(
+        days.reduce((n, d) => n + d.net, 0),
+        currency
+      )
+    ]
+  ]
+  return (
+    <section className="overview">
+      <div className="stats">
+        {stats.map(([title, value]) => (
+          <article key={title}>
+            <span className="sub">{title}</span>
+            <strong>{value}</strong>
+          </article>
+        ))}
+      </div>
+      <article className="chart">
+        <div className="line">
+          <h2>Payment volume</h2>
+          <small>7 days · UTC · {currency}</small>
+        </div>
+        <div className="bars">
+          {days.map(d => (
+            <div key={d.day}>
+              <small>{money(d.gross, currency)}</small>
+              <div className="track">
+                <i style={{ height: Math.max(2, (100 * d.gross) / max) + '%' }} />
+              </div>
+              <b>{new Date(d.day * 86400000).toLocaleDateString(undefined, { weekday: 'short', timeZone: 'UTC' })}</b>
+            </div>
+          ))}
+        </div>
+      </article>
+    </section>
+  )
+}
+function DashboardApp() {
+  const [data, set] = useState<Dashboard>(),
+    [busy, wait] = useState(false),
+    [error, fail] = useState(''),
+    [demo, practice] = useState(false)
+  const [filter, filterBy] = useState(base),
+    [search, term] = useState(''),
+    [review, choose] = useState<Refund>()
+  const session = useRef<Awaited<ReturnType<typeof connectOwner>> | undefined>(undefined)
+  const revision = useRef(0)
+  function lock() {
+    revision.current++
+    session.current = undefined
+    set(undefined)
+    practice(false)
+    choose(undefined)
+    filterBy(base)
+    term('')
+    fail('')
+    wait(false)
+  }
+  useEffect(() => {
+    window.addEventListener('pagehide', lock)
+    return () => window.removeEventListener('pagehide', lock)
+  }, [])
+  async function load(query = filter, sample?: boolean, decision?: 'approved' | 'declined') {
+    if (busy) return
+    const version = ++revision.current
+    wait(true)
+    fail('')
+    try {
+      const api = sample === undefined ? session.current : sample ? demoOwner() : await connectOwner()
+      if (!api || version !== revision.current) return
+      if (decision && review) await api.decide(review, decision)
+      const next = await api.report(query)
+      if (version !== revision.current) return
+      session.current = api
+      if (sample !== undefined) practice(sample)
+      set(next)
+      filterBy(query)
+      choose(undefined)
+    } catch {
+      if (version === revision.current)
+        fail(
+          data
+            ? 'Check your connection and refresh before retrying.'
+            : 'Unlock the owner wallet on the store network and try again.'
+        )
+    } finally {
+      if (version === revision.current) wait(false)
+    }
+  }
+  const pager = (key: 'page' | 'refundPage', more: boolean) =>
+    (more || filter[key] > 0) && (
+      <div className="line pager">
+        <button disabled={busy || !filter[key]} onClick={() => load({ ...filter, [key]: filter[key] - 1 })}>
+          Previous
+        </button>
+        <span>Page {filter[key] + 1}</span>
+        <button disabled={busy || !more} onClick={() => load({ ...filter, [key]: filter[key] + 1 })}>
+          Next
+        </button>
+      </div>
+    )
+  return (
+    <>
+      <header className="line">
+        <div className="brand">
+          <span aria-hidden="true">✓</span> Merchant Tools
+        </div>
+        {data && (
+          <div className="tools">
+            <b className="badge">{demo ? 'Demo' : data.network === 'test' ? 'Testnet' : 'Mainnet'}</b>
+            <button onClick={lock}>{demo ? 'Exit demo' : 'Lock'}</button>
+          </div>
+        )}
+      </header>
+      {!data ? (
+        <article className="welcome">
+          <b className="sub">Merchant dashboard</b>
+          <h1>Follow each payment from order to settlement.</h1>
+          <p>
+            Connect the shop owner’s BSV wallet to view orders and review refund requests. Signing in never requests a
+            payment.
+          </p>
+          <div className="tools">
+            <button className="primary" disabled={busy} onClick={() => load(base, false)}>
+              Connect owner wallet
+            </button>
+            <button disabled={busy} onClick={() => load(base, true)}>
+              Explore demo café
+            </button>
+          </div>
+        </article>
+      ) : (
+        <>
+          <div className="line intro">
+            <div>
+              <h1>{data.name}</h1>
+              <span className="sub">Online and terminal payments · Updated {date(data.at)}</span>
+            </div>
+            <button disabled={busy} onClick={() => load()}>
+              Refresh
+            </button>
+          </div>
+          <Overview data={data} />
+          <article>
+            <div className="line">
+              <h2>Refund requests</h2>
+              <small>Approval records a decision. No funds move.</small>
+            </div>
+            {!data.refunds.length && <p>No requests to review.</p>}
+            {data.refunds.map(r => (
+              <div className="row" key={r.id}>
+                <div className="line">
+                  <div>
+                    <strong>
+                      {r.externalOrderId} · {money(r.amount, r.currency)}
+                    </strong>
+                    <p>{r.reason}</p>
+                  </div>
+                  {r.status === 'requested' ? (
+                    <button disabled={busy} onClick={() => choose(r)}>
+                      Review
+                    </button>
+                  ) : (
+                    <span className="badge">{r.status}</span>
+                  )}
+                </div>
+                {review?.id === r.id && (
+                  <div className="review">
+                    <p>
+                      {r.locationId} · {r.externalRefundId} · {date(r.createdAt)}
+                    </p>
+                    <p>
+                      Original transaction <code>{r.txid}</code>
+                    </p>
+                    <p>
+                      {demo
+                        ? 'Practice only. Changes reset on exit.'
+                        : 'Sign this decision in your owner wallet. Send any approved refund through your original system.'}
+                    </p>
+                    <div className="tools">
+                      <button disabled={busy} className="primary" onClick={() => load(filter, undefined, 'approved')}>
+                        Approve {money(r.amount, r.currency)}
+                      </button>
+                      <button disabled={busy} onClick={() => load(filter, undefined, 'declined')}>
+                        Decline
+                      </button>
+                      <button disabled={busy} onClick={() => choose(undefined)}>
+                        Back
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+            {pager('refundPage', data.moreRefunds)}
+          </article>
+          <article>
+            <div className="line">
+              <h2>Payments</h2>
+              <form
+                className="tools"
+                onSubmit={e => {
+                  e.preventDefault()
+                  void load({ ...filter, search: search.trim(), page: 0 })
+                }}
+              >
+                <input
+                  type="search"
+                  maxLength={120}
+                  aria-label="Find an order"
+                  placeholder="Order, location or ID"
+                  value={search}
+                  onChange={e => term(e.target.value)}
+                />
+                <button disabled={busy}>Search</button>
+              </form>
+            </div>
+            <div className="tools filters">
+              {['', 'accepted', 'pending', 'requested', 'cancelled'].map(k => (
+                <button
+                  key={k}
+                  disabled={busy}
+                  aria-pressed={(filter.status || '') === k}
+                  onClick={() => load({ ...filter, status: k || undefined, page: 0 })}
+                >
+                  {k || 'All'}
+                </button>
+              ))}
+            </div>
+            {!data.payments.length && (
+              <div className="line">
+                <p>No matching payments.</p>
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    term('')
+                    void load(base)
+                  }}
+                >
+                  Show all payments
+                </button>
+              </div>
+            )}
+            {data.payments.map(p => (
+              <details key={p.id} className="row">
+                <summary>
+                  <div>
+                    <strong>{p.externalOrderId}</strong>
+                    <small>
+                      {p.locationId} · {date(p.updatedAt)}
+                    </small>
+                  </div>
+                  <span className={'badge ' + p.status}>{p.status}</span>
+                  <b>{money(p.amount, p.currency)}</b>
+                </summary>
+                <div className="review">
+                  <p>
+                    {p.mode} · {p.id}
+                  </p>
+                  {p.txid && (
+                    <p>
+                      {p.sats?.toLocaleString()} sat · <code>{p.txid}</code>
+                    </p>
+                  )}
+                  {p.settlement ? (
+                    <p>
+                      Settlement {p.settlement.reference} · Gross {money(p.settlement.gross, p.currency)} · Fees{' '}
+                      {money(p.settlement.fee, p.currency)} · Net {money(p.settlement.net, p.currency)}
+                    </p>
+                  ) : p.status === 'accepted' ? (
+                    <p>No matching settlement yet.</p>
+                  ) : p.status === 'pending' ? (
+                    <p>Check this payment before releasing goods or collecting again.</p>
+                  ) : null}
+                </div>
+              </details>
+            ))}
+            {pager('page', data.more)}
+          </article>
+        </>
+      )}
+      <div className="notice" role="status">
+        {busy ? 'Waiting for the wallet or store…' : error}
+      </div>
+    </>
+  )
+}
+createRoot(document.getElementById('root')!).render(<DashboardApp />)

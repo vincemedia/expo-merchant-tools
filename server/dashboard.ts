@@ -1,0 +1,92 @@
+import { sql } from 'drizzle-orm'
+import { z } from 'zod'
+import type { db } from './db'
+import type { Payment, Refund } from '../packages/payments'
+import type { Settlement } from '../packages/accounting/settlement'
+import { check } from '../src/pos/store'
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
+export type DashboardPayment = Pick<
+  Payment,
+  'id' | 'externalOrderId' | 'locationId' | 'amount' | 'currency' | 'status' | 'mode' | 'updatedAt' | 'txid' | 'sats'
+> & { settlement?: Settlement }
+export type Dashboard = {
+  name: string
+  currency: string
+  network: 'test' | 'main'
+  at: number
+  days: { day: number; gross: number; count: number; net: number }[]
+  payments: DashboardPayment[]
+  refunds: Refund[]
+  more: boolean
+  moreRefunds: boolean
+}
+export async function overview(tx: Tx, owner: string, chain: Dashboard['network'], query: unknown): Promise<Dashboard> {
+  const { page, refundPage, search, status } = z
+    .object({
+      page: z.number().int().min(0).max(100000).default(0),
+      refundPage: z.number().int().min(0).max(100000).default(0),
+      search: z.string().trim().max(120).default(''),
+      status: z.enum(['accepted', 'requested', 'pending', 'cancelled']).optional()
+    })
+    .strict()
+    .parse(query || {})
+  const [shop] = await tx.execute<{ currency: string; name: string }>(
+    sql`SELECT data->'config'->>'currency' as currency,data->'config'->>'name' AS name FROM stores WHERE owner=${owner}`
+  )
+  check(shop, 'Set up a shop first.')
+  const at = Date.now(),
+    day = Math.floor(at / 86400000)
+  const filter = sql`p.owner=${owner} AND p.payload->>'network'=${chain}`
+  const sums = await tx.execute<{ day: number; gross: string; count: string; net: string }>(sql`
+ SELECT (p.payload->>'updatedAt')::bigint / 86400000 AS day,sum((p.payload->>'amount')::bigint) AS gross,
+ count(*) AS count,coalesce(sum((s.entry->'settlement'->>'net')::bigint),0) AS net FROM mt_payments p
+ LEFT JOIN mt_settlements s ON s.payment_id=p.id WHERE ${filter} AND p.payload->>'status'='accepted' AND p.payload->>'currency'=${shop.currency}
+ AND (p.payload->>'updatedAt')::bigint>=${(day - 6) * 86400000} GROUP BY 1`)
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = day - 6 + i,
+      r = sums.find(x => Number(x.day) === d)
+    return { day: d, gross: Number(r?.gross || 0), count: Number(r?.count || 0), net: Number(r?.net || 0) }
+  })
+  const orders = await tx.execute<{
+    payload: Payment
+    settlement: Settlement | null
+  }>(sql`SELECT p.payload,s.entry->'settlement' AS settlement FROM mt_payments p
+ LEFT JOIN mt_settlements s ON s.payment_id=p.id WHERE ${filter}
+ ${search ? sql`AND strpos(lower(concat_ws(' ',p.external_id,p.location,p.id,p.payload->>'txid')),lower(${search}::text))>0` : sql.raw('')}
+ ${status ? sql`AND p.payload->>'status'=${status}` : sql.raw('')}
+ ORDER BY (p.payload->>'updatedAt')::bigint DESC,p.id LIMIT 21 OFFSET ${page * 20}`)
+  const refunds = await tx.execute<{
+    payload: Refund
+  }>(sql`SELECT r.payload FROM mt_refunds r JOIN mt_payments p ON p.id=r.payment_id WHERE ${filter}
+ ORDER BY (r.payload->>'status'='requested') DESC,(r.payload->>'createdAt')::bigint DESC,r.id LIMIT 21 OFFSET ${refundPage * 20}`)
+  return {
+    ...shop,
+    network: chain,
+    at,
+    days,
+    more: orders.length > 20,
+    moreRefunds: refunds.length > 20,
+    refunds: refunds.slice(0, 20).map(r => r.payload),
+    payments: orders
+      .slice(0, 20)
+      .map(
+        ({
+          payload: { id, externalOrderId, locationId, amount, currency, status, mode, updatedAt, txid, sats },
+          settlement
+        }) => ({
+          id,
+          externalOrderId,
+          locationId,
+          amount,
+          currency,
+          status,
+          mode,
+          updatedAt,
+          txid,
+          sats,
+          ...(settlement && { settlement })
+        })
+      )
+  }
+}

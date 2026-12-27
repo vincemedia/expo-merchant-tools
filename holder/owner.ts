@@ -1,0 +1,45 @@
+import { WalletClient } from '@bsv/sdk'
+import { randomId, sign, type Rpc } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
+import { connectForPayment } from './handoff'
+import type { Refund } from '../packages/payments'
+import type { Dashboard } from '../server/dashboard'
+export type Filter = { page: number; refundPage: number; search: string; status?: string }
+export async function connectOwner() {
+  const wallet = new WalletClient('auto', location.hostname)
+  const network = await connectForPayment(wallet)
+  const { publicKey: owner } = await wallet.getPublicKey({ identityKey: true })
+  const chain = network === 'mainnet' ? 'main' : 'test'
+  async function rpc<T>(method: string, params: Record<string, unknown>) {
+    if ((await wallet.getNetwork({})).network !== network) throw Error('Network changed')
+    const signed = await sign<Rpc>(
+      wallet,
+      {
+        version: 1,
+        method,
+        nonce: randomId(),
+        time: Date.now(),
+        body: { owner, chain, ...JSON.parse(JSON.stringify(params)) }
+      },
+      location.hostname
+    )
+    if (signed.identityKey !== owner) throw Error('Wallet changed')
+    const res = await fetch('/api/store', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(15000),
+      body: JSON.stringify(signed)
+    })
+    if (!res.ok) throw Error('Owner access required')
+    return (await res.json()).result as T
+  }
+  return {
+    report: (query: Filter) => rpc<Dashboard>('mt.dashboard', { query }),
+    decide: (
+      { id, paymentId, externalRefundId, amount, currency, txid, reason }: Refund,
+      status: 'approved' | 'declined'
+    ) =>
+      rpc<Refund>('mt.refund', { refund: { id, paymentId, externalRefundId, amount, currency, txid, reason, status } })
+  }
+}

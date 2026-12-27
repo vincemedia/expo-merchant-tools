@@ -32,3 +32,5 @@ qa/results/
 
 .vercel/
 /public/pay.js
+/public/dashboard.js
+/public/commerce.css

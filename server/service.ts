@@ -1,3 +1,4 @@
+import { overview } from './dashboard'
 import { decideRefund } from './refunds'
 import { transition, waiting } from './payments'
 import { collect, register, closePresentation } from './presentation'
@@ -47,7 +48,16 @@ export async function service(req: Signed<Rpc>) {
       Number.isSafeInteger(p.time) &&
       Math.abs(now - p.time) < 60000 &&
       /^[0-9a-f]{32}$/.test(p.nonce) &&
-      ['mt.store', 'mt.quote', 'mt.setup', 'mt.orders', 'mt.reward', 'mt.collect', 'mt.refund'].includes(p.method),
+      [
+        'mt.store',
+        'mt.quote',
+        'mt.setup',
+        'mt.orders',
+        'mt.reward',
+        'mt.collect',
+        'mt.refund',
+        'mt.dashboard'
+      ].includes(p.method),
     'Expired or invalid request'
   )
   const b = body.parse(p.body),
@@ -78,6 +88,10 @@ export async function service(req: Signed<Rpc>) {
   const response = await db.transaction(async tx => {
     await tx.delete(nonces).where(lt(nonces.expires, now))
     await tx.insert(nonces).values({ nonce: user + p.nonce, expires: now + 121000 })
+    if (p.method === 'mt.dashboard') {
+      check(user === owner, 'Owner access required')
+      return overview(tx, owner, chain, p.body.query)
+    }
     if (p.method === 'mt.refund') {
       check(user === owner, 'Owner access required')
       return decideRefund(tx, owner, req)
@@ -214,7 +228,7 @@ export async function service(req: Signed<Rpc>) {
     }
     return data.reply(view(out, user, owner), b.since)
   })
-  if (!('currency' in response) || !response.currency) return response
+  if (p.method !== 'mt.quote' || !('currency' in response) || !response.currency) return response
   const currency = response.currency
   const result = await prices(currency)
   await db.delete(quotes).where(lt(quotes.expires, now))

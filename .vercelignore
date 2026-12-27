@@ -19,3 +19,5 @@ credentials.json
 # Local film project and published documentation media
 /video/
 /docs/images/
+public/dashboard.js
+public/commerce.css
