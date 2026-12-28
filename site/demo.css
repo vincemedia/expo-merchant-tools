@@ -165,3 +165,8 @@
 .stack details[open] > summary {
   margin-bottom: 12px;
 }
+@media (min-width: 981px) {
+  .ask-shortcut {
+    display: none;
+  }
+}

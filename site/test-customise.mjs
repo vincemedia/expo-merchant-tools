@@ -89,6 +89,10 @@ for (const mode of ['paste', 'device', 'manual']) {
     await wait(40)
     await click('Edit this shop')
   } else {
+    await click('Describe my shop with AI')
+    assert.equal(d.activeElement.id, 'ai-heading')
+    await click('Use an example request')
+    assert.match(d.querySelector('textarea').value, /Blooms/)
     await type(d.querySelector('textarea'), 'My flower shop')
     if (mode === 'device') {
       await click('Draft with on-device AI')

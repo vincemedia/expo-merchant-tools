@@ -11,8 +11,35 @@ import {
 import { money, totals, empty } from '../src/pos/store'
 import { templates, available, generate, instructions, proposed } from './assistant'
 
-const help =
-  location.protocol === 'file:' ? 'https://merchant-tools-docs.vercel.app/customisation.html' : '/customisation.html'
+function Help({ label }: { label: string }) {
+  if (location.protocol !== 'file:') return <a href="/customisation.html">{label} →</a>
+  return (
+    <details>
+      <summary>{label}</summary>
+      <ol>
+        <li>
+          Pick a sample or describe your products. You can edit names, prices, tax and stock yourself without internet
+          access.
+        </li>
+        <li>
+          To try AI, copy the request to your own assistant. Only share public information. Paste the answer back,
+          review it and use Undo if needed.
+        </li>
+        <li>
+          Try a sale. Check the total and download the file before closing this window. Reopen it here to make changes.
+        </li>
+        <li>
+          Ask your store administrator for an app that supports shop drafts. In a new standalone shop, choose Open a
+          shop draft. Check currency and tax before saving.
+        </li>
+        <li>
+          In Stock, import the same file to add new products. If any names already exist, remove them from the draft
+          first. No payments can be made from this file.
+        </li>
+      </ol>
+    </details>
+  )
+}
 const explain = (e: unknown) => (e instanceof Error ? e.message : 'Check your shop details.')
 function Summary({ shop }: { shop: ShopDraft }) {
   return (
@@ -140,6 +167,7 @@ function Assistant({ shop, apply, back }: { shop?: ShopDraft; apply: (value: Sho
       <label>
         {shop ? 'What would you like to change?' : 'Describe your shop'}
         <textarea
+          id="request-shop"
           rows={4}
           maxLength={2400}
           disabled={busy}
@@ -155,6 +183,20 @@ function Assistant({ shop, apply, back }: { shop?: ShopDraft; apply: (value: Sho
           }}
         />
       </label>
+      {!text && (
+        <button
+          onClick={() => {
+            describe(
+              shop
+                ? 'Keep all my products and shorten the receipt message to five words.'
+                : 'My shop is Blooms. I sell tulips for £7.50, bouquets for £24 and greeting cards for £3.25. Stock is 8, 6 and 10 respectively. Use GBP and 0% tax included for practice. Thank customers for supporting a local grower.'
+            )
+            document.getElementById('request-shop')?.focus()
+          }}
+        >
+          Use an example request
+        </button>
+      )}
       <small>
         Only use public shop information. Leave out passwords, wallet details and customer data.
         {shop ? ' The request includes your current draft.' : ''}
@@ -447,7 +489,7 @@ function Save({ shop, edit }: { shop: ShopDraft; edit: () => void }) {
         gateway.
       </p>
       <FeatureRequest />
-      <a href={help}>Setup help and more AI requests →</a>
+      <Help label="Setup help" />
     </article>
   )
 }
@@ -522,6 +564,15 @@ function App() {
                 Resume my draft
               </button>
             )}
+            <button
+              className="ask-shortcut primary"
+              onClick={() => {
+                document.getElementById('ai-heading')?.focus()
+                document.getElementById('assistant')?.scrollIntoView?.()
+              }}
+            >
+              Describe my shop with AI ↓
+            </button>
             <h2>Start with a sample</h2>
             {Object.entries(templates).map(([label, d]) => (
               <button className="starter" key={label} onClick={() => pick(d)}>
@@ -569,10 +620,12 @@ function App() {
               </>
             )}
             <small>Drafts stay in this tab until downloaded. Refreshing clears unsaved work.</small>
-            <a href={help}>How this works →</a>
+            <Help label="How this works" />
           </article>
-          <article className="stack">
-            <h2>Start with AI</h2>
+          <article className="stack" id="assistant">
+            <h2 tabIndex={-1} id="ai-heading">
+              Start with AI
+            </h2>
             <Assistant apply={pick} />
           </article>
         </div>
