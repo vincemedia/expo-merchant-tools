@@ -434,3 +434,11 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 */
+
+#guide section { margin-top: 16px; }
+#guide ol { padding-left: 1.4em; }
+#guide li { padding: 5px 0; }
+#guide a, #guide summary { color: var(--accent); font-weight: 700; display:inline-block; padding: 10px 0; cursor:pointer; }
+#guide summary { display: list-item; }
+#guide a:focus-visible, #guide summary:focus-visible { outline: 3px solid var(--focus); }
+#trials { white-space: pre-line; }

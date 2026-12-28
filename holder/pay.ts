@@ -1,3 +1,4 @@
+import { showGuide } from './walletGuide'
 import QRCode from 'qrcode'
 import { connectForPayment, walletLink } from './handoff'
 import { WalletClient } from '@bsv/sdk'
@@ -67,15 +68,20 @@ async function showResult(r: Awaited<ReturnType<typeof send>>) {
 }
 async function start() {
   if (!key) {
+    const requested = new URLSearchParams(location.search).get('network')
+    const expected = requested === 'mainnet' || requested === 'testnet' ? requested : null
+    showGuide(expected)
     $('name').textContent = 'Check your BSV wallet'
     status('Check your wallet connection and network. No payment or signature is requested.')
     action('Check wallet', async () => {
       try {
         const network = await connectForPayment(wallet)
         status(
-          'Connected to ' +
-            network +
-            '. Checkout requires BRC-100 deferred signing and noSend. Your wallet will ask before payment.'
+          expected && network !== expected
+            ? 'This till uses ' + expected + '. Your wallet is on ' + network + '. Switch networks and check again.'
+            : 'Connected to ' +
+                network +
+                '. Payment support is still untested. Scan a new payment QR at the till to pay.'
         )
       } catch {
         status('Open this page inside a BRC-100 wallet and unlock it. You can also ask for a two-way QR.')
@@ -96,6 +102,12 @@ async function start() {
   $('name').textContent = s.merchantName || 'BSV payment'
   $('network').textContent = s.network === 'main' ? 'Mainnet' : 'Testnet'
   $('detail').textContent = (s.amount / 1e8).toFixed(8) + ' BSV · ' + s.identityKey.slice(-10)
+  const guide = document.createElement('a')
+  guide.href = '/pay.html?network=' + (s.network === 'main' ? 'mainnet' : 'testnet')
+  guide.target = '_blank'
+  guide.rel = 'noopener noreferrer'
+  guide.textContent = 'Wallet help'
+  $('help').append(' ', guide)
   const store = 'mt.response.' + key + (invoice || '')
   function submitted() {
     button.hidden = true

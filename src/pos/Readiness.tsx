@@ -1,3 +1,4 @@
+import { WalletGuide } from './WalletGuide'
 import React, { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, Circle, AlertCircle } from 'lucide-react-native'
 import { copy } from '../i18n/merchant'
@@ -105,6 +106,7 @@ export function Readiness({ t }: { t: Till }) {
           <T>{'Merchant · ' + c.owner}</T>
         </Disclosure>
       </Box>
+      <WalletGuide t={t} />
       {funds !== undefined && (
         <Box>
           <Task done={funds >= 1502} label={copy('fundCheck')} hint={copy(funds < 0 ? 'fundUnavailable' : 'fundLow')} />

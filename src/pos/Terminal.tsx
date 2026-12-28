@@ -1,3 +1,4 @@
+import { WalletGuide } from './WalletGuide'
 import React, { useEffect, useState } from 'react'
 import { RefreshCw, QrCode, CircleCheck } from 'lucide-react-native'
 import { copy } from '../i18n/merchant'
@@ -132,6 +133,7 @@ export function Terminal({ t }: { t: Till }) {
           {copy('externalBooks')}
         </T>
       </Box>
+      <WalletGuide t={t} />
       {linked &&
         !failed &&
         orders?.map(p => (
