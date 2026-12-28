@@ -1,8 +1,9 @@
+import { Share } from 'react-native'
 import { WalletGuide } from './WalletGuide'
 import React, { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, Circle, AlertCircle } from 'lucide-react-native'
 import { copy } from '../i18n/merchant'
-import { inspectShop, rehearsal, type Checks } from './shopChecks'
+import { diagnostics, inspectShop, rehearsal, type Checks } from './shopChecks'
 import { empty, money, totals } from './store'
 import { chain } from './gateway'
 import { Page, T, Box, B, Row, Disclosure, useColors } from './ui'
@@ -41,7 +42,10 @@ export function Readiness({ t }: { t: Till }) {
       set(undefined)
       const current = await t.refresh().catch(() => undefined)
       const result = await inspectShop(t.api, c, current ?? t.s)
-      if (!current) result.store = false
+      if (!current) {
+        result.store = false
+        result.issues.store ??= 'Could not sync this till. Check access and retry.'
+      }
       if (result.gateway) t.setOwnerReady(result.cashier)
       tick(Date.now())
       set(result)
@@ -82,10 +86,21 @@ export function Readiness({ t }: { t: Till }) {
                 : 'Review your setup'}
         </T>
         <T>{copy(test ? 'testShopHint' : 'mainShopHint')}</T>
-        <Task done={checks?.gateway} label={copy('launchGateway')} hint={copy('launchGatewayHelp')} />
-        <Task done={checks?.store} label={copy('launchStore')} hint={copy('launchStoreHelp')} />
+        <Task
+          done={checks?.gateway}
+          label={copy('launchGateway')}
+          hint={checks?.issues.gateway ?? copy('launchGatewayHelp')}
+        />
+        <Task done={checks?.store} label={copy('launchStore')} hint={checks?.issues.store ?? copy('launchStoreHelp')} />
         <Task done={checks?.recovery} label={copy('launchRecovery')} hint={copy('launchRecoveryHelp')} />
-        <Task done={quote} label={copy('launchRate') + ' · ' + t.s.config.currency} hint={copy('launchRateHelp')} />
+        <Task
+          done={quote}
+          label={copy('launchRate') + ' · ' + t.s.config.currency}
+          hint={checks?.issues.rate ?? copy('launchRateHelp')}
+        />
+        {quote && checks?.price && (
+          <T bold>{'1 BSV ≈ ' + money(checks.price, t.s.config.currency) + ' · ' + checks.provider}</T>
+        )}
         <Task done={checks?.cashier} label={copy('launchTill')} hint={copy('launchTillHelp')} />
         {checks?.gateway && !checks.cashier && (
           <B
@@ -100,6 +115,13 @@ export function Readiness({ t }: { t: Till }) {
           />
         )}
         <B soft disabled={t.busy || t.offline} label={copy('launchCheck')} on={runChecks} />
+        {checks && (
+          <B
+            quiet
+            label="Share diagnostics"
+            on={() => void t.run(() => Share.share({ message: diagnostics(checks, chain, !!paid) }))}
+          />
+        )}
         <Disclosure label={copy('serviceDetails')}>
           <T>{c.api}</T>
           <T>{c.gateway}</T>
@@ -130,7 +152,11 @@ export function Readiness({ t }: { t: Till }) {
             <B soft label={copy('launchStock')} on={() => t.go('Stock')} />
           </>
         )}
-        <Task done={checks?.team ?? false} label={copy('launchTeam')} hint={copy('launchTeamHelp')} />
+        <Task
+          done={checks?.team ?? false}
+          label={copy('launchTeam')}
+          hint={checks?.issues.team ?? copy('launchTeamHelp')}
+        />
         <B soft label={checks?.team ? 'Review team' : 'Pair a cashier'} on={() => t.go('Team')} />
       </Box>
       <Box>
@@ -156,6 +182,12 @@ export function Readiness({ t }: { t: Till }) {
           </>
         ) : (
           <>
+            <Task
+              done={!!paid}
+              label="First BSV payment received"
+              hint="Check your first paid receipt and match it with your receiving wallet."
+            />
+            {paid && <B soft label="View paid receipt" on={() => t.receipt(paid.id)} />}
             <T bold>{copy('liveReview')}</T>
             <T>{copy('liveReviewHint')}</T>
           </>

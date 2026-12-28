@@ -18,6 +18,7 @@
     "examples",
     "qa/simulator",
     "site/*.tsx",
+    "scripts/owner-code.ts",
     "scripts/checkout.ts"
   ],
   "exclude": ["node_modules", "ios", "android", "qa/results"]

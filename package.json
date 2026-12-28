@@ -21,6 +21,7 @@
     "test": "npm run test:pos && npm run test:app",
     "typecheck": "tsc --noEmit",
     "test:pos": "tsx --test qa/*.test.ts",
+    "owner:code": "tsx scripts/owner-code.ts",
     "pilot:check": "tsx server/pilot.ts",
     "test:bundle": "tsx qa/bundle.ts",
     "books:export": "tsx server/export.ts",

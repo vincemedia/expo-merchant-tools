@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { inspectShop, rehearsal } from '../src/pos/shopChecks'
+import { diagnostics, inspectShop, rehearsal } from '../src/pos/shopChecks'
 import { empty, fresh } from '../src/pos/store'
 
 test('test checkout cannot overwrite a draft or be started on mainnet', () => {
@@ -30,5 +30,9 @@ test('unreachable store and stale rate do not hide a gateway result or report an
     c,
     fresh()
   )
-  assert.deepEqual(checks, { store: false, gateway: true, cashier: false, recovery: false, team: false, quoteUntil: 0 })
+  assert.match(checks.issues.store!, /settings/)
+  assert.match(checks.issues.rate!, /expired/)
+  assert.doesNotMatch(diagnostics(checks, 'test', false), /https|offline|Cafe|gateway.invalid/)
+  const { issues, ...flags } = checks
+  assert.deepEqual(flags, { store: false, gateway: true, cashier: false, recovery: false, team: false, quoteUntil: 0 })
 })

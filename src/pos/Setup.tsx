@@ -1,3 +1,4 @@
+import { readOwnerCode } from './ownerSetup'
 import { DraftPicker } from './DraftPicker'
 import { Mode } from './Terminal'
 import type { CounterLayout } from './counterLayout'
@@ -157,6 +158,7 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
   const [preset, setPreset] = useState<CounterLayout>({}),
     [cash, setCash] = useState(false)
   const [editServices, edit] = useState(!process.env.EXPO_PUBLIC_STORE_URL)
+  const [pinned, pin] = useState<string>()
   const [resume] = useState(t.hasPractice)
   const c = useColors(),
     deps = useRecoveryDeps(),
@@ -180,6 +182,8 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
     H('')
     I(undefined)
     found(undefined)
+    pin(undefined)
+    F(false)
     M(role)
   }
   const network = chain === 'main' ? 'Real payments · Mainnet' : 'Test payments only · Testnet'
@@ -380,12 +384,56 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
                       values={['BSV + cash', copy('cashOnly')]}
                       value={cash ? copy('cashOnly') : 'BSV + cash'}
                       set={v => {
+                        pin(undefined)
                         setCash(v === copy('cashOnly'))
                         found(undefined)
                       }}
                     />
                   )}
-                  {!editServices ? (
+                  {!cash && (
+                    <>
+                      <B soft icon={ScanLine} label="Scan owner setup code" disabled={busy} on={() => F(true)} />
+                      {scan && (
+                        <Scan
+                          close={() => F(false)}
+                          on={value => {
+                            F(false)
+                            void run(async () => {
+                              const data = readOwnerCode(value, chain)
+                              check(
+                                (await t.api.identity()) === data.owner,
+                                'This code belongs to a different owner wallet.'
+                              )
+                              found(undefined)
+                              G(data.gateway)
+                              U(data.api)
+                              pin(data.owner)
+                              edit(true)
+                            })
+                          }}
+                        />
+                      )}
+                      {pinned && (
+                        <Box>
+                          <T bold>Check both addresses with your operator before connecting.</T>
+                          <T>{'Owner · ' + pinned}</T>
+                          <T>{api}</T>
+                          <T>{gateway}</T>
+                          <B
+                            quiet
+                            label="Use manual setup"
+                            on={() => {
+                              pin(undefined)
+                              found(undefined)
+                              U('')
+                              G('')
+                            }}
+                          />
+                        </Box>
+                      )}
+                    </>
+                  )}
+                  {pinned && !cash ? null : !editServices ? (
                     <Box>
                       <T muted>{copy('configuredStore')}</T>
                       <T bold>{api}</T>
@@ -431,6 +479,7 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
                             throw Error('Could not verify the payment service. Check its address and wallet network.')
                           })
                           check(i.user === i.owner, 'This wallet does not own the payment service. Check the address.')
+                          check(!pinned || pinned === i.owner, 'This setup code does not match the receiving wallet.')
                           const shop = await t.api.discover(serviceUrl(api), i.owner).catch(() => {
                             throw Error(
                               'Payment service verified. Check the store address, merchant identity and network.'

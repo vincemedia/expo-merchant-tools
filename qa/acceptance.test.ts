@@ -53,3 +53,19 @@ test('wallet directory ranks live wallets only, sorts ties, deduplicates and fai
   )
   assert.deepEqual(rankedWallets('unavailable'), [])
 })
+
+import { ownerCode, readOwnerCode } from '../src/pos/ownerSetup'
+test('owner provisioning pins a public identity and two HTTPS origins to one network', () => {
+  const data = {
+    owner: '0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798',
+    api: 'https://shop.example',
+    gateway: 'https://gateway.example',
+    network: 'test' as const
+  }
+  const code = ownerCode(data)
+  assert.deepEqual(readOwnerCode(code, 'test'), data)
+  assert.throws(() => readOwnerCode(code, 'main'))
+  assert.throws(() => readOwnerCode(code.replace('https://shop', 'https://user:pass@shop'), 'test'))
+  assert.throws(() => ownerCode({ ...data, api: data.api + '/api/store' }))
+  assert.throws(() => readOwnerCode('mt-owner-v1:' + JSON.stringify({ ...data, seed: 'not allowed' }), 'test'))
+})
