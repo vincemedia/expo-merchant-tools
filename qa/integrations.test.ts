@@ -1,3 +1,4 @@
+import { searchSales } from '../src/pos/receipts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -16,7 +17,7 @@ test('terminal bypasses stock and tax but cannot hide a catalogue sale, tip or s
   )
   const basket = {
     ...empty(),
-    payment: { locationId: 'cafe' },
+    payment: { locationId: 'cafe', registerReference: '#10482' },
     lines: [{ id: 'custom', name: 'External', qty: 1, price: 1080 }]
   }
   const action = {
@@ -29,6 +30,11 @@ test('terminal bypasses stock and tax but cannot hide a catalogue sale, tip or s
   }
   for (const invalid of [
     { ...action, cash: 10 },
+    { ...action, basket: { ...basket, payment: { ...basket.payment, registerReference: '=bad' } } },
+    {
+      ...action,
+      basket: { ...basket, payment: { ...basket.payment, externalOrderId: 'foo', paymentId: randomUUID() } }
+    },
     { ...action, basket: { ...basket, tip: 5 } },
     { ...action, basket: { ...basket, lines: [{ ...basket.lines[0], id: 'p0' }] } }
   ])
@@ -41,6 +47,7 @@ test('terminal bypasses stock and tax but cannot hide a catalogue sale, tip or s
     { id: 'done', action: { type: 'accept', sale: 'ok', txid: 'f'.repeat(64) } },
     120
   )
+  assert.equal(searchSales(paid, '#10482', 'Paid', '')[0].payment?.registerReference, '#10482')
   assert.equal(paid.sales[0].tax, 0)
   assert.equal(paid.sales[0].total, 1080)
   assert.equal(paid.sales[0].receiptNo, undefined)

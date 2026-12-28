@@ -624,7 +624,9 @@ export function Office({
       x.total - x.cash,
       x.config.currency,
       x.quote?.rate,
-      x.quote?.source
+      x.quote?.source,
+      x.payment?.locationId,
+      x.payment?.registerReference ?? x.payment?.externalOrderId
     ])
     return (
       <Page>
@@ -646,7 +648,18 @@ export function Office({
               on={() =>
                 void run(() =>
                   csv('bsv', [
-                    ['sale', 'received', 'transaction', 'sats', 'value minor', 'currency', 'rate minor', 'source'],
+                    [
+                      'sale',
+                      'received',
+                      'transaction',
+                      'sats',
+                      'value minor',
+                      'currency',
+                      'rate minor',
+                      'source',
+                      'location',
+                      'register reference'
+                    ],
                     ...rows
                   ])
                 )
@@ -663,7 +676,9 @@ export function Office({
                 {m(x.total - x.cash)} · {x.sats} sat
               </T>
               <T muted size={14}>
-                {new Date(x.at).toLocaleString()}
+                {[new Date(x.at).toLocaleString(), x.payment?.registerReference ?? x.payment?.externalOrderId]
+                  .filter(Boolean)
+                  .join(' · ')}
               </T>
             </View>
             <ChevronRight size={20} color={c.muted} />

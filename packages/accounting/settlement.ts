@@ -47,6 +47,7 @@ export async function reconcilePayment(p: Payment, owner: string, provider?: Pro
     paymentId: p.id,
     locationId: p.locationId,
     order: p.externalOrderId,
+    ...(p.registerReference ? { registerReference: p.registerReference } : {}),
     txid: p.txid,
     amount: p.amount,
     currency: p.currency,

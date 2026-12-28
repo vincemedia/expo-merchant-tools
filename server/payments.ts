@@ -41,6 +41,7 @@ export async function transition(
     p = {
       locationId,
       externalOrderId: 'terminal#' + sale.id,
+      registerReference: link.registerReference,
       id: randomUUID(),
       network,
       amount: sale.total,

@@ -93,9 +93,14 @@ const line = z.object({
   options,
   tax: rate
 })
+export const registerNumber = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9#][A-Za-z0-9# ._/-]{0,59}$/)
 const payment = z
   .object({
     locationId: id,
+    registerReference: registerNumber.optional(),
     paymentId: z.string().uuid().optional(),
     externalOrderId: z.string().min(1).max(120).optional()
   })
@@ -814,6 +819,7 @@ export function apply(
             lines.length === 1 &&
             lines[0].id === 'custom' &&
             lines[0].qty === 1 &&
+            !(p.paymentId && p.registerReference) &&
             !!p.paymentId === !!p.externalOrderId,
           'Invalid terminal payment'
         )

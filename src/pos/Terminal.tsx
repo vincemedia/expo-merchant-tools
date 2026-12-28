@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react'
 import { RefreshCw, QrCode, CircleCheck } from 'lucide-react-native'
 import { copy } from '../i18n/merchant'
 import { B, Box, Field, Page, Pick, T, useColors } from './ui'
-import { empty, money, parseAmount, type Sale } from './store'
+import { registerNumber, empty, money, parseAmount, type Sale } from './store'
 import type { Till } from './useTill'
 import type { Payment } from '../../packages/payments'
 import type { CounterLayout } from './counterLayout'
@@ -31,6 +31,7 @@ export function Mode({ value, set }: { value: CounterLayout; set: (v: CounterLay
 }
 export function Terminal({ t }: { t: Till }) {
   const [raw, set] = useState(''),
+    [reference, setReference] = useState(''),
     [orders, show] = useState<Payment[]>(),
     [failed, fail] = useState(false),
     [reload, retry] = useState(0)
@@ -82,12 +83,26 @@ export function Terminal({ t }: { t: Till }) {
   } catch {
     /* Wait for a complete amount. */
   }
+  const ref = linked ? '' : reference.trim()
+  const invalid = !!ref && !registerNumber.safeParse(ref).success
   function take(price: number, p?: Payment) {
     void t.run(async () => {
       const basket = {
         ...empty(),
-        payment: { locationId: location, paymentId: p?.id, externalOrderId: p?.externalOrderId },
-        lines: [{ id: 'custom', name: p?.externalOrderId?.slice(0, 80) || 'BSV payment', price, qty: 1 }]
+        payment: {
+          locationId: location,
+          registerReference: ref || undefined,
+          paymentId: p?.id,
+          externalOrderId: p?.externalOrderId
+        },
+        lines: [
+          {
+            id: 'custom',
+            name: p?.externalOrderId?.slice(0, 80) || (ref ? 'Register ' + ref : 'BSV payment'),
+            price,
+            qty: 1
+          }
+        ]
       }
       await t.charge({ type: 'checkout', basket, tender: 'BSV', cash: 0, quote: await t.quote() })
     })
@@ -121,10 +136,22 @@ export function Terminal({ t }: { t: Till }) {
         ) : (
           <>
             <Field numeric currency={currency} label={copy('finalAmount')} value={raw} set={set} />
+            <Field
+              label="Register receipt number (optional)"
+              placeholder="#10482"
+              value={reference}
+              set={setReference}
+            />
+            {invalid && (
+              <T>
+                Start with a letter, number or #. Use up to 60 characters, including spaces, dots, slashes, dashes or
+                underscores.
+              </T>
+            )}
             <B
               icon={QrCode}
               label={amount ? copy('requestPayment') + ' ' + money(amount, currency) : copy('requestPayment')}
-              disabled={disabled || !amount}
+              disabled={disabled || invalid || !amount}
               on={() => take(amount)}
             />
           </>
@@ -150,7 +177,7 @@ export function Terminal({ t }: { t: Till }) {
     </Page>
   )
 }
-export function Confirmation({ t, sale }: { t: Till; sale: Sale }) {
+export function Confirmation({ t, sale, children }: { t: Till; sale: Sale; children?: React.ReactNode }) {
   const c = useColors()
   return (
     <Page>
@@ -163,8 +190,11 @@ export function Confirmation({ t, sale }: { t: Till; sale: Sale }) {
           {money(sale.total, sale.config.currency)}
         </T>
         <T>{sale.payment!.locationId + ' · ' + (sale.payment!.externalOrderId || sale.id)}</T>
+        {sale.payment?.registerReference && <T bold>Register · {sale.payment.registerReference}</T>}
+        <T muted>{new Date(sale.at).toLocaleString()}</T>
         <T muted>{sale.sats + ' sat · ' + sale.txid}</T>
         <T muted>{copy('externalBooks')}</T>
+        {children}
         <B label={copy('nextPayment')} on={() => t.go('Counter')} />
       </Box>
     </Page>

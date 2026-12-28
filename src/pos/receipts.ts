@@ -44,6 +44,8 @@ export function searchSales(s: Store, raw: string, filter: Filter, prefix: strin
       x.receiptNo,
       x.invoice,
       x.txid,
+      x.payment?.registerReference,
+      x.payment?.externalOrderId,
       x.tender,
       x.paid ? 'paid' : 'pending',
       x.cash ? 'cash' : '',

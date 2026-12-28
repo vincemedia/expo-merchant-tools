@@ -7,6 +7,7 @@ export type Order = {
   productIds?: string[]
 }
 export type Payment = Order & {
+  registerReference?: string
   id: string
   status: 'requested' | 'pending' | 'accepted' | 'cancelled'
   createdAt: number
