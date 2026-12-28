@@ -126,6 +126,7 @@ export function useTill() {
     points: number
     receipt?: string
     automatic?: boolean
+    identity?: string
   }>()
   const [preferred, prefer] = React.useState<'Cash' | 'BSV'>('BSV')
   function rememberTender(v: string) {
@@ -541,7 +542,22 @@ export function useTill() {
         user,
         demo,
         managers.permissionsManager as WalletInterface,
-        adminOriginator
+        adminOriginator,
+        demo
+          ? undefined
+          : {
+              device,
+              async find(target) {
+                const result = await api.grant(config!, { device, target, find: true })
+                check(result.membership !== undefined, 'Update this shop service before scanning identities.')
+                return result.membership
+              },
+              async register(sale, source, target, membership) {
+                const result = await api.grant(config!, { device: source, target, sale, membership })
+                check(typeof result.registered === 'boolean', 'Update this shop service and retry the saved card.')
+                return result.registered
+              }
+            }
       ),
     s,
     b,

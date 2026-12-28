@@ -18,13 +18,15 @@ export function PrivateProfile({
   t,
   serial,
   news,
-  children
+  children,
+  identityScan
 }: {
   w: Wallet
   t: Till
   serial: string
   news: boolean
   children?: React.ReactNode
+  identityScan: boolean
 }) {
   const [request, ask] = useState<Claim>(),
     [session, open] = useState<Session>(),
@@ -73,6 +75,7 @@ export function PrivateProfile({
         createClaim({
           serial,
           tip: entry.tip,
+          credential: identityScan ? entry.member : undefined,
           network: chain,
           goal: 0,
           reward: 'Private profile',

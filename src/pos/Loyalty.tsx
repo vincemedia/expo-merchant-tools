@@ -1,6 +1,7 @@
 import Animated, { css } from 'react-native-reanimated'
 import { useReducedMotion } from '../ui/motion'
 import { EmptyState, orderAction } from './EmptyState'
+import { loyaltyColors as colors } from './rewards/program'
 import { Cards } from './rewards/Card'
 import React, { useState } from 'react'
 import { View } from 'react-native'
@@ -14,7 +15,7 @@ const press = css.keyframes({
   '70%': { transform: [{ scale: 0.87 }, { rotate: '4deg' }], opacity: 1 },
   to: { transform: [{ scale: 1 }, { rotate: '0deg' }], opacity: 1 }
 })
-export const colors = { Blue: '#145ae0', Plum: '#672d78', Forest: '#126449' }
+export { colors }
 export function Loyalty({ t }: { t: Till }) {
   const still = useReducedMotion(true)
   const { s } = t,

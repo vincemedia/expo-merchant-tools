@@ -3,7 +3,7 @@ import { Member, type Tab } from './Member'
 import { tiers, stampAward, type Tier } from './program'
 import { Gift, Ticket, Stamp } from 'lucide-react-native'
 import { details, type Handoff } from './handoff'
-import { key, verify } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
+import { verify } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { rewardOrder } from './fulfil'
 import { claimLifetime, createClaim, type Claim } from './claim'
 import { ClaimPanel } from './ClaimPanel'
@@ -12,15 +12,13 @@ import { chain } from '../gateway'
 import { File, Paths } from 'expo-file-system'
 import { copy } from '../../i18n/merchant'
 import React, { useState } from 'react'
-import { useWallet } from '@bsv/expo-wallet-toolbox/core/context/WalletContext'
-import type { WalletInterface } from '@bsv/sdk'
 import { randomId } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { Scan } from '../Counter'
 import { B, Row, Box, T, Pick, Field, useColors, Disclosure } from '../ui'
 import { PayQr } from '../../ui/PayQr'
 import { check, money } from '../store'
 import type { Till } from '../useTill'
-import { rewards } from './wallet'
+import type { Membership } from './identity'
 import { readProof } from './token'
 export function Cards({
   t,
@@ -34,19 +32,20 @@ export function Cards({
   preview: (points?: number) => React.ReactNode
 }) {
   const c = useColors()
-  const { managers, adminOriginator } = useWallet()
-  const w = rewards(t.config!.owner, t.user, t.demo, managers.permissionsManager as WalletInterface, adminOriginator)
+  const w = t.loyalty()
   const [balance, balanceNow] = useState<number>(),
     [fundNote, feedback] = useState('')
   const attaching = (t.from === 'Counter' || t.from === 'Basket') && !!t.b.lines.length && !t.sale
-  const attached =
+  const selected =
     t.membership && ((attaching && !t.membership.receipt) || (!!t.sale && t.membership.receipt === t.sale))
-      ? t.membership.serial
-      : ''
+      ? t.membership
+      : undefined
+  const attached = selected?.serial ?? ''
   const [remote, setRemote] = useState<{
     serial: string
     tip: string
     points: number
+    member?: Membership
     activity?: import('./wallet').Activity[]
   }>()
   const [tab, change] = useState<Tab>('memberRewards')
@@ -57,7 +56,8 @@ export function Cards({
   const [serial, select] = useState(attached),
     [address, show] = useState(''),
     [fund, F] = useState(''),
-    [recipient, R] = useState(''),
+    [recipient, R] = useState(selected?.identity ?? ''),
+    [typed, typeIdentity] = useState(''),
     [scan, S] = useState(''),
     [claim, setClaim] = useState<Claim & { itemId: string }>(),
     [note, N] = useState('')
@@ -70,6 +70,39 @@ export function Cards({
   const verified = t.demo ? undefined : w.lastVerified()
   const earned = sale && !d.seen.includes(sale.id) ? stampAward(p, sale) : 0
   const product = t.s.items.find(i => i.id === p.reward)
+  async function identify(raw: string) {
+    R('')
+    N('')
+    select('')
+    setClaim(undefined)
+    setRemote(undefined)
+    const result = await w.findMember(raw)
+    typeIdentity('')
+    change('memberRewards')
+    const { member, state, identity } = result
+    if (result.practice) {
+      select(result.practice)
+      R(identity)
+      return
+    }
+    if (!member || !state) {
+      R(identity)
+      if (!attaching && !sale) open(true)
+      return
+    }
+    const local = d.cards[member.serial]
+    if (!local)
+      setRemote({
+        serial: member.serial,
+        member,
+        tip: state.txid,
+        points: state.points,
+        activity: state.changes?.map(c => ({ ...c, at: 0 }))
+      })
+    select(member.serial)
+    R(identity)
+    if (!local) N('Another till issued this card. Use a paid receipt to request points from that till.')
+  }
   async function finish() {
     const f = w.db().fulfil
     check(f, 'No reward to collect')
@@ -106,8 +139,8 @@ export function Cards({
       setClaim(undefined)
       return
     }
-    if (!t.demo && sale && !redeem)
-      await t.api.grant(t.config!, { sale: sale.id, target: serial || key(recipient.trim()), device: t.device })
+    if (!t.demo && sale && !redeem && serial)
+      await t.api.grant(t.config!, { sale: sale.id, target: serial, device: t.device })
     const x = await w.update(
       t.s,
       color,
@@ -164,6 +197,7 @@ export function Cards({
           serial,
           network: chain,
           tip: card.tip,
+          credential: recipient ? card.member : undefined,
           goal: tier.goal,
           reward: item.name,
           expires: Date.now() + claimLifetime,
@@ -180,6 +214,7 @@ export function Cards({
     select('')
     setRemote(undefined)
     R('')
+    typeIdentity('')
     N('')
     change('memberRewards')
     open(false)
@@ -305,6 +340,22 @@ export function Cards({
         />
       )}
       {card && !!sale && preview(card.points)}
+      {recipient && d.cards[serial]?.undelivered && !d.pending && (
+        <Box>
+          <T>Points saved. The wallet identity works. The optional Collectibles copy hasn’t arrived.</T>
+          <B
+            soft
+            label="Retry Collectibles delivery"
+            disabled={t.busy}
+            on={() =>
+              void t.run(async () => {
+                await w.resend(serial, recipient)
+                N('Card sent to Collectibles')
+              })
+            }
+          />
+        </Box>
+      )}
       {dashboard && !!note && (
         <T bold color={c.green}>
           {note}
@@ -327,6 +378,7 @@ export function Cards({
               on={() =>
                 void t.run(async () => {
                   const r = await w.retry()
+                  R(d.pending?.recipient ?? '')
                   select(r.card.serial)
                   setClaim(undefined)
                   N(w.db().fulfil ? 'Points used. Record the free item before handing it over.' : 'Update accepted')
@@ -351,7 +403,46 @@ export function Cards({
                   }}
                 />
               )}
-              {!t.demo && !card && <B soft label={copy('scanWallet')} on={() => S('select')} />}
+              {!card && (
+                <>
+                  <B
+                    soft
+                    label={t.demo ? 'Try a wallet identity QR' : copy('scanWallet')}
+                    disabled={t.busy}
+                    on={() => S('select')}
+                  />
+                  {recipient ? (
+                    <>
+                      <T bold>
+                        New wallet · {recipient.slice(0, 8)}…{recipient.slice(-6)}
+                      </T>
+                      <T muted>
+                        {sale || attaching
+                          ? 'The first qualifying purchase creates this card. If the customer already has a card, scan its QR instead.'
+                          : 'No linked card yet. Scan this wallet from a basket or paid receipt to join.'}
+                      </T>
+                      <B quiet label="Clear wallet" on={done} />
+                    </>
+                  ) : (
+                    <>
+                      <T muted>
+                        {t.demo
+                          ? 'Practice only. Use a test identity. No card will be sent.'
+                          : 'Ask for the public identity QR in the customer’s wallet. They can also show a loyalty card QR.'}
+                      </T>
+                      <Disclosure label={copy('manualCard')}>
+                        <Field label={copy('posCustomerWalletIdentity')} value={typed} set={typeIdentity} />
+                        <B
+                          soft
+                          label="Check wallet"
+                          disabled={t.busy || !typed.trim()}
+                          on={() => void t.run(() => identify(typed))}
+                        />
+                      </Disclosure>
+                    </>
+                  )}
+                </>
+              )}
               {card && product && (
                 <T muted>
                   {card.points >= p.goal
@@ -361,44 +452,36 @@ export function Cards({
                     : p.goal - card.points + ' more for a free ' + product.name}
                 </T>
               )}
-              {sale && !t.demo && !card && (
-                <>
-                  <T muted>To make a new card, scan the customer’s wallet identity code.</T>
-                  <Disclosure label={copy('manualCard')}>
-                    <Field label={copy('posCustomerWalletIdentity')} value={recipient} set={R} />
-                  </Disclosure>
-                  {!!recipient && (
-                    <T>
-                      Wallet · {recipient.slice(0, 8)}…{recipient.slice(-6)}
-                    </T>
-                  )}
-                </>
-              )}
               {attaching ? (
                 <>
-                  {card && !!d.cards[serial] && (
+                  {((card && !!d.cards[serial]) || (!card && !!recipient)) && (
                     <B
                       label={copy('useCard')}
                       on={() => {
-                        t.attach({ serial, points: card.points })
+                        t.attach({ serial, identity: recipient || undefined, points: card?.points ?? 0 })
                         t.go(t.from)
                       }}
                     />
                   )}
-                  {!t.demo && card && d.cards[serial] && d.fund && (
+                  {!t.demo && (d.cards[serial] || (!card && recipient)) && d.fund && (
                     <>
                       <B
                         soft
                         label={copy('autoStamps')}
                         on={() => {
-                          t.attach({ serial, points: card.points, automatic: true })
+                          t.attach({
+                            serial,
+                            identity: recipient || undefined,
+                            points: card?.points ?? 0,
+                            automatic: true
+                          })
                           t.go(t.from)
                         }}
                       />
                       <T muted>{copy('autoLimit')}</T>
                     </>
                   )}
-                  {attached && (
+                  {selected && (
                     <B
                       quiet
                       label={copy('removeCard')}
@@ -442,6 +525,7 @@ export function Cards({
         <Member
           key={serial || 'browse'}
           w={w}
+          identityScan={!!recipient}
           t={t}
           serial={serial}
           tab={tab}
@@ -565,6 +649,7 @@ export function Cards({
       )}
       {!!scan && (
         <Scan
+          progress={scan === 'select' ? 'Scan the customer’s wallet identity QR or loyalty card.' : undefined}
           close={() => S('')}
           on={v => {
             S('')
@@ -574,7 +659,8 @@ export function Cards({
                 balanceNow(await w.checkBalance())
                 return
               }
-              if (!t.demo && v.startsWith('mt-help:')) {
+              if (t.demo) return identify(v)
+              if (v.startsWith('mt-help:')) {
                 const req: Handoff = JSON.parse(v.slice(8))
                 await verify(req)
                 const { p, claim } = details(req)
@@ -619,13 +705,7 @@ export function Cards({
                 )
                 return
               }
-              setClaim(undefined)
-              N('')
-              if (/^0[23][a-f0-9]{64}$/i.test(v)) {
-                check(!!sale, 'Scan the loyalty card. To issue a new card, start from a paid receipt.')
-                select('')
-                R(v)
-              } else throw Error('Card not found on this till')
+              await identify(v)
             })
           }}
         />

@@ -1,6 +1,7 @@
 import { Hash, Utils } from '@bsv/sdk'
 import type { Store } from '../store'
 
+export const loyaltyColors = { Blue: '#145ae0', Plum: '#672d78', Forest: '#126449' }
 export function stampAward(program: Store['program'], sale: { total: number; tip: number }) {
   return Math.floor((sale.total - sale.tip) / program.step) * (program.perStep ?? 1)
 }

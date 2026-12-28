@@ -1,5 +1,6 @@
 import React from 'react'
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
+import { rewards } from '../src/pos/rewards/wallet'
 import { Cards } from '../src/pos/rewards/Card'
 import { apply, empty, fresh, type Action } from '../src/pos/store'
 import { voucherID } from '../src/pos/rewards/program'
@@ -14,11 +15,17 @@ jest.mock('expo-file-system', () => ({}))
 jest.mock('@bsv/message-box-client', () => ({}))
 jest.mock('@bsv/expo-wallet-toolbox/core/context/WalletContext', () => ({ useWallet: () => ({ managers: {} }) }))
 jest.mock('../src/pos/gateway', () => ({ chain: 'test' }))
-jest.mock('../src/pos/Counter', () => ({ Scan: () => null }))
+const mockScan = jest.fn()
+jest.mock('../src/pos/Counter', () => ({
+  Scan: (props: unknown) => {
+    mockScan(props)
+    return null
+  }
+}))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }))
 jest.mock('../src/ui/haptics', () => ({ haptics: { tap: jest.fn() } }))
 jest.mock('../src/ui/PayQr', () => ({ PayQr: () => null }))
-function practice(lastGoal = 25) {
+function practice(lastGoal = 25, receipt = false) {
   mockLedger.clear()
   const failures: unknown[] = []
   let store = apply(
@@ -39,6 +46,23 @@ function practice(lastGoal = 25) {
     Date.now(),
     true
   )
+  if (receipt)
+    store = apply(
+      store,
+      'owner',
+      'owner',
+      {
+        id: 'cash',
+        action: {
+          type: 'checkout',
+          basket: { ...empty(), lines: [{ id: 'custom', name: 'Custom', price: 1000, qty: 1 }] },
+          tender: 'Cash',
+          cash: 1000
+        }
+      },
+      Date.now(),
+      true
+    )
   function Demo() {
     const [s, set] = React.useState(store)
     const t = {
@@ -50,7 +74,9 @@ function practice(lastGoal = 25) {
       queue: [],
       b: empty(),
       demo: true,
-      from: 'More',
+      from: receipt ? 'Receipt' : 'More',
+      sale: receipt ? 'cash' : undefined,
+      loyalty: () => rewards('owner', 'owner', true, {} as never, ''),
       fail: () => {},
       run: async (fn: () => unknown) => {
         try {
@@ -83,6 +109,24 @@ function practice(lastGoal = 25) {
     failures
   }
 }
+test('the same identity QR joins on a receipt and reopens the practice balance with no second card', async () => {
+  const p = practice(25, true)
+  const id = '0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798'
+  async function scan(qr: string) {
+    await p.button('Try a wallet identity QR')
+    await act(async () => mockScan.mock.calls.at(-1)![0].on(qr))
+  }
+  await scan('bsv-wallet://contact/add?identityKey=' + id)
+  await p.screen.findByText(/New wallet/)
+  await p.button('Create card and add points')
+  await p.screen.findByText('Card updated · 2 points')
+  await p.button('Done')
+  await scan(id)
+  await p.screen.findByText('8 more points')
+  expect(p.screen.queryByText('Create card and add points')).toBeNull()
+  expect(JSON.stringify([...mockLedger])).not.toContain(id)
+  expect(p.failures).toEqual([])
+})
 test('compact costs announce full point counts and explain the remaining balance', async () => {
   const p = practice(99999)
   await p.button('Try a sample loyalty card')

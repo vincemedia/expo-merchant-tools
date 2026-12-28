@@ -1,3 +1,4 @@
+import { loyaltyColors } from './rewards/program'
 import { pointCount } from '../i18n/points'
 import { Confirmation } from './Terminal'
 import { stampsDue } from './rewards/wallet'
@@ -247,10 +248,22 @@ export function Payment({
       setDelivery(copy('stampPending'))
       try {
         const w = t.loyalty()
-        check(w.db().cards[m.serial], 'Check the selected card.')
-        await t.api.grant(t.config!, { target: m.serial, device: t.device, sale: current.id })
-        const updated = await w.update(s, w.db().cards[m.serial].card.color, m.serial, '', current)
-        setDelivery(copy('stampSent') + ' · ' + updated.points + ' / ' + s.program.goal)
+        const linked = w.db().cards[m.serial]
+        check(m.serial ? linked : m.identity, 'Check the selected wallet.')
+        if (m.serial) await t.api.grant(t.config!, { target: m.serial, device: t.device, sale: current.id })
+        const updated = await w.update(
+          s,
+          linked?.card.color ?? loyaltyColors[s.program.color],
+          m.serial,
+          m.identity ?? '',
+          current
+        )
+        t.attach({ ...m, serial: updated.card.serial, points: updated.points, automatic: false })
+        setDelivery(
+          updated.undelivered
+            ? 'Points saved · retry Collectibles delivery in Loyalty'
+            : copy('stampSent') + ' · ' + updated.points + ' / ' + s.program.goal
+        )
       } catch (e) {
         setDelivery(copy('checkStamps'))
         throw e

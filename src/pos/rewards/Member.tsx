@@ -30,7 +30,8 @@ export function Member({
   change,
   redeem,
   done,
-  attachOnly
+  attachOnly,
+  identityScan
 }: {
   t: Till
   w: ReturnType<typeof rewards>
@@ -42,6 +43,7 @@ export function Member({
   redeem: (tier: Tier) => void
   done: () => void
   attachOnly: boolean
+  identityScan: boolean
 }) {
   const c = useColors()
   const { width, fontScale } = useWindowDimensions()
@@ -202,7 +204,14 @@ export function Member({
         {tab === 'memberVouchers' && <Vouchers t={t} serial={serial} />}
         {(tab === 'memberProfile' || tab === 'memberNews') && (
           <>
-            <PrivateProfile key={serial + tab} t={t} serial={serial} w={w} news={tab === 'memberNews'}>
+            <PrivateProfile
+              identityScan={identityScan}
+              key={serial + tab}
+              t={t}
+              serial={serial}
+              w={w}
+              news={tab === 'memberNews'}
+            >
               {tab === 'memberProfile' && (
                 <Box>
                   <Row>
