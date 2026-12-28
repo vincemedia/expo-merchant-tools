@@ -250,3 +250,17 @@ test('the local camera decoder reads a full till QR and releases the stream even
   assert.equal(stops, 2)
   assert.equal(result, '')
 })
+
+test('profile approval works with zero stamps and never invites redemption', async t => {
+  const profile = createClaim({ ...request, reward: 'Private profile', goal: 0 })
+  const p = page(t, 'https://shop.example/card.html#' + profile.fragment)
+  p.state.points = 0
+  assert.match(p.text(), /No stamps spent/)
+  await p.click('Connect wallet')
+  assert.equal(p.signs, 0)
+  assert.match(p.text(), /newsletter/)
+  await p.click('Allow profile access')
+  assert.equal(p.signs, 1)
+  assert.equal(p.qr(), 'confirmation')
+  assert.doesNotMatch(p.text(), /Check updated stamps/)
+})

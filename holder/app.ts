@@ -153,7 +153,7 @@ export function mount(actions: Actions, now = Date.now) {
         art.content.cloneNode(true),
         heading('My loyalty card'),
         note(
-          'Open this page in BSV Desktop or a compatible wallet. Show your card to earn stamps. You only sign when claiming a reward.'
+          'Open this page in BSV Desktop or a compatible wallet. Show your card to earn stamps. Approve a claim or profile visit only at the till.'
         ),
         button('Connect wallet', () => connect()),
         scanButton(),
@@ -256,7 +256,7 @@ export function mount(actions: Actions, now = Date.now) {
     video.muted = true
     const current = show(
       heading('Scan the till QR'),
-      note('Ask the cashier to start your reward. Keep their QR inside the square.'),
+      note('Ask the cashier for a reward or profile QR. Keep it inside the square.'),
       video,
       pasteButton(),
       cancel()
@@ -387,7 +387,10 @@ export function mount(actions: Actions, now = Date.now) {
         heading(state.shop || card.shop),
         progress(state),
         ...(state.points >= state.goal
-          ? [button(state.reward ? 'Claim free ' + state.reward : 'Claim a reward', scan), pasteButton()]
+          ? [
+              button(state.reward && !state.offers?.length ? 'Claim free ' + state.reward : 'Claim a reward', scan),
+              pasteButton()
+            ]
           : []),
         note('Show this QR to the cashier to collect stamps.'),
         placeholder(),
@@ -398,6 +401,7 @@ export function mount(actions: Actions, now = Date.now) {
             ]
           : []),
         button('Refresh stamps', () => openCard(card), 'secondary'),
+        button('Scan profile QR', scan, 'secondary'),
         back()
       )
       insertQr(reference, 'Card for collecting stamps')

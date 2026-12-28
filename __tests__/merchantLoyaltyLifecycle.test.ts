@@ -346,7 +346,29 @@ async function lifecycle(transfer: boolean) {
       serial
     )
   }
+  const profileRequest = createClaim({ ...claim, reward: 'Private profile', goal: 0, nonce: Utils.toHex(Random(16)) })
+  const unlock = async (c: typeof a) => {
+    const session = await connect(c.wallet)
+    const raw = await signClaim(c.wallet, session, session.cards[0], profileRequest, api, () => true)
+    return readProof(raw, profileRequest.challenge, serial)
+  }
+  const access = await unlock(a)
+  const initial = await w.openProfile(serial, profileRequest, access)
+  expect(initial.value.newsletter).toBe(false)
+  await initial.write({ ...initial.value, email: 'sample@example.org', first: 'Mina', newsletter: true })
+  expect(JSON.stringify(w.db())).not.toContain('sample@example.org')
+  const reopened = await open().openProfile(serial, profileRequest, access)
+  expect(reopened.value).toMatchObject({ email: 'sample@example.org', newsletter: true })
+  await expect(w.update(s, color, serial, '', undefined, access, profileRequest)).rejects.toThrow()
   const old = await proof(a)
+  await expect(w.openProfile(serial, profileRequest, old)).rejects.toThrow()
+  if (!transfer) {
+    await reopened.write({ ...reopened.value, newsletter: false })
+    const after = await w.openProfile(serial, profileRequest, access)
+    expect(after.value.newsletter).toBe(false)
+    await after.write()
+    expect((await w.openProfile(serial, profileRequest, access)).value.email).toBe('')
+  }
   let valid = old
   if (transfer) {
     chain.controls.pauseNext = true
@@ -359,6 +381,9 @@ async function lifecycle(transfer: boolean) {
     expect(w.db().spent).toBe(spentBefore)
     await expect(signClaim(a.wallet, session, card, request, api, () => true)).rejects.toThrow(/spent/)
     await expect(w.update(s, color, serial, '', undefined, old, claim)).rejects.toThrow(/spent/)
+    await expect(reopened.write(reopened.value)).rejects.toThrow(/spent/)
+    const newHolder = await w.openProfile(serial, profileRequest, await unlock(b))
+    expect(newHolder.value).toMatchObject({ email: '', first: '', newsletter: false })
     valid = await proof(b)
   }
   const noStock = { ...s, items: s.items.map(i => ({ ...i, stock: 0 })) }
@@ -420,6 +445,28 @@ async function lifecycle(transfer: boolean) {
   expect(action(second.action, second.id).total).toBe(0)
   w.done()
   expect(s.items[0].stock).toBe(before - 2)
+  const lastSale = buy(8000)
+  const topped = await w.update(s, color, serial, '', lastSale)
+  const extra = createClaim({
+    ...claim,
+    reward: s.items[8].name,
+    goal: 15,
+    tip: topped.tip,
+    nonce: Utils.toHex(Random(16)),
+    expires: Date.now() + claimLifetime
+  })
+  const chosen = readProof(
+    await signClaim(holder.wallet, refreshed, refreshed.cards[0], extra, api, () => true),
+    extra.challenge,
+    serial
+  )
+  await expect(w.update(s, color, serial, '', undefined, chosen, { ...extra, goal: 10 })).rejects.toThrow()
+  const final = await w.update(s, color, serial, '', undefined, chosen, extra)
+  expect(final.points).toBe(2)
+  expect(w.db().fulfil?.reward).toBe('p8')
+  const last = await inspect(refreshed.cards[0], api)
+  expect(last.changes?.[0]).toMatchObject({ delta: -15, balance: 2, reward: 'Croissant' })
+  expect(last.offers?.[1]).toEqual([15, 'Croissant'])
   expect(await w.checkBalance()).toBe(50000 - w.db().spent)
 }
 test('ten paid stamps, interrupted delivery, reward handover, refill and proof replay', () => lifecycle(false), 60000)

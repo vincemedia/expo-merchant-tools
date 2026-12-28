@@ -1,5 +1,6 @@
 import { matchingReward, tiers } from './program'
-import { checkClaim, type Claim } from './claim'
+import { blankProfile, validateProfile, type Profile } from './profile'
+import { createClaim, checkClaim, type Claim } from './claim'
 import { Hash, PrivateKey, Utils, type WalletInterface, Random, P2PKH } from '@bsv/sdk'
 import { MessageBoxClient } from '@bsv/message-box-client'
 import * as SecureStore from 'expo-secure-store'
@@ -50,6 +51,7 @@ type Ledger = {
   date: string
   seen: string[]
   cards: Record<string, RecordCard>
+  profiles?: Record<string, string>
   pending?: Pending
   fulfil?: { txid: string; reward: string }
 }
@@ -149,6 +151,72 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     protocolID: [2, 'merchant tools recovery'] as [2, string],
     keyID: k,
     counterparty: 'self' as const
+  }
+  // A transfer changes the holder output, so the new owner cannot inherit a profile or consent.
+  async function openProfile(serial: string, request?: Claim, proof?: Proof) {
+    const entry = db().cards[serial]
+    check(entry, 'Use the issuing till for private details.')
+    const expires = demo ? Date.now() + 180000 : request?.expires || 0
+    const id = serial + '.' + (demo ? 'sample' : proof?.outpoint)
+    const params = {
+      protocolID: [2, 'merchant tools profile'] as [2, string],
+      keyID: k + '.' + id,
+      counterparty: 'self' as const
+    }
+    async function authorise() {
+      if (demo) return
+      check(
+        request &&
+          proof &&
+          request.goal === 0 &&
+          request.serial === serial &&
+          request.network === chain &&
+          request.reward === 'Private profile' &&
+          createClaim(request).challenge === request.challenge &&
+          proof.origin === serial &&
+          request.tip === db().cards[serial]?.tip &&
+          expires > Date.now() &&
+          expires <= Date.now() + 195000,
+        'Ask the customer to approve profile access again.'
+      )
+      await resolveHolder(entry.origin, proof, request.challenge)
+    }
+    await authorise()
+    const saved = db().profiles?.[id]
+    let value = { ...blankProfile }
+    if (saved) {
+      const raw = demo
+        ? saved
+        : Utils.toUTF8(
+            (await wallet.decrypt({ ...params, ciphertext: Utils.toArray(saved, 'base64') }, originator)).plaintext
+          )
+      value = JSON.parse(raw)
+    }
+    check(Date.now() < expires, 'Profile access expired.')
+    return {
+      value,
+      expires,
+      async write(next?: Profile) {
+        const raw = next ? JSON.stringify(validateProfile(next, value)) : undefined
+        await authorise()
+        const encrypted =
+          raw &&
+          (demo
+            ? raw
+            : Utils.toBase64(
+                (await wallet.encrypt({ ...params, plaintext: Utils.toArray(raw, 'utf8') }, originator)).ciphertext
+              ))
+        const latest = db()
+        check(
+          !latest.pending && !latest.fulfil && latest.profiles?.[id] === saved && Date.now() < expires,
+          'Profile changed or expired. Open it again.'
+        )
+        latest.profiles ??= {}
+        if (encrypted) latest.profiles[id] = encrypted
+        else delete latest.profiles[id]
+        save(latest)
+      }
+    }
   }
   async function backup() {
     const priv = await signer(),
@@ -389,7 +457,12 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
       if (redeem) {
         check(proof && request && proof.origin === existing.card.serial, 'Scan the customer’s reward confirmation.')
         checkClaim(request, chain, serial, { txid: existing.tip, points: existing.points, goal: p.goal })
-        check(request.goal === tier.goal && request.reward === item.name, 'Check the reward and start again.')
+        check(
+          request.goal === tier.goal &&
+            request.reward === item.name &&
+            createClaim(request).challenge === request.challenge,
+          'Check the reward and start again.'
+        )
         await resolveHolder(existing.origin, proof, request.challenge)
       }
     } else {
@@ -444,10 +517,36 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
   }
   return {
     db,
+    example(s: Store, color: string) {
+      check(demo && owner === 'owner' && user === 'owner', 'Practice only')
+      const d = db(),
+        serial = 'd'.repeat(32)
+      if (!d.cards[serial]) {
+        const item = s.items.find(i => i.id === s.program.reward)
+        check(item, 'Choose a reward first.')
+        const now = Date.now(),
+          goal = s.program.goal
+        const first = goal,
+          second = goal + 5
+        d.cards[serial] = {
+          card: { v: 2, title: s.program.title, goal, reward: item.name, shop: s.config.name, color, serial },
+          points: second,
+          tip: randomId() + randomId(),
+          origin: serial,
+          activity: [
+            { at: now - 86400000, delta: 5, balance: second, purchase: s.program.step * 5 },
+            { at: now - 604800000, delta: first, balance: first, purchase: s.program.step * first }
+          ]
+        }
+        save(d)
+      }
+      return serial
+    },
     funding,
     checkBalance,
     findFunding,
     inspectCard,
+    openProfile,
     backup,
     restore: (ciphertext: string) => checkCopy(ciphertext, false),
     verifyBackup: (ciphertext: string) => checkCopy(ciphertext, true),

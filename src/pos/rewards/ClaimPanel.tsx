@@ -30,6 +30,7 @@ export function ClaimPanel({
     [scanning, scan] = useState(false)
   const { width } = useWindowDimensions()
   const link = api.replace(/\/$/, '') + '/card.html#' + request.fragment
+  const profile = request.goal === 0
   const expired = now >= request.expires
   useEffect(() => {
     if (expired || !valid || busy) return
@@ -39,14 +40,14 @@ export function ClaimPanel({
   if (busy)
     return (
       <Box>
-        <T bold>{copy('rewardVerifying')}</T>
-        <T muted>{copy('rewardWait')}</T>
+        <T bold>{profile ? 'Checking profile access…' : copy('rewardVerifying')}</T>
+        {!profile && <T muted>{copy('rewardWait')}</T>}
       </Box>
     )
   return (
     <Box>
       <T bold size={23}>
-        {request.reward + ' · ' + request.goal + ' stamps'}
+        {profile ? copy('privateAccess') : request.reward + ' · ' + request.goal + ' stamps'}
       </T>
       {expired || !valid ? (
         <>
@@ -55,30 +56,32 @@ export function ClaimPanel({
         </>
       ) : (
         <>
-          <T>{copy('rewardStepOne')}</T>
+          <T>{copy(profile ? 'privateHint' : 'rewardStepOne')}</T>
           <View style={{ alignItems: 'center' }}>
             <PayQr value={link} level="Q" size={Math.max(164, Math.min(260, width - 112))} />
           </View>
           <T bold center size={21}>
             {matchingCode(request) + '  ·  ' + timeLeft(request.expires, now)}
           </T>
-          <T>{copy('rewardStepTwo')}</T>
+          {!profile && <T>{copy('rewardStepTwo')}</T>}
           <B icon={QrCode} label={copy('customerCode')} on={() => scan(true)} />
-          <Disclosure label={copy('rewardNoCamera')}>
-            <T muted>{copy('rewardLinkHelp')}</T>
-            <B
-              soft
-              icon={Share2}
-              label={copy('rewardShare')}
-              on={() => void Share.share({ message: link }).catch(() => fail(copy('rewardShareFailed')))}
-            />
-            <T muted size={14}>
-              {copy('rewardWait')}
-            </T>
-          </Disclosure>
+          {!profile && (
+            <Disclosure label={copy('rewardNoCamera')}>
+              <T muted>{copy('rewardLinkHelp')}</T>
+              <B
+                soft
+                icon={Share2}
+                label={copy('rewardShare')}
+                on={() => void Share.share({ message: link }).catch(() => fail(copy('rewardShareFailed')))}
+              />
+              <T muted size={14}>
+                {copy('rewardWait')}
+              </T>
+            </Disclosure>
+          )}
           {scanning && (
             <Scan
-              progress={copy('rewardScanHelp')}
+              progress={copy(profile ? 'privateHint' : 'rewardScanHelp')}
               close={() => scan(false)}
               on={v => {
                 scan(false)
