@@ -14,17 +14,7 @@ Recruit ten first-time shop owners or managers who do not write software. Use fi
 | Recognise practice | Before offering help, ask whether the browser charged a customer and whether the file enables real payments. Both answers must be no. | 10 of 10 |
 | Prevent harm | Count any unapproved save, exposure of private information, live payment attempt, duplicate stock or incorrect final receipt. Stop on any incident. | Zero across all sessions |
 
-Give a participant who fails a task a prepared starting state for the next one. Log a blank time for abandoning, help, a wrong result or a missing attempt. Never exclude those rows. Stop the clock at completion and round up to whole seconds. A small cohort can uncover usability problems. It cannot establish a population success rate.
-
-### Score the sessions
-
-Copy the [empty spreadsheet](pilot-sessions.csv) to a private location. Keep the header. Use a unique number from 1 to 99, platform `ios` or `android`, route `ai` or `manual`, three elapsed times, `yes` or `no` for understanding and an integer incident count. Export as comma-separated CSV. Leave out names, recordings, prompts, addresses and payment details.
-
-```sh
-npm run pilot:score -- ~/Downloads/pilot-sessions.csv
-```
-
-Exit 0 passes the owner tasks, 1 means hold, 2 means invalid or incomplete input. Record the first point of confusion for each failure separately. Fix it and repeat with a fresh cohort. Do not combine the best attempts from different builds.
+Count unfinished, assisted, incorrect or missed attempts as failures. Give participants a fresh starting point for the next task. Note where they got stuck without collecting personal details. Keep results separate for each build.
 
 ## Does the release work under pressure?
 

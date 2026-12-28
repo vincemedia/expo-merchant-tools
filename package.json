@@ -45,7 +45,6 @@
     "dev:commerce": "npm run build:holder && node scripts/sandbox.mjs --serve",
     "settlement:sync": "tsx examples/settlements.ts",
     "refund:review": "tsx examples/refund.ts",
-    "pilot:score": "node scripts/score-pilot.mjs",
     "docs:build": "node site/build.mjs",
     "docs:test": "node site/test.mjs"
   },
