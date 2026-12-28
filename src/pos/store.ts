@@ -1,3 +1,4 @@
+import { tiers, voucherID, voucherStatus, type Voucher } from './rewards/program'
 import { sats } from './sats'
 export { sats } from './sats'
 import { totals } from './tax'
@@ -169,10 +170,33 @@ const event = z.discriminatedUnion('type', [
   z.object({ type: z.literal('cancel'), sale: id }),
   z.object({ type: z.literal('release'), sale: id, invoice: id, returned: amount, reason: name }),
   z.object({
+    type: z.literal('issueVoucher'),
+    digest: z.string().regex(/^[a-f0-9]{64}$/),
+    reward: id,
+    days: amount.min(1).max(365),
+    serial: z
+      .string()
+      .regex(/^[a-f0-9]{32}$/)
+      .optional()
+  }),
+  z.object({ type: z.literal('cancelVoucher'), digest: z.string().regex(/^[a-f0-9]{64}$/) }),
+  z.object({
+    type: z.literal('useVoucher'),
+    code: z.string().max(64),
+    serial: z
+      .string()
+      .regex(/^[a-f0-9]{32}$/)
+      .optional()
+  }),
+  z.object({
     type: z.literal('program'),
     reward: id,
     step: amount.positive(),
-    goal: amount.min(2).max(30),
+    goal: amount.min(2).max(99999),
+    extras: z
+      .array(z.object({ reward: id, goal: amount.min(2).max(99999) }))
+      .max(19)
+      .optional(),
     title: name,
     color: z.enum(['Blue', 'Plum', 'Forest'])
   })
@@ -364,6 +388,7 @@ export type Store = {
     reviewer?: string
     updated?: number
   }[]
+  vouchers?: Voucher[]
   program: Extract<Action, { type: 'program' }>
 }
 export const fresh = (config = defaults, demo = false): Store => ({
@@ -585,11 +610,23 @@ export function apply(
       }
       check(i < 0 || a.expected, 'Product changed on another till. Reload the product before saving.')
       checkGroups(a.item)
-      if (s.program.reward === a.item.id) rewardChoices(a.item)
+      const promised =
+        tiers(s.program).some(t => t.reward === a.item.id) ||
+        s.vouchers?.some(v => v.reward === a.item.id && voucherStatus(v, now) === 'Available')
+      if (promised) {
+        rewardChoices(a.item)
+        check(!a.item.serialRequired, 'Choose a different loyalty reward before requiring serials.')
+        check(
+          !tiers(s.program).some(
+            t => t.reward !== a.item.id && s.items.some(i => i.id === t.reward && i.name === a.item.name)
+          ),
+          'Choose distinct reward names.'
+        )
+      }
       check(!a.item.serialRequired || !!gtin(a.item.barcode), 'Use a valid GTIN for serial scanning')
       if (!!a.item.archived !== !!s.items[i]?.archived) {
         if (a.item.archived) {
-          check(s.program.reward !== a.item.id, 'Choose a different loyalty reward before archiving this product.')
+          check(!promised, 'Choose a different loyalty reward or cancel outstanding vouchers before archiving.')
           check(
             ![...s.tabs.map(t => t.basket), ...s.sales.filter(x => !x.paid)].some(b =>
               b.lines.some(l => l.id === a.item.id)
@@ -620,16 +657,79 @@ export function apply(
         ' in stock'
       break
     }
-    case 'program':
+    case 'issueVoucher': {
       manager()
+      const item = s.items.find(i => i.id === a.reward)
+      check(item && !item.archived && !item.recall && !item.serialRequired, 'Choose an available product.')
+      rewardChoices(item)
+      s.vouchers ??= []
+      check(!s.vouchers.some(v => v.id === a.digest), 'This voucher already exists.')
+      s.vouchers.unshift({ id: a.digest, reward: item.id, serial: a.serial, at: now, expires: now + a.days * 86400000 })
+      detail = 'Issued product voucher · ' + item.name
+      break
+    }
+    case 'cancelVoucher': {
+      manager()
+      const v = s.vouchers?.find(v => v.id === a.digest)
+      check(v && voucherStatus(v, now) === 'Available', 'Check voucher status.')
+      v.cancelled = now
+      detail = 'Cancelled product voucher · ' + v.reward
+      break
+    }
+    case 'useVoucher': {
+      active()
+      const digest = voucherID(a.code)
+      const v = s.vouchers?.find(v => v.id === digest)
       check(
-        [a.reward].every(k => s.items.some(i => i.id === k && !i.archived)),
-        'Choose existing items'
+        v && voucherStatus(v, now) === 'Available' && (!v.serial || v.serial === a.serial),
+        'Check the voucher, card and expiry date.'
       )
-      rewardChoices(s.items.find(i => i.id === a.reward)!)
-      s.program = a
+      const item = s.items.find(i => i.id === v.reward)
+      check(item && !item.archived && !item.recall && !item.serialRequired && item.stock > 0, 'Check product stock.')
+      // Consume the voucher and record a normal zero-total receipt in one store transaction.
+      v.used = now
+      v.sale = id
+      const result = apply(
+        s,
+        owner,
+        user,
+        {
+          id,
+          device: input.device,
+          action: {
+            type: 'checkout',
+            tender: 'Cash',
+            cash: 0,
+            basket: {
+              lines: [
+                { id: item.id, name: item.name, tax: item.tax, price: item.price, qty: 1, options: rewardChoices(item) }
+              ],
+              discount: item.price,
+              tip: 0
+            }
+          }
+        },
+        now,
+        demo
+      )
+      result.audit[0].detail = 'Redeemed product voucher · ' + item.name
+      return result
+    }
+    case 'program': {
+      manager()
+      const names = new Set<string>()
+      for (const t of tiers(a)) {
+        const item = s.items.find(i => i.id === t.reward && !i.archived)
+        check(item && !item.serialRequired, 'Choose existing items without serial tracking')
+        check(!names.has(item.name.trim().toLowerCase()), 'Choose distinct reward names.')
+        names.add(item.name.trim().toLowerCase())
+        rewardChoices(item)
+      }
+      const [first, ...extras] = tiers(a).sort((a, b) => a.goal - b.goal)
+      s.program = { ...a, ...first, ...(a.extras ? { extras } : {}) }
       detail += ' ' + a.title
       break
+    }
     case 'open':
       check(!shift, 'Shift already open')
       s.shifts.unshift({ id, user, operator: admin ? 'Owner' : s.staff[user], at: now, float: a.float })

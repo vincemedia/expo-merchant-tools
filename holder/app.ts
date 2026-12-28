@@ -27,16 +27,45 @@ const heading = (text: string) => el('h1', text)
 const note = (text: string) => el('p', text)
 const flag = (text: string) => el('strong', text, 'flag')
 const stampCount = (n: number) => n + (n === 1 ? ' stamp' : ' stamps')
-function progress({ points, goal }: Stamps) {
+function progress({ points, goal, offers, changes }: Stamps) {
   const box = el('div', '', 'stack')
   const dots = el('div', '', 'stamps')
   dots.setAttribute('aria-hidden', 'true')
-  for (let i = 0; i < goal; i++) dots.append(el('span', i < points ? '✓' : '', i < points ? 'full' : ''))
+  const count = Math.min(30, goal),
+    marked = Math.floor((points * count) / goal)
+  for (let i = 0; i < count; i++) dots.append(el('span', i < marked ? '✓' : '', i < marked ? 'full' : ''))
   box.append(
     el('h2', points + ' / ' + goal + ' stamps'),
     dots,
     flag(points >= goal ? 'Enough stamps for a reward' : stampCount(goal - points) + ' to go')
   )
+  if (offers?.length) {
+    const list = el('details')
+    list.append(el('summary', 'Rewards · ' + offers.length))
+    for (const [cost, name] of offers)
+      list.append(
+        note(
+          name + ' · ' + stampCount(cost) + ' · ' + (points >= cost ? 'Ready' : stampCount(cost - points) + ' to go')
+        )
+      )
+    list.append(note('As of your last update. Ask the shop about current availability.'))
+    box.append(list)
+  }
+  if (changes?.length) {
+    const history = el('details')
+    history.append(el('summary', 'Card history'))
+    for (const c of changes)
+      history.append(
+        note(
+          (c.delta > 0 ? '+' : '') +
+            stampCount(c.delta) +
+            (c.reward ? ' · ' + c.reward : '') +
+            ' · Balance ' +
+            c.balance
+        )
+      )
+    box.append(history)
+  }
   return box
 }
 
@@ -272,7 +301,8 @@ export function mount(actions: Actions, now = Date.now) {
     r.serial === undefined
       ? note('Check the item and stamp cost with the cashier. Older tills don’t show a matching code.')
       : el('div', 'Code ' + matchingCode(r), 'match')
-  const reward = (r: RequestCode) => heading(r.serial === undefined ? 'Claim a free item' : 'Free ' + r.reward)
+  const reward = (r: RequestCode) =>
+    heading(r.serial === undefined ? 'Claim a free item' : r.goal === 0 ? 'Open private profile' : 'Free ' + r.reward)
   function begin(raw: string) {
     let r: RequestCode
     try {
@@ -284,7 +314,7 @@ export function mount(actions: Actions, now = Date.now) {
     timed(
       r,
       reward(r),
-      ...(r.serial ? [flag(stampCount(r.goal))] : []),
+      ...(r.serial ? [flag(r.goal === 0 ? 'No stamps spent' : stampCount(r.goal))] : []),
       match(r),
       note(
         'Check this request at the till. Connect the wallet that holds your card to review the stamps. Connecting won’t use any stamps.'
@@ -408,6 +438,20 @@ export function mount(actions: Actions, now = Date.now) {
     } catch (e) {
       return problem((e as Error).message)
     }
+    if (r.serial && r.goal === 0) {
+      timed(
+        r,
+        flag(state.shop || card.shop),
+        reward(r),
+        match(r),
+        note(
+          'Only approve if you are at this till. This lets staff view and edit your profile and newsletter preference for this visit. It never uses stamps or sends money.'
+        ),
+        button('Allow profile access', () => approve(s, card, state, r)),
+        cancel()
+      )
+      return
+    }
     const legacy = r.serial === undefined
     timed(
       r,
@@ -478,8 +522,12 @@ export function mount(actions: Actions, now = Date.now) {
       heading('Show this QR to the cashier'),
       match(r),
       placeholder(),
-      note('Only show it at this till. Wait for the cashier to confirm your free item.'),
-      check,
+      note(
+        r.serial && r.goal === 0
+          ? 'Only show it at this till. Tap Done on the till to close your profile.'
+          : 'Only show it at this till. Wait for the cashier to confirm your free item.'
+      ),
+      ...(r.serial && r.goal === 0 ? [] : [check]),
       button('Hide QR and close', home, 'link'),
       el(
         'small',

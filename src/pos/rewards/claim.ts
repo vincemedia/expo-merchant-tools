@@ -23,7 +23,16 @@ function validName(value: string) {
 export function createClaim(d: Details): Claim {
   if (!validName(d.reward)) throw Error('Remove special formatting from the reward name before continuing.')
   // The fragment stays on the device. Bind the signed nonce to what the customer reviews.
-  const fragment = ['r1', d.network, d.serial, d.tip, d.goal, d.expires, d.nonce, encode(d.reward)].join('.')
+  const fragment = [
+    d.goal === 0 ? 'p1' : 'r1',
+    d.network,
+    d.serial,
+    d.tip,
+    d.goal,
+    d.expires,
+    d.nonce,
+    encode(d.reward)
+  ].join('.')
   const challenge = Utils.toHex(Hash.sha256(Utils.toArray('merchant tools reward ' + fragment, 'utf8'))).slice(0, 32)
   return { ...d, fragment, challenge }
 }
@@ -46,11 +55,11 @@ export function readClaim(input: string, origin: string, now = Date.now()): Requ
   if (/^[a-f0-9]{32}$/.test(fragment)) return { fragment, challenge: fragment, expires: now + claimLifetime }
   const [version, network, serial, tip, cost, deadline, nonce, label, ...rest] = fragment.split('.')
   if (
-    version !== 'r1' ||
+    (version !== 'r1' && version !== 'p1') ||
     (network !== 'main' && network !== 'test') ||
     !/^([a-f0-9]{32})$/.test(serial) ||
     !/^[a-f0-9]{64}$/.test(tip) ||
-    !/^\d{1,2}$/.test(cost) ||
+    !/^\d{1,5}$/.test(cost) ||
     !/^\d{13}$/.test(deadline) ||
     !/^[a-f0-9]{32}$/.test(nonce) ||
     !label ||
@@ -74,7 +83,8 @@ export function readClaim(input: string, origin: string, now = Date.now()): Requ
   } catch {
     throw Error(invalid)
   }
-  if (goal < 2 || goal > 30 || !validName(reward)) throw Error(invalid)
+  if ((version === 'p1' ? goal !== 0 || reward !== 'Private profile' : goal < 2 || goal > 99999) || !validName(reward))
+    throw Error(invalid)
   const claim = createClaim({ network, serial, tip, reward, goal, expires, nonce })
   if (claim.fragment !== fragment) throw Error(invalid)
   if (expires <= now) throw Error(expired)

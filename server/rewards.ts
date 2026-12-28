@@ -1,3 +1,4 @@
+import { matchingReward } from '../src/pos/rewards/program'
 import { sql } from 'drizzle-orm'
 import { verify } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { z } from 'zod'
@@ -36,9 +37,9 @@ export async function grant(tx: Tx, s: Store, owner: string, user: string, chain
       'Check the other till’s permission and shift.'
     )
     if (claim) {
+      const tier = matchingReward(s, claim)
       check(
-        s.program.goal === claim.goal &&
-          s.items.some(x => x.id === s.program.reward && x.name === claim.reward && !x.archived && x.stock > 0),
+        s.items.some(x => x.id === tier.reward && !x.archived && !x.recall && !x.serialRequired && x.stock > 0),
         'Check the reward product.'
       )
       return { approved: true }
@@ -58,5 +59,9 @@ export async function grant(tx: Tx, s: Store, owner: string, user: string, chain
     sql`INSERT INTO mt_stamp_grants(owner,sale,signer,target) VALUES (${owner},${sale.id},${signer},${r.target}) ON CONFLICT(owner,sale) DO UPDATE SET target=excluded.target WHERE mt_stamp_grants.target=excluded.target AND mt_stamp_grants.signer=excluded.signer RETURNING sale`
   )
   check(rows.length === 1, 'This order already earned stamps on another card or till.')
-  return { approved: true, earned: Math.floor((sale.total - sale.tip) / s.program.step) }
+  return {
+    approved: true,
+    purchase: sale.total - sale.tip,
+    earned: Math.floor((sale.total - sale.tip) / s.program.step)
+  }
 }

@@ -1,3 +1,4 @@
+import { matchingReward, tiers } from './program'
 import { checkClaim, type Claim } from './claim'
 import { Hash, PrivateKey, Utils, type WalletInterface, Random, P2PKH } from '@bsv/sdk'
 import { MessageBoxClient } from '@bsv/message-box-client'
@@ -31,7 +32,8 @@ async function resolveHolder(origin: string, proof: Proof, challenge: string) {
   await status(id)
   await unspent(current)
 }
-type RecordCard = { card: Card; origin: string; tip: string; points: number }
+export type Activity = { at: number; delta: number; balance: number; purchase?: number; reward?: string }
+type RecordCard = { card: Card; origin: string; tip: string; points: number; activity?: Activity[] }
 type Pending = {
   beef: string
   ef: string
@@ -285,7 +287,7 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     sale?: Sale,
     proof?: Proof,
     request?: Claim,
-    relay?: { sale: string; earned: number; tip: string }
+    relay?: { sale: string; earned: number; tip: string; purchase?: number }
   ) {
     const d = db(),
       p = s.program,
@@ -293,10 +295,11 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     check(!d.pending && !d.fulfil, 'Finish the previous card update first')
     check(!serial || Object.hasOwn(d.cards, serial), 'Use a card from this till.')
     const before = snapshot(d)
-    const item = s.items.find(x => x.id === p.reward && !x.archived)
-    check(item, 'Choose a reward product first')
     const redeem = !sale && !relay
-    const points = relay ? relay.earned : sale ? Math.floor((sale.total - sale.tip) / p.step) : -p.goal
+    const tier = redeem && request ? matchingReward(s, request) : p
+    const item = s.items.find(x => x.id === tier.reward && !x.archived)
+    check(item, 'Choose a reward product first')
+    const points = relay ? relay.earned : sale ? Math.floor((sale.total - sale.tip) / p.step) : -tier.goal
     if (relay)
       check(
         !sale &&
@@ -325,7 +328,7 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     }
     if (redeem)
       check(
-        existing && existing.points >= p.goal && item.stock > 0 && !item.recall && !item.serialRequired,
+        existing && existing.points >= tier.goal && item.stock > 0 && !item.recall && !item.serialRequired,
         'Not enough stamps or stock'
       )
     const card: Card = {
@@ -334,11 +337,25 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
       shop: s.config.name,
       color,
       goal: p.goal,
-      reward: item.name,
+      reward: s.items.find(x => x.id === p.reward)!.name,
+      ...(p.extras?.length
+        ? { offers: tiers(p).map(t => [t.goal, s.items.find(x => x.id === t.reward)!.name] as [number, string]) }
+        : {}),
+      ...(redeem ? { collected: item.name } : {}),
       serial: existing?.card.serial ?? randomId()
     }
     const updated: RecordCard = {
       card,
+      activity: [
+        {
+          at: Date.now(),
+          delta: points,
+          balance: (existing?.points || 0) + points,
+          purchase: sale ? sale.total - sale.tip : relay?.purchase,
+          reward: redeem ? item.name : undefined
+        },
+        ...(existing?.activity ?? [])
+      ],
       points: (existing?.points || 0) + points,
       tip: randomId() + randomId(),
       origin: existing?.origin || ''
@@ -372,7 +389,7 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
       if (redeem) {
         check(proof && request && proof.origin === existing.card.serial, 'Scan the customer’s reward confirmation.')
         checkClaim(request, chain, serial, { txid: existing.tip, points: existing.points, goal: p.goal })
-        check(request.goal === p.goal && request.reward === item.name, 'Check the reward and start again.')
+        check(request.goal === tier.goal && request.reward === item.name, 'Check the reward and start again.')
         await resolveHolder(existing.origin, proof, request.challenge)
       }
     } else {

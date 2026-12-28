@@ -29,6 +29,7 @@ export function details(request: Handoff, now = Date.now()) {
   const claim = readClaim(p.fragment || '', '', now)
   check(
     claim.serial !== undefined &&
+      claim.goal > 0 &&
       claim.network === p.network &&
       claim.serial === p.serial &&
       claim.tip === p.tip &&

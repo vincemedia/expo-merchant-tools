@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { Transaction, Utils, Script } from '@bsv/sdk'
 import { paceRead, pauseReads } from './indexer'
 import { check } from '../store'
@@ -203,12 +204,19 @@ export async function balance(coin: Coin, serial: string, api: ReturnType<typeof
         Number.isSafeInteger(Number(fields.stamps)) &&
         /^\d+$/.test(fields.goal) &&
         Number(fields.goal) >= 2 &&
-        Number(fields.goal) <= 30,
+        Number(fields.goal) <= 99999,
       'Invalid reward state'
     )
     return fields
   }
   let fields = validate(tx)
+  const changes: { delta: number; balance: number; reward?: string }[] = []
+  function record(data: Record<string, string>) {
+    const balance = Number(data.stamps)
+    const delta = balance - (changes.at(-1)?.balance ?? 0)
+    changes.push({ delta, balance, ...(delta < 0 && data.collected ? { reward: data.collected.slice(0, 80) } : {}) })
+  }
+  record(fields)
   // Persist raw transactions, never a trusted balance or unspent verdict.
   // Rebuild every link to the mint and independently fetch the checkpoint tip.
   const path = new Set([origin])
@@ -220,7 +228,7 @@ export async function balance(coin: Coin, serial: string, api: ReturnType<typeof
         const raw = history.read(prefix + '.' + parent)
         if (!raw) break
         const update = Transaction.fromHex(raw)
-        validate(update, parent)
+        record(validate(update, parent))
         cached = update
         check(!path.has(cached.id('hex')), 'Invalid checkpoint')
         path.add(cached.id('hex'))
@@ -232,6 +240,7 @@ export async function balance(coin: Coin, serial: string, api: ReturnType<typeof
         tx = tip
       }
     } catch {
+      changes.length = 1
       path.clear()
       path.add(origin)
     }
@@ -241,6 +250,15 @@ export async function balance(coin: Coin, serial: string, api: ReturnType<typeof
     if (!next)
       return {
         points: Number(fields.stamps),
+        ...(fields.offers
+          ? {
+              offers: z
+                .array(z.tuple([z.number().int().min(2).max(99999), z.string().max(80)]))
+                .max(20)
+                .parse(JSON.parse(fields.offers))
+            }
+          : {}),
+        ...({ changes: changes.reverse() } as { changes?: typeof changes }),
         goal: Number(fields.goal),
         txid: tx.id('hex'),
         shop: fields.collection?.slice(0, 80),
@@ -251,6 +269,7 @@ export async function balance(coin: Coin, serial: string, api: ReturnType<typeof
     check(update.id('hex') === next, 'Transaction mismatch')
     const parent = tx.id('hex')
     fields = validate(update, parent)
+    record(fields)
     path.add(next)
     if (history)
       try {

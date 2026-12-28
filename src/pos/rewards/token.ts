@@ -6,7 +6,17 @@ export const transfer: [2, string] = [2, '1sat ordinal transfer']
 const hex = (text: string) => Utils.toHex(Utils.toArray(text, 'utf8'))
 const safe = (name: string) => name.replace(/[<>&"']/g, '').slice(0, 32)
 export const hash = (s: string) => Utils.toHex(Hash.sha256(Utils.toArray(s, 'utf8')))
-export type Card = { v?: 2; title: string; shop: string; color: string; goal: number; reward: string; serial: string }
+export type Card = {
+  v?: 2
+  title: string
+  shop: string
+  color: string
+  goal: number
+  reward: string
+  serial: string
+  offers?: [number, string][]
+  collected?: string
+}
 export function art(c: Card, points?: number) {
   const n = Math.min(30, c.goal),
     cols = Math.min(n, 10)
@@ -18,7 +28,7 @@ export function art(c: Card, points?: number) {
       '" cy="' +
       (160 + Math.floor(i / cols) * 39) +
       '" r="15" fill="white" opacity="' +
-      (i < (points ?? 0) ? 1 : 0.28) +
+      (i < Math.floor(((points ?? 0) * n) / c.goal) ? 1 : 0.28) +
       '"/>'
   ).join('')
   return (
@@ -33,7 +43,7 @@ export function art(c: Card, points?: number) {
     '<text x="38" y="302" font-size="20">' +
     (points === undefined ? 'Member #' + safe(c.serial).slice(0, 8) : points + ' stamps') +
     ' · ' +
-    n +
+    c.goal +
     ' for ' +
     safe(c.reward).slice(0, 19) +
     '</text></g></svg>'
@@ -48,7 +58,13 @@ export function ordinal(pub: string, c: Card, points?: number) {
     card: c.serial,
     ...(points === undefined
       ? {}
-      : { stamps: String(points), goal: String(c.goal), ...(c.v === 2 ? { reward: c.reward } : {}) })
+      : {
+          stamps: String(points),
+          goal: String(c.goal),
+          ...(c.v === 2 ? { reward: c.reward } : {}),
+          ...(c.offers ? { offers: JSON.stringify(c.offers) } : {}),
+          ...(c.collected ? { collected: c.collected } : {})
+        })
   }
   const fields = Object.entries(meta).flat().map(hex).join(' ')
   return LockingScript.fromASM(
