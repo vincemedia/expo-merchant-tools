@@ -24,7 +24,7 @@
 
 > **Pilot limits** — Live Bitcoin SV (BSV) requires a [separate receiving gateway](docs/first-payment.md) and a [compatible customer wallet](docs/integrations.md#wallet-compatibility). The public demos run locally in your browser with sample data. They never request a wallet or move funds.
 
-<a href="docs/images/merchant-tools.mp4"><img src="docs/images/merchant-tools.gif" width="100%" alt="A cashier adds three drinks, splits the sale between cash and BSV and awards loyalty stamps."></a>
+<a href="docs/images/merchant-tools.mp4"><img src="docs/images/merchant-tools.gif" width="100%" alt="A cashier adds three drinks, splits the sale between cash and BSV and awards loyalty points."></a>
 
 [Watch the one-minute walkthrough](docs/images/merchant-tools.mp4) · [Captions](docs/images/merchant-tools.vtt) · [Phone and tablet screenshots](docs/merchant-guide.md#at-the-counter)
 

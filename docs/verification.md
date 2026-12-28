@@ -25,4 +25,4 @@ The [QA record](../TESTING.md) includes native build commands, gateway and Deskt
 | BSV checkout is unavailable | Check till approval, the merchant identity and network on each service, the availability of a fresh quote for the shop currency and the broadcaster tracking the merchant gateway. |
 | Buyer returned to the shop but the order is unpaid | Look up the original payment ID. If pending, check recovery. If accepted, inspect [webhook deliveries](integrations.md#webhooks) and the saved order mapping. |
 | Dashboard shows no cash sales | Open **Reports** on the till. The dashboard covers hosted, integrated and terminal payments. |
-| Stamps will not update | Verify the original issuing till, the funding output, the fee limit and chain service availability. Check any pending submission before retrying. |
+| Points will not update | Verify the original issuing till, the funding output, the fee limit and chain service availability. Check any pending submission before retrying. |

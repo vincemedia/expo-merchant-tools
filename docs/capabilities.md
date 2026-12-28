@@ -16,7 +16,7 @@ Use this starter if your team can operate a store service, integrate a receiving
 | Refund customers | Requests and owner decisions for hosted orders, standalone credit records | Reimburse through existing systems. Withdrawals and staff payouts are disabled |
 | Meet local tax requirements | Configurable rates, reporting and journals | [Market-specific rules and validation](accounting.md#adapting-a-fork-to-a-market) |
 | Use multiple locations | Location credentials and till routing | Shared stock, currency and staff. Separate deployments for independent books |
-| Issue loyalty cards | Transferable 1Sat cards, stamps and holder proof | Separate funded issuer wallet, network access and recovery |
+| Issue loyalty cards | Transferable 1Sat cards, points and holder proof | Separate funded issuer wallet, network access and recovery |
 | Add a second display or NFC | Customer view and integration hooks | Your display driver, hardware and validation |
 
 ## Can we self-host and customise it?

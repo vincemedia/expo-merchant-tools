@@ -13,7 +13,7 @@ This review covers the Expo till, shared store, static loyalty page and interfac
 | Sign a store or gateway command | Selected profile and active wallet both match the build network | Stop before signing |
 | Resume a checkout | Signed invoice, merchant, cashier, chain, session, reserved sale, cash portion, quoted amount and any committed transaction ID agree | Preserve the saved order for review |
 | Mark a BSV sale paid | Merchant receipt and an independent BSV Broadcaster read of the matching transaction with no competitor | Keep the original reservation. Never ask for a second payment |
-| Retry a loyalty operation | The saved AtomicBEEF and extended transaction agree with the recorded ID, funding input, issuer, stamps and change lock | Preserve the original transaction and escalate to the owner |
+| Retry a loyalty operation | The saved AtomicBEEF and extended transaction agree with the recorded ID, funding input, issuer, points and change lock | Preserve the original transaction and escalate to the owner |
 | Redeem | Current one-satoshi credential, ancestry, network status, unspent check and a signed challenge for the selected card | No free product until the update and stock record both succeed |
 
 The gateway must submit received payments to the broadcaster the store queries. Set `BSV_BROADCASTER_URL` on the service and `EXPO_PUBLIC_BSV_BROADCASTER_URL` for the till's loyalty wallet if using private instances. Check the actual transaction status endpoints during commissioning. A missing status is inconclusive, including for a funding transaction or transferred card accepted by another broadcaster.

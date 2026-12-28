@@ -28,7 +28,7 @@ Approve tills, update prices and stock, check discounts and export the day's sal
 
 **For the customer**
 
-Approve BSV in your own wallet, take a receipt and earn stamps towards a free item. At the demo café, ten stamps earn a cappuccino.
+Approve BSV in your own wallet, take a receipt and earn points towards a free item. At the demo café, ten points earn a cappuccino.
 
 </td>
 </tr>
@@ -41,7 +41,7 @@ Approve BSV in your own wallet, take a receipt and earn stamps towards a free it
 
 **Open demo café** takes you straight to the counter at Caffeine Corner. The first shift opens automatically with an empty drawer, tax-inclusive euro prices and 12 products. All photos ship with the app. You can practise offline without creating an account.
 
-Tap **Demo café** under the screen title or choose **More → Explore the demo**. Pick a task or simply start selling. The guide follows your basket through checkout. After a sale, **What else can I try?** opens links to receipts and reports. Try repeating the order, requesting a refund, changing a price or stamping a loyalty card.
+Tap **Demo café** under the screen title or choose **More → Explore the demo**. Pick a task or simply start selling. The guide follows your basket through checkout. After a sale, **What else can I try?** opens links to receipts and reports. Try repeating the order, requesting a refund, changing a price or adding points to a loyalty card.
 
 <table>
 <tr>
@@ -71,7 +71,7 @@ A customer orders **two cappuccinos and a flat white**. They have €2.80 in cha
 | 2 | **Checkout** on a phone or **Review order** on a tablet | Tax is already included. The tablet keeps the basket alongside the catalogue. |
 | 3 | **Split with cash**, enter `2.80`, then **Done** | **€8.00** remains in BSV. The smaller number uses the café's example exchange rate. |
 | 4 | **Request €8.00 in BSV → Finish practice payment** | **Paid · Cash + BSV**. This demo never asks a customer to send funds. |
-| 5 | **+2 stamps → Create card and add stamps** | The card shows **2 / 10 stamps**. Both parts of the sale count. |
+| 5 | **+2 points → Create card and add points** | The card shows **2 / 10 points**. Both parts of the sale count. |
 
 <table>
 <tr>
@@ -221,7 +221,7 @@ From **Split payment**, **Back** keeps the cash amount while you review the orde
 - Tap **Checkout** to take payment directly. If you have the exact amount, choose **Exact cash** and then **Confirm cash received** once the money is in hand.
 - Tap the basket icon to edit the order. Tap a product name to change the quantity, enter an item note, discount each unit, duplicate the line or remove it. Choose **Just one** to change one of several identical drinks. Item notes print on the receipt. Leave private information out.
 - Add groups such as milk or size under **Stock → product → Photo, extras and product details → Choice groups**. Choose whether a selection is required and whether customers can choose several. Tap a choice to make it a default. Save the group, then save the product. Give every required group on a reward product at least one free choice.
-- In **More → Settings → Counter preferences**, choose the opening category, tablet basket width and side, landscape navigation and whether to return automatically after a sale. Automatic return stays off by default. Change, eligible stamps and unfinished payments keep the till on the current sale.
+- In **More → Settings → Counter preferences**, choose the opening category, tablet basket width and side, landscape navigation and whether to return automatically after a sale. Automatic return stays off by default. Change, eligible points and unfinished payments keep the till on the current sale.
 - In the search field, a keyboard can enter a barcode or a command. Press Enter after `/pay`, `/basket`, `/hold` or `/scan`. These commands never confirm a payment.
 - Cashiers have direct tabs for **Counter**, **Orders**, **Sales** and **Shift**. The grid button opens **More**. On a live till, tap the connection icon to check pending amounts, refresh data or lock the till.
 
@@ -306,7 +306,7 @@ Finish or hold the basket, sync saved cash sales and resolve pending payments. G
 ### Receipts and the day’s takings
 
 - Choose **Receipt options → Print or save PDF** for a digital copy, the system print dialog or an 80 mm layout. Receipt printers need a compatible installed print service. Test margins on the actual printer.
-- In **Reports**, select a period or enter a custom date range. Review the preceding period, busy hours, average items, cashier totals, discounts, cancellations, rewards, product sales and estimated stock cover. The stamped-receipt count is local to this till. Days of stock are an estimate based on sales during the selected period.
+- In **Reports**, select a period or enter a custom date range. Review the preceding period, busy hours, average items, cashier totals, discounts, cancellations, rewards, product sales and estimated stock cover. The number of receipts that earned points is local to this till. Days of stock are an estimate based on sales during the selected period.
 
 <table>
 <tr>
@@ -342,17 +342,17 @@ See [the accounting guide](accounting.md) for a worked example, file formats and
 
 <table>
 <tr>
-<td width="36%"><img src="images/rewards.png" alt="A Roast Rewards card with two of ten stamps earned."></td>
+<td width="36%"><img src="images/rewards.png" alt="A Roast Rewards card with two of ten points earned."></td>
 <td valign="top">
 
 ### Try a practice reward
 
 Use the **Merchant Tools mobile app** for this exercise. You can [see a sample sale in screenshots](#your-first-sale) before installing anything. To run it yourself, [clone the starter and install its dependencies](../README.md#quick-start), then [build the iOS or Android app](../README.md#run-the-mobile-app). The café works offline. You won’t need an account, wallet, payment gateway or money.
 
-1. Choose **Open demo café**. In the default café, €5 earns one stamp and ten stamps earn a cappuccino. For a single sale that earns all ten, choose **Keypad**, tap **5 → 0 → 00**, check that the amount is **€50.00** and tap **Add amount**.
+1. Choose **Open demo café**. In the default café, €5 earns one point and ten points earn a cappuccino. For a single sale that earns all ten, choose **Keypad**, tap **5 → 0 → 00**, check that the amount is **€50.00** and tap **Add amount**.
 2. Tap **Checkout** on a phone or **Review order** on a tablet. Check the €50.00 total. Choose **BSV → Request €50.00 in BSV → Finish practice payment**.
-3. On the paid receipt, tap **+10 stamps → Create card and add stamps**. Check for **10 / 10 stamps**. Tap **Give free Cappuccino**. The till records a free item, reduces stock by one and leaves **0 / 10 stamps**.
-4. To earn more on the same card, complete another practice sale of at least €5. On its receipt, tap the stamp count, select your practice card and tap **Add stamps**.
+3. On the paid receipt, tap **+10 points → Create card and add points**. Check for **10 / 10 points**. Tap **Give free Cappuccino**. The till records a free item, reduces stock by one and leaves **0 / 10 points**.
+4. To earn more on the same card, complete another practice sale of at least €5. On its receipt, tap the point count, select your practice card and tap **Add points**.
 
 Practice cards stay on this device. The demo skips the customer wallet, QR exchange and on-chain update. To try those steps, use [a testnet shop and two devices](#test-with-a-wallet-and-a-till).
 
@@ -360,16 +360,16 @@ Practice cards stay on this device. The demo skips the customer wallet, QR excha
 
 [See the tablet layout](images/loyalty-counter.png)
 
-Choose **Open demo café → More → Loyalty → Try a sample loyalty card**. The sample starts with 15 stamps in a fresh café. Choose **Give free Croissant** to spend all 15, or **Give free Cappuccino** to spend 10 and keep five. Open **History** to check the balance. **Done** closes that customer’s card. The sample keeps its balance between visits. Use fictional information in practice.
+Choose **Open demo café → More → Loyalty → Try a sample loyalty card**. The sample starts with 15 points in a fresh café. Choose **Give free Croissant** to spend all 15, or **Give free Cappuccino** to spend 10 and keep five. Open **History** to check the balance. **Done** closes that customer’s card. The sample keeps its balance between visits. Use fictional information in practice.
 
 - **Earn** opens Sales. Select a paid receipt from this till and open **Loyalty card**. The receipt determines the award. A cashier cannot type an arbitrary credit.
 - **Redeem** opens the scanner. Show the customer the options, stock and cost. The customer picks one item and confirms it in their wallet. Only serve it when the till confirms the free receipt.
 - **Voucher** accepts a product code. Scan the voucher, switch cameras or tap **Enter code manually**. In the card view, **Vouchers** shows vouchers linked to that card.
-- **History** shows each recorded change with the resulting balance. The issuing till records times locally. Another till can reconstruct stamp changes from the public card, without private shop details or original timestamps.
+- **History** shows each recorded change with the resulting balance. The issuing till records times locally. Another till can reconstruct balance changes from the public card, without private shop details or original timestamps.
 
 ### Set up more rewards
 
-In **Edit programme**, add a free product and choose **Add another reward**. Set a whole stamp cost for each of up to 20 distinct products. Saving puts the lowest cost first. Set **Qualifying spend** to 5 and **Stamps per full amount** to 2 for double stamps per complete €5. A €12 receipt before tips earns four. Restore the rate to 1 after the promotion. The current rate applies when adding stamps, including to older unstamped receipts. Keep stock available, enable a no-cost option in required groups and avoid products that need a serial number. Removing a reward changes what future claims can buy. It leaves balances intact. The wallet’s list updates with the next on-chain stamp or redemption. The till checks current terms and stock.
+In **Edit programme**, add a free product and choose **Add another reward**. Set a cost in whole points for each of up to 20 distinct products. Saving puts the lowest cost first. Set **Qualifying spend** to 5 and **Points per full amount** to 2 for double points per complete €5. A €12 receipt before tips earns four. Restore the rate to 1 after the promotion. The current rate applies when adding points, including to older receipts that haven’t earned points yet. Keep stock available, enable a no-cost option in required groups and avoid products that need a serial number. Removing a reward changes what future claims can buy. It leaves balances intact. The wallet’s list updates with the next on-chain balance update. The till checks current terms and stock.
 
 ### Give someone a voucher
 
@@ -383,44 +383,48 @@ Ask the customer before collecting details. On the issuing till, choose **Profil
 
 The name, birth date, address, phone and email are optional. Email is required for newsletter opt-in. The customer can turn email offers off and save their preference. To replace a saved email, remove the profile and start again. Deleting the profile leaves the card balance unchanged. The preference is recorded locally. There is no automatic email delivery.
 
-A live profile is encrypted for the issuing operator and stored on the issuing device. The device backup includes that encrypted record. The demo uses local practice data. Delete the profile before giving away the card if the previous holder wants it removed. A new holder starts without the previous holder’s contact details or consent. Public stamp changes and reward names remain visible. Card statistics cover activity recorded by this version of the till.
+A live profile is encrypted for the issuing operator and stored on the issuing device. The device backup includes that encrypted record. The demo uses local practice data. Delete the profile before giving away the card if the previous holder wants it removed. A new holder starts without the previous holder’s contact details or consent. Public balance changes and reward names remain visible. Card statistics cover activity recorded by this version of the till.
 
 ### Test with a wallet and a till
 
 Use a phone or tablet for the till and a second device for the customer wallet. The publicly hosted [example card page](https://expo-merchant-tools.vercel.app/card.html) is a wallet interface. It cannot issue a card on its own or connect to a practice sale.
 
 1. **Prepare a test shop.** [Set up the store and gateway](#set-up-a-shop) using a test database, an existing testnet merchant gateway and a testnet build of Merchant Tools. [Host the store and card page together over HTTPS](../README.md#deploy-on-vercel). Open a shift on the owner till or an approved cashier till.
-2. **Configure a quick test.** Add a stocked reward product. In **More → Loyalty → Edit programme**, choose the product, set a threshold of 5 in your shop currency and a goal of 2. Save the programme. [Fund the issuing till](#issue-stamp-and-redeem) with a small amount of testnet BSV for the card and network fees.
+2. **Configure a quick test.** Add a stocked reward product. In **More → Loyalty → Edit programme**, choose the product, set a threshold of 5 in your shop currency and a goal of 2. Save the programme. [Fund the issuing till](#issue-earn-and-redeem) with a small amount of testnet BSV for the card and network fees.
 3. **Open the customer page.** Use BSV Desktop with Collectibles support or a [compatible BRC-100 wallet](wallet.md#redemption-from-a-customer-wallet) on testnet. Open `https://<your-store-host>/card.html` in the wallet, tap **Connect wallet** and allow access to Collectibles. Choose **Receive a new card** if the wallet already holds cards.
-4. **Issue and stamp.** Record a test cash sale of 5 before tips. Follow [the cashier steps below](#issue-stamp-and-redeem) to scan the wallet QR and issue a card. Accept the card in Collectibles, tap **Refresh cards** and open it. Check for one stamp. On a second sale of 5 at the same till, scan the card QR and add the second stamp. Tap **Refresh stamps**.
-5. **Redeem once.** Follow [Start a reward](#issue-stamp-and-redeem). Check that the wallet shows the selected item, two stamps and the same six characters as the till. After the till confirms, check for zero stamps in the wallet and one free item in Sales.
+4. **Issue and earn.** Record a test cash sale of 5 before tips. Follow [the cashier steps below](#issue-earn-and-redeem) to scan the wallet QR and issue a card. Accept the card in Collectibles, tap **Refresh cards** and open it. Check for one point. On a second sale of 5 at the same till, scan the card QR and add the second point. Tap **Refresh points**.
+5. **Redeem once.** Follow [Start a reward](#issue-earn-and-redeem). Check that the wallet shows the selected item, two points and the same six characters as the till. After the till confirms, check for zero points in the wallet and one free item in Sales.
 
-### Ten stamps for a cappuccino
+<a id="ten-stamps-for-a-cappuccino"></a>
 
-The café gives one stamp for every complete €5 on a paid receipt. Discounts reduce the qualifying spend, tax counts and tips do not. €10.80 earns two stamps. The extra €0.80 does not carry over.
+### Ten points for a cappuccino
 
-For a new shop, add a product in **Stock** first. In **More → Loyalty → Edit programme**, choose a name, colour, spend threshold, stamp goal (2–99,999) and free product. Tap **Save programme**. Keep the reward in stock.
+The café gives one point for every complete €5 on a paid receipt. Discounts reduce the qualifying spend, tax counts and tips do not. €10.80 earns two points. The extra €0.80 does not carry over.
 
-Stamps earn a product and have no cash redemption value. A customer can collect stamps without signing each update. Redeeming a reward requires proof that the customer still holds the card.
+For a new shop, add a product in **Stock** first. In **More → Loyalty → Edit programme**, choose a name, colour, spend threshold, point goal (2–99,999) and free product. Tap **Save programme**. Keep the reward in stock.
+
+Points earn a product and have no cash redemption value. A customer can collect points without signing each update. Redeeming a reward requires proof that the customer still holds the card.
 
 </td>
 </tr>
 </table>
 
-### Issue, stamp and redeem
+<a id="issue-stamp-and-redeem"></a>
+
+### Issue, earn and redeem
 
 1. **Fund a till.** Each approved device has an independent loyalty wallet. Tap **Loyalty wallet setup → Show funding address** and send a small dedicated output from the merchant wallet. Enter the transaction ID followed by a dot and the output index (for example, `<txid>.0` for the first output). Tap **Use funding output**. Account for existing change before replacing a funding output.
-2. **Issue.** The customer opens `/card.html` on your store origin in a compatible BRC-100 wallet and shows their identity QR. From the paid receipt tap the stamp count, scan the identity and tap **Create card and add stamps**. The customer accepts the credential in Desktop Collectibles.
-3. **Stamp.** At the issuing till, choose **Loyalty card** in the basket, scan the card QR and select **Use this card for this sale**. Alternatively, start from the paid receipt and tap the stamp count to select a card. Check the card and tap **Add stamps**. Each receipt counts once. Tips are excluded.
-4. **Start a reward.** Scan the customer’s card at the issuing till. When there are enough stamps and the item is available, tap **Start reward** beside its name. Leave the QR on screen. It lasts three minutes.
-5. **Compare the screens.** The customer taps **Claim a reward** on their card and scans your QR. They can also open the link in a compatible wallet. Check that the free item, stamp cost and six characters match. If anything differs, go **Back to loyalty card** and start again.
-6. **Approve and collect.** The customer taps **Use 10 stamps** (or the configured cost) and approves a one-time message in their wallet. Choose **Scan customer confirmation** and scan their new QR. Wait for **Serve one free…** before handing over the item. A customer QR alone does not mean the stamps have been used.
+2. **Issue.** The customer opens `/card.html` on your store origin in a compatible BRC-100 wallet and shows their identity QR. From the paid receipt tap the point count, scan the identity and tap **Create card and add points**. The customer accepts the credential in Desktop Collectibles.
+3. **Earn.** At the issuing till, choose **Loyalty card** in the basket, scan the card QR and select **Use this card for this sale**. Alternatively, start from the paid receipt and tap the point count to select a card. Check the card and tap **Add points**. Each receipt counts once. Tips are excluded.
+4. **Start a reward.** Scan the customer’s card at the issuing till. When there are enough points and the item is available, tap **Start reward** beside its name. Leave the QR on screen. It lasts three minutes.
+5. **Compare the screens.** The customer taps **Claim a reward** on their card and scans your QR. They can also open the link in a compatible wallet. Check that the free item, point cost and six characters match. If anything differs, go **Back to loyalty card** and start again.
+6. **Approve and collect.** The customer taps **Use 10 points** (or the configured cost) and approves a one-time message in their wallet. Choose **Scan customer confirmation** and scan their new QR. Wait for **Serve one free…** before handing over the item. A customer QR alone does not mean the points have been used.
 
 **If the customer can’t scan**, open **Customer can’t scan? → Share reward link**. Share it directly with that customer. They can paste it under **Use a till link** in their wallet. The six characters are only for comparison. If a browser opened the link, the customer can choose **Copy link for my wallet**. Reloading the page clears the request.
 
-**If the code expires before approval**, choose **Get a new code**. If the till has already scanned the confirmation, check its status first. For a saved card update, choose **Retry saved update**. If stamps were used but the sale still needs recording, choose **Record free product**. Never start a second redemption to recover the first one.
+**If the code expires before approval**, choose **Get a new code**. If the till has already scanned the confirmation, check its status first. For a saved card update, choose **Retry saved update**. If points were used but the sale still needs recording, choose **Record free product**. Never start a second redemption to recover the first one.
 
-**Check a card anywhere.** Scan the current holder’s card QR on another approved till to read the public history. On the holder page, paste a complete `mt-card` code to check stamps without connecting a wallet. The code reveals public transaction information. It cannot authorise redemption or verify a shop’s identity.
+**Check a card anywhere.** Scan the current holder’s card QR on another approved till to read the public history. On the holder page, paste a complete `mt-card` code to check points without connecting a wallet. The code reveals public transaction information. It cannot authorise redemption or verify a shop’s identity.
 
 **Look after the till.** Use **Check fee balance** to see how many updates the tracked output can cover at the spending cap. **Find deposit** works when there is one eligible deposit. Otherwise scan or enter the intended output. Use **Protect this till → Save encrypted backup** after each change. Save the file separately and choose **Verify saved backup** to compare it with this wallet and check its outputs without replacing anything. A changed wallet needs a new verified file. Use the most recent encrypted copy and follow the [replacement procedure](pilot-operations.md#replace-a-loyalty-till). A snapshot cannot recover newer changes. Only the original issuer or its recovered signer can update that card.
 
@@ -428,22 +432,22 @@ Stamps earn a product and have no cash redemption value. A customer can collect 
 
 Finish any reward in progress. Ask the recipient to open the card page in their own wallet on the same network and share their **public wallet identity**. In BSV Desktop, open **Collectibles**, select the card and use **Send** with that identity. Verify the recipient and fee. An address-only transfer may leave the receiver without the instructions needed to sign for a reward.
 
-The recipient accepts the card in Collectibles, refreshes the card page and checks the balance. All remaining stamps move with the card. Show the new card QR at the issuing till, compare the code and approve a fresh request in the recipient’s wallet. The previous holder’s proof cannot be reused after the transfer is visible to the till. The cashier waits for the free-item receipt before handing over the reward.
+The recipient accepts the card in Collectibles, refreshes the card page and checks the balance. All remaining points move with the card. Show the new card QR at the issuing till, compare the code and approve a fresh request in the recipient’s wallet. The previous holder’s proof cannot be reused after the transfer is visible to the till. The cashier waits for the free-item receipt before handing over the reward.
 
 If the till cannot verify the transfer, keep the card with its new owner and retry after the network catches up. Ask the owner to check that both wallets and the till use the same network and that the configured broadcaster can see the transfer. Never send a duplicate card to force an update.
 
 ### Use a card at a different till
 
-1. Open a shift on both approved devices. To award stamps, open the paid receipt on the selling device. To redeem, open Loyalty and start a reward. Scan the customer's current card QR.
+1. Open a shift on both approved devices. To award points, open the paid receipt on the selling device. To redeem, open Loyalty and start a reward. Scan the customer's current card QR.
 2. Check the current balance. For a reward, the holder must approve the fresh challenge and show the signed response. The serving device generates a short-lived signed handoff QR.
-3. On the device holding the issuer wallet, open Loyalty and scan the handoff. Compare the card and receipt or reward. Choose **Check access and approve update**. The store checks both operators and the source receipt. The issuer verifies the current stamp output and holder proof before redemption.
+3. On the device holding the issuer wallet, open Loyalty and scan the handoff. Compare the card and receipt or reward. Choose **Check access and approve update**. The store checks both operators and the source receipt. The issuer verifies the current loyalty output and holder proof before redemption.
 4. Wait for the issuer to confirm delivery. For a reward, confirm the free product was recorded on the issuing shift. Tell the serving cashier to hand over one item. Do not ring it up again. If interrupted, retry the saved operation on the issuer before starting another request.
 
-If the issuer is unavailable, the second device can read the card. Retain the receipt and resume when the issuer is available or restored from a verified backup. No private signing key travels between tills. In the issuing till's basket, **Add stamps automatically after payment** is an explicit choice for that sale only.
+If the issuer is unavailable, the second device can read the card. Retain the receipt and resume when the issuer is available or restored from a verified backup. No private signing key travels between tills. In the issuing till's basket, **Add points automatically after payment** is an explicit choice for that sale only.
 
 ### How the card works
 
-The mint creates two linked one-satoshi outputs. The customer holds a **transferable membership credential**. The issuing till controls the **stamp record**. Each update spends the previous stamp record and writes the new count on chain. This lets staff stamp a purchase without asking the customer to sign it.
+The mint creates two linked one-satoshi outputs. The customer holds a **transferable membership credential**. The issuing till controls the **points record**. Each update spends the previous points record and writes the new count on chain. This lets staff award points for a purchase without asking the customer to sign it.
 
 Desktop displays the membership artwork. The holder page follows the chain for the latest balance. A compatible wallet-to-wallet transfer preserves the card's origin and key instructions. The new holder can prove control. A copy of the image cannot redeem a reward.
 
@@ -457,7 +461,7 @@ The [holder page](../public/card.html) can be hosted statically. There is no sep
 <details>
 <summary><strong>Can I practise on a device that also runs a shop?</strong></summary>
 
-The café keeps its own data on that device. Its receipts, stock and stamps stay in the demo. Look for **Demo café** before practising. BSV is the only supported cryptocurrency. The café also offers a simulated card terminal. Live tills accept BSV and record cash.
+The café keeps its own data on that device. Its receipts, stock and points stay in the demo. Look for **Demo café** before practising. BSV is the only supported cryptocurrency. The café also offers a simulated card terminal. Live tills accept BSV and record cash.
 
 </details>
 
@@ -492,7 +496,7 @@ For a live BSV sale the till requires merchant acceptance and network visibility
 <details>
 <summary><strong>Can a customer give their card to a friend?</strong></summary>
 
-A compatible transfer moves the membership credential and its rewards. The new holder must prove control when redeeming. The original issuing till still writes the stamps. Rehearse delivery and transfer with your customer's wallet on testnet before promising this at the counter.
+A compatible transfer moves the membership credential and its rewards. The new holder must prove control when redeeming. The original issuing till still writes the points. Rehearse delivery and transfer with your customer's wallet on testnet before promising this at the counter.
 
 </details>
 
@@ -503,6 +507,6 @@ A compatible transfer moves the membership credential and its rewards. The new h
 | Till | The phone or tablet taking orders. A shift links its sales to a staff member. |
 | Float | Cash already in the drawer when the shift opens. It counts towards the drawer balance and stays out of sales. |
 | Quote | A time-limited exchange rate used to convert the amount still due to BSV. |
-| Satoshi or sat | One hundred-millionth of a BSV. Stamps and satoshis are separate units. |
+| Satoshi or sat | One hundred-millionth of a BSV. Points and satoshis are separate units. |
 | Invoice | The merchant's signed request for a specific payment. |
 | Receipt | The record of a completed sale. For BSV it follows verification of the gateway's signed acceptance. |

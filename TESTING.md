@@ -10,7 +10,7 @@ The café includes 12 photos generated in Magnific and packaged as JPEGs totalli
 
 - On an iPhone 16 and Pixel 7, a simulated BSV sale for €7.30 was still visible in Today after opening owner setup and returning to the café. On both phones, an unfinished €3.50 basket also survived the cashier setup round trip.
 - On an iPad Air 11-inch (M2), the side-by-side counter recorded €10.10 in cash for two drinks and a croissant. The receipt opened the practice guide and its report matched the sale.
-- On iPhone, the reset confirmation was moved out of a scrolling section where the footer could cover it. The repeated test cleared the café, checked the owner sign-in disclosure, switched grid sizes, completed the €10.80 split sale, added two loyalty stamps and verified €15.80 after a second sale.
+- On iPhone, the reset confirmation was moved out of a scrolling section where the footer could cover it. The repeated test cleared the café, checked the owner sign-in disclosure, switched grid sizes, completed the €10.80 split sale, added two loyalty points and verified €15.80 after a second sale.
 - In the iPhone simulator, a photo chosen and cropped in the system picker replaced the bundled photo in both Stock and the standard grid. Camera capture still needs a physical device.
 - The [offline test](__tests__/merchantDemo.test.tsx) preserves a paired till's connection, basket, loyalty data and grid preference through a practice reset. It checks that an open invoice blocks reset and that sign-in and payment services are never called during the sale.
 
@@ -53,7 +53,7 @@ Each bytecode measurement counts the platform's .hbc file. Assets count the expo
 Both phones exercised all 17 phone flows. The iPad Air 11-inch (M3, iPadOS 26.5) and Pixel Tablet (Android 16, API 36) each passed the tablet flow. These are local results from several runs. After test runner interruptions, affected steps were repeated or resumed from verified screen state. Device screenshots were captured separately for receipt decoding.
 
 - Light-mode iPad and dark-mode Pixel Tablet both kept the catalogue and basket side by side, completed the €7.30 cash sale and returned to an empty basket.
-- The iPhone 16 simulator (iOS 26.5) and Pixel 7 emulator (Android 16, API 36) each recovered its own pending €50 demo invoice after process termination. Redemption used ten stamps. Subsequent requests left sales at €61.50.
+- The iPhone 16 simulator (iOS 26.5) and Pixel 7 emulator (Android 16, API 36) each recovered its own pending €50 demo invoice after process termination. Redemption used ten points. Subsequent requests left sales at €61.50.
 - For each phone, the receipt QR decoded to exactly one local paid €15 sale with serial 792B7797E3D8. The earlier mismatch was rejected. The Sales search by serial reached the payment details on both platforms.
 - A keyboard issue surfaced on iOS while editing an extra. The form now measures its visible area above the fixed footer. The repeated test entered Oat and €0.50 in separate fields and showed €4.40 on the customer screen and receipt with a 10% tip.
 - The native crypto backend on all four targets passed an AES-GCM round trip with ephemeral data and rejected a modified authentication tag. This checks the installed library on Hermes. Wallet recovery on physical hardware is still required.
@@ -87,7 +87,7 @@ The [checkout tests](__tests__/merchantCheckout.test.tsx) cover a full BSV reque
 
 The [claim tests](qa/claim.test.ts) exercise a real SDK message signature against a serialized membership output. The [holder flow](qa/holder-flow.test.ts) exercises the page with wallet and chain fixtures and decodes an encoded till QR with a simulated camera. The [till test](__tests__/merchantRewardClaim.test.tsx) covers expiry, refresh and cancellation. These run with `npm test`.
 
-For a live test, open the hosted card page inside a compatible wallet. Check both the camera and pasted-link paths. Compare the item, cost and six characters. Approve once and scan the returned QR. Check the original till shows **Serve one free…**, stock falls by one and the refreshed card shows the remaining stamps. Repeat with cancellation, an expired code and a transferred card.
+For a live test, open the hosted card page inside a compatible wallet. Check both the camera and pasted-link paths. Compare the item, cost and six characters. Approve once and scan the returned QR. Check the original till shows **Serve one free…**, stock falls by one and the refreshed card shows the remaining points. Repeat with cancellation, an expired code and a transferred card.
 
 The gateway check covers signed pairing, QR invoice creation, BRC-29 output and recovery after a lost response. The Desktop check feeds the issued artwork to the Collectibles parser.
 
@@ -117,10 +117,10 @@ Start each row at setup with fresh demo data. Reuse the same café throughout a 
 | --- | --- |
 | [Accounts](qa/books.yaml) | Use a fresh demo. Split €10.80, issue a customer invoice, approve a €3.80 refund request and record the external credit. Check €7.00 after credits and €0.58 tax. |
 | [Try the café](qa/demo.yaml) | On an unpaired phone, complete guided BSV checkout, verify the owner handoff, check the report and return from cashier setup with an intact basket. |
-| [First shift](qa/first-shift.yaml) → [handover](qa/handover.yaml) | Cashier setup and recovery form, guide, €10.80 split, two stamps, cash change, €7.80 drawer, variance reason, close and reopen |
+| [First shift](qa/first-shift.yaml) → [handover](qa/handover.yaml) | Cashier setup and recovery form, guide, €10.80 split, two points, cash change, €7.80 drawer, variance reason, close and reopen |
 | [Returns](qa/returns.yaml) → [archive](qa/archive.yaml) | Open the café first. Review a €3.80 request, restock once, check the original receipt, hide and restore a product. These can follow handover. |
 | [Retail](qa/retail.yaml) → [kitchen](qa/kitchen.yaml) | Configure an oat extra, add a takeaway note, check the customer tip and €4.40 receipt, enable tickets, complete a guided sale and collect the order |
-| [Checkout](qa/checkout.yaml) → [operations](qa/operations.yaml) → [pending](qa/pending.yaml) → restart → [recovery](qa/recovery.yaml) → [requests](qa/requests.yaml) | Discount, cash, held and cancelled orders, stock, dark mode, drawer close, interrupted €50 quote, ten stamps, free cappuccino, refund and withdrawal records, €61.50 sales |
+| [Checkout](qa/checkout.yaml) → [operations](qa/operations.yaml) → [pending](qa/pending.yaml) → restart → [recovery](qa/recovery.yaml) → [requests](qa/requests.yaml) | Discount, cash, held and cancelled orders, stock, dark mode, drawer close, interrupted €50 quote, ten points, free cappuccino, refund and withdrawal records, €61.50 sales |
 | [Split](qa/split.yaml) → **Back → Counter** → [loyalty design](qa/loyalty-design.yaml) | Check the item list, keep €2.80 cash through Back and Customer view, request €8.00 in BSV, then change the card colour and select a flat white as the free item |
 | [Counter and stock](qa/counter-polish.yaml) | Clear a discount, apply a tip, restock, repeat at a changed price and protect an existing basket |
 | [Passport](qa/passport.yaml) → [receipt search](qa/receipt-search.yaml) | Reject a mismatched serial, accept the matching item, check the €15 QR receipt and find the sale by serial |
@@ -167,7 +167,7 @@ The full run creates independent owner, cashier and buyer identities. It signs a
 
 ### Loyalty cards and transfers
 
-With a fresh demo at the welcome screen, run [the loyalty counter test](qa/loyalty-member.yaml) using `maestro --device <simulator-id> test qa/loyalty-member.yaml`. The iPad flow opens all five card sections, redeems a croissant for 15 stamps and issues a single-use product voucher. Use an isolated simulator. Running it again requires a fresh demo because the sample card keeps its balance.
+With a fresh demo at the welcome screen, run [the loyalty counter test](qa/loyalty-member.yaml) using `maestro --device <simulator-id> test qa/loyalty-member.yaml`. The iPad flow opens all five card sections, redeems a croissant for 15 points and issues a single-use product voucher. Use an isolated simulator. Running it again requires a fresh demo because the sample card keeps its balance.
 
 Run `npx jest --runInBand merchantLoyaltyLifecycle` for two independent wallet journeys. To exercise Desktop's own Collectibles import, identity transfer, signing and delivery modules, point `BSV_DESKTOP` at a trusted checkout with those modules and its dependencies installed.
 
@@ -177,11 +177,11 @@ BSV_DESKTOP=../bsv-desktop-collectibles npx jest --runInBand merchantLoyaltyLife
 
 The test uses disposable keys and local substitutes for deposits, wallet storage, inbox transport, WhatsOnChain and the broadcaster. It validates each transaction input with the SDK, follows the original satoshi, checks the balance after each sale, interrupts both delivery and redemption, transfers a full card, and checks that only the current holder can claim. It retries the free receipt and checks inventory once more after replay. No profile, funded wallet or public chain is used.
 
-For a funded testnet acceptance run, use two independent wallet identities and a dedicated test till. Check the network on all three. Send via **Collectibles → Send → wallet identity** so the recipient gets signing instructions. Verify that the sender loses the card, the recipient sees ten stamps on refresh, and only the recipient can redeem. Check that the zero-value receipt reduces stock by one and the refreshed card shows zero. Record the mint, transfer and redemption transaction IDs privately. Never use a real customer's card for QA.
+For a funded testnet acceptance run, use two independent wallet identities and a dedicated test till. Check the network on all three. Send via **Collectibles → Send → wallet identity** so the recipient gets signing instructions. Verify that the sender loses the card, the recipient sees ten points on refresh, and only the recipient can redeem. Check that the zero-value receipt reduces stock by one and the refreshed card shows zero. Record the mint, transfer and redemption transaction IDs privately. Never use a real customer's card for QA.
 
 ### Counter and loyalty QA results
 
-The demo café ran on dedicated iPhone 16 and iPad Air simulators and an Android emulator at phone and tablet sizes. [Issue and redeem](qa/loyalty-lifecycle.yaml) takes a €45 practice BSV payment, checks that nine stamps cannot redeem, adds a €5 exact cash payment, redeems the tenth stamp and opens the zero-value receipt. [Select an existing card](qa/loyalty-attached.yaml) starts with the empty practice card from that flow. It associates the card before checkout and verifies the handover after payment. For tablets use **Review order** in place of **Checkout** and skip **View basket**.
+The demo café ran on dedicated iPhone 16 and iPad Air simulators and an Android emulator at phone and tablet sizes. [Issue and redeem](qa/loyalty-lifecycle.yaml) takes a €45 practice BSV payment, checks that nine points cannot redeem, adds a €5 exact cash payment, redeems the tenth point and opens the zero-value receipt. [Select an existing card](qa/loyalty-attached.yaml) starts with the empty practice card from that flow. It associates the card before checkout and verifies the handover after payment. For tablets use **Review order** in place of **Checkout** and skip **View basket**.
 
 The [signed lifecycle test](__tests__/merchantLoyaltyLifecycle.test.ts) also checks an overfilled card, a second redemption, wrong operator, wrong device, unpaid and altered sales, tips, insufficient stock, expired requests and a transfer during an interrupted redemption. The network simulation imports the Desktop source modules when configured. The tests do not automate the installed application’s approval prompts.
 
