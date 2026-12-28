@@ -19,7 +19,7 @@ import { AirGapDecoder, isAirGapPart } from '@bsv/air-gap'
 import { frameBytesFromQr } from '@bsv/expo-wallet-toolbox/core/localpay/codec'
 import { encodePos } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { chain } from './gateway'
-import { broadcasterUrl, transactionStatus, type Verdict } from './broadcaster'
+import { StatusCheck } from './StatusCheck'
 import {
   Coffee,
   Repeat2,
@@ -115,43 +115,6 @@ function RepeatOrder({ t, sale, close }: { t: Till; sale: Sale; close: () => voi
     </Sheet>
   )
 }
-function StatusCheck({ id }: { id: string }) {
-  const [state, set] = useState<Verdict | 'mined' | 'checking' | 'noStatus'>()
-  const c = useColors()
-  return (
-    <>
-      <B
-        soft
-        label={copy('verifyPayment')}
-        disabled={state === 'checking'}
-        on={async () => {
-          set('checking')
-          try {
-            set(await transactionStatus(broadcasterUrl(chain, process.env.EXPO_PUBLIC_BSV_BROADCASTER_URL), id))
-          } catch {
-            set('noStatus')
-          }
-        }}
-      />
-      {!!state && (
-        <T
-          center
-          bold
-          color={
-            state === 'conflict' || state === 'rejected'
-              ? c.red
-              : state === 'mined' || state === 'seen'
-                ? c.green
-                : c.muted
-          }
-        >
-          {copy(state)}
-        </T>
-      )}
-    </>
-  )
-}
-
 const delays = [2000, 3000, 5000, 8000, 12000]
 export function Payment({
   t,
@@ -596,7 +559,7 @@ export function Payment({
               <T size={13}>Order {sale.id}</T>
               {!!sale.invoice && <T size={13}>Gateway invoice {sale.invoice}</T>}
               {!!sale.txid && <T size={13}>Transaction {sale.txid}</T>}
-              {!!sale.txid && !demo && sale.tender === 'BSV' && <StatusCheck id={sale.txid} />}
+              {!!sale.txid && !demo && sale.tender === 'BSV' && <StatusCheck key={sale.txid} id={sale.txid} />}
             </>
           )}
         </Box>

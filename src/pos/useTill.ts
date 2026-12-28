@@ -1,3 +1,4 @@
+import { receivingBalance } from './receiving'
 import type { WalletInterface } from '@bsv/sdk'
 import { haptics } from '../ui/haptics'
 import type { CounterLayout } from './counterLayout'
@@ -536,6 +537,17 @@ export function useTill() {
       check(wasReleased(next, x.id, x.invoice), 'Check sale in history')
       markReleased(x.id)
     },
+    readBalance: () =>
+      receivingBalance(
+        config!,
+        () => api.info(config!.gateway),
+        async () => {
+          const { sdk } = require('@bsv/wallet-toolbox-mobile') as typeof import('@bsv/wallet-toolbox-mobile')
+          const wallet = managers.permissionsManager as WalletInterface
+          const result = await wallet.listOutputs({ basket: sdk.specOpWalletBalance }, adminOriginator)
+          return result.totalOutputs
+        }
+      ),
     loyalty: () =>
       (require('./rewards/wallet') as typeof import('./rewards/wallet')).rewards(
         config!.owner,

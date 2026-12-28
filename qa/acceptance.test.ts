@@ -2,6 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { prices } from '../server/rates'
 import { rankedWallets } from '../server/walletDirectory'
+import { ownerCode, readOwnerCode } from '../src/pos/ownerSetup'
+import { receivingBalance, summary, valuation } from '../src/pos/receiving'
+import { fresh, type Sale } from '../src/pos/store'
 
 test('automatic quotes preserve currency, freshness and the actual source', async t => {
   const env = { ...process.env }
@@ -54,7 +57,6 @@ test('wallet directory ranks live wallets only, sorts ties, deduplicates and fai
   assert.deepEqual(rankedWallets('unavailable'), [])
 })
 
-import { ownerCode, readOwnerCode } from '../src/pos/ownerSetup'
 test('owner provisioning pins a public identity and two HTTPS origins to one network', () => {
   const data = {
     owner: '0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798',
@@ -68,4 +70,38 @@ test('owner provisioning pins a public identity and two HTTPS origins to one net
   assert.throws(() => readOwnerCode(code.replace('https://shop', 'https://user:pass@shop'), 'test'))
   assert.throws(() => ownerCode({ ...data, api: data.api + '/api/store' }))
   assert.throws(() => readOwnerCode('mt-owner-v1:' + JSON.stringify({ ...data, seed: 'not allowed' }), 'test'))
+})
+test('balance is available only to the matching owner and accepts a genuine zero', async () => {
+  const config = { owner: 'm', user: 'm', api: 'store', gateway: 'gateway', name: 'shop' }
+  let reads = 0
+  const read = async () => {
+    reads++
+    return 0
+  }
+  await assert.rejects(receivingBalance({ ...config, user: 'cashier' }, async () => config, read))
+  await assert.rejects(receivingBalance(config, async () => ({ ...config, owner: 'other' }), read))
+  assert.equal(reads, 0)
+  assert.equal((await receivingBalance(config, async () => config, read)).sats, 0)
+  await assert.rejects(
+    receivingBalance(
+      config,
+      async () => config,
+      async () => -1
+    )
+  )
+})
+test('receipt summary counts terminal payments once, omits pending, uses shop day and expires valuations', () => {
+  const s = fresh()
+  const at = Date.UTC(2026, 1, 1, 12)
+  const sale = { id: 'a', at, paid: true, tender: 'BSV', sats: 500, total: 10, cash: 0 } as Sale
+  s.sales = [
+    sale,
+    { ...sale, id: 'b', payment: { locationId: 'shop' } },
+    { ...sale, id: 'c', at: at - 86400000 },
+    { ...sale, id: 'd', paid: false }
+  ]
+  assert.deepEqual(summary(s, at), { today: 1000, expected: 1500, terminal: 500 })
+  const q = { rate: 1555, expires: at + 1, source: 'test' }
+  assert.equal(valuation(50000000, q, at), 778)
+  assert.equal(valuation(50000000, q, at + 1), undefined)
 })

@@ -1,3 +1,5 @@
+import { ReceivingWallet } from './ReceivingWallet'
+import { WalletGuide } from './WalletGuide'
 import { cashConflict } from './offline'
 import { Readiness } from './Readiness'
 import { Payments } from './Payments'
@@ -389,6 +391,7 @@ export function Office({
   if (page === 'Settings')
     return (
       <Page>
+        <WalletGuide t={t} />
         <Box>
           {!t.b.lines.length && !t.ticket && !t.job && !t.queue.length && <Mode value={t.layout} set={t.setCounter} />}
           <Pick
@@ -630,6 +633,7 @@ export function Office({
     ])
     return (
       <Page>
+        {!t.demo && t.config?.gateway && <ReceivingWallet t={t} key={t.config.owner} />}
         {!lots.length ? (
           <EmptyState scene="bsv" title={copy('emptyBsv')} hint={copy('bsvHint')} action={orderAction(t)} />
         ) : (
@@ -640,7 +644,7 @@ export function Office({
                 {m(lots.reduce((a, x) => a + x.total - x.cash, 0))}
               </T>
               <T>{(lots.reduce((a, x) => a + x.sats, 0) / 1e8).toFixed(8)} BSV</T>
-              <T muted>{copy('walletBalanceHint')}</T>
+              <T muted>{copy('originalSalesHelp')}</T>
             </Box>
             <B
               soft
@@ -948,9 +952,9 @@ export function Office({
       Stock: 'products prices inventory catalogue restock barcode',
       Team: 'staff cashiers permissions pairing',
       Books: 'exports tax csv',
-      Treasury: 'bitcoin payments',
+      Treasury: 'bitcoin payments receiving wallet balance reconciliation rate',
       Payments: 'recover lost missing unpaid pending receipt payment',
-      Settings: 'appearance dark light theme shop currency tax receipts default',
+      Settings: 'appearance dark light theme shop currency tax receipts default wallet guide print sign',
       Loyalty: 'cards rewards points stamps',
       Audit: 'log history',
       Kitchen: 'preparing tickets',
