@@ -98,3 +98,24 @@ test('expired, cancelled or unavailable vouchers cannot be spent', () => {
   assert.throws(() => a.send(use))
   assert.equal(a.s.sales.length, 0)
 })
+
+import { walletIdentity, identityTarget } from '../src/pos/rewards/identity'
+import { contactAddLinkFor } from '@bsv/expo-wallet-toolbox/core/identity/contactLink'
+test('wallet scans accept Desktop and Browser identifiers, never payment or pairing links', () => {
+  const id = '0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798'
+  const link = contactAddLinkFor(id)
+  for (const value of [id, ' ' + id.toUpperCase() + ' ', link, link.replace('wallet', 'browser')])
+    assert.equal(walletIdentity(value), id)
+  for (const value of [
+    id.slice(1),
+    '02' + 'ff'.repeat(32),
+    'bitcoin:' + id,
+    link + '&identityKey=' + id,
+    'https://x/?identityKey=' + id,
+    'bsv-wallet://pair?identityKey=' + id
+  ])
+    assert.throws(() => walletIdentity(value), /public identity/)
+  assert.equal(identityTarget('main', 'shop', link), identityTarget('main', 'shop', id))
+  assert.notEqual(identityTarget('main', 'shop', id), identityTarget('test', 'shop', id))
+  assert.notEqual(identityTarget('main', 'shop', id), identityTarget('main', 'other', id))
+})

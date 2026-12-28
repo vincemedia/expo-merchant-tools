@@ -9,7 +9,16 @@ const request = z.object({
   sale: z.string().max(80).optional(),
   target: z.string().max(80),
   device: z.string().max(80),
-  handoff: z.custom<Handoff>().optional()
+  handoff: z.custom<Handoff>().optional(),
+  find: z.literal(true).optional(),
+  membership: z
+    .strictObject({
+      serial: z.string().regex(/^[a-f0-9]{32}$/),
+      origin: z.string().regex(/^[a-f0-9]{64}$/),
+      issuer: z.string().regex(/^0[23][a-f0-9]{64}$/),
+      keyID: z.string().regex(/^[a-zA-Z0-9+/]{22}==$/)
+    })
+    .optional()
 })
 export type Grant = z.infer<typeof request>
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
@@ -21,6 +30,16 @@ export async function grant(tx: Tx, s: Store, owner: string, user: string, chain
     s.shifts.some(x => x.user === user && !x.closed),
     'Open a shift first'
   )
+  if (r.find || r.membership) {
+    check(/^id:[0-9a-f]{64}$/.test(r.target) && !r.handoff, 'Invalid membership lookup.')
+    if (r.find) {
+      const [row] = await tx.execute(
+        sql`SELECT membership FROM mt_stamp_grants WHERE owner=${owner} AND target=${r.target} AND membership IS NOT NULL`
+      )
+      return { approved: true, membership: row?.membership ?? null }
+    }
+    check(r.membership?.issuer === user, 'Use the issuing wallet.')
+  }
   if (r.handoff) {
     const h = r.handoff
     await verify(h)
@@ -55,6 +74,18 @@ export async function grant(tx: Tx, s: Store, owner: string, user: string, chain
     'Check the original paid receipt.'
   )
   const signer = user + '.' + r.device
+  if (r.membership) {
+    // The store row is locked by service(). Only an identical saved mint can retry.
+    const rows = await tx.execute(sql`INSERT INTO mt_stamp_grants(owner,sale,signer,target,membership)
+      VALUES (${owner},${sale.id},${signer},${r.target},${JSON.stringify(r.membership)}::jsonb)
+      ON CONFLICT DO NOTHING RETURNING sale`)
+    if (!rows.length) {
+      const [prior] = await tx.execute(sql`SELECT sale FROM mt_stamp_grants WHERE owner=${owner} AND sale=${sale.id}
+        AND signer=${signer} AND target=${r.target} AND membership=${JSON.stringify(r.membership)}::jsonb`)
+      if (!prior) return { approved: true, registered: false }
+    }
+    return { approved: true, registered: true }
+  }
   const rows = await tx.execute(
     sql`INSERT INTO mt_stamp_grants(owner,sale,signer,target) VALUES (${owner},${sale.id},${signer},${r.target}) ON CONFLICT(owner,sale) DO UPDATE SET target=excluded.target WHERE mt_stamp_grants.target=excluded.target AND mt_stamp_grants.signer=excluded.signer RETURNING sale`
   )

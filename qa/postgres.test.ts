@@ -321,6 +321,51 @@ test(
         assert.equal(after.sales[0].total, 0)
         assert.ok(!JSON.stringify(after).includes(code))
       })
+      await t.test(
+        'one shared wallet reference survives retries and simultaneous sales on different tills',
+        async () => {
+          const target = 'id:' + '9'.repeat(64)
+          async function grant(who: typeof w, data: object) {
+            return (await service(
+              await sign(who, {
+                version: 1,
+                method: 'mt.reward',
+                time: Date.now(),
+                nonce: randomId(),
+                body: { owner, chain: 'test', grant: { target, device: 'register', ...data } }
+              } as Rpc)
+            )) as { membership?: unknown; registered?: boolean }
+          }
+          assert.equal((await grant(w, { find: true })).membership, null)
+          const pair = [w, other]
+          const sales = pair.map((_, i) => ({
+            sale: randomId(),
+            membership: {
+              issuer: i ? key : owner,
+              origin: randomId() + randomId(),
+              serial: randomId(),
+              keyID: 'abcdefghijklmnopqrstuv=='
+            }
+          }))
+          for (const [i, who] of pair.entries())
+            await call(
+              {
+                type: 'checkout',
+                basket: { ...empty(), lines: [{ id: 'custom', name: 'Custom', price: 1000, qty: 1 }] },
+                tender: 'Cash',
+                cash: 1000
+              },
+              who,
+              sales[i].sale
+            )
+          const attempts = await Promise.all(pair.map((who, i) => grant(who, sales[i])))
+          assert.equal(attempts.filter(x => x.registered).length, 1)
+          const i = attempts.findIndex(x => x.registered)
+          assert.equal((await grant(pair[i], sales[i])).registered, true)
+          assert.deepEqual((await grant(pair[1 - i], { find: true })).membership, sales[i].membership)
+          await assert.rejects(grant(new ProtoWallet(PrivateKey.fromRandom()), { find: true }), /approval/)
+        }
+      )
       await t.test('a revoked till cannot read new data, poll a known revision or submit another sale', async () => {
         const before = await call(undefined, other)
         const revoked = await call({ type: 'staff', key, name: 'Ella', active: false })

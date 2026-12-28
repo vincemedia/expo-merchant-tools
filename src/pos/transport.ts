@@ -202,15 +202,17 @@ export function makeClient(
     },
     handoff: (payload: import('./rewards/handoff').Handoff['payload']) => sign(wallet, payload, origin),
     grant: async (c: Config, grant: import('../../server/rewards').Grant) => {
-      const result = await rpc<{ approved: boolean; earned?: number; purchase?: number }>(
-        serviceUrl(c.api) + '/api/store',
-        'mt.reward',
-        {
-          owner: c.owner,
-          chain,
-          grant
-        }
-      )
+      const result = await rpc<{
+        approved: boolean
+        earned?: number
+        purchase?: number
+        membership?: import('./rewards/identity').Membership | null
+        registered?: boolean
+      }>(serviceUrl(c.api) + '/api/store', 'mt.reward', {
+        owner: c.owner,
+        chain,
+        grant
+      })
       check(result.approved, 'Check loyalty permissions on both tills.')
       return result
     },

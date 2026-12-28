@@ -42,6 +42,10 @@ CREATE TABLE IF NOT EXISTS mt_stamp_grants (
  PRIMARY KEY(owner,sale)
 );
 
+-- A shop-scoped identity digest resolves to a public credential, never to profile data.
+ALTER TABLE mt_stamp_grants ADD COLUMN IF NOT EXISTS membership jsonb;
+CREATE UNIQUE INDEX IF NOT EXISTS mt_wallet_membership ON mt_stamp_grants(owner,target) WHERE membership IS NOT NULL;
+
 CREATE TABLE IF NOT EXISTS mt_presentations (
  invoice text PRIMARY KEY REFERENCES invoices(invoice) ON DELETE CASCADE,
  capability text UNIQUE NOT NULL, expires bigint NOT NULL, request jsonb,
