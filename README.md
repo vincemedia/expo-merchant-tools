@@ -126,6 +126,7 @@ Run `npm run sandbox` for automated recovery tests. Run `npm run dev:commerce --
 ## Extend the starter
 
 - [Customise branding, products, staff workflows and customer displays](docs/build-your-own.md#customise-the-app).
+- Customers can show their [wallet identity QR](docs/wallet.md#wallet-identity-at-the-counter) to join, earn and check points. Spending points requires wallet approval.
 - [Try the loyalty counter](docs/merchant-guide.md#explore-the-loyalty-counter) with transferable 1Sat cards, a choice of rewards, one-use product vouchers, private profiles and newsletter preferences.
 - [Understand loyalty data and wallet approval](docs/wallet.md#loyalty-data-and-integration-boundaries) or [scan product passports](docs/design/passports-and-pos.md).
 - [Explore the architecture and payment lifecycle](docs/architecture.md) or [reuse a source package](docs/getting-started.md#reuse-one-part-of-the-starter).

@@ -8,7 +8,7 @@
 
 **Which services need to agree?** Use a gateway that broadcasts to the instance the store queries. Before funding a till or accepting a card transfer, verify the loyalty broadcaster can see those transactions too. A missing transaction on that instance leaves the operation pending. The app preserves the original transaction and never automatically collects a replacement payment.
 
-**Why does the customer approve a free item?** Showing a card earns points. Spending them requires the current holder’s wallet to sign one message. The customer scans the till QR, checks the item, cost and matching code, then shows the cashier a new QR. The till confirms the deduction and records the free item. There’s no customer payment or loyalty server. See the [counter instructions](merchant-guide.md#issue-earn-and-redeem) and [wallet integration](wallet.md#redemption-from-a-customer-wallet).
+**Why does the customer approve a free item?** Showing a wallet identity QR lets the cashier find the card and award points. Spending them requires the current holder’s wallet to sign one message. The customer scans the till QR, checks the item, cost and matching code, then shows the cashier a new QR. The till confirms the deduction and records the free item. There’s no customer payment or loyalty server. See the [counter instructions](merchant-guide.md#issue-earn-and-redeem) and [wallet integration](wallet.md#redemption-from-a-customer-wallet).
 
 **What can served code do?** The holder page requests grouped access to the wallet's collectibles basket. It requests no spending allowance or blanket signing permission. JavaScript served from that origin can exercise any permissions the customer has granted, including earlier grants. Protect hosting and build access. Revoke wallet permissions if the site is compromised.
 
@@ -18,7 +18,7 @@
 
 Read the [wallet compatibility matrix](integrations.md#wallet-compatibility) before enabling a new wallet. Open `/pay.html` without an invoice to check connectivity and network. A real checkout still requires the buyer's explicit approval. The customer-facing screen can also feed a native NFC driver. The fork supplies the hardware integration.
 
-For loyalty, choose a stocked reward and fund the separate, limited issuer wallet. The customer shows one public card QR to earn points. The issuing till can opt into automatic points for that sale. Another approved till can [request a signed update](merchant-guide.md#use-a-card-at-a-different-till). The issuer or its recovered replacement must be available to approve it. A free item needs a fresh proof from the current holder. The public reader caches verified transaction history and checks the current holder and latest output on every refresh. Optional Apple and Google presentation links require your own pass provider.
+For loyalty, choose a stocked reward and fund the separate, limited issuer wallet. The customer can show the same [public wallet identity QR](wallet.md#wallet-identity-at-the-counter) to join, earn and check points. The issuing till can opt into automatic points for that sale. Another approved till can [request a signed update](merchant-guide.md#use-a-card-at-a-different-till). The issuer or its recovered replacement must be available to approve it. A free item needs a fresh proof from the current holder. The public reader caches verified transaction history and checks the current holder and latest output on every refresh. Optional Apple and Google presentation links require your own pass provider.
 
 ## Commission a till and rehearse recovery
 

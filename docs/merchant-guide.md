@@ -360,7 +360,7 @@ Practice cards stay on this device. The demo skips the customer wallet, QR excha
 
 [See the tablet layout](images/loyalty-counter.png)
 
-Choose **Open demo café → More → Loyalty → Try a sample loyalty card**. The sample starts with 15 points in a fresh café. Choose **Give free Croissant** to spend all 15, or **Give free Cappuccino** to spend 10 and keep five. Open **History** to check the balance. **Done** closes that customer’s card. The sample keeps its balance between visits. Use fictional information in practice.
+Choose **Open demo café → More → Loyalty → Try a sample loyalty card**. The sample starts with 15 points in a fresh café. Choose **Give free Croissant** to spend all 15, or **Give free Cappuccino** to spend 10 and keep five. Open **History** to check the balance. **Done** closes that customer’s card. The sample keeps its balance between visits. Use fictional information in practice. To practise scanning, open a qualifying demo receipt, tap its points amount and choose **Try a wallet identity QR**. Use a test identifier. Scan it again in Loyalty to see the balance. Practice never contacts the wallet or issues a live card.
 
 - **Earn** opens Sales. Select a paid receipt from this till and open **Loyalty card**. The receipt determines the award. A cashier cannot type an arbitrary credit.
 - **Redeem** opens the scanner. Show the customer the options, stock and cost. The customer picks one item and confirms it in their wallet. Only serve it when the till confirms the free receipt.
@@ -391,8 +391,8 @@ Use a phone or tablet for the till and a second device for the customer wallet. 
 
 1. **Prepare a test shop.** [Set up the store and gateway](#set-up-a-shop) using a test database, an existing testnet merchant gateway and a testnet build of Merchant Tools. [Host the store and card page together over HTTPS](../README.md#deploy-on-vercel). Open a shift on the owner till or an approved cashier till.
 2. **Configure a quick test.** Add a stocked reward product. In **More → Loyalty → Edit programme**, choose the product, set a threshold of 5 in your shop currency and a goal of 2. Save the programme. [Fund the issuing till](#issue-earn-and-redeem) with a small amount of testnet BSV for the card and network fees.
-3. **Open the customer page.** Use BSV Desktop with Collectibles support or a [compatible BRC-100 wallet](wallet.md#redemption-from-a-customer-wallet) on testnet. Open `https://<your-store-host>/card.html` in the wallet, tap **Connect wallet** and allow access to Collectibles. Choose **Receive a new card** if the wallet already holds cards.
-4. **Issue and earn.** Record a test cash sale of 5 before tips. Follow [the cashier steps below](#issue-earn-and-redeem) to scan the wallet QR and issue a card. Accept the card in Collectibles, tap **Refresh cards** and open it. Check for one point. On a second sale of 5 at the same till, scan the card QR and add the second point. Tap **Refresh points**.
+3. **Show the wallet identity.** Open **Your Identifier** in BSV Browser or the identity QR in BSV Desktop. Use a testnet wallet. The till can also read a QR containing the 66-character compressed public identity key.
+4. **Issue and earn.** Record a test cash sale of 5 before tips. Tap **+1 point → Scan wallet identity or card**, scan the wallet and choose **Create card and add points**. Record another sale of 5 and scan the same wallet. Tap **Add points**. Check that the card now has two points.
 5. **Redeem once.** Follow [Start a reward](#issue-earn-and-redeem). Check that the wallet shows the selected item, two points and the same six characters as the till. After the till confirms, check for zero points in the wallet and one free item in Sales.
 
 <a id="ten-stamps-for-a-cappuccino"></a>
@@ -414,11 +414,13 @@ Points earn a product and have no cash redemption value. A customer can collect 
 ### Issue, earn and redeem
 
 1. **Fund a till.** Each approved device has an independent loyalty wallet. Tap **Loyalty wallet setup → Show funding address** and send a small dedicated output from the merchant wallet. Enter the transaction ID followed by a dot and the output index (for example, `<txid>.0` for the first output). Tap **Use funding output**. Account for existing change before replacing a funding output.
-2. **Issue.** The customer opens `/card.html` on your store origin in a compatible BRC-100 wallet and shows their identity QR. From the paid receipt tap the point count, scan the identity and tap **Create card and add points**. The customer accepts the credential in Desktop Collectibles.
-3. **Earn.** At the issuing till, choose **Loyalty card** in the basket, scan the card QR and select **Use this card for this sale**. Alternatively, start from the paid receipt and tap the point count to select a card. Check the card and tap **Add points**. Each receipt counts once. Tips are excluded.
-4. **Start a reward.** Scan the customer’s card at the issuing till. When there are enough points and the item is available, tap **Start reward** beside its name. Leave the QR on screen. It lasts three minutes.
-5. **Compare the screens.** The customer taps **Claim a reward** on their card and scans your QR. They can also open the link in a compatible wallet. Check that the free item, point cost and six characters match. If anything differs, go **Back to loyalty card** and start again.
+2. **Join.** On a paid receipt, tap the points amount, then **Scan wallet identity or card**. Ask for the customer’s public wallet identity QR. Check the first and last characters with them. Tap **Create card and add points**. If the customer already has an older or transferred card, scan its card QR instead to keep earning on that card.
+3. **Earn.** Scan the same identity from **Loyalty card** in the basket. Choose **Add points automatically after payment** or **Use this card for this sale** to confirm from the receipt. You can also scan directly from the receipt and choose **Add points**. Each qualifying receipt counts once. Tips are excluded.
+4. **Start a reward.** Under **More → Loyalty**, scan the same identity to check the balance. When there are enough points and the item is available, tap **Start reward** beside its name. Leave the QR on screen. It lasts three minutes.
+5. **Compare the screens.** The customer opens the till QR in the same BRC-100 wallet, or uses **Scan a reward code** on the shop’s card page. Check the free item, point cost and six characters on both screens. If anything differs, cancel the request.
 6. **Approve and collect.** The customer taps **Use 10 points** (or the configured cost) and approves a one-time message in their wallet. Choose **Scan customer confirmation** and scan their new QR. Wait for **Serve one free…** before handing over the item. A customer QR alone does not mean the points have been used.
+
+**If the identity QR doesn’t scan**, use **Enter the wallet code by hand → Check wallet** with the public identity key. Collectibles is optional for new identity-linked cards. If delivery fails, the customer can still earn and approve rewards with their wallet. Scan the identity on the original till and choose **Retry Collectibles delivery** to resend the same card.
 
 **If the customer can’t scan**, open **Customer can’t scan? → Share reward link**. Share it directly with that customer. They can paste it under **Use a till link** in their wallet. The six characters are only for comparison. If a browser opened the link, the customer can choose **Copy link for my wallet**. Reloading the page clears the request.
 

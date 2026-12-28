@@ -77,27 +77,13 @@
         <details>
           <summary>Get a card and earn points</summary>
           <div class="stack">
-            <p>
-              At a participating shop, open the shop’s card page in BSV Desktop or a compatible wallet with
-              Collectibles. Your wallet and the till must use the same BSV network.
-            </p>
+            <p>Open your wallet’s <strong>Identity</strong> or <strong>Your Identifier</strong> screen. Show the public QR to the cashier. Use the same wallet each visit.</p>
             <ol>
-              <li>
-                Tap <strong>Connect wallet</strong> and allow access to Collectibles. If you already have cards, tap
-                <strong>Receive a new card</strong>.
-              </li>
-              <li>
-                After you pay, show the cashier your wallet QR. Accept the card in <strong>Collectibles</strong>, then
-                tap <strong>Refresh cards</strong> here.
-              </li>
-              <li>
-                Next time, open the shop’s card and show its QR at the same till. Tap <strong>Refresh points</strong> to
-                see your new total. Earning points needs no signature.
-              </li>
+              <li>On your first qualifying purchase, the shop creates a card and adds your points.</li>
+              <li>Show the same QR to earn more points or ask which rewards you can claim. No signature is needed.</li>
+              <li>If your wallet supports Collectibles, accept the card there and choose <strong>Refresh cards</strong> to see it here. Older cards and cards you received from someone else still use their own card QR.</li>
             </ol>
-            <p>
-              Each shop chooses how much you need to spend and which free item you can earn. Points have no cash value.
-            </p>
+            <p>Use the same BSV network as the shop. Never show a payment request, pairing code, private key or recovery words. Points have no cash value.</p>
             <a
               href="https://github.com/vincemedia/expo-merchant-tools/blob/main/docs/merchant-guide.md#issue-earn-and-redeem"
               target="_blank"
@@ -109,7 +95,7 @@
         <details>
           <summary>Open a private profile or change email preferences</summary>
           <div class="stack">
-            <p>Ask at the issuing till, open your card and tap <strong>Scan profile QR</strong>. Compare the code before approving. Show your confirmation to the cashier. Tap Done on the till when finished.</p>
+            <p>Show your identity at the issuing till and open its profile QR in the same wallet. Compare the code before approving. Show your confirmation to the cashier. Tap Done on the till when finished.</p>
             <p>This gives the till brief access to your profile and newsletter choice. It costs no points. You can earn and redeem without a profile. Personal details stay off the public card and do not transfer to a new holder.</p>
           </div>
         </details>
@@ -118,11 +104,11 @@
           <div class="stack">
             <ol>
               <li>
-                Once you have enough points, show your card to the cashier at the till that issued it. Ask them to start
+                Once you have enough points, show your wallet identity or card QR to the cashier. Ask them to start
                 your reward.
               </li>
               <li>
-                Tap <strong>Claim a reward</strong> and scan the till QR. If your camera is unavailable, choose
+                Open the till QR in the same wallet, or tap <strong>Scan a reward code</strong> on this page. If your camera is unavailable, choose
                 <strong>Use a till link</strong> and paste the link from the cashier.
               </li>
               <li>
@@ -166,7 +152,7 @@
           <div class="stack">
             <p>
               Connecting lets this page read your wallet’s public identity and look for cards in Collectibles. The
-              wallet QR shares your public identity with the cashier.
+              wallet QR shares your public identity with the cashier. Someone with a copy can ask the shop to check your points. Only the current holder can approve spending them.
             </p>
             <p>
               Checking points sends public transaction IDs to WhatsOnChain. Anyone with your card code can see its points
