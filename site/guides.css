@@ -1,0 +1,390 @@
+:root {
+  scroll-padding-top: 100px;
+}
+body {
+  background: var(--surface);
+  line-height: 1.65;
+}
+a {
+  overflow-wrap: anywhere;
+}
+header {
+  background: var(--surface);
+  position: sticky;
+  top: 0;
+  padding: 14px 0;
+  z-index: 5;
+}
+header nav,
+.shell {
+  width: min(1480px, 94%);
+  margin: auto;
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+header label {
+  margin-left: auto;
+  width: min(34vw, 420px);
+}
+input#find {
+  width: 100%;
+  margin: 0;
+  font: inherit;
+}
+header a,
+nav a,
+.cards a,
+.start {
+  text-decoration: none;
+  color: var(--ink);
+}
+a:hover {
+  text-decoration: underline;
+}
+.shell {
+  display: grid;
+  grid-template-columns: 215px minmax(0, 800px) 202px;
+  justify-content: space-between;
+  align-items: start;
+  gap: 3vw;
+}
+main {
+  width: auto;
+  margin: 0;
+  padding: 36px 0 90px;
+  display: block;
+}
+aside,
+.toc {
+  position: sticky;
+  top: 86px;
+  padding-bottom: 28px;
+  max-height: calc(100vh - 86px);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.shell nav a {
+  display: block;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.4;
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-weight: 400;
+}
+.shell nav a:hover,
+.shell nav [aria-current] {
+  background: var(--well);
+  color: var(--ink);
+  font-weight: bold;
+  text-decoration: none;
+}
+.shell nav [aria-current] {
+  box-shadow: inset 4px 0 var(--gold);
+}
+nav h3 {
+  margin: 26px 0 8px;
+  padding: 0 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 12px;
+}
+article {
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  font-size: 17px;
+}
+article p,
+li {
+  margin: 12px 0;
+  color: var(--ink);
+}
+article p {
+  margin: 18px 0;
+}
+h1 {
+  font-size: clamp(34px, 4vw, 48px);
+}
+h1 + p {
+  font-size: 19px;
+  color: var(--muted);
+}
+h2 {
+  font-size: 28px;
+  margin: 42px 0 12px;
+  line-height: 1.18;
+}
+h3 {
+  font-size: 21px;
+  margin: 28px 0 10px;
+}
+article h2,
+article h3 {
+  overflow-wrap: anywhere;
+}
+blockquote {
+  border-left: 4px solid var(--gold);
+  margin: 24px 0;
+  padding: 1px 18px;
+  background: var(--well);
+  border-radius: 0 15px 15px 0;
+}
+article img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 14px;
+}
+.table {
+  overflow: auto;
+  margin: 21px 0;
+  border-radius: 15px;
+  border: 1px solid var(--edge);
+}
+table {
+  border-collapse: collapse;
+  font-size: 15px;
+  width: 100%;
+  line-height: 1.5;
+}
+th,
+td {
+  text-align: left;
+  padding: 13px;
+  border-bottom: 1px solid var(--edge);
+  vertical-align: top;
+  min-width: 125px;
+}
+td:has(img) {
+  min-width: 160px;
+}
+th {
+  background: var(--well);
+}
+tr:last-child td {
+  border-bottom: 0;
+}
+code {
+  font:
+    0.85em/1.6 ui-monospace,
+    Menlo,
+    monospace;
+  background: var(--well);
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+pre {
+  background: #1b1b20;
+  color: #fff4db;
+  position: relative;
+  padding: 16px;
+  border-radius: 16px;
+  margin: 20px 0;
+}
+pre code {
+  display: block;
+  overflow: auto;
+  background: none;
+  font-size: 14px;
+  padding-top: 28px;
+}
+pre button {
+  position: absolute;
+  right: 9px;
+  top: 8px;
+  min-height: 32px;
+  padding: 2px 12px;
+  border: 0;
+  box-shadow: none;
+  font-size: 14px;
+}
+footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--edge);
+  margin-top: 42px;
+  padding-top: 22px;
+}
+.hero,
+.cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.hero {
+  margin-top: 28px;
+  padding: 16px 22px 16px 16px;
+  align-items: center;
+  background: var(--canvas);
+  border-radius: 24px;
+}
+.hero strong {
+  font-size: 23px;
+  letter-spacing: -0.03em;
+}
+.hero p {
+  margin: 6px 0 16px;
+  color: var(--muted);
+}
+.start {
+  display: inline-block;
+  background: var(--gold);
+  box-shadow: 0 3px #be8100;
+  border-radius: 16px;
+  padding: 11px 22px;
+  color: #241705;
+}
+.cards a,
+#matches a {
+  display: block;
+  box-shadow: 0 3px var(--shadow);
+  border: 1px solid var(--edge);
+  padding: 18px;
+  border-radius: 18px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+.cards a:hover,
+#matches a:hover {
+  border-color: var(--focus);
+  text-decoration: none;
+}
+.cards b,
+#matches b {
+  display: block;
+  font-size: 18px;
+  margin-bottom: 4px;
+  color: var(--focus);
+}
+#matches a {
+  margin-top: 14px;
+}
+.diagram {
+  list-style: none;
+  padding: 0;
+}
+.diagram li {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  align-items: center;
+  text-align: center;
+  font-size: 15px;
+}
+.diagram span:nth-child(odd) {
+  background: var(--well);
+  border-radius: 12px;
+  padding: 10px;
+  font-weight: bold;
+}
+.diagram span:nth-child(2) {
+  color: var(--focus);
+}
+.mobile {
+  display: none;
+}
+.skip:not(:focus) {
+  position: absolute;
+  left: -10000px;
+}
+.skip:focus {
+  position: fixed;
+  top: 10px;
+  z-index: 10;
+  background: var(--surface);
+}
+@media (max-width: 1150px) {
+  .shell {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+  .toc {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  .shell {
+    display: block;
+  }
+  aside {
+    display: none;
+  }
+  header nav {
+    gap: 14px;
+  }
+  header nav > a:not(.brand) {
+    display: none;
+  }
+  header label {
+    width: 42%;
+  }
+  .mobile {
+    display: block;
+    background: var(--well);
+    border-radius: 15px;
+    padding: 10px 16px;
+    margin-bottom: 22px;
+  }
+  .mobile summary {
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+  }
+  .mobile summary:after {
+    grid-column: auto;
+  }
+  .mobile nav a {
+    min-height: 44px;
+  }
+  main {
+    padding-top: 18px;
+  }
+  .shell {
+    width: 90%;
+  }
+  .brand small {
+    display: none;
+  }
+  .brand {
+    gap: 6px;
+  }
+  .cards,
+  .hero {
+    gap: 12px;
+  }
+  pre button {
+    min-height: 40px;
+  }
+  pre code {
+    padding-top: 36px;
+  }
+}
+@media (max-width: 580px) {
+  .cards,
+  .hero {
+    grid-template-columns: 1fr;
+  }
+  .hero {
+    padding: 16px;
+  }
+  .hero img {
+    width: 100%;
+  }
+  .diagram li {
+    font-size: 13px;
+    gap: 5px;
+    overflow-wrap: anywhere;
+  }
+  .diagram span:nth-child(odd) {
+    padding: 6px;
+  }
+  header .brand img {
+    display: none;
+  }
+  h2 {
+    font-size: 24px;
+  }
+}

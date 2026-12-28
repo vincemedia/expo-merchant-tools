@@ -62,12 +62,10 @@
     text-align: center;
     border-radius: 16px;
   }
-  #basket:target {
+  #basket {
     scroll-margin: 20px;
   }
-  .counter:has(#basket:target) + .jump {
-    display: none;
-  }
+
   .basket {
     position: static;
   }

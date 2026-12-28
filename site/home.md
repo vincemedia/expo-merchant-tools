@@ -1,0 +1,31 @@
+# Accept BSV in the checkout you already use.
+
+Add a payment option to your shop or register. Keep the catalogue, stock and financial records where they are. Or build your own mobile till with the open-source starter.
+
+<div class="hero"><img src="../docs/images/merchant-tools.jpg" alt="Merchant Tools café checkout on a mobile device"><div><strong>Try a €10.80 order</strong><p>No installation, wallet or funds. The four demos use independent sample data.</p><a class="start" href="/checkout.html">Try checkout →</a></div></div>
+
+## Explore the demos
+
+<div class="cards">
+<a href="/till.html"><b>01 · Mobile till</b>Build a basket and split cash with BSV.</a>
+<a href="/dashboard.html"><b>02 · Dashboard</b>Find a payment and review a refund.</a>
+<a href="/playground.html"><b>03 · Playground</b>Recover a receipt and replay an event.</a>
+<a href="/getting-started.html"><b>04 · Local lab</b>Verify a signed order with PostgreSQL.</a>
+</div>
+
+## What happens if the reply disappears?
+
+The buyer approved. Your screen is still waiting. Keep the order on hold and recover the original receipt. The store verifies that the merchant signed it and checks the transaction on the network. Your adapter can then release the order once.
+
+[Run the failure exercise](../docs/recovery-lab.md) · [See the architecture](../docs/architecture.md)
+
+## Choose an integration
+
+- [Online shop](../docs/checkout.md) — embed the payment button or [install WooCommerce support](../docs/woocommerce.md).
+- [Existing register](../docs/integrations.md) — send an order to a paired till and receive the result.
+- [Custom mobile POS](../docs/build-your-own.md) — fork the native app, adjust the theme and import your products.
+- [Accounting connector](../docs/proprietary.md) — map your order IDs, match fees and avoid duplicate revenue.
+
+## Before going live
+
+This is a pilot starter for Bitcoin SV. Live payments need a separate merchant gateway and compatible wallets. Review [the limits](../docs/capabilities.md), [take a testnet payment](../docs/first-payment.md) and [plan recovery](../docs/pilot-operations.md) before accepting real funds.

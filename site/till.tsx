@@ -67,7 +67,7 @@ function Demo() {
             ))}
           </section>
         )}
-        <article className="stack basket" id="basket">
+        <article className="stack basket" id="basket" tabIndex={-1}>
           <div className="line">
             <h2>{basket ? 'Basket' : 'Order 1042'}</h2>
             {basket && total > 0 && <button onClick={() => fill({})}>Clear</button>}
@@ -172,9 +172,16 @@ function Demo() {
         </article>
       </div>
       {basket && (
-        <a className="jump primary" href="#basket">
+        <button
+          className="jump primary"
+          onClick={() => {
+            const cart = document.getElementById('basket')!
+            cart.focus()
+            cart.scrollIntoView({ block: 'start' })
+          }}
+        >
           Basket · {euro(total)} ↓
-        </a>
+        </button>
       )}
     </>
   )

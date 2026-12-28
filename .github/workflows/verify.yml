@@ -27,6 +27,7 @@ jobs:
       - run: npm run typecheck
       - run: DATABASE_URL="$TEST_DATABASE_URL" npm run db:migrate
       - run: npm test
+      - run: npm run docs:build && npm run docs:test
       - run: npm run test:commerce
       - run: npm run dev:commerce -- --smoke
       - run: npm run woo:pack
