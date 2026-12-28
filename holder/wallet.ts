@@ -14,10 +14,43 @@ export type Card = {
 export type Session = { network: 'main' | 'test'; identity: string; cards: Card[] }
 export type Stamps = Awaited<ReturnType<typeof balance>>
 export type Chain = ReturnType<typeof lookup>
-export async function connect(wallet: Wallet): Promise<Session> {
+export async function connect(wallet: Wallet, request?: RequestCode, reader?: Chain): Promise<Session> {
   const { network } = await wallet.getNetwork({})
   if (network !== 'mainnet' && network !== 'testnet') throw Error('Use a mainnet or testnet wallet.')
   const { publicKey: identity } = await wallet.getPublicKey({ identityKey: true })
+  if (request?.serial && request.credential) {
+    // The till supplies derivation instructions, never an authoritative script.
+    // Bind the wallet to the actual original output before offering approval.
+    const net = network === 'mainnet' ? 'main' : 'test'
+    if (net !== request.network) throw Error('Use the same wallet network as the till.')
+    const { origin, issuer, keyID } = request.credential
+    const api = reader ?? lookup(net)
+    const tx = await api.load(origin)
+    const out = tx.outputs[1]
+    if (tx.id('hex') !== origin || out?.satoshis !== 1) throw Error('Invalid membership output.')
+    const fields = metadata(out.lockingScript)
+    if (fields.app !== 'Merchant Tools' || fields.card !== request.serial || fields.stamps !== undefined)
+      throw Error('This request is for another card.')
+    const params = { protocolID: [2, '1sat ordinal transfer'] as [2, string], keyID, counterparty: issuer }
+    const { publicKey } = await wallet.getPublicKey({ ...params, forSelf: true })
+    if (cardLock(out.lockingScript) !== Utils.toHex(PublicKey.fromString(publicKey).toHash() as number[]))
+      throw Error('Use the wallet that showed its identity at this till.')
+    await api.unspent({ tx, index: 1 })
+    return {
+      network: net,
+      identity,
+      cards: [
+        {
+          title: fields.name || 'Loyalty card',
+          shop: fields.collection || 'Shop',
+          serial: request.serial,
+          outpoint: origin + '.1',
+          script: out.lockingScript.toHex(),
+          instructions: JSON.stringify(params)
+        }
+      ]
+    }
+  }
   const cards: Card[] = []
   const seen = new Set<string>()
   for (let offset = 0; ;) {

@@ -9,6 +9,8 @@ type Details = {
   reward: string
   expires: number
   nonce: string
+  // Only for the original unspent credential. Never include a customer key in the link.
+  credential?: { origin: string; issuer: string; keyID: string }
 }
 export type Claim = Details & { fragment: string; challenge: string }
 export type RequestCode = Claim | { challenge: string; expires: number; fragment: string; serial?: undefined }
@@ -31,7 +33,8 @@ export function createClaim(d: Details): Claim {
     d.goal,
     d.expires,
     d.nonce,
-    encode(d.reward)
+    encode(d.reward),
+    ...(d.credential ? [d.credential.origin, d.credential.issuer, encode(d.credential.keyID)] : [])
   ].join('.')
   const challenge = Utils.toHex(Hash.sha256(Utils.toArray('merchant tools reward ' + fragment, 'utf8'))).slice(0, 32)
   return { ...d, fragment, challenge }
@@ -64,7 +67,11 @@ export function readClaim(input: string, origin: string, now = Date.now()): Requ
     !/^[a-f0-9]{32}$/.test(nonce) ||
     !label ||
     !/^[A-Za-z0-9_-]{1,440}$/.test(label) ||
-    rest.length
+    (rest.length !== 0 &&
+      (rest.length !== 3 ||
+        !/^[0-9a-f]{64}$/.test(rest[0]) ||
+        !/^0[23][a-f0-9]{64}$/.test(rest[1]) ||
+        !/^[A-Za-z0-9_-]{32}$/.test(rest[2])))
   )
     throw Error(invalid)
   const goal = Number(cost),
@@ -85,7 +92,24 @@ export function readClaim(input: string, origin: string, now = Date.now()): Requ
   }
   if ((version === 'p1' ? goal !== 0 || reward !== 'Private profile' : goal < 2 || goal > 99999) || !validName(reward))
     throw Error(invalid)
-  const claim = createClaim({ network, serial, tip, reward, goal, expires, nonce })
+  const credential = rest.length
+    ? {
+        origin: rest[0],
+        issuer: rest[1],
+        keyID: Utils.toUTF8(Utils.toArray(rest[2].replace(/-/g, '+').replace(/_/g, '/'), 'base64'))
+      }
+    : undefined
+  if (credential && !/^[a-zA-Z0-9+/]{22}==$/.test(credential.keyID)) throw Error(invalid)
+  const claim = createClaim({
+    network,
+    serial,
+    tip,
+    reward,
+    goal,
+    expires,
+    nonce,
+    ...(credential ? { credential } : {})
+  })
   if (claim.fragment !== fragment) throw Error(invalid)
   if (expires <= now) throw Error(expired)
   if (expires > now + claimLifetime + 15000) throw Error('Check the time on both devices and scan again.')

@@ -263,7 +263,22 @@ async function lifecycle(transfer: boolean) {
   const chain = localChain(),
     wallet = makeWallet(),
     user = await identity(wallet)
-  const open = () => rewards(user, user, false, wallet as unknown as WalletInterface, originator)
+  const directory = new Map<string, import('../src/pos/rewards/identity').Membership>()
+  const link = {
+    device: 'register',
+    find: async (target: string) => directory.get(target) ?? null,
+    register: async (
+      _sale: string,
+      _device: string,
+      target: string,
+      member: import('../src/pos/rewards/identity').Membership
+    ) => {
+      if (directory.has(target)) return false
+      directory.set(target, member)
+      return true
+    }
+  }
+  const open = () => rewards(user, user, false, wallet as unknown as WalletInterface, originator, link)
   const w = open(),
     deposit = chain.deposit(await w.funding())
   await w.funding(deposit.id('hex') + '.0')
@@ -289,6 +304,7 @@ async function lifecycle(transfer: boolean) {
   const color = '#145ae0'
   const small = buy(499, 100)
   await expect(w.update(s, color, '', recipient, small)).rejects.toThrow(/eligible/)
+  expect(await w.findMember('bsv-wallet://contact/add?identityKey=' + recipient)).toEqual({ identity: recipient })
   const first = buy()
   for (const disallowed of [
     { ...first, paid: false },
@@ -299,11 +315,23 @@ async function lifecycle(transfer: boolean) {
   await expect(w.update(s, color, '', recipient, { ...first, total: 50000 })).rejects.toThrow(/eligible/)
   await expect(w.update(s, color, 'f'.repeat(32), recipient, first)).rejects.toThrow(/this till/)
   mockDeliver.mockRejectedValueOnce(Error('Inbox unavailable'))
-  await expect(w.update(s, color, '', recipient, first)).rejects.toThrow(/Inbox unavailable/)
-  const mintId = w.db().pending!.updated.tip
-  const mint = await open().retry()
-  expect(mint.tip).toBe(mintId)
+  const mint = await w.update(s, color, '', recipient, first)
+  expect(mint.undelivered).toBeTruthy()
+  expect(w.db().pending).toBeUndefined()
+  expect((await open().findMember(recipient)).state?.points).toBe(1)
+  await expect(open().resend(mint.card.serial, (await connect(b.wallet)).identity)).rejects.toThrow(/original/)
+  await open().resend(mint.card.serial, recipient)
+  expect(w.db().cards[mint.card.serial].undelivered).toBeUndefined()
   expect(chain.txs.size).toBe(2)
+  expect(directory.size).toBe(1)
+  expect(JSON.stringify([...directory])).not.toContain(recipient)
+  expect(JSON.stringify(w.db())).not.toContain(recipient)
+  const found = await open().findMember('bsv-wallet://contact/add?identityKey=' + recipient)
+  expect(found.state?.points).toBe(1)
+  const remote = rewards(user, 'other', false, wallet as unknown as WalletInterface, originator, link)
+  expect((await remote.findMember(recipient)).member?.serial).toBe(mint.card.serial)
+  const duplicate = buy()
+  await expect(w.update(s, color, '', recipient, duplicate)).rejects.toThrow(/already has/)
   const [msg] = mockDeliver.mock.calls[1]
   expect(msg).toMatchObject({ recipient, messageBox: 'collectibles_inbox' })
   await receive(a, user, msg.body)
@@ -319,7 +347,7 @@ async function lifecycle(transfer: boolean) {
     const next =
       transfer && n === 6
         ? await w.update(s, color, serial, '', undefined, undefined, undefined, grant)
-        : await w.update(s, color, serial, '', sale)
+        : await w.update(s, color, serial, n === 2 ? recipient : '', sale)
     if (transfer && n === 6)
       await expect(w.update(s, color, serial, '', undefined, undefined, undefined, grant)).rejects.toThrow(/previous/)
     expect(await inspect(card, api)).toMatchObject({ points: n, txid: next.tip })
@@ -336,6 +364,23 @@ async function lifecycle(transfer: boolean) {
     expires: Date.now() + claimLifetime
   })
   const request = readClaim(origin + '/card.html#' + claim.fragment, origin)
+  const linked = createClaim({ ...claim, credential: found.member })
+  const qr = readClaim(origin + '/card.html#' + linked.fragment, origin)
+  expect(qr.challenge).not.toBe(claim.challenge)
+  expect(qr.fragment).not.toContain(recipient)
+  const noBasket = jest.spyOn(a.wallet, 'listOutputs').mockRejectedValue(Error('Collectibles disabled'))
+  const direct = await connect(a.wallet, qr, api)
+  expect(noBasket).not.toHaveBeenCalled()
+  noBasket.mockRestore()
+  await expect(connect(b.wallet, qr, api)).rejects.toThrow(/wallet/)
+  const directProof = readProof(
+    await signClaim(a.wallet, direct, direct.cards[0], qr, api, () => true),
+    qr.challenge,
+    serial
+  )
+  await expect(w.update(s, color, serial, recipient, undefined, undefined, linked)).rejects.toThrow(/confirmation/)
+  await expect(w.update(s, color, serial, '', undefined, directProof, claim)).rejects.toThrow()
+  expect((await w.findMember(recipient)).state?.points).toBe(10)
   const proof = async (c: typeof a) => {
     const current = await connect(c.wallet)
     expect(current.cards).toHaveLength(1)
@@ -369,14 +414,18 @@ async function lifecycle(transfer: boolean) {
     await after.write()
     expect((await w.openProfile(serial, profileRequest, access)).value.email).toBe('')
   }
-  let valid = old
+  let valid = transfer ? old : directProof
   if (transfer) {
     chain.controls.pauseNext = true
     const spentBefore = w.db().spent
     await expect(w.update(s, color, serial, '', undefined, old, claim)).rejects.toThrow(/interrupted/)
     expect(w.db().pending?.approval?.attempted).toBe(false)
     await send(chain, a, b, mint.card)
+    await expect(w.findMember(recipient)).rejects.toThrow(/spent/)
+    await expect(connect(a.wallet, qr, api)).rejects.toThrow(/spent/)
+    const movedSale = buy()
     await expect(open().retry()).rejects.toThrow(/transferred/)
+    await expect(w.update(s, color, serial, recipient, movedSale)).rejects.toThrow(/spent/)
     expect(w.db().pending).toBeUndefined()
     expect(w.db().spent).toBe(spentBefore)
     await expect(signClaim(a.wallet, session, card, request, api, () => true)).rejects.toThrow(/spent/)
@@ -401,7 +450,7 @@ async function lifecycle(transfer: boolean) {
     serial,
     tip,
     expires: claim.expires,
-    fragment: claim.fragment,
+    fragment: transfer ? claim.fragment : linked.fragment,
     proof: JSON.stringify(valid)
   })
   const scanned = JSON.parse(JSON.stringify(handoff))
@@ -410,7 +459,7 @@ async function lifecycle(transfer: boolean) {
   expect(relayed.proof).toEqual(valid)
   expect(() => details(scanned, claim.expires + 1)).toThrow(/Expired/)
   const redeem = () =>
-    open().update(s, color, serial, '', undefined, transfer ? relayed.proof : valid, transfer ? relayed.claim : claim)
+    open().update(s, color, serial, '', undefined, transfer ? relayed.proof : valid, transfer ? relayed.claim : linked)
   const used = await redeem()
   expect(used.points).toBe(0)
   const holder = transfer ? b : a

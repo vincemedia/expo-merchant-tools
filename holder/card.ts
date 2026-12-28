@@ -12,7 +12,7 @@ const history = {
 }
 const wallet = new WalletClient('auto', location.hostname)
 mount({
-  connect: () => connect(wallet),
+  connect: request => connect(wallet, request),
   inspect: (card, network) => inspect(card, lookup(network, history)),
   sign: (session, card, request, active) =>
     signClaim(wallet, session, card, request, lookup(session.network, history), active),

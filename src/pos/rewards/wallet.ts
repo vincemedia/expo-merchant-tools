@@ -1,3 +1,4 @@
+import { identityTarget, walletIdentity, type Membership } from './identity'
 import { matchingReward, stampAward, tiers } from './program'
 import { blankProfile, validateProfile, type Profile } from './profile'
 import { createClaim, checkClaim, type Claim } from './claim'
@@ -39,8 +40,17 @@ async function resolveHolder(
   await unspent(current)
 }
 export type Activity = { at: number; delta: number; balance: number; purchase?: number; reward?: string }
-type RecordCard = { card: Card; origin: string; tip: string; points: number; activity?: Activity[] }
+type RecordCard = {
+  card: Card
+  origin: string
+  tip: string
+  points: number
+  activity?: Activity[]
+  undelivered?: string
+  member?: Membership & { target: string }
+}
 type Pending = {
+  registration?: { device: string; cost: number }
   beef: string
   ef: string
   updated: RecordCard
@@ -56,6 +66,7 @@ type Ledger = {
   date: string
   seen: string[]
   cards: Record<string, RecordCard>
+  practiceWallets?: Record<string, string>
   profiles?: Record<string, string>
   pending?: Pending
   fulfil?: { txid: string; reward: string }
@@ -73,7 +84,18 @@ export function stampsDue(owner: string, user: string, device: string, store: St
   if (ledger?.seen.includes(sale.id)) return 0
   return stampAward(store.program, sale)
 }
-export function rewards(owner: string, user: string, demo: boolean, wallet: WalletInterface, originator: string) {
+export function rewards(
+  owner: string,
+  user: string,
+  demo: boolean,
+  wallet: WalletInterface,
+  originator: string,
+  directory?: {
+    device: string
+    find: (target: string) => Promise<Membership | null>
+    register: (sale: string, device: string, target: string, member: Membership) => Promise<boolean>
+  }
+) {
   const k = ['mt', chain, owner, user].join('.')
   const db = (): Ledger => JSON.parse(Storage.getItemSync(k) || 'null') ?? { spent: 0, date: '', cards: {}, seen: [] }
   const save = (data: Ledger) => Storage.setItemSync(k, JSON.stringify(data))
@@ -143,6 +165,23 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     check(candidates.length === 1, 'Scan a specific funding output if there are zero or multiple deposits.')
     await funding(candidates[0].tx_hash + '.' + candidates[0].tx_pos)
     return checkBalance()
+  }
+  async function findMember(raw: string) {
+    const identity = walletIdentity(raw)
+    const target = identityTarget(chain, owner, identity)
+    if (demo) return { identity, practice: db().practiceWallets?.[target] ?? '' }
+    const records = Object.values(db().cards).filter(c => c.member?.target === target)
+    check(records.length <= 1, 'Multiple cards match. Scan the loyalty card QR.')
+    const local = records[0]
+    const member = local?.member ?? (await directory?.find(target))
+    if (!member) return { identity }
+    const state = await inspectCard(member.serial, member.origin + '.1')
+    if (local)
+      check(
+        local.tip === state.txid && local.points === state.points && local.origin === member.origin,
+        'Check the latest card on the issuing till.'
+      )
+    return { identity, member, state }
   }
   async function inspectCard(serial: string, outpoint: string) {
     check(/^[0-9a-f]{64}\.\d{1,8}$/.test(outpoint), 'Invalid card reference')
@@ -298,12 +337,60 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     })
     save(data)
   }
+  async function deliver(recipient: string, keyID: string, name: string, beef: string) {
+    const inbox = new MessageBoxClient({ walletClient: wallet, host: 'https://message-box-us-1.bsvb.tech' })
+    await inbox.sendMessage({
+      recipient,
+      messageBox: 'collectibles_inbox',
+      body: JSON.stringify({
+        type: 'collectible',
+        version: 1,
+        transaction: Utils.toArray(beef, 'hex'),
+        outputIndex: 1,
+        protocolID: transfer,
+        keyID,
+        name
+      })
+    })
+  }
+  async function resend(serial: string, identity: string) {
+    const entry = db().cards[serial]
+    check(
+      !demo && entry?.undelivered && entry.member?.target === identityTarget(chain, owner, identity),
+      'Scan the original wallet identity again.'
+    )
+    await unspent({ tx: await load(entry.origin), index: 1 })
+    await deliver(walletIdentity(identity), entry.member.keyID, entry.card.title, entry.undelivered)
+    const latest = db()
+    check(latest.cards[serial]?.origin === entry.origin && !latest.pending, 'Check the latest card.')
+    delete latest.cards[serial].undelivered
+    save(latest)
+  }
   async function retry() {
     const d = db(),
       p = d.pending
     check(p, 'No saved transaction')
     const priv = await signer()
     checkSavedUpdate(p, priv.toPublicKey().toString(), d.fund)
+    if (p.registration) {
+      const link = p.updated.member
+      check(
+        directory && link && p.sale && p.recipient && link.target === identityTarget(chain, owner, p.recipient),
+        'Retry on the issuing till.'
+      )
+      const { target, ...member } = link
+      const registered = await directory.register(p.sale, p.registration.device, target, member)
+      check(snapshot(db()) === snapshot(d), 'Refresh this till before continuing.')
+      if (!registered) {
+        // A definitive store conflict, before any broadcast. Ambiguous failures retain the signed update.
+        d.spent -= p.registration.cost
+        delete d.pending
+        save(d)
+        throw Error('This wallet or receipt is already linked. Scan the identity again.')
+      }
+      delete p.registration
+      save(d)
+    }
     await confirmSavedUpdate(broadcaster, p.updated.tip, p.ef, async () => {
       if (!p.reward) return
       // The credential can move independently of the stamp output between
@@ -329,20 +416,13 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
       save(d)
     })
     if (p.recipient) {
-      const inbox = new MessageBoxClient({ walletClient: wallet, host: 'https://message-box-us-1.bsvb.tech' })
-      await inbox.sendMessage({
-        recipient: p.recipient,
-        messageBox: 'collectibles_inbox',
-        body: JSON.stringify({
-          type: 'collectible',
-          version: 1,
-          transaction: Utils.toArray(p.beef, 'hex'),
-          outputIndex: 1,
-          protocolID: transfer,
-          keyID: p.keyID,
-          name: p.updated.card.title
-        })
-      })
+      try {
+        await deliver(p.recipient, p.keyID, p.updated.card.title, p.beef)
+      } catch (error) {
+        // Old cards have no identity route. Retain their original retry behaviour.
+        if (!p.updated.member) throw error
+        p.updated.undelivered = p.beef
+      }
     }
     d.cards[p.updated.card.serial] = p.updated
     d.fund = p.updated.tip + '.' + (p.recipient ? 2 : 1)
@@ -419,6 +499,8 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     }
     const updated: RecordCard = {
       card,
+      member: existing?.member,
+      undelivered: existing?.undelivered,
       activity: [
         {
           at: Date.now(),
@@ -434,6 +516,12 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
       origin: existing?.origin || ''
     }
     if (demo) {
+      if (recipient && !existing) {
+        const target = identityTarget(chain, owner, recipient)
+        d.practiceWallets ??= {}
+        check(!d.practiceWallets[target], 'Scan the identity again.')
+        d.practiceWallets[target] = card.serial
+      }
       updated.origin ||= updated.tip
       d.cards[card.serial] = updated
       if (sale) d.seen.push(sale.id)
@@ -451,6 +539,10 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     const keyID = Utils.toBase64(Random(16))
     let pub: string | undefined
     if (existing) {
+      if (sale && recipient) {
+        check(existing.member?.target === identityTarget(chain, owner, recipient), 'Scan this wallet again.')
+        await unspent({ tx: await load(existing.origin), index: 1 })
+      }
       prior = { tx: await load(existing.tip), index: 0 }
       check(
         prior.tx.outputs[0].lockingScript.toHex() ===
@@ -472,6 +564,12 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
       }
     } else {
       check(sale, 'A paid sale is required')
+      recipient = walletIdentity(recipient)
+      const target = identityTarget(chain, owner, recipient)
+      check(
+        !Object.values(d.cards).some(entry => entry.member?.target === target),
+        'This wallet already has a card. Scan the identity again.'
+      )
       pub = (
         await wallet.getPublicKey(
           { protocolID: transfer, keyID, counterparty: key(recipient), forSelf: false },
@@ -503,7 +601,16 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     updated.tip = tx.id('hex')
     updated.origin ||= updated.tip
     check(snapshot(db()) === before, 'The till changed. Refresh and try again.')
+    if (!existing)
+      updated.member = {
+        target: identityTarget(chain, owner, recipient),
+        serial: card.serial,
+        origin: updated.origin,
+        issuer: user,
+        keyID
+      }
     d.pending = {
+      ...(!existing && directory ? { registration: { device: directory.device, cost } } : {}),
       updated,
       beef: tx.toHexAtomicBEEF(),
       ef: tx.toHexEF(),
@@ -550,6 +657,8 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     funding,
     checkBalance,
     findFunding,
+    resend,
+    findMember,
     inspectCard,
     openProfile,
     backup,

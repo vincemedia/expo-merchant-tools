@@ -5,7 +5,7 @@ import type { Card, Session, Stamps } from './wallet'
 import type { scanQR } from './scan'
 
 type Actions = {
-  connect: () => Promise<Session>
+  connect: (request?: RequestCode) => Promise<Session>
   inspect: (card: Card, network: Session['network']) => Promise<Stamps>
   sign: (session: Session, card: Card, request: RequestCode, active: () => boolean) => Promise<string>
   read: (raw: string) => Promise<{ network: Session['network']; state: Stamps }>
@@ -153,7 +153,7 @@ export function mount(actions: Actions, now = Date.now) {
         art.content.cloneNode(true),
         heading('My loyalty card'),
         note(
-          'Open this page in BSV Desktop or a compatible wallet. Show your card to earn points. Approve a claim or profile visit only at the till.'
+          'Show your wallet’s identity QR to join, earn points or check rewards. To spend points, open the till link in that wallet.'
         ),
         button('Connect wallet', () => connect()),
         scanButton(),
@@ -186,7 +186,9 @@ export function mount(actions: Actions, now = Date.now) {
     if (!session) return
     show(
       heading('Receive a new card'),
-      note('Show this wallet QR to the cashier. Accept the new card in Collectibles, then refresh your cards.'),
+      note(
+        'Show this QR to join or earn points. If your wallet supports Collectibles, accept the card there and refresh to see it here.'
+      ),
       el('div', '', 'qr receive-qr'),
       button('Refresh cards', () => connect()),
       session.cards.length ? back() : disconnect()
@@ -310,7 +312,7 @@ export function mount(actions: Actions, now = Date.now) {
     } catch (e) {
       return problem((e as Error).message)
     }
-    if (session) return choose(r)
+    if (session && !(r.serial && r.credential)) return choose(r)
     timed(
       r,
       reward(r),
@@ -325,10 +327,18 @@ export function mount(actions: Actions, now = Date.now) {
     )
   }
   async function connect(r?: RequestCode) {
-    const nodes = [heading('Opening your wallet…'), note('Allow access to Collectibles to find your card.'), cancel()]
+    const nodes = [
+      heading('Opening your wallet…'),
+      note(
+        r?.serial && r.credential
+          ? 'Checking the wallet you showed at the till.'
+          : 'Allow access to Collectibles to find your card.'
+      ),
+      cancel()
+    ]
     const current = r ? timed(r, ...nodes) : show(...nodes)
     try {
-      const next = await actions.connect()
+      const next = await actions.connect(r)
       if (current !== epoch) return
       session = next
       let known = ''
@@ -346,7 +356,9 @@ export function mount(actions: Actions, now = Date.now) {
       const nodes = [
         heading('Open in your wallet'),
         note(
-          'Unlock BSV Desktop or a compatible wallet and allow access to Collectibles. If you opened this in a browser, scan again from the card page in your wallet.'
+          r?.serial && r.credential
+            ? 'Open this link inside the same wallet you showed the cashier. Check the network and ask the till to scan again if the card moved.'
+            : 'Unlock BSV Desktop or a compatible wallet and allow access to Collectibles. If you opened this in a browser, scan again from the card page in your wallet.'
         ),
         button('Try again', () => connect(r)),
         ...(r ? [copyLink(r)] : []),
