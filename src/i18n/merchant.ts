@@ -2,6 +2,12 @@ import i18n from 'i18next'
 
 // The counter has its own vocabulary. Keep it separate from consumer wallet actions.
 const english = {
+  radarHeading: 'Top rated on BSV Radar',
+  radarWait: 'Checking community ratings…',
+  radarHint: 'Ratings out of five with review counts. Check payment support before ordering.',
+  radarUnavailable: 'Ratings unavailable. Open the directory to browse wallets.',
+  radarDirectory: 'Browse all wallets on BSV Radar ↗',
+  buyGuide: 'Where and how to buy BSV ↗',
   signLineCheck: 'Scan inside your BSV wallet to check your connection.',
   signLineFree: 'No payment requested',
   signLineAsk: 'Ask for a separate payment QR at the till.',

@@ -51,3 +51,33 @@ test('integrated checkout presents an immutable mapped request', async () => {
     )
   )
 })
+test('the public wallet guide loads ratings only on demand and keeps purchase links off testnet', async () => {
+  const prev = global.fetch
+  const request = jest
+    .fn()
+    .mockResolvedValue({
+      ok: true,
+      json: async () => [
+        { name: 'Unsafe', slug: '../x', rating: 5, reviews: 4 },
+        ...['Alpha', 'Beta', 'Gamma', 'Delta'].map(name => ({ name, slug: name, rating: 4, reviews: 5 }))
+      ]
+    })
+  global.fetch = request
+  try {
+    const { screen, t } = terminal()
+    const real = {
+      ...t,
+      demo: false,
+      config: { ...t.config!, api: 'https://shop.example', gateway: 'https://gateway.example' }
+    } as Till
+    screen.rerender(<Terminal t={real} />)
+    expect(request).not.toHaveBeenCalled()
+    fireEvent.press(screen.getByText('Help customers pay with BSV'))
+    expect(await screen.findByText(/1\. Alpha/)).toBeTruthy()
+    expect(screen.getByText(/3\. Gamma/)).toBeTruthy()
+    expect(screen.queryByText(/Delta|Unsafe|Where and how to buy/)).toBeNull()
+    expect(request).toHaveBeenCalledWith('https://shop.example/api/v1/wallets', expect.anything())
+  } finally {
+    global.fetch = prev
+  }
+})

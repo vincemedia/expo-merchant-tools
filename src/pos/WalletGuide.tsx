@@ -1,13 +1,49 @@
 import { escapeText } from './print'
 import { copy } from '../i18n/merchant'
-import React from 'react'
-import { Share } from 'react-native'
+import React, { useEffect, useState } from 'react'
+import { directory, listings, type Listing } from './walletListings'
+import { Linking, Share } from 'react-native'
 import QRCode from 'qrcode'
 import { PayQr } from '../ui/PayQr'
 import { B, T, Box, Disclosure } from './ui'
 import { chain } from './gateway'
 import type { Till } from './useTill'
 
+function WalletOptions({ origin, t }: { origin: string; t: Till }) {
+  const [results, set] = useState<Listing[]>()
+  useEffect(() => {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 7000)
+    let active = true
+    void listings(origin, controller.signal)
+      .catch(() => [])
+      .then(list => {
+        if (active) set(list)
+      })
+    return () => {
+      active = false
+      clearTimeout(timeout)
+      controller.abort()
+    }
+  }, [origin])
+  const open = (url: string) => void t.run(() => Linking.openURL(url))
+  return (
+    <>
+      <T bold>{copy('radarHeading')}</T>
+      <T muted>{copy(results === undefined ? 'radarWait' : results.length ? 'radarHint' : 'radarUnavailable')}</T>
+      {results?.map((row, i) => (
+        <B
+          key={row.slug}
+          soft
+          label={i + 1 + '. ' + row.name + ' · ' + row.rating.toFixed(2) + ' / 5 (' + row.reviews + ')'}
+          on={() => open('https://bsvradar.com/apps/' + row.slug)}
+        />
+      ))}
+      <B quiet label={copy('radarDirectory')} on={() => open(directory)} />
+      {chain === 'main' && <B quiet label={copy('buyGuide')} on={() => open('https://www.buybsv.com/')} />}
+    </>
+  )
+}
 export function WalletGuide({ t }: { t: Till }) {
   if (t.demo || !t.config?.gateway) return null
   const test = chain === 'test'
@@ -44,6 +80,7 @@ export function WalletGuide({ t }: { t: Till }) {
         <T muted>{copy('walletRouteHelp')}</T>
         <B soft label={copy('shareGuide')} on={() => void t.run(() => Share.share({ message: url }))} />
         <B soft label={copy('printGuide')} on={() => void t.run(print)} />
+        <WalletOptions t={t} origin={t.config.api.replace(/\/$/, '')} />
       </Disclosure>
     </Box>
   )

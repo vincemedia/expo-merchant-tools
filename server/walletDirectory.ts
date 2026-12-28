@@ -1,6 +1,4 @@
-export const directory = 'https://bsvradar.com/apps?category=wallet'
-type Listing = { slug: string; name: string; rating: number; reviews: number }
-
+import { directory, isListing, type Listing } from '../src/pos/walletListings'
 // Radar's search API truncates results at ten. Read the entire wallet category
 // from the public page data. Never execute scripts or forward third-party HTML.
 export function rankedWallets(html: string) {
@@ -28,20 +26,8 @@ export function rankedWallets(html: string) {
         for (const row of value.initialApps) {
           if (row?.category !== 'wallet' || row.status !== 'live') continue
           const { slug, name, ratingAvg: rating, ratingCount: reviews } = row
-          if (
-            typeof slug !== 'string' ||
-            !/^[a-z0-9_-]{1,100}$/i.test(slug) ||
-            typeof name !== 'string' ||
-            !name.trim() ||
-            name.length > 80 ||
-            !Number.isFinite(rating) ||
-            rating <= 0 ||
-            rating > 5 ||
-            !Number.isSafeInteger(reviews) ||
-            reviews < 1
-          )
-            continue
-          entries.set(slug, { slug, name, rating, reviews })
+          const listing = { slug, name, rating, reviews }
+          if (isListing(listing)) entries.set(slug, listing)
         }
       } else Object.values(value).forEach(visit)
     }

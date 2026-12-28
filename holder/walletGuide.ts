@@ -1,3 +1,4 @@
+import { listings } from '../src/pos/walletListings'
 // Populate only after a funded rehearsal using the named build. Community
 // ratings are not payment evidence. Keep private receipts out of this list.
 type Trial = {
@@ -20,19 +21,10 @@ export function showGuide(network: string | null) {
     document.getElementById('trials')!.textContent = tested
       .map(t => [t.wallet, t.version, t.route, t.network, t.date].join(' · '))
       .join('\n')
-  void fetch('/api/v1/wallets', { referrerPolicy: 'no-referrer' })
-    .then(async res => {
-      if (!res.ok) return
-      const list = await res.json()
-      if (!Array.isArray(list)) return
+  void listings('')
+    .then(list => {
       const items = document.getElementById('rankings')!
-      for (const entry of list.slice(0, 3)) {
-        if (
-          !/^[a-z0-9_-]+$/i.test(entry.slug) ||
-          !Number.isFinite(entry.rating) ||
-          !Number.isSafeInteger(entry.reviews)
-        )
-          continue
+      for (const entry of list) {
         const link = document.createElement('a'),
           item = document.createElement('li')
         link.href = 'https://bsvradar.com/apps/' + entry.slug
