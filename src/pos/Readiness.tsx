@@ -118,7 +118,7 @@ export function Readiness({ t }: { t: Till }) {
         {checks && (
           <B
             quiet
-            label="Share diagnostics"
+            label={copy('shareChecks')}
             on={() => void t.run(() => Share.share({ message: diagnostics(checks, chain, !!paid) }))}
           />
         )}
@@ -182,12 +182,8 @@ export function Readiness({ t }: { t: Till }) {
           </>
         ) : (
           <>
-            <Task
-              done={!!paid}
-              label="First BSV payment received"
-              hint="Check your first paid receipt and match it with your receiving wallet."
-            />
-            {paid && <B soft label="View paid receipt" on={() => t.receipt(paid.id)} />}
+            <Task done={!!paid} label={copy('firstReceived')} hint={copy('firstWalletHint')} />
+            {paid && <B soft label={copy('viewPaidReceipt')} on={() => t.receipt(paid.id)} />}
             <T bold>{copy('liveReview')}</T>
             <T>{copy('liveReviewHint')}</T>
           </>

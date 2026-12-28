@@ -392,7 +392,7 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
                   )}
                   {!cash && (
                     <>
-                      <B soft icon={ScanLine} label="Scan owner setup code" disabled={busy} on={() => F(true)} />
+                      <B soft icon={ScanLine} label={copy('scanOwner')} disabled={busy} on={() => F(true)} />
                       {scan && (
                         <Scan
                           close={() => F(false)}
@@ -415,13 +415,13 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
                       )}
                       {pinned && (
                         <Box>
-                          <T bold>Check both addresses with your operator before connecting.</T>
+                          <T bold>{copy('verifyAddresses')}</T>
                           <T>{'Owner · ' + pinned}</T>
                           <T>{api}</T>
                           <T>{gateway}</T>
                           <B
                             quiet
-                            label="Use manual setup"
+                            label={copy('manualSetup')}
                             on={() => {
                               pin(undefined)
                               found(undefined)

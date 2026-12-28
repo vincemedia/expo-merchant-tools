@@ -136,18 +136,8 @@ export function Terminal({ t }: { t: Till }) {
         ) : (
           <>
             <Field numeric currency={currency} label={copy('finalAmount')} value={raw} set={set} />
-            <Field
-              label="Register receipt number (optional)"
-              placeholder="#10482"
-              value={reference}
-              set={setReference}
-            />
-            {invalid && (
-              <T>
-                Start with a letter, number or #. Use up to 60 characters, including spaces, dots, slashes, dashes or
-                underscores.
-              </T>
-            )}
+            <Field label={copy('registerNumber')} placeholder="#10482" value={reference} set={setReference} />
+            {invalid && <T>{copy('registerNumberHelp')}</T>}
             <B
               icon={QrCode}
               label={amount ? copy('requestPayment') + ' ' + money(amount, currency) : copy('requestPayment')}

@@ -1,5 +1,5 @@
 import type { Sale } from './store'
-function escapeText(text: string) {
+export function escapeText(text: string) {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 }
 export function receiptHTML(s: Sale, text: string, roll = false) {
