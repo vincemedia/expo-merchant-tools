@@ -1,3 +1,4 @@
+import { DraftPicker } from './DraftPicker'
 import { Mode } from './Terminal'
 import type { CounterLayout } from './counterLayout'
 import type { SetupRole } from './Demo'
@@ -36,6 +37,14 @@ export function Business({
     [tipRate, setTipRate] = useState(config.tipRate === undefined ? '' : String(config.tipRate / 100))
   return (
     <Box>
+      {!locked && !paymentOnly && (
+        <DraftPicker
+          apply={settings => {
+            S({ ...cfg, ...settings })
+            TAX(String(settings.tax / 100))
+          }}
+        />
+      )}
       <Field label={copy('posShopName')} value={cfg.name} set={name => S({ ...cfg, name })} />
       <Pick
         label={copy('posCurrency')}

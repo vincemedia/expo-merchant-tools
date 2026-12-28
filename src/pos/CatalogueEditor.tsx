@@ -1,3 +1,4 @@
+import { readShopDraft, draftItems } from './shopDraft'
 import { ChoiceGroups } from './LineEditor'
 import { productPhoto } from './productPhoto'
 import { copy } from '../i18n/merchant'
@@ -93,8 +94,13 @@ export function ImportProducts({ t }: { t: Till }) {
             if (f.canceled) return
             const { File } = await import('expo-file-system')
             const file = new File(f.assets[0].uri)
-            check(file.size <= 64000, 'Use a CSV file up to 64 KB')
-            set(catalogueCSV(await file.text(), t.s.items, randomId))
+            check(file.size <= 64000, copy('draftSize'))
+            const text = await file.text()
+            set(
+              text.trimStart().startsWith('{')
+                ? draftItems(readShopDraft(text), t.s.config, t.s.items, randomId)
+                : catalogueCSV(text, t.s.items, randomId)
+            )
           })
         }
       />
