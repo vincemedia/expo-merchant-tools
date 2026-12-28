@@ -114,7 +114,15 @@ export async function signClaim(
   checkActive()
   const { signature } = await wallet.createSignature({
     ...params,
-    data: Utils.toArray('merchant tools redeem ' + card.outpoint + ' ' + request.challenge, 'utf8')
+    data: Utils.toArray(
+      'merchant tools ' +
+        (request.serial && request.goal === 0 ? 'profile' : 'redeem') +
+        ' ' +
+        card.outpoint +
+        ' ' +
+        request.challenge,
+      'utf8'
+    )
   })
   checkActive()
   return JSON.stringify({

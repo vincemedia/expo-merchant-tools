@@ -48,7 +48,8 @@ export function Vouchers({ t, serial }: { t: Till; serial: string }) {
     enter(false)
     t.fail('')
   }
-  if (issued) {
+  const saved = issued ? vouchers.find(v => v.id === voucherID(issued)) : undefined
+  if (issued && saved && voucherStatus(saved) === 'Available') {
     const pretty = issued.match(/.{4}/g)!.join('-')
     return (
       <Box>
@@ -56,6 +57,7 @@ export function Vouchers({ t, serial }: { t: Till; serial: string }) {
           {t.s.items.find(i => i.id === reward)?.name}
         </T>
         <T muted>{copy('voucherOnce')}</T>
+        <T center>{'Expires ' + new Date(saved.expires).toLocaleString()}</T>
         <View style={{ alignItems: 'center' }}>
           <PayQr value={'mt-voucher:' + issued} size={160} />
         </View>
@@ -68,12 +70,20 @@ export function Vouchers({ t, serial }: { t: Till; serial: string }) {
           on={() =>
             void t.run(async () => {
               await Share.share({
-                message: t.s.config.name + ' · ' + t.s.items.find(i => i.id === reward)?.name + ' · ' + pretty
+                message:
+                  t.s.config.name +
+                  ' · ' +
+                  t.s.items.find(i => i.id === reward)?.name +
+                  ' · ' +
+                  pretty +
+                  ' · Expires ' +
+                  new Date(saved.expires).toLocaleString() +
+                  (saved.serial ? ' · Bring the linked card' : '')
               })
             })
           }
         />
-        <B soft label={copy('memberDone')} on={() => setIssued('')} />
+        <B soft label={copy('closeVoucher')} on={() => setIssued('')} />
       </Box>
     )
   }

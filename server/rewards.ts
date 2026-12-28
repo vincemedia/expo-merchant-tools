@@ -1,4 +1,4 @@
-import { matchingReward } from '../src/pos/rewards/program'
+import { matchingReward, stampAward } from '../src/pos/rewards/program'
 import { sql } from 'drizzle-orm'
 import { verify } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { z } from 'zod'
@@ -62,6 +62,6 @@ export async function grant(tx: Tx, s: Store, owner: string, user: string, chain
   return {
     approved: true,
     purchase: sale.total - sale.tip,
-    earned: Math.floor((sale.total - sale.tip) / s.program.step)
+    earned: stampAward(s.program, sale)
   }
 }

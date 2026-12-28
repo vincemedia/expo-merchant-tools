@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fresh, apply, type Action } from '../src/pos/store'
-import { matchingReward, tiers, voucherID, voucherStatus } from '../src/pos/rewards/program'
+import { matchingReward, stampAward, tiers, voucherID, voucherStatus } from '../src/pos/rewards/program'
 import { createClaim, readClaim } from '../src/pos/rewards/claim'
 const code = '1234-abcd-0000-1234-EF12'
 const serial = '1'.repeat(32)
@@ -31,6 +31,10 @@ test('product reward tiers stay ordered, distinct and owner controlled', () => {
     ]
   }
   const next = send(p)
+  assert.equal(stampAward({ ...next.program, perStep: 3 }, { total: 1499, tip: 500 }), 3)
+  assert.equal(stampAward(next.program, { total: 1500, tip: 500 }), 2)
+  assert.throws(() => send({ ...p, perStep: 0 }))
+  assert.throws(() => send({ ...p, perStep: 101 }))
   assert.deepEqual(
     tiers(next.program).map(t => t.goal),
     [175, 850, 1300]

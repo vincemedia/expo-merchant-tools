@@ -1,6 +1,9 @@
 import { Hash, Utils } from '@bsv/sdk'
 import type { Store } from '../store'
 
+export function stampAward(program: Store['program'], sale: { total: number; tip: number }) {
+  return Math.floor((sale.total - sale.tip) / program.step) * (program.perStep ?? 1)
+}
 export type Tier = { reward: string; goal: number }
 export function tiers(p: Store['program']): Tier[] {
   return [{ reward: p.reward, goal: p.goal }, ...(p.extras || [])]

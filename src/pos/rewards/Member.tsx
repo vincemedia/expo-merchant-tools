@@ -90,13 +90,13 @@ export function Member({
       <View style={{ width: wide ? 199 : undefined, gap: 12 }}>
         {points !== undefined && (
           <Box style={{ backgroundColor: c.primary }}>
-            <T color={c.inverse}>{copy('memberBalance') + ' · ' + serial.slice(-6)}</T>
+            <T color={c.inverse}>{copy('memberBalance') + ' · ' + (t.demo ? 'Practice' : serial.slice(-6))}</T>
             <T bold size={34} color={c.inverse}>
               {points}
             </T>
           </Box>
         )}
-        <View style={{ flexDirection: wide ? 'column' : 'row', flexWrap: 'wrap', gap: 8 }}>
+        <View style={{ flexDirection: wide ? 'column' : 'row', flexWrap: wide ? 'nowrap' : 'wrap', gap: 8 }}>
           {(Object.keys(tabs) as Tab[])
             .filter(k => !!serial || k === 'memberRewards' || k === 'memberVouchers')
             .map(k => (
@@ -118,6 +118,9 @@ export function Member({
         {wide && <B quiet label={copy('memberDone')} disabled={t.busy} on={done} />}
       </View>
       <View style={{ flex: wide ? 1 : undefined, gap: 10 }}>
+        <T bold heading size={24}>
+          {copy(tab)}
+        </T>
         {tab === 'memberRewards' && (
           <>
             {points === undefined && <T muted>{copy(t.demo ? 'memberDemo' : 'memberScan')}</T>}
@@ -190,30 +193,30 @@ export function Member({
         {tab === 'memberVouchers' && <Vouchers t={t} serial={serial} />}
         {(tab === 'memberProfile' || tab === 'memberNews') && (
           <>
-            <PrivateProfile key={serial + tab} t={t} serial={serial} w={w} news={tab === 'memberNews'} />
-            {tab === 'memberProfile' && (
-              <Box>
-                <Row>
-                  <LockKeyhole size={16} color={c.muted} />
-                  <T bold>{'Card activity on this till'}</T>
-                </Row>
-                {stats.map(([label, value]) => (
-                  <View key={label}>
-                    <T muted size={13}>
-                      {label}
-                    </T>
-                    <T bold>{value}</T>
+            <PrivateProfile key={serial + tab} t={t} serial={serial} w={w} news={tab === 'memberNews'}>
+              {tab === 'memberProfile' && (
+                <Box>
+                  <Row>
+                    <LockKeyhole size={16} color={c.muted} />
+                    <T bold>{'Card activity on this till'}</T>
+                  </Row>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+                    {stats.map(([label, value]) => (
+                      <View key={label} style={{ width: wide ? '47%' : '100%' }}>
+                        <T muted size={13}>
+                          {label}
+                        </T>
+                        <T bold>{value}</T>
+                      </View>
+                    ))}
                   </View>
-                ))}
-              </Box>
-            )}
+                </Box>
+              )}
+            </PrivateProfile>
           </>
         )}
         {tab === 'memberHistory' && (
           <Box>
-            <T bold size={21}>
-              {copy('memberHistory')}
-            </T>
             {!timeline.length && <T muted>{copy('memberNoHistory')}</T>}
             {timeline.map((a, i) => (
               <Row key={i} style={{ alignItems: 'flex-start' }}>

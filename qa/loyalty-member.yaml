@@ -1,0 +1,27 @@
+appId: com.vincemedia.merchanttools
+---
+- extendedWaitUntil:
+    visible: "Open demo café"
+    timeout: 90000
+- tapOn: "Open demo café"
+- tapOn: "More"
+- tapOn: "Loyalty"
+- tapOn: "Try a sample loyalty card"
+- assertVisible: "Give free Croissant"
+- tapOn: "Vouchers"
+- tapOn: "Profile"
+- tapOn: "Open private profile"
+- tapOn: "Newsletter"
+- tapOn: "Open private profile"
+- tapOn: "Rewards"
+- tapOn: "Give free Croissant"
+- assertVisible: "Serve one free Croissant"
+- tapOn: "History"
+- tapOn: "Done"
+- tapOn: "Voucher"
+- tapOn: "Issue a product voucher"
+- tapOn:
+    id: 'pick-Free product'
+- tapOn: "Cappuccino.*"
+- tapOn: "Create single-use voucher"
+- assertVisible: "Share voucher"

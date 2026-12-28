@@ -1,6 +1,5 @@
 import { Member, type Tab } from './Member'
-import { tiers, type Tier } from './program'
-import { Row } from '../ui'
+import { tiers, stampAward, type Tier } from './program'
 import { Gift, Ticket, Stamp } from 'lucide-react-native'
 import { details, type Handoff } from './handoff'
 import { key, verify } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
@@ -16,7 +15,7 @@ import { useWallet } from '@bsv/expo-wallet-toolbox/core/context/WalletContext'
 import type { WalletInterface } from '@bsv/sdk'
 import { randomId } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { Scan } from '../Counter'
-import { B, Box, T, Pick, Field, useColors, Disclosure } from '../ui'
+import { B, Row, Box, T, Pick, Field, useColors, Disclosure } from '../ui'
 import { PayQr } from '../../ui/PayQr'
 import { check, money } from '../store'
 import type { Till } from '../useTill'
@@ -25,10 +24,12 @@ import { readProof } from './token'
 export function Cards({
   t,
   color,
-  preview
+  preview,
+  settings
 }: {
   t: Till
   color: string
+  settings?: React.ReactNode
   preview: (points?: number) => React.ReactNode
 }) {
   const c = useColors()
@@ -66,7 +67,7 @@ export function Cards({
     other = !!receipt?.device && receipt.device !== t.device,
     sale = other ? undefined : receipt
   const verified = t.demo ? undefined : w.lastVerified()
-  const earned = sale && !d.seen.includes(sale.id) ? Math.floor((sale.total - sale.tip) / p.step) : 0
+  const earned = sale && !d.seen.includes(sale.id) ? stampAward(p, sale) : 0
   const product = t.s.items.find(i => i.id === p.reward)
   async function finish() {
     const f = w.db().fulfil
@@ -256,6 +257,7 @@ export function Cards({
         fail={t.fail}
       />
     )
+  const dashboard = !!card && !sale && !attaching && !d.pending && !d.fulfil
   const serials = Object.keys(d.cards)
   const cardNames = serials.map((key, i) => (t.demo ? 'Practice card ' + (i + 1) : 'Card · ' + key.slice(0, 12)))
   return (
@@ -296,13 +298,18 @@ export function Cards({
             void t.run(() => {
               const sample = w.example(t.s, color)
               select(sample)
-              N('Practice card · Sample activity')
+              N('')
             })
           }
         />
       )}
       {card && !!sale && preview(card.points)}
-      {(product || d.pending || d.fulfil) && !(browse && tab === 'memberVouchers' && !card) && (
+      {dashboard && !!note && (
+        <T bold color={c.green}>
+          {note}
+        </T>
+      )}
+      {!dashboard && (product || d.pending || d.fulfil) && !(browse && tab === 'memberVouchers' && !card) && (
         <Box>
           <T bold size={20}>
             {copy('card')}
@@ -439,12 +446,13 @@ export function Cards({
           tab={tab}
           change={change}
           points={card?.points}
-          activity={d.cards[serial]?.activity ?? remote?.activity ?? []}
+          activity={d.cards[serial]?.activity ?? (remote?.serial === serial ? remote.activity : undefined) ?? []}
           redeem={start}
           done={done}
           attachOnly={attaching}
         />
       )}
+      {!card && !browse && !sale && !attaching && !d.pending && !d.fulfil && settings}
       {!t.demo && !card && !browse && (
         <Disclosure label={copy('funding') + (d.fund && !verified ? ' · check backup' : '')}>
           <Box>
@@ -598,19 +606,22 @@ export function Cards({
                 R('')
                 setClaim(undefined)
                 N(
-                  state.points +
-                    ' / ' +
-                    state.goal +
-                    ' stamps · ' +
-                    (ours
-                      ? 'This till can update the card.'
-                      : 'Ask the issuing till to scan your signed update request.')
+                  ours && !sale && !attaching
+                    ? ''
+                    : state.points +
+                        ' / ' +
+                        state.goal +
+                        ' stamps · ' +
+                        (ours
+                          ? 'This till can update the card.'
+                          : 'Ask the issuing till to scan your signed update request.')
                 )
                 return
               }
               setClaim(undefined)
               N('')
               if (/^0[23][a-f0-9]{64}$/i.test(v)) {
+                check(!!sale, 'Scan the loyalty card. To issue a new card, start from a paid receipt.')
                 select('')
                 R(v)
               } else throw Error('Card not found on this till')

@@ -20,6 +20,7 @@ export function Loyalty({ t }: { t: Till }) {
   const { s } = t,
     [editing, edit] = useState(false),
     [p, P] = useState(s.program),
+    [rate, setRate] = useState(String(p.perStep ?? 1)),
     [step, S] = useState(String(p.step / 100)),
     [goal, G] = useState(String(p.goal))
   const rows = () => (s.program.extras ?? []).map(x => ({ ...x, goal: String(x.goal) }))
@@ -35,6 +36,9 @@ export function Loyalty({ t }: { t: Till }) {
     ix >= 0 &&
     p.title.trim() &&
     /^\d+$/.test(goal) &&
+    /^\d{1,3}$/.test(rate) &&
+    Number(rate) >= 1 &&
+    Number(rate) <= 100 &&
     Number(goal) >= 2 &&
     Number(goal) <= 99999 &&
     new Set(ids).size === ids.length &&
@@ -46,6 +50,7 @@ export function Loyalty({ t }: { t: Till }) {
     P(s.program)
     setExtras(rows())
     S(String(s.program.step / 100))
+    setRate(String(s.program.perStep ?? 1))
     G(String(s.program.goal))
     t.fail('')
   }
@@ -54,6 +59,20 @@ export function Loyalty({ t }: { t: Till }) {
     <Page style={{ maxWidth: 1040 }}>
       <Cards
         t={t}
+        settings={
+          configured &&
+          t.owner && (
+            <B
+              soft
+              icon={Pencil}
+              label={copy('design')}
+              on={() => {
+                reset()
+                edit(true)
+              }}
+            />
+          )
+        }
         color={colors[s.program.color]}
         preview={points => {
           const current = s.program,
@@ -130,23 +149,15 @@ export function Loyalty({ t }: { t: Till }) {
                 </T>
               )}
               <T color="#fff">
-                {money(current.step, s.config.currency)} per stamp · {current.goal} for a free {reward.name}
+                {(current.perStep ?? 1) > 1
+                  ? current.perStep + ' stamps per ' + money(current.step, s.config.currency)
+                  : money(current.step, s.config.currency) + ' per stamp'}{' '}
+                · {current.goal} for a free {reward.name}
               </T>
             </Box>
           )
         }}
       />
-      {configured && t.owner && (
-        <B
-          soft
-          icon={Pencil}
-          label={copy('design')}
-          on={() => {
-            reset()
-            edit(true)
-          }}
-        />
-      )}
       {t.owner && editing && (
         <Sheet title={copy('design')} close={reset}>
           <Box style={{ backgroundColor: colors[p.color] }}>
@@ -171,7 +182,9 @@ export function Loyalty({ t }: { t: Till }) {
             value={names[ix] || 'Choose an item'}
             set={v => P({ ...p, reward: available[names.indexOf(v)].id })}
           />
-          <Field label={copy('posSpendPerStamp')} numeric value={step} set={S} />
+          <Field label={copy('stampBlock')} numeric value={step} set={S} />
+          <Field label={copy('stampRate')} numeric value={rate} set={setRate} />
+          <T muted>{copy('stampRateHint')}</T>
           <Field label={copy('rewardCost')} numeric value={goal} set={G} />
           <T muted>{copy('tierHint')}</T>
           {extras.map((row, index) => {
@@ -211,6 +224,7 @@ export function Loyalty({ t }: { t: Till }) {
                 const next = await t.submit({
                   ...p,
                   step: parseAmount(step),
+                  perStep: Number(rate),
                   goal: Number(goal),
                   extras: extras.map(x => ({ ...x, goal: Number(x.goal) }))
                 })

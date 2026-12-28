@@ -192,6 +192,7 @@ const event = z.discriminatedUnion('type', [
     type: z.literal('program'),
     reward: id,
     step: amount.positive(),
+    perStep: amount.min(1).max(100).optional(),
     goal: amount.min(2).max(99999),
     extras: z
       .array(z.object({ reward: id, goal: amount.min(2).max(99999) }))

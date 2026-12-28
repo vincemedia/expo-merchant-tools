@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { AppState, Switch, View } from 'react-native'
+import { AppState, Switch, View, useWindowDimensions } from 'react-native'
 import { LockKeyhole, Trash2 } from 'lucide-react-native'
 import { copy } from '../../i18n/merchant'
 import { B, T, Field, Box, Row, useColors } from '../ui'
@@ -13,7 +13,19 @@ import { readProof } from './token'
 
 type Wallet = ReturnType<typeof rewards>
 type Session = Awaited<ReturnType<Wallet['openProfile']>>
-export function PrivateProfile({ w, t, serial, news }: { w: Wallet; t: Till; serial: string; news: boolean }) {
+export function PrivateProfile({
+  w,
+  t,
+  serial,
+  news,
+  children
+}: {
+  w: Wallet
+  t: Till
+  serial: string
+  news: boolean
+  children?: React.ReactNode
+}) {
   const [request, ask] = useState<Claim>(),
     [session, open] = useState<Session>(),
     [message, tell] = useState('')
@@ -90,15 +102,18 @@ export function PrivateProfile({ w, t, serial, news }: { w: Wallet; t: Till; ser
     )
   if (session && session.expires > Date.now())
     return (
-      <Edit
-        t={t}
-        session={session}
-        news={news}
-        close={msg => {
-          open(undefined)
-          tell(msg)
-        }}
-      />
+      <>
+        <Edit
+          t={t}
+          session={session}
+          news={news}
+          close={msg => {
+            open(undefined)
+            tell(msg)
+          }}
+        />
+        {children}
+      </>
     )
   return (
     <Box>
@@ -110,6 +125,8 @@ export function PrivateProfile({ w, t, serial, news }: { w: Wallet; t: Till; ser
 }
 function Edit({ session, t, news, close }: { session: Session; t: Till; news: boolean; close: (msg: string) => void }) {
   const c = useColors()
+  const { width, fontScale } = useWindowDimensions()
+  const split = width >= 760 && fontScale <= 1.2
   const [p, set] = useState(session.value),
     [remove, confirm] = useState(false)
   const fields = {
@@ -162,9 +179,13 @@ function Edit({ session, t, news, close }: { session: Session; t: Till; news: bo
           {p.changed && <T muted>{'Last changed · ' + new Date(p.changed).toLocaleString()}</T>}
         </>
       ) : (
-        (Object.keys(fields) as (keyof typeof fields)[]).map(k => (
-          <Field key={k} label={copy(fields[k])} value={p[k]} set={v => set({ ...p, [k]: v })} />
-        ))
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+          {(Object.keys(fields) as (keyof typeof fields)[]).map(k => (
+            <View key={k} style={{ width: split && k !== 'address' ? '47%' : '100%', flexGrow: 1 }}>
+              <Field label={copy(fields[k])} value={p[k]} set={v => set({ ...p, [k]: v })} />
+            </View>
+          ))}
+        </View>
       )}
       <B
         label={copy(news ? 'newsSave' : 'profileSave')}

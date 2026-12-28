@@ -136,6 +136,9 @@ export function Overview({ t, range }: { t: Till; range: ReturnType<typeof perio
   const days =
     range.start === '0001-01-01' ? undefined : 1 + (Date.parse(range.end) - Date.parse(range.start)) / 86400000
   const ledger = Storage.getItemSync(['mt', chain, t.config?.owner, t.user].join('.'))
+  const vouchers = s.vouchers ?? []
+  const issued = vouchers.filter(v => range.inRange(v.at)).length
+  const redeemed = vouchers.filter(v => v.used && range.inRange(v.used)).length
   const seen = new Set<string>(ledger ? JSON.parse(ledger).seen : [])
   return (
     <Box>
@@ -171,6 +174,9 @@ export function Overview({ t, range }: { t: Till; range: ReturnType<typeof perio
       <T>{(count / range.sales.length).toFixed(1) + ' items per order · ' + m(discount) + ' in discounts'}</T>
       <T>{voids + ' cancellations · ' + rewards + ' rewards redeemed'}</T>
       <T>{range.sales.filter(x => seen.has(x.id)).length + ' receipts stamped on this till'}</T>
+      {t.owner && (issued > 0 || redeemed > 0) && (
+        <T>{issued + ' product vouchers issued · ' + redeemed + ' redeemed'}</T>
+      )}
       <Disclosure label={copy('posProductsAndStockCover')}>
         <T muted>Most to least sold. Days left use the selected period’s sales pace.</T>
         {products.map(x => (

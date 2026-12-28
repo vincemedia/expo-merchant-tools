@@ -47,6 +47,7 @@ const english = {
   voucherConfirm: 'Confirm cancellation',
   voucherDays: 'Valid for how many days? (1–365)',
   voucherCreate: 'Create single-use voucher',
+  closeVoucher: 'Close voucher',
   voucherShare: 'Share voucher',
   voucherOnce:
     'Share the code now. The till only keeps a fingerprint of it. Anyone with the code can use a general voucher once.',
@@ -57,6 +58,9 @@ const english = {
   voucherPast: 'Used, expired or cancelled',
   moreRewards: 'Add another reward',
   lessRewards: 'Remove reward',
+  stampBlock: 'Qualifying spend',
+  stampRate: 'Stamps per full amount (1–100)',
+  stampRateHint: 'For double stamps, enter 2. Applies when stamping a receipt. Tips and leftover spend do not count.',
   rewardCost: 'Stamps needed (2–99,999)',
   tierHint:
     'Choose up to 20 different products. Customers spend only the stamps for the product they choose. The lowest cost appears first.',

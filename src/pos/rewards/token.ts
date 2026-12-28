@@ -164,7 +164,7 @@ export function readProof(raw: string, challenge: string, serial: string) {
   }
   throw Error('Scan the confirmation shown after the customer approves this reward. Check that the codes match.')
 }
-export function verifyHolder(proof: Proof, challenge: string, output: Coin) {
+export function verifyHolder(proof: Proof, challenge: string, output: Coin, purpose: 'profile' | 'redeem' = 'redeem') {
   check(
     proof.challenge === challenge && proof.outpoint === output.tx.id('hex') + '.' + output.index,
     'Rescan the current card'
@@ -176,7 +176,7 @@ export function verifyHolder(proof: Proof, challenge: string, output: Coin) {
   check(
     cardLock(script) === pkh &&
       pk.verify(
-        Utils.toArray('merchant tools redeem ' + proof.outpoint + ' ' + challenge, 'utf8'),
+        Utils.toArray('merchant tools ' + purpose + ' ' + proof.outpoint + ' ' + challenge, 'utf8'),
         Signature.fromDER(proof.signature)
       ),
     'Current holder proof required'

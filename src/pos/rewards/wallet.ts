@@ -1,4 +1,4 @@
-import { matchingReward, tiers } from './program'
+import { matchingReward, stampAward, tiers } from './program'
 import { blankProfile, validateProfile, type Profile } from './profile'
 import { createClaim, checkClaim, type Claim } from './claim'
 import { Hash, PrivateKey, Utils, type WalletInterface, Random, P2PKH } from '@bsv/sdk'
@@ -25,10 +25,15 @@ async function status(id: string) {
   )
   requireSeen(state)
 }
-async function resolveHolder(origin: string, proof: Proof, challenge: string) {
+async function resolveHolder(
+  origin: string,
+  proof: Proof,
+  challenge: string,
+  purpose: 'profile' | 'redeem' = 'redeem'
+) {
   const [id, vout] = proof.outpoint.split('.')
   const current = { tx: await load(id), index: Number(vout) }
-  verifyHolder(proof, challenge, current)
+  verifyHolder(proof, challenge, current, purpose)
   await trace(current, load, c => c.tx.id('hex') === origin && c.index === 1)
   await status(id)
   await unspent(current)
@@ -66,7 +71,7 @@ export function stampsDue(owner: string, user: string, device: string, store: St
     return 0
   const ledger: Ledger | null = JSON.parse(Storage.getItemSync(['mt', chain, owner, user].join('.')) || 'null')
   if (ledger?.seen.includes(sale.id)) return 0
-  return Math.floor((sale.total - sale.tip) / store.program.step)
+  return stampAward(store.program, sale)
 }
 export function rewards(owner: string, user: string, demo: boolean, wallet: WalletInterface, originator: string) {
   const k = ['mt', chain, owner, user].join('.')
@@ -179,7 +184,7 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
           expires <= Date.now() + 195000,
         'Ask the customer to approve profile access again.'
       )
-      await resolveHolder(entry.origin, proof, request.challenge)
+      await resolveHolder(entry.origin, proof, request.challenge, 'profile')
     }
     await authorise()
     const saved = db().profiles?.[id]
@@ -367,7 +372,7 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
     const tier = redeem && request ? matchingReward(s, request) : p
     const item = s.items.find(x => x.id === tier.reward && !x.archived)
     check(item, 'Choose a reward product first')
-    const points = relay ? relay.earned : sale ? Math.floor((sale.total - sale.tip) / p.step) : -tier.goal
+    const points = relay ? relay.earned : sale ? stampAward(p, sale) : -tier.goal
     if (relay)
       check(
         !sale &&
