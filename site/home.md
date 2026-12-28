@@ -28,6 +28,8 @@ The buyer approved. Your screen is still waiting. Keep the order on hold and rec
 - [Custom mobile POS](../docs/build-your-own.md) — fork the native app, adjust the theme and import your products.
 - [Accounting connector](../docs/proprietary.md) — map your order IDs, match fees and avoid duplicate revenue.
 
+[Compare with Shopify](../docs/shopify-benchmark.md) · [Measure readiness for a merchant pilot](../docs/release-criteria.md)
+
 ## Before going live
 
 This is a pilot starter for Bitcoin SV. Live payments need a separate merchant gateway and compatible wallets. Review [the limits](../docs/capabilities.md), [take a testnet payment](../docs/first-payment.md) and [plan recovery](../docs/pilot-operations.md) before accepting real funds.

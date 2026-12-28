@@ -12,6 +12,7 @@ const groups = {
     index: 'Overview',
     customisation: 'Make it your shop',
     capabilities: 'Is it a fit?',
+    'shopify-benchmark': 'Compare with Shopify',
     'getting-started': 'Local quick start',
     architecture: 'How it works',
     'recovery-lab': 'Recover a payment',

@@ -28,6 +28,8 @@
 
 [Watch the one-minute walkthrough](docs/images/merchant-tools.mp4) · [Captions](docs/images/merchant-tools.vtt) · [Phone and tablet screenshots](docs/merchant-guide.md#at-the-counter)
 
+[Compare with Shopify](docs/shopify-benchmark.md) · [Measure readiness for a merchant pilot](docs/release-criteria.md)
+
 ## Choose a starting point
 
 | Your goal | Start here | Who records the sale? |

@@ -2,6 +2,8 @@
 
 Use a separate gateway, database and build for each network. Start with the demo, then the automated tests on a disposable database, then an isolated testnet shop. Keep one cashier identity per till. The [test record](../TESTING.md) separates simulations from physical checks.
 
+Complete the [owner trials and operational release checks](release-criteria.md) before approving a live pilot.
+
 ## Upgrade a shop
 
 Deploy the store service before updating the tills. Owner setup uses the signed `mt.setup` method. With an older service the connection check fails. Keep the existing merchant identity, database and network. Shift notes, return records and archived flags use the existing JSON records. Upgrade all tills together so older clients cannot edit products without their archive status.
