@@ -1,7 +1,8 @@
+import { readShopFile } from './readShopFile'
 import React, { useState } from 'react'
 import { copy } from '../i18n/merchant'
 import { B, T } from './ui'
-import { check, type Settings } from './store'
+import { type Settings } from './store'
 import { readShopDraft, draftSettings, type ShopDraft } from './shopDraft'
 
 export function DraftPicker({ apply }: { apply: (settings: Settings) => void }) {
@@ -12,20 +13,15 @@ export function DraftPicker({ apply }: { apply: (settings: Settings) => void }) 
     wait(true)
     tell('')
     try {
-      const { getDocumentAsync } = await import('expo-document-picker')
-      const result = await getDocumentAsync({ copyToCacheDirectory: true })
-      if (result.canceled) return
-      const { File } = await import('expo-file-system')
-      const file = new File(result.assets[0].uri)
-      check(file.size <= 64000, copy('draftSize'))
-      const text = await file.text()
+      const text = await readShopFile()
+      if (text === undefined) return
       try {
         set(readShopDraft(text))
       } catch (e) {
         tell(e instanceof Error ? e.message : copy('draftError'))
       }
-    } catch {
-      tell(copy('draftError'))
+    } catch (e) {
+      tell(e instanceof Error && e.message === copy('draftSize') ? e.message : copy('draftError'))
     } finally {
       wait(false)
     }

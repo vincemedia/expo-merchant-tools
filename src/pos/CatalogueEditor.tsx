@@ -1,3 +1,4 @@
+import { readShopFile } from './readShopFile'
 import { readShopDraft, draftItems } from './shopDraft'
 import { ChoiceGroups } from './LineEditor'
 import { productPhoto } from './productPhoto'
@@ -89,13 +90,8 @@ export function ImportProducts({ t }: { t: Till }) {
         label={copy('posImportCSV')}
         on={() =>
           void t.run(async () => {
-            const { getDocumentAsync } = await import('expo-document-picker')
-            const f = await getDocumentAsync({ copyToCacheDirectory: true })
-            if (f.canceled) return
-            const { File } = await import('expo-file-system')
-            const file = new File(f.assets[0].uri)
-            check(file.size <= 64000, copy('draftSize'))
-            const text = await file.text()
+            const text = await readShopFile()
+            if (text === undefined) return
             set(
               text.trimStart().startsWith('{')
                 ? draftItems(readShopDraft(text), t.s.config, t.s.items, randomId)
@@ -114,7 +110,7 @@ export function ImportProducts({ t }: { t: Till }) {
           ))}
           <B
             disabled={t.busy}
-            label={'Add ' + items.length + ' products'}
+            label={'Add ' + items.length + (items.length === 1 ? ' product' : ' products')}
             on={() =>
               void t.run(async () => {
                 await t.submit({ type: 'import', items })
