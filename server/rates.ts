@@ -4,6 +4,7 @@ import { check } from '../src/pos/store'
 const woc = 'https://api.whatsonchain.com/v1/bsv/main/exchangerate'
 const simple = 'https://api.coingecko.com/api/v3/simple/price'
 
+class FeedUnavailable extends Error {}
 async function read(feed: string, currency: string) {
   const url = new URL(feed)
   check(url.protocol === 'https:' && !url.username && !url.password, 'Invalid rate service')
@@ -13,8 +14,10 @@ async function read(feed: string, currency: string) {
     url.searchParams.set('vs_currencies', currency.toLowerCase())
     url.searchParams.set('include_last_updated_at', 'true')
   }
-  const res = await fetch(url, { signal: AbortSignal.timeout(4500), redirect: 'error' })
-  check(res.ok, 'No live rate')
+  const res = await fetch(url, { signal: AbortSignal.timeout(4500), redirect: 'error' }).catch(() => {
+    throw new FeedUnavailable('No live rate')
+  })
+  if (!res.ok) throw new FeedUnavailable('No live rate')
   const data = await res.json()
   if (usd) check(currency === 'USD' && data?.currency === currency, 'Check rate currency')
   const row = usd ? data : data?.['bitcoin-cash-sv']
@@ -41,13 +44,7 @@ export async function prices(currency: string) {
   const [first, second] = await Promise.all([
     read(firstUrl, currency).catch(error => {
       // Only a provider outage can trigger fallback. Never bypass a configured pair.
-      if (
-        process.env.RATE_URL ||
-        backup ||
-        firstUrl !== woc ||
-        (error instanceof Error && /^(Check|Expired)/.test(error.message))
-      )
-        throw error
+      if (process.env.RATE_URL || backup || firstUrl !== woc || !(error instanceof FeedUnavailable)) throw error
       return read(simple, currency)
     }),
     backup ? read(backup, currency) : undefined

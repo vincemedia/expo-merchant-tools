@@ -62,6 +62,12 @@ An optional JSON array of provider records can match conversion proceeds and fee
 
 ## Wallet compatibility
 
+The public counter sign opens `/pay.html?network=mainnet` or `/pay.html?network=testnet` without an invoice. Publish only builds that completed an end-to-end payment by adding the wallet, version, network, route and date to [the tested list](../holder/walletGuide.ts) and rebuilding the service. Start with the [first receipt exercise](first-payment.md). Leave the list empty until there is evidence.
+
+The separate `GET /api/v1/wallets` route ranks live [BSV Radar wallet listings](https://bsvradar.com/apps?category=wallet) by average rating, breaking ties by review count and then name. The public search API is limited to ten matches, so [the adapter](../server/walletDirectory.ts) reads the directory page data and caches results for an hour. If the page format changes, the guide still links to the directory. Wallet discovery never receives an invoice or customer identifier. The guide links to [BuyBSV](https://www.buybsv.com/) for purchase options outside testnet. Buying and exchange services are external.
+
+Manual terminal payments can include a `registerReference` in payment events and reconciliation output. The original `externalOrderId` remains system-generated for terminal payments. Integrated checkout continues to use the identifier from the upstream register.
+
 | Customer environment | Supported route | Check before a pilot |
 | --- | --- | --- |
 | BRC-100 wallet browser | Open `/pay.html` to check connectivity and network, then open a payment link | Deferred signing, BRC-29 derivation, Atomic BEEF, noSend and abort support require a funded testnet rehearsal. |

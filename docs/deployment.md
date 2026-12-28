@@ -55,10 +55,10 @@ See [the environment template](../.env.example). Export server variables in the 
 | `SETTLEMENT_ORIGIN`, `SETTLEMENT_TOKEN` | Sync job | Optional provider adapter and read-only credential. |
 | `EXPO_PUBLIC_MERCHANT_GATEWAY_URL` | Mobile build | Optional default HTTPS gateway root for owner setup. Match the service setting. |
 | `BSV_BROADCASTER_URL` | Service only | Optional HTTPS root of the BSV Broadcaster tracking gateway payments. Omit the trailing `/tx`. Defaults to the public instance for the chosen network. |
-| `SECOND_RATE_URL` | Service only | Optional independent feed with the same format as RATE_URL. A second host is required and prices must agree within 2%. |
+| `SECOND_RATE_URL` | Service only | Optional independent feed. Each feed must return a fresh price in the shop currency. The hosts must differ and prices must agree within 2%. Configuring this disables fallback. Invalid, stale or future quotes stop checkout. |
 | `STORE_METRICS` | Service only | Set to 1 to log a request ID, HTTP status and processing time. |
 | `EAS_PROJECT_ID` | Mobile build | Project UUID for the linked Merchant Tools project. |
-| `RATE_URL` | Service only | Optional HTTPS CoinGecko simple-price compatible endpoint. Must return bitcoin-cash-sv, the lower-case currency price and last_updated_at in seconds. |
+| `RATE_URL` | Service only | Leave blank for automatic selection. USD uses [WhatsOnChain](https://api.whatsonchain.com/v1/bsv/main/exchangerate) with CoinGecko on transport or HTTP failure. Other currencies use CoinGecko directly. An explicit HTTPS simple-price feed must return bitcoin-cash-sv, the lower-case currency price and last_updated_at in seconds. The exact WhatsOnChain endpoint can also be pinned for USD. |
 | `PORT` | Self-host | HTTP port, default 3019. |
 | `EXPO_PUBLIC_STORE_URL` | Mobile build | Optional default store origin. Staff can enter this during setup. |
 | `EXPO_PUBLIC_BSV_BROADCASTER_URL` | Mobile build | Optional HTTPS BSV Broadcaster root for loyalty fees, submission and status. |

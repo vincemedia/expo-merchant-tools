@@ -62,12 +62,26 @@ curl -I https://store.example.com/api/store
 
 Expect HTTP 204 and `x-store-network: testnet`. This checks store readiness only. A 503 calls for checking migrations, the database connection and merchant identity. A browser GET returns 405 by design.
 
+## Owner setup QR
+
+After provisioning the two services, export these four values in the operator shell. Use the actual public merchant identity and choose a new output filename.
+
+```sh
+export BSV_NETWORK=testnet
+export EXPO_PUBLIC_STORE_URL=https://store.example.com
+export MERCHANT_GATEWAY_URL=https://gateway.example.com
+export MERCHANT_ID='<compressed public merchant identity>'
+npm run owner:code -- owner-setup.png
+```
+
+On the owner device, open **Set up my shop**, unlock the matching wallet and tap **Scan owner setup code**. Compare both HTTPS origins with the operator through a trusted channel before tapping **Check shop connection**. The QR contains only the two addresses, network and public owner identity. It is an unsigned setup hint. A copied QR cannot unlock the wallet or approve a cashier. The app checks the network and local identity before filling the form, then checks the gateway identity and shop. Use a separate cashier invitation for staff.
+
 ## 3. Pair an owner and prepare a buyer
 
-1. [Build a native testnet app](build-your-own.md#run-the-mobile-app). Choose **Set up my shop** on the owner device. Use the merchant administrator wallet, then enter both HTTPS origins. Check the name and identity before saving the shop. Choose EUR for the examples.
+1. [Build a native testnet app](build-your-own.md#run-the-mobile-app). Choose **Set up my shop** on the owner device. Use the merchant administrator wallet, then scan the setup QR or enter both HTTPS origins. Check the name and identity before saving the shop. Choose EUR for the examples.
 2. Open a shift. Choose **Enable BSV on this owner till**, then **More → Go-live checks**. Resolve network, approval or quote errors before collecting. [Pair another cashier](merchant-guide.md#3-pair-a-cashier) only after this works.
 3. In a separate buyer wallet, select **testnet**. Request test coins from the [BSV faucet](https://bsvfaucet.com/) or another test wallet. Wait until the wallet shows spendable funds. Check the quoted satoshis plus network fee against the balance. A testnet rate can still be based on a real fiat price.
-4. Open `/pay.html` at the store origin inside a compatible wallet browser and choose **Check wallet**. Confirm testnet. Connectivity alone cannot prove that the wallet supports the full payment flow.
+4. Open **Help customers pay with BSV** in Settings and scan its public guide QR, or visit `/pay.html?network=testnet` at the store origin inside a compatible wallet browser and choose **Check wallet**. Confirm testnet. Connectivity alone cannot prove that the wallet supports the full payment flow.
 
 ## 4. Collect and verify one payment
 

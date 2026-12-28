@@ -37,6 +37,16 @@ Approve BSV in your own wallet, take a receipt and earn points towards a free it
 > [!IMPORTANT]
 > **Pilot build.** You can try the entire sample sale without a wallet, server or money. Live BSV checkout needs a shared store and [a receiving gateway](first-payment.md). A cash-only shop can run without the gateway. The [QA record](../TESTING.md) separates simulator and protocol tests from the [physical-device checks still needed](../README.md#before-taking-real-payments). Refunds and withdrawals are requests only. Staff payouts are deferred.
 
+## Take BSV alongside an existing register
+
+1. Ask your operator for the [owner setup QR](first-payment.md#owner-setup-qr). Choose **Payment terminal** to keep products, taxes and sales on your existing register.
+2. Run **Go-live checks**. If a check fails, follow its instructions and retry. **Share diagnostics** shares check results, network and time without shop addresses, keys or receipts. A successful connection still needs a [real test payment](first-payment.md#4-collect-and-verify-one-payment).
+3. In **Settings → Help customers pay with BSV**, print the counter sign or share the public link. A customer can check their wallet network without signing. The guide links to [BSV Radar](https://bsvradar.com/apps?category=wallet) and, for mainnet, [BuyBSV](https://www.buybsv.com/). Only print the public guide. Keep each customer’s payment QR private.
+4. Enter the final amount and optionally the register receipt number. The customer scans the payment QR and approves once. Wait for the till to confirm payment. If approval already happened, [recover the original payment](#when-a-payment-stops-halfway).
+5. Search receipts by register number. **More → BSV sales** shows today’s receipts, the owner wallet’s spendable balance on this device, the rate at refresh and the difference from recorded payments. Expand **Check latest BSV receipt** for network status. Download the BSV CSV to match location, register number and transaction ID. Register references can repeat across days or locations. Use the payment ID to deduplicate.
+
+The owner wallet must match the gateway identity. Its local storage can lag the gateway. Confirm a discrepancy against the receiving wallet statement before acting. The comparison includes external register receipts and subtracts recorded standalone disposals. It does not import unrelated activity or external conversions. Only standalone sales enter the built-in accounting journal. No funds move when you check a balance.
+
 ## Try the café
 
 **Open demo café** takes you straight to the counter at Caffeine Corner. The first shift opens automatically with an empty drawer, tax-inclusive euro prices and 12 products. All photos ship with the app. You can practise offline without creating an account.

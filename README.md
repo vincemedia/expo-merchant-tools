@@ -115,6 +115,8 @@ Run `npm run sandbox` for automated recovery tests. Run `npm run dev:commerce --
 
 [Build the native development app](docs/build-your-own.md#run-the-mobile-app) and choose **Open demo café**. Practise a shift with no server. When ready, choose **Set up my shop** to start with an empty catalogue. [Merchant guide](docs/merchant-guide.md)
 
+Already have a register? [Take BSV alongside it](docs/merchant-guide.md#take-bsv-alongside-an-existing-register). Scan the [owner setup QR](docs/first-payment.md#owner-setup-qr), choose **Payment terminal**, print a wallet guide and match payments by register receipt number. [Automatic quotes](docs/deployment.md) use WhatsOnChain for USD and CoinGecko for other shop currencies.
+
 ### Connect an accounting system
 
 [Match payments and settlement records](docs/integrations.md#reconcile-a-business-day) when another system owns the order. For standalone sales, [export a balanced journal](docs/accounting.md) and adapt tax rules to your market.
