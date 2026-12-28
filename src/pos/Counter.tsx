@@ -21,6 +21,7 @@ import {
   Grid2X2,
   Grid3X3,
   ScanBarcode,
+  SwitchCamera,
   Minus,
   Plus,
   Trash2,
@@ -47,14 +48,17 @@ export function Scan({
   close,
   progress,
   review,
+  manual,
   continuous = false
 }: {
   on: (v: string) => void
   close: () => void
   progress?: string
   review?: React.ReactNode
+  manual?: () => void
   continuous?: boolean
 }) {
+  const [front, flip] = useState(false)
   const [failed, setFailed] = useState(false)
   const [p, ask] = useCameraPermissions(),
     lock = React.useRef(false)
@@ -81,6 +85,7 @@ export function Scan({
           <>
             <View style={{ overflow: 'hidden', borderRadius: 18 }}>
               <CameraView
+                facing={front ? 'front' : 'back'}
                 style={{ height: 300 }}
                 onMountError={() => setFailed(true)}
                 barcodeScannerSettings={{ barcodeTypes: ['qr', 'ean13', 'ean8', 'upc_a', 'code128', 'code39'] }}
@@ -95,11 +100,13 @@ export function Scan({
                 style={{ position: 'absolute', inset: 30, borderWidth: 2, borderColor: '#ffaf00', borderRadius: 18 }}
               />
             </View>
+            <B soft icon={SwitchCamera} label={copy('flipCamera')} on={() => flip(!front)} />
             <T center muted size={14}>
               {copy('scanHint')}
             </T>
           </>
         ))}
+      {manual && <B label={copy('enterCode')} on={manual} />}
     </Sheet>
   )
 }

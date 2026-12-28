@@ -1,3 +1,4 @@
+import { voucherID } from '../src/pos/rewards/program'
 import { mergeStore } from '../src/pos/sync'
 import { encodeSession, mintSession } from '@bsv/expo-wallet-toolbox/core/localpay/session'
 import { test } from 'node:test'
@@ -303,6 +304,23 @@ test(
           global.fetch = original
         }
       )
+      await t.test('simultaneous voucher scans at two tills produce one sale and one stock change', async () => {
+        const code = randomId().slice(0, 20),
+          digest = voucherID(code)
+        const issue: Action = { type: 'issueVoucher', reward: 'p2', digest, days: 2 }
+        await assert.rejects(call(issue, other), /Owner/)
+        const before = await call(issue)
+        const stock = (s: Store) => s.items.find(i => i.id === 'p2')!.stock
+        const action: Action = { type: 'useVoucher', code }
+        const results = await Promise.allSettled([call(action, w, 'voucherA'), call(action, other, 'voucherB')])
+        assert.equal(results.filter(r => r.status === 'fulfilled').length, 1)
+        const after = await call()
+        assert.equal(after.sales.length, before.sales.length + 1)
+        assert.equal(stock(after), stock(before) - 1)
+        assert.equal(after.vouchers![0].sale, after.sales[0].id)
+        assert.equal(after.sales[0].total, 0)
+        assert.ok(!JSON.stringify(after).includes(code))
+      })
       await t.test('a revoked till cannot read new data, poll a known revision or submit another sale', async () => {
         const before = await call(undefined, other)
         const revoked = await call({ type: 'staff', key, name: 'Ella', active: false })

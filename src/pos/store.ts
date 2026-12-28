@@ -400,7 +400,22 @@ export const fresh = (config = defaults, demo = false): Store => ({
   tabs: [],
   audit: [],
   requests: [],
-  program: { type: 'program', title: 'Roast Rewards', reward: 'p0', step: 500, goal: 10, color: 'Blue' }
+  program: {
+    type: 'program',
+    title: 'Roast Rewards',
+    reward: 'p0',
+    step: 500,
+    goal: 10,
+    color: 'Blue',
+    ...(demo
+      ? {
+          extras: [
+            { reward: 'p8', goal: 15 },
+            { reward: 'p11', goal: 25 }
+          ]
+        }
+      : {})
+  }
 })
 export function requestedAmount(s: Store, sale: string) {
   return (
@@ -615,7 +630,7 @@ export function apply(
         s.vouchers?.some(v => v.reward === a.item.id && voucherStatus(v, now) === 'Available')
       if (promised) {
         rewardChoices(a.item)
-        check(!a.item.serialRequired, 'Choose a different loyalty reward before requiring serials.')
+        // A safety change in Stock takes precedence. Redemption checks serial tracking again.
         check(
           !tiers(s.program).some(
             t => t.reward !== a.item.id && s.items.some(i => i.id === t.reward && i.name === a.item.name)

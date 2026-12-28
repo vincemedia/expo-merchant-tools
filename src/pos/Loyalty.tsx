@@ -22,7 +22,11 @@ export function Loyalty({ t }: { t: Till }) {
     [p, P] = useState(s.program),
     [step, S] = useState(String(p.step / 100)),
     [goal, G] = useState(String(p.goal))
-  const available = s.items.filter(i => !i.archived)
+  const rows = () => (s.program.extras ?? []).map(x => ({ ...x, goal: String(x.goal) }))
+  const [extras, setExtras] = useState(rows)
+  const available = s.items.filter(i => !i.archived && !i.serialRequired)
+  const ids = [p.reward, ...extras.map(x => x.reward)]
+  const spare = available.find(i => !ids.includes(i.id))
   const names = available.map(i =>
       available.some(other => other.id !== i.id && other.name === i.name) ? i.name + ' · ' + i.id.slice(-5) : i.name
     ),
@@ -32,19 +36,22 @@ export function Loyalty({ t }: { t: Till }) {
     p.title.trim() &&
     /^\d+$/.test(goal) &&
     Number(goal) >= 2 &&
-    Number(goal) <= 30 &&
+    Number(goal) <= 99999 &&
+    new Set(ids).size === ids.length &&
+    extras.every(x => available.some(i => i.id === x.reward) && /^\d{1,5}$/.test(x.goal) && Number(x.goal) >= 2) &&
     /^\d{1,7}([.,]\d{1,2})?$/.test(step) &&
     Number(step.replace(',', '.')) > 0
   function reset() {
     edit(false)
     P(s.program)
+    setExtras(rows())
     S(String(s.program.step / 100))
     G(String(s.program.goal))
     t.fail('')
   }
   const configured = available.some(item => item.id === s.program.reward)
   return (
-    <Page>
+    <Page style={{ maxWidth: 1040 }}>
       <Cards
         t={t}
         color={colors[s.program.color]}
@@ -81,8 +88,8 @@ export function Loyalty({ t }: { t: Till }) {
                 <Gift color="#fff" size={30} />
               </Row>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 9 }}>
-                {Array.from({ length: current.goal }, (_, i) => {
-                  const stamped = i < earned
+                {Array.from({ length: Math.min(30, current.goal) }, (_, i) => {
+                  const stamped = i < Math.floor((earned * Math.min(30, current.goal)) / current.goal)
                   const Icon = stamped ? Check : Coffee
                   return (
                     <Animated.View
@@ -129,7 +136,17 @@ export function Loyalty({ t }: { t: Till }) {
           )
         }}
       />
-      {configured && t.owner && <B soft icon={Pencil} label={copy('design')} on={() => edit(true)} />}
+      {configured && t.owner && (
+        <B
+          soft
+          icon={Pencil}
+          label={copy('design')}
+          on={() => {
+            reset()
+            edit(true)
+          }}
+        />
+      )}
       {t.owner && editing && (
         <Sheet title={copy('design')} close={reset}>
           <Box style={{ backgroundColor: colors[p.color] }}>
@@ -155,13 +172,51 @@ export function Loyalty({ t }: { t: Till }) {
             set={v => P({ ...p, reward: available[names.indexOf(v)].id })}
           />
           <Field label={copy('posSpendPerStamp')} numeric value={step} set={S} />
-          <Field label={copy('posStampsPerReward230')} numeric value={goal} set={G} />
+          <Field label={copy('rewardCost')} numeric value={goal} set={G} />
+          <T muted>{copy('tierHint')}</T>
+          {extras.map((row, index) => {
+            const patch = (v: Partial<typeof row>) =>
+              setExtras(extras.map((x, j) => (j === index ? { ...row, ...v } : x)))
+            return (
+              <Box key={index}>
+                <Pick
+                  label={'Reward ' + (index + 2)}
+                  values={names}
+                  value={names[available.findIndex(i => i.id === row.reward)] || 'Choose an item'}
+                  disabled={names.filter((_, j) => ids.includes(available[j].id) && available[j].id !== row.reward)}
+                  set={v => patch({ reward: available[names.indexOf(v)].id })}
+                />
+                <Field label={copy('rewardCost')} numeric value={row.goal} set={v => patch({ goal: v })} />
+                <B quiet alert label={copy('lessRewards')} on={() => setExtras(extras.filter((_, j) => j !== index))} />
+              </Box>
+            )
+          })}
+          {spare && extras.length < 19 && (
+            <B
+              soft
+              label={copy('moreRewards')}
+              on={() =>
+                setExtras([
+                  ...extras,
+                  { reward: spare.id, goal: String(Math.min(99999, Number(goal || 10) * (2 + extras.length))) }
+                ])
+              }
+            />
+          )}
           <B
             label={copy('posSaveProgramme')}
             disabled={!ready || t.busy}
             on={() =>
               void t.run(async () => {
-                await t.submit({ ...p, step: parseAmount(step), goal: Number(goal) })
+                const next = await t.submit({
+                  ...p,
+                  step: parseAmount(step),
+                  goal: Number(goal),
+                  extras: extras.map(x => ({ ...x, goal: Number(x.goal) }))
+                })
+                P(next.program)
+                G(String(next.program.goal))
+                setExtras((next.program.extras || []).map(x => ({ ...x, goal: String(x.goal) })))
                 edit(false)
               })
             }
