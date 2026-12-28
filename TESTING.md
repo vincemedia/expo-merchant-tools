@@ -167,6 +167,8 @@ The full run creates independent owner, cashier and buyer identities. It signs a
 
 ### Loyalty cards and transfers
 
+With a fresh demo at the welcome screen, run [the loyalty counter test](qa/loyalty-member.yaml) using `maestro --device <simulator-id> test qa/loyalty-member.yaml`. The iPad flow opens all five card sections, redeems a croissant for 15 stamps and issues a single-use product voucher. Use an isolated simulator. Running it again requires a fresh demo because the sample card keeps its balance.
+
 Run `npx jest --runInBand merchantLoyaltyLifecycle` for two independent wallet journeys. To exercise Desktop's own Collectibles import, identity transfer, signing and delivery modules, point `BSV_DESKTOP` at a trusted checkout with those modules and its dependencies installed.
 
 ```sh

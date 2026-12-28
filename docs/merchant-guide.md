@@ -356,6 +356,35 @@ Use the **Merchant Tools mobile app** for this exercise. You can [see a sample s
 
 Practice cards stay on this device. The demo skips the customer wallet, QR exchange and on-chain update. To try those steps, use [a testnet shop and two devices](#test-with-a-wallet-and-a-till).
 
+### Explore the loyalty counter
+
+[See the tablet layout](images/loyalty-counter.png)
+
+Choose **Open demo café → More → Loyalty → Try a sample loyalty card**. The sample starts with 15 stamps in a fresh café. Choose **Give free Croissant** to spend all 15, or **Give free Cappuccino** to spend 10 and keep five. Open **History** to check the balance. **Done** closes that customer’s card. The sample keeps its balance between visits. Use fictional information in practice.
+
+- **Earn** opens Sales. Select a paid receipt from this till and open **Loyalty card**. The receipt determines the award. A cashier cannot type an arbitrary credit.
+- **Redeem** opens the scanner. Show the customer the options, stock and cost. The customer picks one item and confirms it in their wallet. Only serve it when the till confirms the free receipt.
+- **Voucher** accepts a product code. Scan the voucher, switch cameras or tap **Enter code manually**. In the card view, **Vouchers** shows vouchers linked to that card.
+- **History** shows each recorded change with the resulting balance. The issuing till records times locally. Another till can reconstruct stamp changes from the public card, without private shop details or original timestamps.
+
+### Set up more rewards
+
+In **Edit programme**, add a free product and choose **Add another reward**. Set a whole stamp cost for each of up to 20 distinct products. Saving puts the lowest cost first. Set **Qualifying spend** to 5 and **Stamps per full amount** to 2 for double stamps per complete €5. A €12 receipt before tips earns four. Restore the rate to 1 after the promotion. The current rate applies when adding stamps, including to older unstamped receipts. Keep stock available, enable a no-cost option in required groups and avoid products that need a serial number. Removing a reward changes what future claims can buy. It leaves balances intact. The wallet’s list updates with the next on-chain stamp or redemption. The till checks current terms and stock.
+
+### Give someone a voucher
+
+As owner, choose **Voucher → Issue a product voucher** for a general code. For a specific card, open the card first and choose **Vouchers → Issue a product voucher**. Pick a product and a lifetime of 1–365 days. Show the QR or share the code privately before closing it. The shop only saves its fingerprint. If you lose the code, cancel the unused voucher and issue a replacement.
+
+The code entitles its bearer to one product. A linked voucher also requires the matching card reference at the till. Keep the code secret. The reference alone is public and the voucher does not use a wallet signature. Check the preview and tap **Redeem voucher** once. If a connection drops, sync and check the voucher status and receipt in Sales before handing anything over. There is no cash value, prepaid balance or BSV payout.
+
+### Profile and newsletter
+
+Ask the customer before collecting details. On the issuing till, choose **Profile** or **Newsletter** and **Open private profile**. The customer taps **Scan profile QR** in the wallet, compares the six characters and approves profile access. Scan their confirmation. Each visit closes after three minutes at most. Changing tabs closes the form. Tap **Done** before serving the next customer.
+
+The name, birth date, address, phone and email are optional. Email is required for newsletter opt-in. The customer can turn email offers off and save their preference. To replace a saved email, remove the profile and start again. Deleting the profile leaves the card balance unchanged. The preference is recorded locally. There is no automatic email delivery.
+
+A live profile is encrypted for the issuing operator and stored on the issuing device. The device backup includes that encrypted record. The demo uses local practice data. Delete the profile before giving away the card if the previous holder wants it removed. A new holder starts without the previous holder’s contact details or consent. Public stamp changes and reward names remain visible. Card statistics cover activity recorded by this version of the till.
+
 ### Test with a wallet and a till
 
 Use a phone or tablet for the till and a second device for the customer wallet. The publicly hosted [example card page](https://expo-merchant-tools.vercel.app/card.html) is a wallet interface. It cannot issue a card on its own or connect to a practice sale.
@@ -370,7 +399,7 @@ Use a phone or tablet for the till and a second device for the customer wallet. 
 
 The café gives one stamp for every complete €5 on a paid receipt. Discounts reduce the qualifying spend, tax counts and tips do not. €10.80 earns two stamps. The extra €0.80 does not carry over.
 
-For a new shop, add a product in **Stock** first. In **More → Loyalty → Edit programme**, choose a name, colour, spend threshold, stamp goal (2–30) and free product. Tap **Save programme**. Keep the reward in stock.
+For a new shop, add a product in **Stock** first. In **More → Loyalty → Edit programme**, choose a name, colour, spend threshold, stamp goal (2–99,999) and free product. Tap **Save programme**. Keep the reward in stock.
 
 Stamps earn a product and have no cash redemption value. A customer can collect stamps without signing each update. Redeeming a reward requires proof that the customer still holds the card.
 

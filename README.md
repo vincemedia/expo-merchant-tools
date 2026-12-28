@@ -126,7 +126,8 @@ Run `npm run sandbox` for automated recovery tests. Run `npm run dev:commerce --
 ## Extend the starter
 
 - [Customise branding, products, staff workflows and customer displays](docs/build-your-own.md#customise-the-app).
-- [Issue transferable 1Sat loyalty cards](docs/merchant-guide.md#loyalty) and [scan product passports](docs/design/passports-and-pos.md).
+- [Try the loyalty counter](docs/merchant-guide.md#explore-the-loyalty-counter) with transferable 1Sat cards, a choice of rewards, one-use product vouchers, private profiles and newsletter preferences.
+- [Understand loyalty data and wallet approval](docs/wallet.md#loyalty-data-and-integration-boundaries) or [scan product passports](docs/design/passports-and-pos.md).
 - [Explore the architecture and payment lifecycle](docs/architecture.md) or [reuse a source package](docs/getting-started.md#reuse-one-part-of-the-starter).
 
 ## Run the shared service locally
