@@ -165,7 +165,7 @@ export default function Merchant() {
   const waiting = s.sales.filter(x => !x.paid && x.tender === 'BSV').length
   const pay = !!t.job || !!t.ticket || ['Payment', 'Checkout', 'Receipt'].includes(page)
   const heading = (
-    <View style={{ flex: 1 }}>
+    <View key={fontScale} style={{ flex: 1 }}>
       <T heading size={page === 'Counter' ? 20 : 24} bold lines={!short && (width < 380 || fontScale > 1.15) ? 2 : 1}>
         {page === 'Counter' ? s.config.name : (title[page] ?? page)}
       </T>

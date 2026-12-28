@@ -46,6 +46,8 @@ export function Member({
   const c = useColors()
   const { width, fontScale } = useWindowDimensions()
   const wide = width >= 760 && fontScale <= 1.2
+  // Match the text scale cap in T. Let longer amounts grow into a pill.
+  const diameter = Math.ceil(56 * Math.max(1, Math.min(fontScale, 1.5)))
   const before = activity[0] && activity[0].balance - activity[0].delta
   const earned = activity.filter(a => a.delta > 0)
   const stats = [
@@ -105,7 +107,7 @@ export function Member({
             .filter(k => !!serial || k === 'memberRewards' || k === 'memberVouchers')
             .map(k => (
               <B
-                key={k}
+                key={k + fontScale}
                 icon={tabs[k]}
                 selected={k === tab}
                 soft={k !== tab}
@@ -149,7 +151,7 @@ export function Member({
                         ? 'Sync this till'
                         : 'Ready to claim'
               return (
-                <Box key={item.id}>
+                <Box key={item.id + fontScale}>
                   <Row>
                     {photo ? (
                       <Image source={photo} style={{ width: 52, height: 52, borderRadius: 14 }} />
@@ -166,9 +168,8 @@ export function Member({
                       accessible
                       accessibilityLabel={pointCount(tier.goal)}
                       style={{
-                        minWidth: 56,
-                        minHeight: 56,
-                        alignItems: 'center',
+                        minWidth: diameter,
+                        minHeight: diameter,
                         justifyContent: 'center',
                         borderRadius: 99,
                         borderWidth: 2,
