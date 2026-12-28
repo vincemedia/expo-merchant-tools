@@ -1,5 +1,7 @@
 # Merchant guide
 
+[Try your own shop](customisation.md) with a sample catalogue or an AI request. Check a practice receipt and bring your products into the app.
+
 [Build the app](../README.md#run-the-mobile-app) · [Try the café](#try-the-café) · [Set up a shop](#set-up-a-shop) · [Staff guide](#staff-guide) · [Loyalty](#loyalty) · [Questions](#questions-people-ask)
 
 ## What is Merchant Tools?
@@ -151,7 +153,7 @@ In **More → Stock**, open a product and expand **Photo, extras and product det
 
 To take a product off the counter, open **Stock**, choose the product, tap **Archive product** and **Save product**. Resolve held orders and pending payments for that item first. If it’s the loyalty reward, choose another reward. The shop keeps the barcode, inventory and receipt history. To bring it back, choose **Archived products → Restore product** and save.
 
-**Import CSV** previews up to 100 new products per file. Use a UTF-8 file up to 64 KB with these columns. Use the shop currency and whole stock counts.
+**Import CSV or shop draft** previews up to 100 new products per file. Use a UTF-8 file up to 64 KB with these columns. Use the shop currency and whole stock counts.
 
 ```csv
 name,category,price,stock,barcode

@@ -37,3 +37,5 @@ for (const [name, url] of links) {
 assert.equal(broken, 0)
 console.log('Verified search, dismissal and', links.length, 'internal links and assets')
 await import('./test-demos.mjs')
+await import('./test-customise.mjs')
+await import('./test-pilot.mjs')

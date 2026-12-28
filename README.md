@@ -12,6 +12,8 @@
 
 </div>
 
+**Run a shop?** [Build your own practice till](https://merchant-tools-docs.vercel.app/customise.html) without writing code. Describe your products to AI or choose a sample, check a practice receipt and [bring your draft into the app](docs/customisation.md). No account or wallet needed for practice.
+
 **Why** — A customer pays €10.80 just as the connection drops. Can the cashier hand over the order? Merchant Tools lets you check the original payment and recover its receipt before anyone tries to pay again.
 
 **What** — An open-source payments API, hosted checkout and mobile point of sale (POS) for iOS and Android phones and tablets. Fork the app or connect your existing software.

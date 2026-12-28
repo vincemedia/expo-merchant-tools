@@ -1,5 +1,7 @@
 # Build your own mobile POS
 
+[Try your own shop](customisation.md) with a sample catalogue or an AI request. Check a practice receipt and bring your products into the app.
+
 ## Choose a till mode
 
 | Mode | What staff do | Who owns the sale |
@@ -68,7 +70,7 @@ For a second screen, register `connectCustomerDisplay(render)` from your display
 
 ### Import the catalogue
 
-For a first trial, export products from the existing POS as UTF-8 CSV and choose **More → Stock → Import CSV**. Keep the header and column order shown below. Prices are decimal amounts in the shop currency. Stock is a whole number. Keep barcodes as text to preserve leading zeroes.
+For a first trial, export products from the existing POS as UTF-8 CSV and choose **More → Stock → Import CSV or shop draft**. Keep the header and column order shown below. Prices are decimal amounts in the shop currency. Stock is a whole number. Keep barcodes as text to preserve leading zeroes.
 
 ```csv
 name,category,price,stock,barcode

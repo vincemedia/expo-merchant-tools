@@ -10,6 +10,7 @@ const live = 'https://merchant-tools-docs.vercel.app'
 const groups = {
   'Get started': {
     index: 'Overview',
+    customisation: 'Make it your shop',
     capabilities: 'Is it a fit?',
     'getting-started': 'Local quick start',
     architecture: 'How it works',
@@ -34,6 +35,7 @@ const groups = {
   Operate: {
     deployment: 'Deployment',
     verification: 'Testing',
+    'release-criteria': 'Release criteria',
     'pilot-operations': 'Pilot checklist',
     'security-review': 'Security review',
     testing: 'QA record',

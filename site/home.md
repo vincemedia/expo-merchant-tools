@@ -2,7 +2,9 @@
 
 Add a payment option to your shop or register. Keep the catalogue, stock and financial records where they are. Or build your own mobile till with the open-source starter.
 
-<div class="hero"><img src="../docs/images/merchant-tools.jpg" alt="Merchant Tools café checkout on a mobile device"><div><strong>Try a €10.80 order</strong><p>No installation, wallet or funds. The four demos use independent sample data.</p><a class="start" href="/checkout.html">Try checkout →</a></div></div>
+<div class="hero"><img src="../docs/images/merchant-tools.jpg" alt="Merchant Tools café checkout on a mobile device"><div><strong>Try your products at the till</strong><p>Start with a sample or describe your shop to AI. Try a practice sale without a wallet or installation.</p><a class="start" href="/customise.html">Build my shop →</a></div></div>
+
+[Step-by-step guide](../docs/customisation.md) · [Try a €10.80 online checkout](https://merchant-tools-docs.vercel.app/checkout.html)
 
 ## Explore the demos
 
