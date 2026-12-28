@@ -1,0 +1,55 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { prices } from '../server/rates'
+import { rankedWallets } from '../server/walletDirectory'
+
+test('automatic quotes preserve currency, freshness and the actual source', async t => {
+  const env = { ...process.env }
+  try {
+    delete process.env.RATE_URL
+    delete process.env.SECOND_RATE_URL
+    const time = Math.floor(Date.now() / 1000)
+    let result = { rate: 16.819, currency: 'USD', time }
+    let outage = false
+    t.mock.method(globalThis, 'fetch', async (url: URL) =>
+      url.hostname === 'api.whatsonchain.com'
+        ? outage
+          ? new Response('', { status: 429 })
+          : Response.json(result)
+        : Response.json({ 'bitcoin-cash-sv': { eur: 14, usd: 17, last_updated_at: time } })
+    )
+    assert.equal((await prices('USD')).rate, 1682)
+    assert.equal((await prices('EUR')).rate, 1400)
+    result.currency = 'GBP'
+    await assert.rejects(prices('USD'), /currency/)
+    result = { ...result, currency: 'USD', time: time - 121 }
+    await assert.rejects(prices('USD'), /Expired/)
+    outage = true
+    assert.match((await prices('USD')).source, /coingecko/)
+    process.env.SECOND_RATE_URL = 'https://rates.example'
+    await assert.rejects(prices('USD'), /live rate/)
+  } finally {
+    process.env = env
+  }
+})
+test('wallet directory ranks live wallets only, sorts ties, deduplicates and fails closed on page changes', () => {
+  const listing = { name: 'A', slug: 'a', category: 'wallet', status: 'live', ratingAvg: 5, ratingCount: 2 }
+  const tree = {
+    initialApps: [
+      listing,
+      listing,
+      { ...listing, slug: 'b', ratingCount: 10 },
+      { ...listing, slug: 'c', ratingAvg: 4 },
+      { ...listing, slug: 'd', ratingAvg: 3 },
+      { ...listing, slug: 'e', category: 'exchange' },
+      { ...listing, slug: '../x' },
+      { ...listing, slug: 'f', ratingCount: 0 }
+    ]
+  }
+  const html = '<script>self.__next_f.push(' + JSON.stringify([1, '1e:' + JSON.stringify(tree)]) + ')</script>'
+  assert.deepEqual(
+    rankedWallets(html).map(x => x.slug),
+    ['b', 'a', 'c']
+  )
+  assert.deepEqual(rankedWallets('unavailable'), [])
+})

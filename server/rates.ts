@@ -1,24 +1,57 @@
 import { randomUUID } from 'node:crypto'
 import { check } from '../src/pos/store'
+
+const woc = 'https://api.whatsonchain.com/v1/bsv/main/exchangerate'
+const simple = 'https://api.coingecko.com/api/v3/simple/price'
+
 async function read(feed: string, currency: string) {
   const url = new URL(feed)
   check(url.protocol === 'https:' && !url.username && !url.password, 'Invalid rate service')
-  url.searchParams.set('ids', 'bitcoin-cash-sv')
-  url.searchParams.set('vs_currencies', currency.toLowerCase())
-  url.searchParams.set('include_last_updated_at', 'true')
+  const usd = url.href === woc
+  if (!usd) {
+    url.searchParams.set('ids', 'bitcoin-cash-sv')
+    url.searchParams.set('vs_currencies', currency.toLowerCase())
+    url.searchParams.set('include_last_updated_at', 'true')
+  }
   const res = await fetch(url, { signal: AbortSignal.timeout(4500), redirect: 'error' })
   check(res.ok, 'No live rate')
-  const r = (await res.json())['bitcoin-cash-sv'],
-    rate = Math.round(r[currency.toLowerCase()] * 100),
-    expires = r.last_updated_at * 1000 + 120000,
+  const data = await res.json()
+  if (usd) check(currency === 'USD' && data?.currency === currency, 'Check rate currency')
+  const row = usd ? data : data?.['bitcoin-cash-sv']
+  const price = usd ? row.rate : row?.[currency.toLowerCase()]
+  const timestamp = usd ? row.time : row?.last_updated_at
+  const rate = Math.round(price * 100),
+    expires = timestamp * 1000 + 120000,
     now = Date.now()
-  check(Number.isSafeInteger(rate) && rate > 0 && expires > now && expires <= now + 120000, 'Expired or invalid rate')
+  check(
+    typeof price === 'number' &&
+      Number.isSafeInteger(timestamp) &&
+      Number.isSafeInteger(rate) &&
+      rate > 0 &&
+      expires > now &&
+      expires <= now + 120000,
+    'Expired or invalid rate'
+  )
   return { rate, expires, host: url.hostname }
 }
+
 export async function prices(currency: string) {
-  const urls = [process.env.RATE_URL || 'https://api.coingecko.com/api/v3/simple/price']
-  if (process.env.SECOND_RATE_URL) urls.push(process.env.SECOND_RATE_URL)
-  const [first, second] = await Promise.all(urls.map(url => read(url, currency)))
+  const firstUrl = process.env.RATE_URL || (currency === 'USD' ? woc : simple)
+  const backup = process.env.SECOND_RATE_URL
+  const [first, second] = await Promise.all([
+    read(firstUrl, currency).catch(error => {
+      // Only a provider outage can trigger fallback. Never bypass a configured pair.
+      if (
+        process.env.RATE_URL ||
+        backup ||
+        firstUrl !== woc ||
+        (error instanceof Error && /^(Check|Expired)/.test(error.message))
+      )
+        throw error
+      return read(simple, currency)
+    }),
+    backup ? read(backup, currency) : undefined
+  ])
   if (second)
     check(
       second.host !== first.host && Math.abs(second.rate - first.rate) * 100 <= 2 * Math.min(first.rate, second.rate),
