@@ -105,24 +105,24 @@ test('the receive QR keeps the full bitmap while the page controls its display s
   assert.equal(document.querySelector('.receive-qr'), null)
 })
 
-test('collecting stamps never asks for approval and hides redemption until the goal', async t => {
+test('collecting points never asks for approval and hides redemption until the goal', async t => {
   const p = page(t)
   p.state.points = 9
   assert.equal(document.querySelector('textarea'), null)
   await p.click('Connect wallet')
   await p.click('Tea shopRewards')
-  assert.match(p.text(), /1 stamp to go/)
+  assert.match(p.text(), /1 point to go/)
   assert.doesNotMatch(p.text(), /Claim a reward/)
   assert.match(p.qr()!, /^mt-card:test:/)
   p.state.points = 12
-  await p.click('Refresh stamps')
+  await p.click('Refresh points')
   await p.click('Claim a reward')
   assert.equal(p.qr(), undefined)
   p.found(link)
   await flush()
   assert.equal(p.stops, 1)
   assert.equal(p.signs, 0)
-  assert.match(p.text(), /Use 10 stamps/)
+  assert.match(p.text(), /Use 10 points/)
 })
 test('deep link reviews the right card and cost before a single explicit signature, then waits for the cashier', async t => {
   const p = page(t, link)
@@ -135,18 +135,18 @@ test('deep link reviews the right card and cost before a single explicit signatu
   await p.click('Connect wallet')
   assert.equal(p.signs, 0)
   assert.equal(p.reads, 1)
-  assert.match(p.text(), /2 stamps left/)
-  await p.click('Use 10 stamps')
+  assert.match(p.text(), /2 points left/)
+  await p.click('Use 10 points')
   assert.equal(p.signs, 1)
   assert.equal(p.qr(), 'confirmation')
   assert.match(p.text(), /Wait for the cashier/)
-  await p.click('Check updated stamps')
+  await p.click('Check updated points')
   assert.equal(p.qr(), 'confirmation')
   p.state.txid = '3'.repeat(64)
   p.state.points = 2
-  await p.click('Check updated stamps')
+  await p.click('Check updated points')
   assert.equal(p.qr(), undefined)
-  assert.match(p.text(), /2 \/ 10 stamps/)
+  assert.match(p.text(), /2 \/ 10 points/)
   assert.equal(p.signs, 1)
 })
 test('a late approval cannot reopen a cancelled confirmation', async t => {
@@ -157,7 +157,7 @@ test('a late approval cannot reopen a cancelled confirmation', async t => {
       resolve = done
     })
   await p.click('Connect wallet')
-  await p.click('Use 10 stamps')
+  await p.click('Use 10 points')
   await p.click('Cancel')
   resolve('late proof')
   await flush()
@@ -167,7 +167,7 @@ test('a late approval cannot reopen a cancelled confirmation', async t => {
 test('a displayed confirmation disappears at the deadline', async t => {
   const p = page(t, link)
   await p.click('Connect wallet')
-  await p.click('Use 10 stamps')
+  await p.click('Use 10 points')
   assert.equal(p.qr(), 'confirmation')
   p.time = request.expires
   await new Promise(resolve => setTimeout(resolve, 560))
@@ -198,8 +198,8 @@ for (const kind of ['network', 'card', 'stamps', 'history'] as const) {
     if (kind === 'stamps') p.state.points = 9
     if (kind === 'history') p.state.txid = '4'.repeat(64)
     await p.click('Connect wallet')
-    assert.doesNotMatch(p.text(), /Use 10 stamps/)
-    assert.match(p.text(), /Different wallet network|Card not found|more stamps|balance changed/)
+    assert.doesNotMatch(p.text(), /Use 10 points/)
+    assert.match(p.text(), /Different wallet network|Card not found|more points|balance changed/)
     assert.equal(p.signs, 0)
     assert.equal(p.qr(), undefined)
   })
@@ -251,16 +251,16 @@ test('the local camera decoder reads a full till QR and releases the stream even
   assert.equal(result, '')
 })
 
-test('profile approval works with zero stamps and never invites redemption', async t => {
+test('profile approval works with zero points and never invites redemption', async t => {
   const profile = createClaim({ ...request, reward: 'Private profile', goal: 0 })
   const p = page(t, 'https://shop.example/card.html#' + profile.fragment)
   p.state.points = 0
-  assert.match(p.text(), /No stamps spent/)
+  assert.match(p.text(), /No points spent/)
   await p.click('Connect wallet')
   assert.equal(p.signs, 0)
   assert.match(p.text(), /newsletter/)
   await p.click('Allow profile access')
   assert.equal(p.signs, 1)
   assert.equal(p.qr(), 'confirmation')
-  assert.doesNotMatch(p.text(), /Check updated stamps/)
+  assert.doesNotMatch(p.text(), /Check updated points/)
 })

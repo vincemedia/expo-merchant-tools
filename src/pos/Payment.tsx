@@ -1,3 +1,4 @@
+import { pointCount } from '../i18n/points'
 import { Confirmation } from './Terminal'
 import { stampsDue } from './rewards/wallet'
 import { InvoiceTools } from './BookDocuments'
@@ -403,7 +404,7 @@ export function Payment({
             </T>
             {!!earned && (
               <T center bold>
-                {'+' + earned + (earned === 1 ? ' stamp' : ' stamps') + ' · ' + copy('loyalty')}
+                {'+' + pointCount(earned) + ' · ' + copy('loyalty')}
               </T>
             )}
           </CustomerPayment>
@@ -424,7 +425,7 @@ export function Payment({
           {!!earned && (
             <B soft style={{ flex: 1 }} icon={Gift} label={copy('loyalty')} on={() => go('Loyalty')}>
               <Gift color={c.ink} size={19} />
-              <T bold>{'+' + earned + (earned === 1 ? ' stamp' : ' stamps')}</T>
+              <T bold>{'+' + pointCount(earned)}</T>
             </B>
           )}
         </Row>
@@ -440,8 +441,8 @@ export function Payment({
                 t.membership.points +
                 ' / ' +
                 s.program.goal +
-                ' stamps' +
-                (t.membership.points + earned >= s.program.goal ? ' · Reward ready after stamping' : '')
+                ' points' +
+                (t.membership.points + earned >= s.program.goal ? ' · Reward ready after adding points' : '')
               : copy('loyalty')}
           </T>
         )}

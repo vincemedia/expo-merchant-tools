@@ -13,8 +13,8 @@ appId: com.vincemedia.merchanttools
 - tapOn: "Request .* in BSV"
 - tapOn: "Finish practice payment"
 - tapOn: "Loyalty card"
-- tapOn: "Create card and add stamps"
-- assertVisible: "9 / 10 stamps"
+- tapOn: "Create card and add points"
+- assertVisible: "9 / 10 points"
 - assertNotVisible: "Give free .*"
 - tapOn: "New sale"
 - tapOn: "Keypad"
@@ -28,14 +28,14 @@ appId: com.vincemedia.merchanttools
 - tapOn:
     id: "pick-Card"
 - tapOn: "Practice card 1"
-- tapOn: "Add stamps"
-- assertVisible: "10 / 10 stamps"
+- tapOn: "Add points"
+- assertVisible: "10 / 10 points"
 - scrollUntilVisible:
     element: "Give free Cappuccino"
     direction: DOWN
 - tapOn: "Give free Cappuccino"
 - assertVisible: "Serve one free Cappuccino"
-- assertVisible: "0 / 10 stamps"
+- assertVisible: "0 / 10 points"
 - assertNotVisible: "Give free Cappuccino"
 - tapOn: "New sale"
 - tapOn: "Sales"

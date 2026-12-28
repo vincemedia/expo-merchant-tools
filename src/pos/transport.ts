@@ -211,7 +211,7 @@ export function makeClient(
           grant
         }
       )
-      check(result.approved, 'Check stamp permissions on both tills.')
+      check(result.approved, 'Check loyalty permissions on both tills.')
       return result
     },
     identity: async () => key((await wallet.getPublicKey({ identityKey: true }, origin)).publicKey),

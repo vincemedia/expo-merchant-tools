@@ -58,7 +58,7 @@ export async function grant(tx: Tx, s: Store, owner: string, user: string, chain
   const rows = await tx.execute(
     sql`INSERT INTO mt_stamp_grants(owner,sale,signer,target) VALUES (${owner},${sale.id},${signer},${r.target}) ON CONFLICT(owner,sale) DO UPDATE SET target=excluded.target WHERE mt_stamp_grants.target=excluded.target AND mt_stamp_grants.signer=excluded.signer RETURNING sale`
   )
-  check(rows.length === 1, 'This order already earned stamps on another card or till.')
+  check(rows.length === 1, 'This order already earned points on another card or till.')
   return {
     approved: true,
     purchase: sale.total - sale.tip,

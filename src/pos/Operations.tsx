@@ -173,7 +173,7 @@ export function Overview({ t, range }: { t: Till; range: ReturnType<typeof perio
       {!!peak && <T bold>{'Highest sales · ' + hours.indexOf(peak) + ':00 · ' + m(peak)}</T>}
       <T>{(count / range.sales.length).toFixed(1) + ' items per order · ' + m(discount) + ' in discounts'}</T>
       <T>{voids + ' cancellations · ' + rewards + ' rewards redeemed'}</T>
-      <T>{range.sales.filter(x => seen.has(x.id)).length + ' receipts stamped on this till'}</T>
+      <T>{range.sales.filter(x => seen.has(x.id)).length + ' receipts that earned points on this till'}</T>
       {t.owner && (issued > 0 || redeemed > 0) && (
         <T>{issued + ' product vouchers issued · ' + redeemed + ' redeemed'}</T>
       )}

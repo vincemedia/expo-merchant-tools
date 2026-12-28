@@ -9,13 +9,13 @@ appId: com.vincemedia.merchanttools
     direction: DOWN
 - tapOn: "Loyalty card"
 - scrollUntilVisible:
-    element: "Create card and add stamps"
+    element: "Create card and add points"
     direction: DOWN
-- tapOn: "Create card and add stamps"
-- assertVisible: ".*10 / 10 stamps.*"
+- tapOn: "Create card and add points"
+- assertVisible: ".*10 / 10 points.*"
 - scrollUntilVisible:
     element: "Give free.*Cappuccino"
     direction: DOWN
 - tapOn: "Give free.*Cappuccino"
 - assertVisible: "Serve one free Cappuccino"
-- assertVisible: "0 / 10 stamps"
+- assertVisible: "0 / 10 points"

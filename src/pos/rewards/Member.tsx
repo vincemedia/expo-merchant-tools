@@ -1,3 +1,4 @@
+import { pointCount } from '../../i18n/points'
 import React from 'react'
 import { Image, View, useWindowDimensions } from 'react-native'
 import { Gift, Ticket, UserRound, Mail, History, Check, LockKeyhole } from 'lucide-react-native'
@@ -60,7 +61,10 @@ export function Member({
             t.s.config.currency
           )
     ],
-    ['First stamps', earned.length ? (earned.at(-1)?.at ? new Date(earned.at(-1)!.at).toLocaleString() : '–') : '–'],
+    [
+      'First points earned',
+      earned.length ? (earned.at(-1)?.at ? new Date(earned.at(-1)!.at).toLocaleString() : '–') : '–'
+    ],
     ['Latest activity', activity[0]?.at ? new Date(activity[0].at).toLocaleString() : '–']
   ]
   const linked = (t.s.vouchers || [])
@@ -80,7 +84,7 @@ export function Member({
     ...activity.map(a => ({
       at: a.at,
       text:
-        (a.delta > 0 ? '+' : '') + a.delta + ' stamps' + (a.reward ? ' · ' + a.reward : '') + ' · Balance ' + a.balance,
+        (a.delta > 0 ? '+' : '') + pointCount(a.delta) + (a.reward ? ' · ' + a.reward : '') + ' · Balance ' + a.balance,
       good: a.delta > 0
     })),
     ...linked
@@ -138,7 +142,7 @@ export function Member({
                   : !enough
                     ? points === undefined
                       ? 'Scan a card'
-                      : tier.goal - points + ' more stamps'
+                      : pointCount(tier.goal - points, true)
                     : !t.shift
                       ? 'Open a shift'
                       : !ready
@@ -159,21 +163,25 @@ export function Member({
                       </T>
                     </View>
                     <View
+                      accessible
+                      accessibilityLabel={pointCount(tier.goal)}
                       style={{
-                        minWidth: 52,
-                        minHeight: 52,
+                        minWidth: 56,
+                        minHeight: 56,
+                        alignItems: 'center',
                         justifyContent: 'center',
-                        borderRadius: 28,
+                        borderRadius: 99,
                         borderWidth: 2,
                         borderColor: ready ? c.green : c.edge,
-                        padding: 5
+                        paddingHorizontal: 12,
+                        paddingVertical: 6
                       }}
                     >
-                      <T center bold>
+                      <T center bold style={{ lineHeight: 20 }}>
                         {tier.goal}
                       </T>
-                      <T center muted size={11}>
-                        {'stamps'}
+                      <T center muted size={12}>
+                        {'pts'}
                       </T>
                     </View>
                   </Row>

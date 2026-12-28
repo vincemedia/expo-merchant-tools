@@ -1,3 +1,4 @@
+import { pointCount } from '../src/i18n/points'
 import { passLinks } from './passes'
 import { checkClaim, matchingCode, readClaim, timeLeft, type RequestCode } from '../src/pos/rewards/claim'
 import type { Card, Session, Stamps } from './wallet'
@@ -26,7 +27,6 @@ function button(label: string, action: () => void, style = '') {
 const heading = (text: string) => el('h1', text)
 const note = (text: string) => el('p', text)
 const flag = (text: string) => el('strong', text, 'flag')
-const stampCount = (n: number) => n + (n === 1 ? ' stamp' : ' stamps')
 function progress({ points, goal, offers, changes }: Stamps) {
   const box = el('div', '', 'stack')
   const dots = el('div', '', 'stamps')
@@ -35,9 +35,9 @@ function progress({ points, goal, offers, changes }: Stamps) {
     marked = Math.floor((points * count) / goal)
   for (let i = 0; i < count; i++) dots.append(el('span', i < marked ? '✓' : '', i < marked ? 'full' : ''))
   box.append(
-    el('h2', points + ' / ' + goal + ' stamps'),
+    el('h2', points + ' / ' + goal + ' points'),
     dots,
-    flag(points >= goal ? 'Enough stamps for a reward' : stampCount(goal - points) + ' to go')
+    flag(points >= goal ? 'Enough points for a reward' : pointCount(goal - points) + ' to go')
   )
   if (offers?.length) {
     const list = el('details')
@@ -45,7 +45,7 @@ function progress({ points, goal, offers, changes }: Stamps) {
     for (const [cost, name] of offers)
       list.append(
         note(
-          name + ' · ' + stampCount(cost) + ' · ' + (points >= cost ? 'Ready' : stampCount(cost - points) + ' to go')
+          name + ' · ' + pointCount(cost) + ' · ' + (points >= cost ? 'Ready' : pointCount(cost - points) + ' to go')
         )
       )
     list.append(note('As of your last update. Ask the shop about current availability.'))
@@ -58,7 +58,7 @@ function progress({ points, goal, offers, changes }: Stamps) {
       history.append(
         note(
           (c.delta > 0 ? '+' : '') +
-            stampCount(c.delta) +
+            pointCount(c.delta) +
             (c.reward ? ' · ' + c.reward : '') +
             ' · Balance ' +
             c.balance
@@ -153,12 +153,12 @@ export function mount(actions: Actions, now = Date.now) {
         art.content.cloneNode(true),
         heading('My loyalty card'),
         note(
-          'Open this page in BSV Desktop or a compatible wallet. Show your card to earn stamps. Approve a claim or profile visit only at the till.'
+          'Open this page in BSV Desktop or a compatible wallet. Show your card to earn points. Approve a claim or profile visit only at the till.'
         ),
         button('Connect wallet', () => connect()),
         scanButton(),
         pasteButton(),
-        button('Check stamps without connecting', () => paste(true), 'link')
+        button('Check points without connecting', () => paste(true), 'link')
       )
     } else if (!session.cards.length) receive()
     else
@@ -219,27 +219,27 @@ export function mount(actions: Actions, now = Date.now) {
     const label = el('label', readOnly ? 'Card code starting with mt-card:' : 'Reward link from the cashier')
     label.htmlFor = field.id
     show(
-      heading(readOnly ? 'Check stamps' : 'Use a till link'),
+      heading(readOnly ? 'Check points' : 'Use a till link'),
       ...(problem ? [el('strong', problem, 'error')] : []),
       note(
         readOnly
-          ? 'You can see the stamp history with a card code. To claim a reward, connect your wallet.'
+          ? 'You can see the points history with a card code. To claim a reward, connect your wallet.'
           : 'Paste the full link here. Older tills may give you a 32-character code instead.'
       ),
       label,
       field,
-      button(readOnly ? 'Check stamps' : 'Review reward', () => (readOnly ? read(field.value) : begin(field.value))),
+      button(readOnly ? 'Check points' : 'Review reward', () => (readOnly ? read(field.value) : begin(field.value))),
       ...(readOnly ? [] : [scanButton()]),
       cancel()
     )
   }
   async function read(raw: string) {
-    const current = show(heading('Checking stamps…'), cancel())
+    const current = show(heading('Checking points…'), cancel())
     try {
       const { network, state } = await actions.read(raw)
       if (current !== epoch) return
       show(
-        heading('Stamp balance'),
+        heading('Points balance'),
         flag(network === 'test' ? 'Testnet' : 'Mainnet'),
         progress(state),
         note('Read only. A card code can’t verify the shop or who holds the card.'),
@@ -299,7 +299,7 @@ export function mount(actions: Actions, now = Date.now) {
   }
   const match = (r: RequestCode) =>
     r.serial === undefined
-      ? note('Check the item and stamp cost with the cashier. Older tills don’t show a matching code.')
+      ? note('Check the item and point cost with the cashier. Older tills don’t show a matching code.')
       : el('div', 'Code ' + matchingCode(r), 'match')
   const reward = (r: RequestCode) =>
     heading(r.serial === undefined ? 'Claim a free item' : r.goal === 0 ? 'Open private profile' : 'Free ' + r.reward)
@@ -314,10 +314,10 @@ export function mount(actions: Actions, now = Date.now) {
     timed(
       r,
       reward(r),
-      ...(r.serial ? [flag(r.goal === 0 ? 'No stamps spent' : stampCount(r.goal))] : []),
+      ...(r.serial ? [flag(r.goal === 0 ? 'No points spent' : pointCount(r.goal))] : []),
       match(r),
       note(
-        'Check this request at the till. Connect the wallet that holds your card to review the stamps. Connecting won’t use any stamps.'
+        'Check this request at the till. Connect the wallet that holds your card to review the points. Connecting won’t use any points.'
       ),
       button('Connect wallet', () => connect(r)),
       copyLink(r),
@@ -375,7 +375,7 @@ export function mount(actions: Actions, now = Date.now) {
   }
   async function openCard(card: Card, r?: RequestCode, refreshed?: { state: Stamps; previous: number }) {
     if (!session) return home()
-    const nodes = [heading('Checking the latest stamps…'), cancel()]
+    const nodes = [heading('Checking the latest points…'), cancel()]
     const current = r ? timed(r, ...nodes) : show(...nodes)
     try {
       const state = refreshed?.state ?? (await actions.inspect(card, session.network))
@@ -392,7 +392,7 @@ export function mount(actions: Actions, now = Date.now) {
               pasteButton()
             ]
           : []),
-        note('Show this QR to the cashier to collect stamps.'),
+        note('Show this QR to the cashier to collect points.'),
         placeholder(),
         ...(passes.length
           ? [
@@ -400,12 +400,12 @@ export function mount(actions: Actions, now = Date.now) {
               ...passes
             ]
           : []),
-        button('Refresh stamps', () => openCard(card), 'secondary'),
+        button('Refresh points', () => openCard(card), 'secondary'),
         button('Scan profile QR', scan, 'secondary'),
         back()
       )
-      insertQr(reference, 'Card for collecting stamps')
-      if (refreshed) message(state.points > refreshed.previous ? 'Stamps delivered.' : 'Card updated.')
+      insertQr(reference, 'Card for collecting points')
+      if (refreshed) message(state.points > refreshed.previous ? 'Points delivered.' : 'Card updated.')
       const network = session.network
       let checking = false
       timer = window.setInterval(async () => {
@@ -449,7 +449,7 @@ export function mount(actions: Actions, now = Date.now) {
         reward(r),
         match(r),
         note(
-          'Only approve if you are at this till. This lets staff view and edit your profile and newsletter preference for this visit. It never uses stamps or sends money.'
+          'Only approve if you are at this till. This lets staff view and edit your profile and newsletter preference for this visit. It never uses points or sends money.'
         ),
         button('Allow profile access', () => approve(s, card, state, r)),
         cancel()
@@ -463,13 +463,13 @@ export function mount(actions: Actions, now = Date.now) {
       reward(r),
       note(
         legacy
-          ? stampCount(state.points) + ' on this card.'
-          : stampCount(state.points) + ' now · ' + stampCount(state.points - r.goal) + ' left after collection.'
+          ? pointCount(state.points) + ' on this card.'
+          : pointCount(state.points) + ' now · ' + pointCount(state.points - r.goal) + ' left after collection.'
       ),
       match(r),
       ...(legacy ? [] : [note('Only approve if the item, cost and code match the till.')]),
       note('Your wallet signs one message to confirm you hold the card. No payment is requested.'),
-      button(legacy ? 'Approve this reward' : 'Use ' + stampCount(r.goal), () => approve(s, card, state, r)),
+      button(legacy ? 'Approve this reward' : 'Use ' + pointCount(r.goal), () => approve(s, card, state, r)),
       cancel()
     )
   }
@@ -498,17 +498,17 @@ export function mount(actions: Actions, now = Date.now) {
   }
   function confirmation(s: Session, card: Card, state: Stamps, r: RequestCode, proof: string) {
     const check = button(
-      'Check updated stamps',
+      'Check updated points',
       async () => {
         check.disabled = true
-        message('Checking stamps…')
+        message('Checking points…')
         try {
           const latest = await actions.inspect(card, s.network)
           if (current !== epoch) return
           if (latest.txid === state.txid) message('Still waiting. Keep this QR open and check with the cashier.')
           else
             show(
-              heading('Your stamps changed'),
+              heading('Your points changed'),
               progress(latest),
               note('Ask the cashier to confirm your free item before you collect it.'),
               back()

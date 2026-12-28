@@ -936,7 +936,7 @@ export function Office({
       Treasury: 'bitcoin payments',
       Payments: 'recover lost missing unpaid pending receipt payment',
       Settings: 'appearance dark light theme shop currency tax receipts default',
-      Loyalty: 'cards rewards stamps',
+      Loyalty: 'cards rewards points stamps',
       Audit: 'log history',
       Kitchen: 'preparing tickets',
       Reports: 'sales totals',

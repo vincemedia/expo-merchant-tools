@@ -145,13 +145,13 @@ export function Loyalty({ t }: { t: Till }) {
               </View>
               {points !== undefined && (
                 <T bold color="#fff" size={20}>
-                  {points} / {current.goal} stamps
+                  {points} / {current.goal} points
                 </T>
               )}
               <T color="#fff">
                 {(current.perStep ?? 1) > 1
-                  ? current.perStep + ' stamps per ' + money(current.step, s.config.currency)
-                  : money(current.step, s.config.currency) + ' per stamp'}{' '}
+                  ? current.perStep + ' points per ' + money(current.step, s.config.currency)
+                  : money(current.step, s.config.currency) + ' per point'}{' '}
                 · {current.goal} for a free {reward.name}
               </T>
             </Box>
@@ -165,7 +165,7 @@ export function Loyalty({ t }: { t: Till }) {
               {p.title || 'Loyalty card'}
             </T>
             <T color="#fff">
-              {goal} stamps · {available[ix]?.name ?? 'Choose a product'}
+              {goal} points · {available[ix]?.name ?? 'Choose a product'}
             </T>
           </Box>
           <Field label={copy('posProgrammeName')} value={p.title} set={title => P({ ...p, title })} />

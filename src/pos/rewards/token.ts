@@ -17,6 +17,7 @@ export type Card = {
   offers?: [number, string][]
   collected?: string
 }
+// Keep the original label in this serialized SVG. Verifying existing outputs requires identical bytes.
 export function art(c: Card, points?: number) {
   const n = Math.min(30, c.goal),
     cols = Math.min(n, 10)
@@ -108,7 +109,10 @@ export async function build({
     lock = new P2PKH().lock(key.toAddress())
   const source = fund.tx.outputs[fund.index]
   check(source?.lockingScript.toHex() === lock.toHex() && source.satoshis! > 2, 'Use a funding output for this till')
-  check(Number.isSafeInteger(points) && points >= 0 && Number.isFinite(rate) && rate > 0, 'Invalid stamp or fee rate')
+  check(
+    Number.isSafeInteger(points) && points >= 0 && Number.isFinite(rate) && rate > 0,
+    'Invalid point count or fee rate'
+  )
   check(prior ? !recipient : !!recipient, 'Unexpected card output')
   check(Number.isSafeInteger(budget) && budget > 0 && budget <= 1500, 'Invalid loyalty budget')
   if (prior) {

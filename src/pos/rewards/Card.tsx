@@ -1,3 +1,4 @@
+import { pointCount } from '../../i18n/points'
 import { Member, type Tab } from './Member'
 import { tiers, stampAward, type Tier } from './program'
 import { Gift, Ticket, Stamp } from 'lucide-react-native'
@@ -121,10 +122,10 @@ export function Cards({
     if (redeem) setClaim(undefined)
     N(
       redeem
-        ? 'Stamps used. Record the free item before handing it over.'
+        ? 'Points used. Record the free item before handing it over.'
         : x.points === 1
-          ? 'First stamp added'
-          : 'Card updated · ' + x.points + ' stamps'
+          ? 'First point added'
+          : 'Card updated · ' + pointCount(x.points)
     )
     if (redeem) await finish()
   }
@@ -232,7 +233,7 @@ export function Cards({
               if (claim) {
                 await finish()
                 N('Reward recorded. Confirm handover with the requesting till once.')
-              } else N('Stamps delivered · ' + x.points + ' stamps')
+              } else N('Points delivered · ' + pointCount(x.points))
             })
           }
         />
@@ -328,7 +329,7 @@ export function Cards({
                   const r = await w.retry()
                   select(r.card.serial)
                   setClaim(undefined)
-                  N(w.db().fulfil ? 'Stamps used. Record the free item before handing it over.' : 'Update accepted')
+                  N(w.db().fulfil ? 'Points used. Record the free item before handing it over.' : 'Update accepted')
                 })
               }
             />
@@ -412,7 +413,7 @@ export function Cards({
               ) : sale && earned > 0 ? (
                 <>
                   <T>
-                    {money(sale.total - sale.tip, sale.config.currency)} · +{earned} {earned === 1 ? 'stamp' : 'stamps'}
+                    {money(sale.total - sale.tip, sale.config.currency)} · +{pointCount(earned)}
                   </T>
                   <B
                     label={card ? copy('earn') : copy('issue')}
@@ -426,11 +427,11 @@ export function Cards({
                 <T muted>
                   {sale
                     ? d.seen.includes(sale.id)
-                      ? 'This sale already earned stamps.'
-                      : 'This sale is below ' + money(p.step, t.s.config.currency) + ' before tips. No stamps earned.'
+                      ? 'This sale already earned points.'
+                      : 'This sale is below ' + money(p.step, t.s.config.currency) + ' before tips. No points earned.'
                     : other
-                      ? 'Open this receipt on the original till to collect stamps.'
-                      : 'To add stamps, open a paid receipt in Sales and tap the stamp count. Each sale counts once.'}
+                      ? 'Open this receipt on the original till to collect points.'
+                      : 'To add points, open a paid receipt in Sales and tap the point count. Each sale counts once.'}
                 </T>
               )}
             </>
@@ -611,7 +612,7 @@ export function Cards({
                     : state.points +
                         ' / ' +
                         state.goal +
-                        ' stamps · ' +
+                        ' points · ' +
                         (ours
                           ? 'This till can update the card.'
                           : 'Ask the issuing till to scan your signed update request.')

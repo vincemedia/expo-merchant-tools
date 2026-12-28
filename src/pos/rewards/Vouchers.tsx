@@ -100,7 +100,7 @@ export function Vouchers({ t, serial }: { t: Till; serial: string }) {
             ? 'Open a shift before redeeming.'
             : !item?.stock
               ? 'Out of stock'
-              : 'One free product. No stamps will be spent.'}
+              : 'One free product. No points will be spent.'}
         </T>
         <B
           label={'Redeem voucher · ' + item?.name}

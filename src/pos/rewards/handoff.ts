@@ -23,7 +23,7 @@ export function details(request: Handoff, now = Date.now()) {
   const p = handoff.parse(request.payload)
   check(p.expires > now && p.expires <= now + 195000, 'Expired till request. Scan the card again.')
   if (p.sale) {
-    check(!p.fragment && !p.proof, 'Wrong stamp request')
+    check(!p.fragment && !p.proof, 'Invalid points request')
     return { p }
   }
   const claim = readClaim(p.fragment || '', '', now)

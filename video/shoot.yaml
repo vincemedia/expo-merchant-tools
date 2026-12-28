@@ -25,8 +25,8 @@ appId: com.vincemedia.merchanttools
 - tapOn: "Finish practice payment"
 - tapOn: "Loyalty card"
 - takeScreenshot: card
-- tapOn: "Create card and add stamps"
-- assertVisible: "2 / 10 stamps"
+- tapOn: "Create card and add points"
+- assertVisible: "2 / 10 points"
 - tapOn: "New sale"
 - tapOn: "Today"
 - takeScreenshot: report

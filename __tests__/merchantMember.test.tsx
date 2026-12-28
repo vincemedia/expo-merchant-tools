@@ -18,7 +18,7 @@ jest.mock('../src/pos/Counter', () => ({ Scan: () => null }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }))
 jest.mock('../src/ui/haptics', () => ({ haptics: { tap: jest.fn() } }))
 jest.mock('../src/ui/PayQr', () => ({ PayQr: () => null }))
-function practice() {
+function practice(lastGoal = 25) {
   mockLedger.clear()
   const failures: unknown[] = []
   let store = apply(
@@ -29,6 +29,7 @@ function practice() {
     Date.now(),
     true
   )
+  store.program.extras = store.program.extras?.map(tier => (tier.goal === 25 ? { ...tier, goal: lastGoal } : tier))
   const code = '11112222333344445555'
   store = apply(
     store,
@@ -82,6 +83,16 @@ function practice() {
     failures
   }
 }
+test('compact costs announce full point counts and explain the remaining balance', async () => {
+  const p = practice(99999)
+  await p.button('Try a sample loyalty card')
+  expect(p.screen.getAllByText('pts')).toHaveLength(3)
+  expect(p.screen.getByLabelText('99999 points')).toBeTruthy()
+  expect(p.screen.getByText('99984 more points')).toBeTruthy()
+  const oneAway = practice(16)
+  await oneAway.button('Try a sample loyalty card')
+  expect(oneAway.screen.getByText('1 more point')).toBeTruthy()
+})
 test('practice member selects the second reward, checks history and closes the card', async () => {
   const p = practice()
   await p.button('Try a sample loyalty card')
@@ -89,7 +100,7 @@ test('practice member selects the second reward, checks history and closes the c
   await p.screen.findByText('Serve one free Croissant')
   expect(p.store.sales[0]).toMatchObject({ total: 0, paid: true, lines: [{ id: 'p8' }] })
   await p.button('History')
-  expect(p.screen.getByText(/-15 stamps · Croissant · Balance 0/)).toBeTruthy()
+  expect(p.screen.getByText(/-15 points · Croissant · Balance 0/)).toBeTruthy()
   await p.button('Done')
   expect(p.screen.queryByText('History')).toBeNull()
   expect(p.failures).toEqual([])

@@ -47,7 +47,7 @@ export function ClaimPanel({
   return (
     <Box>
       <T bold size={23}>
-        {profile ? copy('privateAccess') : request.reward + ' · ' + request.goal + ' stamps'}
+        {profile ? copy('privateAccess') : request.reward + ' · ' + request.goal + ' points'}
       </T>
       {expired || !valid ? (
         <>

@@ -380,7 +380,7 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
           Number.isSafeInteger(points) &&
           points > 0 &&
           !d.seen.includes(relay.sale),
-        'Check the previous stamp update.'
+        'Check the previous point update.'
       )
     if (sale) {
       const recorded = s.sales.find(x => x.id === sale.id)
@@ -396,13 +396,13 @@ export function rewards(owner: string, user: string, demo: boolean, wallet: Wall
           (!sale.device || sale.device === Storage.getItemSync('mt.device')) &&
           !d.seen.includes(sale.id) &&
           points > 0,
-        'Choose an eligible, unstamped sale from this till'
+        'Choose an eligible sale from this till. Each receipt earns points once.'
       )
     }
     if (redeem)
       check(
         existing && existing.points >= tier.goal && item.stock > 0 && !item.recall && !item.serialRequired,
-        'Not enough stamps or stock'
+        'Not enough points or stock'
       )
     const card: Card = {
       v: 2,

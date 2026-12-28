@@ -3,14 +3,14 @@
   "metanet": {
     "groupPermissions": {
       "basketAccess": [
-        { "basket": "collectibles", "description": "Find your Merchant Tools cards and display their stamps" }
+        { "basket": "collectibles", "description": "Find your Merchant Tools cards and display their points" }
       ]
     }
   },
   "babbage": {
     "groupPermissions": {
       "basketAccess": [
-        { "basket": "collectibles", "description": "Find your Merchant Tools cards and display their stamps" }
+        { "basket": "collectibles", "description": "Find your Merchant Tools cards and display their points" }
       ]
     }
   }

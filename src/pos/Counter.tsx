@@ -496,7 +496,7 @@ export function Counter({ t }: { t: Till }) {
               quiet
               label={
                 t.membership && !t.membership.receipt
-                  ? 'Card · ' + t.membership.points + ' / ' + s.program.goal + ' stamps'
+                  ? 'Card · ' + t.membership.points + ' / ' + s.program.goal + ' points'
                   : copy('loyalty')
               }
               on={() => go('Loyalty')}

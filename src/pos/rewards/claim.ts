@@ -108,8 +108,8 @@ export function checkClaim(
   if (c.expires <= now) throw Error(expired)
   if (c.serial !== undefined) {
     if (c.network !== network || c.serial !== serial) throw Error('This request is for another card or wallet network.')
-    if (c.tip !== state.txid) throw Error('The stamp balance changed. Ask the cashier for a new code.')
+    if (c.tip !== state.txid) throw Error('The point balance changed. Ask the cashier for a new code.')
   }
   if (state.points < (c.serial === undefined ? state.goal : c.goal))
-    throw Error('You need more stamps for this reward.')
+    throw Error('You need more points for this reward.')
 }
