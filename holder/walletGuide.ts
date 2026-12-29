@@ -13,9 +13,9 @@ export function showGuide(network: string | null) {
       const tested = trials.filter(t => !network || network === (t.network === 'main' ? 'mainnet' : 'testnet'))
       if (tested.length) {
         document.getElementById('trials')!.textContent = tested
-          .map(t => 'Checkout verified here · ' + trialLabel(t) + '\n' + instructions(t.wallet, t.route))
+          .map(t => trialLabel(t) + '\n' + instructions(t.wallet, t.route))
           .join('\n\n')
-        document.getElementById('trials')!.parentElement!.setAttribute('open', '')
+        document.getElementById('evidence')!.hidden = false
       }
     })
     .catch(() => {})

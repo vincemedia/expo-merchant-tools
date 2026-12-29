@@ -27,32 +27,40 @@
           <p id="status" aria-live="polite">Checking the merchant invoice…</p>
           <button id="proceed" hidden>Check wallet</button>
           <div id="handoff" hidden>
-            <button type="button" class="link" id="other" aria-controls="phone" aria-expanded="false">Use another wallet</button>
+            <button type="button" class="link" id="other" aria-controls="phone" aria-expanded="false">Scan or copy this payment link</button>
             <div class="receive-qr center" id="phone" hidden>
               <canvas id="phone-qr" aria-label="Private payment link"></canvas>
-              <p>Scan in BSV Browser or paste the link in your wallet. Approve on one device only.</p>
+              <p>Scan with your wallet or paste the link into its browser. Approve on one device only.</p>
               <button type="button" id="copy-link" class="secondary">Copy private link</button>
             </div>
           </div>
-          <p id="help">Need help? Ask the cashier for a two-way wallet QR. Never share your recovery words.</p>
+          <p id="help">Never share your recovery words.</p>
         </section>
       </div>
       <div id="guide" hidden>
         <section>
           <h2>Pay at the counter</h2>
+          <p>Use your own BRC-100 wallet. You don’t need to register it or ask the shop for approval.</p>
           <ol>
-            <li>Open your wallet and scan the cashier’s payment QR. In BSV Browser, open the link inside the app. On desktop, unlock BSV Desktop first.</li>
-            <li>Check the shop, amount and network fee. Approve once and wait for the till to say paid.</li>
-            <li>Using a two-way QR wallet? Ask for the two-way code, then show your signed response to the cashier.</li>
+            <li>Scan the payment QR at the till or open the private payment link in your wallet browser.</li>
+            <li>Connect your wallet. Check the shop, amount and network fee.</li>
+            <li>Approve once and wait for the till to confirm payment.</li>
           </ol>
-          <p>Your identity QR is for loyalty points. It cannot pay for an order.</p>
-          <details><summary>Tested wallet versions</summary>
-            <p id="trials">This shop has not published a completed payment test yet. Ask the cashier before ordering.</p>
+          <details>
+            <summary>Trouble opening the link?</summary>
+            <p>Unlock your wallet and open the same link inside it. If you already approved, ask the cashier to check the original payment.</p>
+            <p>Only switch to two-way QR before approval and if your wallet supports it. Scan the till’s invoice, then show your signed response to the cashier.</p>
+            <p>Your wallet identity QR is for loyalty points. It cannot pay for an order.</p>
+          </details>
+          <details id="evidence" hidden>
+            <summary>Versions tested by this shop</summary>
+            <p>These are examples of successful payments. You can use other BRC-100 wallets too.</p>
+            <p id="trials"></p>
           </details>
         </section>
         <section>
           <h2>Find a BSV wallet</h2>
-          <p>Highest community ratings on BSV Radar. A high rating does not guarantee this checkout works.</p>
+          <p>Community ratings from BSV Radar. Look for BRC-100 support when choosing a wallet.</p>
           <ol id="rankings"></ol>
           <p id="no-rankings">Check the directory for current ratings.</p>
           <a href="https://bsvradar.com/apps?category=wallet" rel="noopener noreferrer" target="_blank">All wallets on BSV Radar ↗</a>

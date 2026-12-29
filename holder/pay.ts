@@ -72,7 +72,7 @@ async function start() {
     const expected = requested === 'mainnet' || requested === 'testnet' ? requested : null
     showGuide(expected)
     $('name').textContent = 'Check your BSV wallet'
-    status('Check your wallet connection and network. No payment or signature is requested.')
+    status('Check your BRC-100 wallet connection and network. No payment or signature is requested.')
     action('Check wallet', async () => {
       try {
         const network = await connectForPayment(wallet)
@@ -83,10 +83,10 @@ async function start() {
             : 'Connected to ' +
                 network +
                 (version ? ' · Wallet provider ' + version : '') +
-                '. Payment support is still untested. Scan a new payment QR at the till to pay.'
+                '. To pay, scan the payment QR at the till.'
         )
       } catch {
-        status('Open this page inside a BRC-100 wallet and unlock it. You can also ask for a two-way QR.')
+        status('Unlock your BRC-100 wallet and open this page in its browser, then try again.')
       }
     })
     return
@@ -94,7 +94,7 @@ async function start() {
   if (!hosted && !/^[a-f0-9]{64}$/.test(key)) throw Error()
   const r = await send()
   invoice = r.invoice
-  if (hosted) $('help').textContent = 'Use your BSV wallet. Never share your recovery words.'
+  $('help').textContent = 'Use your own BRC-100 wallet. Keep this link private and never share your recovery words.'
 
   $('amount').textContent = new Intl.NumberFormat(undefined, { style: 'currency', currency: r.currency }).format(
     r.amount / 100
@@ -147,19 +147,22 @@ async function start() {
     open.href = link
     handoff.prepend(open)
   }
-  alternate.onclick = async () => {
+  async function toggleLink() {
     const panel = $('phone')
     if (!panel.hidden) {
+      alternate.textContent = 'Scan or copy this payment link'
       panel.hidden = true
       alternate.setAttribute('aria-expanded', 'false')
       clearTimeout(poll)
       button.hidden = false
       return
     }
+    alternate.textContent = 'Use the wallet on this device'
     panel.hidden = false
     alternate.setAttribute('aria-expanded', 'true')
     button.hidden = true
     const copy = $('copy-link')
+    copy.textContent = 'Copy private link'
     copy.onclick = async () => {
       try {
         await navigator.clipboard.writeText(location.href)
@@ -191,6 +194,7 @@ async function start() {
       $('phone-qr').hidden = true
     }
   }
+  alternate.onclick = toggleLink
   status(
     hosted
       ? 'Check the shop and total. Your wallet may charge a network fee.'
@@ -203,7 +207,10 @@ async function start() {
     try {
       network = await connectForPayment(wallet)
     } catch {
-      return status('Unlock BSV Desktop and retry, or open this private link inside BSV Browser on your phone.')
+      status('Unlock your wallet and try again, or open this same payment link in your wallet browser.')
+      await toggleLink()
+      alternate.focus()
+      return
     } finally {
       alternate.disabled = false
     }

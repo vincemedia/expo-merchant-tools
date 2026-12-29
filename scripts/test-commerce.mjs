@@ -164,6 +164,10 @@ for (const network of ['testnet', 'mainnet']) {
   ])
   assert.equal(d.getElementById('trials').textContent.includes('Verified build'), network === 'testnet')
   assert.equal(d.getElementById('guide').hidden, false)
+  assert.equal(d.getElementById('evidence').hidden, network !== 'testnet')
+  assert.equal(d.getElementById('evidence').open, false)
+  assert.match(d.getElementById('guide').textContent, /own BRC-100 wallet/)
+  assert.doesNotMatch(d.getElementById('guide').textContent, /ask the cashier before ordering|BSV Browser|BSV Desktop/i)
   assert.equal(d.getElementById('buy').hidden, network === 'testnet')
   assert.equal(d.querySelector('#buy a').href, 'https://www.buybsv.com/')
   assert.equal(d.querySelector('#rankings a').href, 'https://bsvradar.com/apps/test')
@@ -173,7 +177,7 @@ for (const network of ['testnet', 'mainnet']) {
   await d.getElementById('proceed').onclick()
   assert.match(
     d.getElementById('status').textContent,
-    network === 'testnet' ? /provider-1.0.*untested/ : /Switch networks/
+    network === 'testnet' ? /provider-1\.0.*scan the payment QR/ : /Switch networks/
   )
   assert.deepEqual(calls, ['version', 'unlock', 'network', 'version'])
   w.close()
