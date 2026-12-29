@@ -7,7 +7,7 @@ const network = jest.requireMock('../src/pos/gateway')
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }))
 jest.mock('../src/ui/haptics', () => ({ haptics: { tap: jest.fn() } }))
 jest.mock('../src/pos/gateway', () => ({ chain: 'test' }))
-function guide() {
+function guide(amount?: number) {
   const config = {
     name: 'Shop',
     api: 'https://store.invalid',
@@ -16,6 +16,20 @@ function guide() {
     user: 'merchant'
   }
   const s = fresh()
+  const invoice = 'a'.repeat(32),
+    txid = 'b'.repeat(64)
+  if (amount !== undefined)
+    s.sales.push({
+      invoice,
+      txid,
+      tender: 'BSV',
+      id: 'example',
+      paid: true,
+      at: Date.now(),
+      cash: 0,
+      total: 100,
+      sats: 200
+    } as (typeof s.sales)[number])
   const t = {
     config,
     s,
@@ -32,6 +46,12 @@ function guide() {
     refresh: async () => s,
     run: (fn: () => void) => fn(),
     api: {
+      statement: async () => ({
+        sats: 200,
+        at: Date.now(),
+        health: { backup: 0, checked: 0, expiry: 0 },
+        receipt: amount === undefined ? null : { invoice, txid, amount }
+      }),
       info: async () => ({ ...config, cashier: { state: 'active' } }),
       discover: async () => ({ configured: true, name: s.config.name, recoveryReady: true }),
       quote: async () => ({ rate: 55, source: 'local', expires: Date.now() + 10000 }),
@@ -64,4 +84,15 @@ test('mainnet keeps test sales out of the go-live guide', async () => {
   } finally {
     Object.assign(network, { chain: 'test' })
   }
+})
+
+test('the first payment milestone needs both a paid store sale and a matching gateway receipt', async () => {
+  const { screen, t } = guide(200)
+  await screen.findByText('First payment verified')
+  fireEvent.press(screen.getByText('Review money and backups'))
+  expect(t.go).toHaveBeenCalledWith('Treasury')
+  screen.unmount()
+  const mismatch = guide(199).screen
+  await mismatch.findByText(/Receipt on file/)
+  expect(mismatch.queryByText('First payment verified')).toBeNull()
 })
