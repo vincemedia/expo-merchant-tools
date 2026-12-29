@@ -16,6 +16,7 @@ import { lineName, discounts } from './store'
 import { Details, ImportProducts } from './CatalogueEditor'
 import { lowStock, stockList } from './inventory'
 import { EmptyState, orderAction } from './EmptyState'
+import { isTerminal } from './terminalActivity'
 import { Mode } from './Terminal'
 import { Scan } from './Counter'
 import { chain } from './gateway'
@@ -309,6 +310,8 @@ export function Office({
   setTheme: (s: string) => void
 }) {
   const { width, fontScale } = useWindowDimensions()
+  const terminal = isTerminal(t.layout)
+  const [allTools, showAll] = useState(false)
   const { s, shift, owner, go, page, run } = t,
     c = useColors(),
     [raw, V] = useState(''),
@@ -843,14 +846,17 @@ export function Office({
       </Page>
     )
   if (page === 'Sales') {
-    if (!s.sales.length)
+    const visible = terminal
+      ? s.sales.filter(x => x.payment?.locationId === (t.layout.location || 'default') && (owner || x.user === t.user))
+      : s.sales
+    if (!visible.length)
       return (
         <Page>
           <EmptyState scene="receipts" title={copy('emptySales')} hint={copy('salesHint')} action={orderAction(t)} />
         </Page>
       )
     const prefix = receiptPrefix(t.config!.owner, chain, t.demo)
-    const matches = searchSales(s, raw, filter, prefix)
+    const matches = searchSales({ ...s, sales: visible }, raw, filter, prefix)
 
     return (
       <Page style={{ gap: 10 }}>
@@ -868,7 +874,7 @@ export function Office({
             close={() => scan(false)}
             on={v => {
               scan(false)
-              const match = receiptFor(s.sales, prefix, v)
+              const match = receiptFor(visible, prefix, v)
               if (match) t.receipt(match.id)
               else t.fail(copy('noReceipt'))
             }}
@@ -973,6 +979,10 @@ export function Office({
         items: group.items.filter(
           ([page, , ownerOnly]) =>
             (!ownerOnly || owner) &&
+            (!terminal ||
+              allTools ||
+              !!term ||
+              ['Shift', 'Settings', 'Team', 'Audit', 'Treasury', 'Payments', 'Requests'].includes(page)) &&
             (page !== 'Kitchen' ||
               s.config.kitchen ||
               s.kitchen?.length ||
@@ -984,6 +994,9 @@ export function Office({
     return (
       <Page style={{ gap: 12, maxWidth: columns ? 1060 : 760 }}>
         <Field search label={copy('setupCounter')} placeholder={copy('toolsHint')} value={raw} set={V} />
+        {terminal && !term && (
+          <B quiet label={copy(allTools ? 'fewerTools' : 'otherTools')} on={() => showAll(!allTools)} />
+        )}
         {!term && t.demo && <B icon={Coffee} label={copy('exploreDemo')} on={explore} />}
         {showChecks && <B soft icon={Activity} label={copy('launchChecks')} on={() => go('Readiness')} />}
         {!term && !t.demo && !owner && tasks.some(x => !x[2]) && (
@@ -1107,21 +1120,25 @@ export function Office({
       ? accountingExport(s, range, { demo: t.demo, network: chain, owner: t.config!.owner })
       : undefined
   if (!sales.length && page !== 'Books' && !data?.entries.length && !data?.events.length) {
-    const canExpand = page !== 'Today' && paid.length > 0
+    const canExpand = page !== 'Today' && paid.some(x => !x.payment)
     const pending = s.sales.some(x => !x.paid)
     return (
       <Page>
         {periodPicker}
         <EmptyState
           scene="report"
-          title={copy(period === 'Today' ? 'emptyToday' : 'emptyPeriod')}
-          hint={copy(canExpand ? 'otherPeriod' : pending ? 'pendingHint' : 'reportHint')}
+          title={terminal ? copy('externalBooks') : copy(period === 'Today' ? 'emptyToday' : 'emptyPeriod')}
+          hint={
+            terminal ? copy('processedToday') : copy(canExpand ? 'otherPeriod' : pending ? 'pendingHint' : 'reportHint')
+          }
           action={
-            canExpand
-              ? { label: copy('allSales'), icon: BarChart3, on: () => Per('All sales') }
-              : pending
-                ? { label: copy('checkSales'), icon: ReceiptText, on: () => go('Sales') }
-                : orderAction(t)
+            terminal
+              ? { label: copy('processedToday'), icon: BarChart3, on: () => go('Today') }
+              : canExpand
+                ? { label: copy('allSales'), icon: BarChart3, on: () => Per('All sales') }
+                : pending
+                  ? { label: copy('checkSales'), icon: ReceiptText, on: () => go('Sales') }
+                  : orderAction(t)
           }
         />
         {shiftCard}

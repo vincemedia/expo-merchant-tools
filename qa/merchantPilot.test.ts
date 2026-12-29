@@ -62,3 +62,34 @@ test('rehearsal credit stays with the right location and checkout route', () => 
   assert.match(instructions('BSV Desktop', 'Payment link'), /Unlock/)
   assert.match(instructions('Other', 'Two-way QR'), /signed response/)
 })
+
+import { terminalActivity, paymentRows } from '../src/pos/terminalActivity'
+test('terminal day follows the shop clock and keeps unresolved older payments visible', () => {
+  const s = fresh(),
+    now = Date.parse('2026-03-10T00:30Z')
+  s.config.zone = 'America/New_York'
+  const row = { ...paid, config: s.config, payment: { locationId: 'shop', registerReference: 'A1' }, at: now - 3600000 }
+  s.sales = [
+    row,
+    { ...row, at: now, user: 'second', id: 'b', payment: { locationId: 'shop', externalOrderId: 'Order' } },
+    { ...row, id: 'c', at: now - 86400000 },
+    { ...row, id: 'd', payment: { locationId: 'other' } },
+    { ...row, id: 'e', at: now - 86400000, paid: false },
+    { ...row, id: 'f', payment: undefined }
+  ]
+  const all = terminalActivity(s, 'shop', undefined, now)
+  assert.equal(all.today, '2026-03-09')
+  assert.equal(all.total, 240)
+  assert.equal(all.sats, 200)
+  assert.deepEqual(
+    all.pending.map(x => x.id),
+    ['e']
+  )
+  assert.deepEqual(
+    paymentRows(all.paid)
+      .slice(1)
+      .map(row => row[2]),
+    ['Order', 'A1']
+  )
+  assert.equal(terminalActivity(s, 'shop', 'owner', now).total, 120)
+})

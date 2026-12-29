@@ -2,6 +2,33 @@ import i18n from 'i18next'
 
 // The counter has its own vocabulary. Keep it separate from consumer wallet actions.
 const english = {
+  practiceRate: 'Practice only · simulated rate',
+  terminalOffline: 'Offline · showing saved records',
+  checkingRate: 'Checking the exchange rate…',
+  processedToday: 'Payments today',
+  myPayments: 'My payments today',
+  paidOne: 'payment',
+  paidMany: 'payments',
+  needReview: 'to review',
+  receiptsVerified: 'Paid receipts verified',
+  noPendingTerminal: 'No pending payments',
+  openTerminal: 'Open terminal',
+  viewOrders: 'View orders',
+  takeBSV: 'Accept BSV',
+  recentReceipts: 'Latest payments',
+  terminalEmpty: 'Your first paid receipt today will appear here.',
+  allReceipts: 'View payment history',
+  exportTerminal: 'Export today’s payments',
+  reviewClose: 'Review and close terminal',
+  reviewTerminal: 'Terminal settings',
+  terminalTitle: 'Terminal',
+  terminalHistory: 'History',
+  otherTools: 'Show all tools',
+  fewerTools: 'Show terminal tools',
+  previousPayment: 'Last payment',
+  paymentProof: 'Share payment confirmation',
+  terminalGuide: 'Keep your existing register for sales, tax and stock. Use this terminal to collect the total in BSV.',
+
   walletTrials: 'Publish tested wallet versions',
   trialPrivacy:
     'Use a receipt you tested yourself. Only the wallet name, version, route, network, date and loyalty result are public. Never enter customer details.',

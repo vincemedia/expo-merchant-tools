@@ -38,6 +38,8 @@ import { useTill, type PageName } from '../src/pos/useTill'
 import { money } from '../src/pos/store'
 import { chain } from '../src/pos/gateway'
 import { Payment } from '../src/pos/Payment'
+import { isTerminal } from '../src/pos/terminalActivity'
+import { TerminalHome } from '../src/pos/TerminalHome'
 import { Terminal } from '../src/pos/Terminal'
 import { Counter } from '../src/pos/Counter'
 import { SaleHelp, Guide } from '../src/pos/SaleHelp'
@@ -75,10 +77,19 @@ export default function Merchant() {
   }, [walkthrough])
   const [status, details] = useState(false)
   const [collapsed, collapse] = useState(false)
+  const terminal = isTerminal(t.layout)
+  const navLabel = (v: string) =>
+    terminal && v === 'Counter'
+      ? copy('terminalTitle')
+      : terminal && v === 'Sales'
+        ? copy('terminalHistory')
+        : v === 'Tabs'
+          ? 'Orders'
+          : v
   const nav = !t.owner
     ? ([
         ['Counter', Store],
-        ['Tabs', Bookmark],
+        ...(terminal ? [['Today', House] as const] : [['Tabs', Bookmark] as const]),
         ['Sales', ReceiptText],
         ['Shift', Clock]
       ] as const)
@@ -90,6 +101,7 @@ export default function Merchant() {
       ] as const)
   const isRoot = nav.some(([n]) => n === page)
   const title: Partial<Record<PageName, string>> = {
+    Sales: navLabel('Sales'),
     Checkout: splitting ? copy('splitTitle') : 'Checkout',
     Tabs: 'Held orders',
     Payment: 'BSV payment',
@@ -356,7 +368,9 @@ export default function Merchant() {
               <Setup t={t} initial={setupRole} />
             ) : pay ? (
               <Payment key={page} splitOpen={splitting} editSplit={editSplit} t={t} explore={() => explore(true)} />
-            ) : page === 'Counter' && t.layout.mode && t.layout.mode !== 'Standalone POS' && !t.b.lines.length ? (
+            ) : page === 'Today' && terminal ? (
+              <TerminalHome t={t} />
+            ) : page === 'Counter' && terminal && !t.b.lines.length ? (
               <Terminal t={t} />
             ) : page === 'Counter' || page === 'Basket' ? (
               <Counter t={t} />
@@ -389,7 +403,7 @@ export default function Merchant() {
               {nav.map(([v, Icon]) => (
                 <B
                   key={v}
-                  label={v}
+                  label={navLabel(v)}
                   selected={v === page}
                   quiet
                   style={{
@@ -413,7 +427,7 @@ export default function Merchant() {
                   </View>
                   {!(rail && collapsed) && (
                     <T bold size={12} color={v === page ? c.ink : c.muted}>
-                      {v === 'Tabs' ? 'Orders' : v}
+                      {navLabel(v)}
                     </T>
                   )}
                 </B>

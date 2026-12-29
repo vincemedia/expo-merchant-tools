@@ -1,3 +1,5 @@
+import { Share } from 'react-native'
+import { referenceOf } from './terminalActivity'
 import { WalletGuide } from './WalletGuide'
 import React, { useEffect, useState } from 'react'
 import { RefreshCw, QrCode, CircleCheck } from 'lucide-react-native'
@@ -38,6 +40,7 @@ export function Terminal({ t }: { t: Till }) {
   const location = t.layout.location || 'default',
     linked = t.layout.mode === modes[2],
     currency = t.s.config.currency
+  const latest = t.s.sales.find(x => x.paid && x.payment?.locationId === location && x.user === t.user)
   const pending = t.s.sales.find(x => !x.paid && x.user === t.user)
   const disabled = t.busy || t.offline || !t.bsvReady || !!pending || !t.shift
   useEffect(() => {
@@ -117,7 +120,7 @@ export function Terminal({ t }: { t: Till }) {
         {pending ? (
           <B label={copy('finishPayment')} on={() => t.go('Payments')} />
         ) : !t.shift ? (
-          <B label={copy('launchShift')} on={() => t.go('Shift')} />
+          <B label={copy('openTerminal')} on={() => t.go('Shift')} />
         ) : t.offline || !t.bsvReady ? (
           <>
             <T>{copy('checkTerminal')}</T>
@@ -147,10 +150,10 @@ export function Terminal({ t }: { t: Till }) {
           </>
         )}
         <T muted size={14}>
-          {copy('externalBooks')}
+          {copy('terminalGuide')}
         </T>
       </Box>
-      <WalletGuide t={t} />
+
       {linked &&
         !failed &&
         orders?.map(p => (
@@ -164,6 +167,14 @@ export function Terminal({ t }: { t: Till }) {
             />
           </Box>
         ))}
+      {latest && (
+        <B
+          quiet
+          label={copy('previousPayment') + ' · ' + referenceOf(latest) + ' · ' + money(latest.total, currency)}
+          on={() => t.receipt(latest.id)}
+        />
+      )}
+      <WalletGuide t={t} />
     </Page>
   )
 }
@@ -185,6 +196,27 @@ export function Confirmation({ t, sale, children }: { t: Till; sale: Sale; child
         <T muted>{sale.sats + ' sat · ' + sale.txid}</T>
         <T muted>{copy('externalBooks')}</T>
         {children}
+        {!t.demo && (
+          <B
+            soft
+            label={copy('paymentProof')}
+            on={() =>
+              void t.run(() =>
+                Share.share({
+                  message: [
+                    sale.config.name,
+                    copy('verifiedPaid'),
+                    referenceOf(sale),
+                    new Date(sale.at).toISOString(),
+                    money(sale.total, sale.config.currency),
+                    sale.sats + ' sat',
+                    sale.txid
+                  ].join('\n')
+                })
+              )
+            }
+          />
+        )}
         <B label={copy('nextPayment')} on={() => t.go('Counter')} />
       </Box>
     </Page>
