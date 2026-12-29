@@ -1,3 +1,5 @@
+import { WalletTrials } from './WalletTrials'
+import { matchesMode } from './compatibility'
 import { Share } from 'react-native'
 import { WalletGuide } from './WalletGuide'
 import React, { useEffect, useRef, useState } from 'react'
@@ -32,7 +34,8 @@ export function Readiness({ t }: { t: Till }) {
   const c = t.config!,
     test = chain === 'test'
   const pending = t.s.sales.some(x => !x.paid)
-  const paid = t.s.sales.find(x => x.paid && x.tender === 'BSV' && x.txid)
+  const terminal = t.layout?.mode && t.layout.mode !== 'Standalone POS'
+  const paid = t.s.sales.find(x => x.paid && x.tender === 'BSV' && x.txid && matchesMode(x, t.layout ?? {}))
   const quote = checks && checks.quoteUntil > now
   const connected = checks?.gateway && checks.store && checks.cashier && quote && !t.offline
   const ready = connected && checks.recovery && !pending && !t.queue.length
@@ -129,6 +132,7 @@ export function Readiness({ t }: { t: Till }) {
         </Disclosure>
       </Box>
       <WalletGuide t={t} />
+      <WalletTrials t={t} paid={paid} />
       {funds !== undefined && (
         <Box>
           <Task done={funds >= 1502} label={copy('fundCheck')} hint={copy(funds < 0 ? 'fundUnavailable' : 'fundLow')} />
@@ -162,13 +166,25 @@ export function Readiness({ t }: { t: Till }) {
       <Box>
         {test ? (
           <>
-            <Task done={!!paid} label={copy('launchTrial')} hint={copy('trialHelp')} />
+            <Task
+              done={!!paid}
+              label={copy('launchTrial')}
+              hint={copy(
+                !terminal ? 'trialHelp' : t.layout.mode === 'Integrated checkout' ? 'trialLinked' : 'trialTerminal'
+              )}
+            />
             {paid ? (
               <B label={copy('launchReceipt')} on={() => t.receipt(paid.id)} />
             ) : pending || t.queue.length ? null : !t.shift ? (
               <B label={copy('launchShift')} on={() => t.go('Shift')} />
             ) : blocked ? (
               <B label={copy('currentOrder')} on={() => t.go('Counter')} />
+            ) : terminal ? (
+              <B
+                disabled={!connected || !t.bsvReady || t.busy}
+                label={copy(t.layout.mode === 'Integrated checkout' ? 'testLinked' : 'testTerminal')}
+                on={() => t.go('Counter')}
+              />
             ) : (
               <B
                 disabled={!connected || !t.bsvReady || t.busy}

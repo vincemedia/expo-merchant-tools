@@ -119,6 +119,22 @@ export const paymentMethods = (demo: boolean): Tender[] => (demo ? [...tender.op
 const quote = z.object({ rate: amount.positive(), source: name, expires: z.number().int().positive() })
 const event = z.discriminatedUnion('type', [
   ...bookActions,
+  z.object({
+    type: z.literal('walletTrial'),
+    sale: id,
+    wallet: z
+      .string()
+      .trim()
+      .regex(/^[\p{L}\p{N} ._-]{1,40}$/u),
+    version: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9._+-]{1,30}$/),
+    route: z.enum(['Payment link', 'Two-way QR']),
+    network: z.enum(['test', 'main']),
+    loyalty: z.boolean()
+  }),
+  z.object({ type: z.literal('removeTrial'), sale: id }),
   z.object({ type: z.literal('settings'), settings }),
   z.object({
     type: z.literal('item'),
@@ -343,6 +359,7 @@ export type Shift = {
   count?: number
 }
 export type Store = {
+  walletTrials?: import('./compatibility').Trial[]
   revision?: string
   books?: BookEvent[]
   sequence?: number
@@ -517,6 +534,31 @@ export function apply(
       const entry = recordBook(s, a, { id, user, at: now }, shift)
       detail += ' ' + (entry.number ?? '') + ('reference' in a ? ' · ' + a.reference : '')
       if ('sale' in entry) metadata.order = entry.sale
+      break
+    }
+    case 'walletTrial':
+    case 'removeTrial': {
+      manager()
+      check(!demo, 'Use a paid BSV receipt')
+      const records = (s.walletTrials ?? []).filter(x => x.sale !== a.sale)
+      if (a.type === 'walletTrial') {
+        const sale = s.sales.find(x => x.id === a.sale)
+        check(sale?.paid && sale.txid && sale.invoice && sale.tender === 'BSV', 'Use a paid BSV receipt')
+        check(records.length < 50, 'Remove an older wallet version first')
+        const { wallet, version, route, network, loyalty } = a
+        records.unshift({
+          sale: a.sale,
+          wallet,
+          version,
+          route,
+          network,
+          loyalty,
+          date: new Date(sale.at).toISOString().slice(0, 10)
+        })
+        detail += ' ' + wallet + ' ' + version + ' ' + route
+      }
+      metadata.order = a.sale
+      s.walletTrials = records
       break
     }
     case 'settings':

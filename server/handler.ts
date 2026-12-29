@@ -1,3 +1,6 @@
+import { publicTrials } from '../src/pos/compatibility'
+import { db, stores } from './db'
+import { eq } from 'drizzle-orm'
 import { wallets } from './walletDirectory'
 import { randomUUID } from 'node:crypto'
 import { hosted } from './hosted'
@@ -22,6 +25,22 @@ export default async function handle(req: IncomingMessage & { body?: unknown }, 
   const url = new URL(req.url || '/api/store', 'http://localhost')
   if (url.pathname === '/api/store' && url.searchParams.has('mtRoute'))
     url.pathname = '/api/v1/' + url.searchParams.get('mtRoute')
+  if (url.pathname === '/api/v1/wallet-tests' && req.method === 'GET') {
+    try {
+      const [row] = await db
+        .select({ data: stores.data })
+        .from(stores)
+        .where(eq(stores.owner, process.env.MERCHANT_ID || ''))
+      return res.end(
+        JSON.stringify(
+          publicTrials(row?.data.walletTrials ?? [], process.env.BSV_NETWORK === 'mainnet' ? 'main' : 'test')
+        )
+      )
+    } catch {
+      res.statusCode = 503
+      return res.end('[]')
+    }
+  }
   if (url.pathname === '/api/v1/wallets' && req.method === 'GET') {
     const results = await wallets()
     res.setHeader('cache-control', results.length ? 'public, max-age=300, s-maxage=3600' : 'public, max-age=60')

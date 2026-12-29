@@ -158,6 +158,7 @@ export async function service(req: Signed<Rpc>) {
     if (!cmd && b.since && b.since === s.revision) return { unchanged: true }
     let out = s
     if (cmd && a && !s.audit.some(x => x.id === cmd.id)) {
+      if (a.type === 'walletTrial') check(a.network === chain, 'Wrong wallet test network')
       if (a.type === 'release') {
         const sale = s.sales.find(x => x.id === a.sale)
         check(

@@ -126,13 +126,28 @@ for (const network of ['testnet', 'mainnet']) {
     AbortSignal,
     fetch: async (url, options) => {
       requests.push([url, options.referrerPolicy])
+      if (url.endsWith('wallet-tests'))
+        return Response.json([
+          {
+            wallet: 'Verified build',
+            network: 'test',
+            version: '1.2',
+            route: 'Payment link',
+            date: '2026-01-02',
+            loyalty: true
+          }
+        ])
       return Response.json([{ slug: 'test', name: '<b>Wallet</b>', rating: 4.9, reviews: 12 }])
     }
   })
   w.eval(readFileSync('public/pay.js', 'utf8'))
   await wait(60)
   const d = w.document
-  assert.deepEqual(requests, [['/api/v1/wallets', 'no-referrer']])
+  assert.deepEqual(requests, [
+    ['/api/v1/wallet-tests', 'no-referrer'],
+    ['/api/v1/wallets', 'no-referrer']
+  ])
+  assert.equal(d.getElementById('trials').textContent.includes('Verified build'), network === 'testnet')
   assert.equal(d.getElementById('guide').hidden, false)
   assert.equal(d.getElementById('buy').hidden, network === 'testnet')
   assert.equal(d.querySelector('#buy a').href, 'https://www.buybsv.com/')

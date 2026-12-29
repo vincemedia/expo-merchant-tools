@@ -1,3 +1,4 @@
+import { instructions, trialLabel, publicTrials } from './compatibility'
 import { escapeText } from './print'
 import { copy } from '../i18n/merchant'
 import React, { useEffect, useState } from 'react'
@@ -29,12 +30,23 @@ function WalletOptions({ origin, t }: { origin: string; t: Till }) {
   const open = (url: string) => void t.run(() => Linking.openURL(url))
   return (
     <>
+      {publicTrials(t.s.walletTrials ?? [], chain).map((x, i) => (
+        <React.Fragment key={i}>
+          <T bold>{copy('testedHere') + ' · ' + trialLabel(x)}</T>
+          <T muted>{instructions(x.wallet, x.route)}</T>
+        </React.Fragment>
+      ))}
       <T bold>{copy('radarHeading')}</T>
       <T muted>{copy(results === undefined ? 'radarWait' : results.length ? 'radarHint' : 'radarUnavailable')}</T>
       {results?.map((row, i) => (
         <B
           key={row.slug}
           soft
+          hint={copy(
+            t.s.walletTrials?.some(x => x.network === chain && x.wallet.toLowerCase() === row.name.toLowerCase())
+              ? 'testedHere'
+              : 'untestedHere'
+          )}
           label={i + 1 + '. ' + row.name + ' · ' + row.rating.toFixed(2) + ' / 5 (' + row.reviews + ')'}
           on={() => open('https://bsvradar.com/apps/' + row.slug)}
         />

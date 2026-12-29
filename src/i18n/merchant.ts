@@ -2,6 +2,24 @@ import i18n from 'i18next'
 
 // The counter has its own vocabulary. Keep it separate from consumer wallet actions.
 const english = {
+  walletTrials: 'Publish tested wallet versions',
+  trialPrivacy:
+    'Use a receipt you tested yourself. Only the wallet name, version, route, network, date and loyalty result are public. Never enter customer details.',
+  latestReceipt: 'Latest paid BSV receipt',
+  trialWallet: 'Wallet name',
+  trialVersion: 'Version',
+  loyaltyTested: '✓ I also tested earning and redeeming points',
+  loyaltyUntested: 'Mark loyalty tested only after earning and redeeming points',
+  publishTrial: 'Publish this wallet test',
+  removeTrial: 'Remove from wallet guide',
+  trialTerminal:
+    'Open the terminal and request 1.00 with a practice register number. Approve with a separate testnet wallet, then check the receipt here.',
+  trialLinked:
+    'Send a test order from your register to this location. Open the order queue, request payment and approve with a separate testnet wallet.',
+  testLinked: 'Open test order queue',
+  testTerminal: 'Open terminal for test payment',
+  testedHere: 'Checkout verified here',
+  untestedHere: 'Checkout untested here',
   radarHeading: 'Top rated on BSV Radar',
   radarWait: 'Checking community ratings…',
   radarHint: 'Ratings out of five with review counts. Check payment support before ordering.',

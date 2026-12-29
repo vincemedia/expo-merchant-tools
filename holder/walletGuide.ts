@@ -1,26 +1,24 @@
 import { listings } from '../src/pos/walletListings'
-// Populate only after a funded rehearsal using the named build. Community
-// ratings are not payment evidence. Keep private receipts out of this list.
-type Trial = {
-  wallet: string
-  version: string
-  network: 'mainnet' | 'testnet'
-  route: 'Payment link' | 'Two-way QR'
-  date: string
-}
-const trials: Trial[] = []
-
+import { instructions, trialLabel, type Trial } from '../src/pos/compatibility'
 export function showGuide(network: string | null) {
   document.getElementById('guide')!.hidden = false
   if (network === 'testnet') {
     document.getElementById('buy')!.hidden = true
     document.getElementById('network')!.textContent = 'Testnet · test coins only'
   }
-  const tested = trials.filter(t => !network || network === t.network)
-  if (tested.length)
-    document.getElementById('trials')!.textContent = tested
-      .map(t => [t.wallet, t.version, t.route, t.network, t.date].join(' · '))
-      .join('\n')
+  void fetch('/api/v1/wallet-tests', { referrerPolicy: 'no-referrer' })
+    .then(async res => {
+      if (!res.ok) return
+      const trials: Omit<Trial, 'sale'>[] = await res.json()
+      const tested = trials.filter(t => !network || network === (t.network === 'main' ? 'mainnet' : 'testnet'))
+      if (tested.length) {
+        document.getElementById('trials')!.textContent = tested
+          .map(t => 'Checkout verified here · ' + trialLabel(t) + '\n' + instructions(t.wallet, t.route))
+          .join('\n\n')
+        document.getElementById('trials')!.parentElement!.setAttribute('open', '')
+      }
+    })
+    .catch(() => {})
   void listings('')
     .then(list => {
       const items = document.getElementById('rankings')!
