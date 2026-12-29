@@ -15,6 +15,10 @@ cp "$out/../../deploy/statement.go" pkg/pos/statement.go
 node -e 'const fs=require("fs"),f="pkg/pos/service.go",s=fs.readFileSync(f,"utf8"),k="case \"info\":"
 if(s.split(k).length!==2)throw Error("Verify the upstream POS dispatch")
 fs.writeFileSync(f,s.replace(k,"case \"mt.statement\": return s.statement(ctx,state,owner,body.Invoice,p.Nonce)\n"+k))'
+cp "$out/../../deploy/broadcaster.go" pkg/infra/broadcaster.go
+node -e 'const fs=require("fs"),f="pkg/infra/server.go",s=fs.readFileSync(f,"utf8"),k="err = cfg.Validate()"
+if(s.split(k).length!==2)throw Error("Verify upstream service initialisation")
+fs.writeFileSync(f,s.replace(k,"if err = cfg.merchantBroadcaster(); err != nil { return nil,err }\n"+k))'
 arch=$(docker version --format '{{.Server.Arch}}')
 GOOS=linux GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$out/" ./cmd/pos ./cmd/infra
 cp LICENSE* "$out/"

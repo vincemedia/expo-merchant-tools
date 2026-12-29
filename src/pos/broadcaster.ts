@@ -4,7 +4,7 @@ export function broadcasterUrl(chain: 'main' | 'test', override?: string) {
   const url = new URL(
     override ||
       (chain === 'main'
-        ? 'https://arcade-us-1.bsvblockchain.tech'
+        ? 'https://arcade-v2-us-1.bsvblockchain.tech'
         : 'https://arcade-v2-testnet-us-1.bsvblockchain.tech')
   )
   check(

@@ -2,7 +2,7 @@
 # Lifecycle for the single-host Compose template. Never source a shop's .env.
 set -euo pipefail
 umask 077
-unset COMPOSE_PROJECT_NAME COMPOSE_FILE COMPOSE_PROFILES STORE_DB_PASSWORD WALLET_DB_PASSWORD BSV_NETWORK CHAIN MERCHANT_ID STORE_HOST GATEWAY_HOST SHOP
+unset MT_BROADCASTER COMPOSE_PROJECT_NAME COMPOSE_FILE COMPOSE_PROFILES STORE_DB_PASSWORD WALLET_DB_PASSWORD BSV_NETWORK CHAIN MERCHANT_ID STORE_HOST GATEWAY_HOST SHOP
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
 action="${1:-}"
 dir="${2:?Supply an absolute deployment directory}"

@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process'
 import QRCode from 'qrcode'
 import { PrivateKey, ProtoWallet } from '@bsv/sdk'
 import { randomId, sign, type Rpc } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
+import { broadcasterUrl } from '../src/pos/broadcaster'
 import { verifyStatement } from '../src/pos/receiving'
 import { ownerCode } from '../src/pos/ownerSetup'
 import { z } from 'zod'
@@ -68,6 +69,7 @@ const write = (file: string, data: string | Buffer) => writeFileSync(resolve(dir
 function compose(...args: string[]) {
   const env = { ...process.env }
   for (const variable of [
+    'MT_BROADCASTER',
     'COMPOSE_PROJECT_NAME',
     'COMPOSE_PROFILES',
     'STORE_DB_PASSWORD',
@@ -105,6 +107,7 @@ async function install(data: unknown) {
       'WALLET_DB_PASSWORD=' + storage,
       'BSV_NETWORK=' + network + 'net',
       'CHAIN=' + network,
+      'MT_BROADCASTER=' + broadcasterUrl(network),
       'MERCHANT_ID=' + identity,
       'STORE_HOST=' + store,
       'GATEWAY_HOST=' + gateway,
@@ -171,6 +174,21 @@ async function checkDeployment() {
   })
   if (env.MERCHANT_ID !== identity || env.BSV_NETWORK !== network + 'net')
     throw Error('Deployment configuration mismatch')
+  const base = broadcasterUrl(network, env.MT_BROADCASTER)
+  for (const service of ['storage', 'store']) {
+    const actual = compose('exec', '-T', service, 'node', '-p', 'process.env.BSV_BROADCASTER_URL')
+    if (actual !== base) throw Error('Broadcaster mismatch')
+    if (!lab)
+      compose(
+        'exec',
+        '-T',
+        service,
+        'node',
+        '-e',
+        `fetch(process.env.BSV_BROADCASTER_URL+'/health',{redirect:'error',signal:AbortSignal.timeout(8000)}).then(async r=>{if(!r.ok||!(await r.json()).healthy)process.exit(1)})`
+      )
+  }
+  console.log('Receiver and store use ' + base)
   async function query(method: string, signer: PrivateKey, nonce: string) {
     const rpc = await sign(new ProtoWallet(signer), {
       version: 1,
