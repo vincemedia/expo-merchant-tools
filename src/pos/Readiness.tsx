@@ -144,36 +144,14 @@ export function Readiness({ t }: { t: Till }) {
       </Box>
       <Box>
         <T bold size={21}>
-          {matched
-            ? 'First payment verified'
-            : test
-              ? 'Try a payment with a second wallet'
-              : 'Check your first receipt'}
+          {matched ? copy('verifiedFirst') : test ? copy('practiceWallet') : copy('verifyFirst')}
         </T>
-        {!paid && (
-          <T>
-            {test
-              ? 'Use a separate funded testnet wallet. Open the payment link, check the amount and approve once. Wait for Payment verified on the till.'
-              : 'After a real sale, return here to compare the paid receipt with the receiving wallet.'}
-          </T>
-        )}
-        {paid && (
-          <T>
-            {matched
-              ? 'The signed gateway receipt matches the invoice, transaction and amount.'
-              : !result
-                ? 'Checking your receipt…'
-                : 'Receipt on file. Check the original payment with the gateway before relying on this setup. Do not charge again.'}
-          </T>
-        )}
+        {!paid && <T>{test ? copy('practiceInstructions') : copy('firstLiveHint')}</T>}
+        {paid && <T>{matched ? copy('statementMatch') : !result ? copy('waitStatement') : copy('checkExisting')}</T>}
         {wallet ? (
           <>
             <T>Available at gateway · {wallet.sats.toLocaleString()} sat</T>
-            <T>
-              {wallet.sats === summary(t.s).expected
-                ? 'Balance matches sales records.'
-                : 'Review the difference from recorded sales in Money.'}
-            </T>
+            <T>{wallet.sats === summary(t.s).expected ? copy('salesMatch') : copy('salesMismatch')}</T>
             {maintenance(wallet.health).map(issue => (
               <T muted key={issue}>
                 {issue}
@@ -181,9 +159,9 @@ export function Readiness({ t }: { t: Till }) {
             ))}
           </>
         ) : (
-          result && <T muted>Gateway balance unavailable. Check wallet storage or use your operator’s statement.</T>
+          result && <T muted>{copy('gatewayHelp')}</T>
         )}
-        <B soft label="Review money and backups" on={() => t.go('Treasury')} />
+        <B soft label={copy('reviewMoney')} on={() => t.go('Treasury')} />
       </Box>
       <Box>
         {test ? (

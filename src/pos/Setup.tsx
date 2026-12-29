@@ -357,15 +357,9 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
                     {copy('beforeSetup')}
                   </T>
                   <T>{copy('setupWallet')}</T>
-                  <Disclosure label="Starting with a new receiving wallet?">
-                    <T>
-                      On your private computer, run npm run wallet:create with a new key file path. Write down and
-                      verify the recovery words. Restore them here on the owner phone.
-                    </T>
-                    <T>
-                      Only the dedicated receiving key goes on the gateway. Anyone who controls that host can access
-                      these funds. Keep savings separate and never share recovery words with staff.
-                    </T>
+                  <Disclosure label={copy('newOwnerHelp')}>
+                    <T>{copy('ownerCreate')}</T>
+                    <T>{copy('ownerTrust')}</T>
                   </Disclosure>
                   <T>{copy('setupServices')}</T>
                   <T muted size={15}>

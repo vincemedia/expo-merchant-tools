@@ -63,34 +63,20 @@ export function ReceivingWallet({ t }: { t: Till }) {
           <T muted>Signed wallet balance · {new Date(statement.at).toLocaleString()}</T>
           <T>Expected from sales · {expected.toLocaleString()} sat</T>
           {difference === 0 ? (
-            <T bold>Balance matches records</T>
+            <T bold>{copy('walletMatches')}</T>
           ) : (
             <>
               <T bold>Needs review · {difference!.toLocaleString()} sat</T>
               <T>
-                {difference! > 0
-                  ? 'Check for deposits, previous funds or sales missing here.'
-                  : 'Check for external transfers, fees or payments still syncing.'}{' '}
-                Compare the wallet statement with your BSV export before adjusting records.
+                {difference! > 0 ? copy('extraFunds') : copy('missingFunds')} Compare the wallet statement with your BSV
+                export before adjusting records.
               </T>
             </>
           )}
-          {last && (
-            <T bold>
-              {matchesReceipt(statement, last)
-                ? 'Latest paid receipt matches the gateway'
-                : 'Latest receipt could not be matched. Check its transaction ID with the operator.'}
-            </T>
-          )}
+          {last && <T bold>{matchesReceipt(statement, last) ? copy('latestMatch') : copy('latestMismatch')}</T>}
         </>
       ) : (
-        <T>
-          {!result
-            ? 'Checking the receiving gateway…'
-            : t.offline
-              ? 'Reconnect to check the gateway.'
-              : 'No signed gateway balance. Check storage and update the gateway or compare its statement separately.'}
-        </T>
+        <T>{!result ? copy('checkingGateway') : t.offline ? copy('gatewayOffline') : copy('gatewayUnavailable')}</T>
       )}
       {!!pending.length && <B soft label={'Awaiting verification · ' + pending.length} on={() => t.go('Payments')} />}
       {snapshot ? (
@@ -104,12 +90,7 @@ export function ReceivingWallet({ t }: { t: Till }) {
               : '≈ ' + money(value, t.s.config.currency) + ' · ' + snapshot.quote?.source.split('/')[0]}
           </T>
           <T muted>Spendable on this device · {new Date(snapshot.at).toLocaleString()}</T>
-          {statement && statement.sats !== snapshot.sats && (
-            <T>
-              This phone and the gateway have different wallet records. Check sync before moving funds. Do not add these
-              balances together.
-            </T>
-          )}
+          {statement && statement.sats !== snapshot.sats && <T>{copy('phoneDifferent')}</T>}
         </>
       ) : (
         <T>{t.offline ? copy('reconnectWallet') : failed ? copy('noBalance') : copy('checkingWallet')}</T>
@@ -125,7 +106,7 @@ export function ReceivingWallet({ t }: { t: Till }) {
           <B quiet label={copy('viewPaidReceipt')} on={() => t.receipt(last.id)} />
         </Disclosure>
       )}
-      <Disclosure label="Backups and independent access">
+      <Disclosure label={copy('walletAccess')}>
         {statement && (
           <>
             <T>
@@ -137,14 +118,8 @@ export function ReceivingWallet({ t }: { t: Till }) {
             ))}
           </>
         )}
-        <T>
-          Have your operator run npm run check:shop with the deployment directory to read the gateway balance
-          independently. Compare the public identity below.
-        </T>
-        <T>
-          Keep the recovery words and encrypted shop backup separately. Restoring words alone does not restore payment
-          data. Use a separate treasury for savings.
-        </T>
+        <T>{copy('operatorCheck')}</T>
+        <T>{copy('protectFunds')}</T>
       </Disclosure>
       <Disclosure label={copy('compareBalance')}>
         <T>Recorded balance · {expected.toLocaleString()} sat</T>

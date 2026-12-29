@@ -25,13 +25,13 @@ export function Mode({
       {onboarding ? (
         <>
           <T bold size={20}>
-            How do you want to sell?
+            {copy('chooseSales')}
           </T>
           {(
             [
-              ['Payment terminal', 'Accept BSV payments', 'Enter an amount and keep your register.'],
-              ['Integrated checkout', 'Connect my existing system', 'Collect orders sent by your POS or website.'],
-              ['Standalone POS', 'Run my entire shop', 'Manage products, cash, stock and shifts here.']
+              ['Payment terminal', copy('receiveMode'), copy('receiveHint')],
+              ['Integrated checkout', copy('connectMode'), copy('connectHint')],
+              ['Standalone POS', copy('shopMode'), copy('shopHint')]
             ] as const
           ).map(([id, title, help]) => (
             <React.Fragment key={id}>

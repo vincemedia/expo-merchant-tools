@@ -2,6 +2,49 @@ import i18n from 'i18next'
 
 // The counter has its own vocabulary. Keep it separate from consumer wallet actions.
 const english = {
+  newOwnerHelp: 'Starting with a new receiving wallet?',
+  ownerCreate:
+    'On your private computer, run npm run wallet:create with a new key file path. Write down and verify the recovery words. Restore them here on the owner phone.',
+  ownerTrust:
+    'Only the dedicated receiving key goes on the gateway. Anyone who controls that host can access these funds. Keep savings separate and never share recovery words with staff.',
+  receiveMode: 'Accept BSV payments',
+  receiveHint: 'Enter an amount and keep your register.',
+  connectMode: 'Connect my existing system',
+  connectHint: 'Collect orders sent by your POS or website.',
+  shopMode: 'Run my entire shop',
+  shopHint: 'Manage products, cash, stock and shifts here.',
+  chooseSales: 'How do you want to sell?',
+  walletAccess: 'Backups and independent access',
+  latestMatch: 'Latest paid receipt matches the gateway',
+  latestMismatch: 'Latest receipt could not be matched. Check its transaction ID with the operator.',
+  checkingGateway: 'Checking the receiving gateway…',
+  gatewayOffline: 'Reconnect to check the gateway.',
+  gatewayUnavailable:
+    'No signed gateway balance. Check storage and update the gateway or compare its statement separately.',
+  extraFunds: 'Check for deposits, previous funds or sales missing here.',
+  missingFunds: 'Check for external transfers, fees or payments still syncing.',
+  walletMatches: 'Balance matches records',
+  phoneDifferent:
+    'This phone and the gateway have different wallet records. Check sync before moving funds. Do not add these balances together.',
+  operatorCheck:
+    'Have your operator run npm run check:shop with the deployment directory to read the gateway balance independently. Compare the public identity below.',
+  protectFunds:
+    'Keep the recovery words and encrypted shop backup separately. Restoring words alone does not restore payment data. Use a separate treasury for savings.',
+  reviewMoney: 'Review money and backups',
+  verifiedFirst: 'First payment verified',
+  practiceWallet: 'Try a payment with a second wallet',
+  verifyFirst: 'Check your first receipt',
+  practiceInstructions:
+    'Use a separate funded testnet wallet. Open the payment link, check the amount and approve once. Wait for Payment verified on the till.',
+  firstLiveHint: 'After a real sale, return here to compare the paid receipt with the receiving wallet.',
+  statementMatch: 'The signed gateway receipt matches the invoice, transaction and amount.',
+  waitStatement: 'Checking your receipt…',
+  checkExisting:
+    'Receipt on file. Check the original payment with the gateway before relying on this setup. Do not charge again.',
+  salesMatch: 'Balance matches sales records.',
+  salesMismatch: 'Review the difference from recorded sales in Money.',
+  gatewayHelp: 'Gateway balance unavailable. Check wallet storage or use your operator’s statement.',
+
   terminalConnected: 'Connected',
   retryTerminal: 'Check connection and rate again',
   startTerminal: 'Start taking BSV',
