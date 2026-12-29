@@ -1,0 +1,109 @@
+name: Prepare Merchant Tools release
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Distribution
+        required: true
+        type: choice
+        options: [installer, android, testflight]
+      network:
+        description: Mobile network
+        required: true
+        type: choice
+        options: [testnet, mainnet]
+permissions:
+  contents: read
+concurrency: release-${{ github.ref }}
+jobs:
+  verify:
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    uses: ./.github/workflows/verify.yml
+  installer:
+    needs: verify
+    if: inputs.target == 'installer'
+    runs-on: ubuntu-latest
+    environment: distribution
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - run: npm ci
+      - name: Build both installers and test the native package
+        run: |
+          sudo apt-get update && sudo apt-get install -y age
+          TARGETARCH=arm64 npm run pack:shop
+          TARGETARCH=amd64 npm run pack:shop
+          (cd dist/installers/linux-amd64 && MT_RESTORE_DRILL=1 node scripts/install.cjs --smoke)
+          (cd dist && sha256sum merchant-tools-linux-*.tar.gz > installer-SHA256SUMS)
+      - uses: docker/setup-buildx-action@v3
+      - name: Publish versioned installer and attach archives to a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx build --platform linux/amd64,linux/arm64 --push \
+            -t "ghcr.io/${GITHUB_REPOSITORY,,}/installer:$GITHUB_REF_NAME" \
+            -f deploy/Release.Dockerfile dist/installers
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --draft --generate-notes
+          [[ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" = true ]]
+          gh release upload "$GITHUB_REF_NAME" dist/merchant-tools-linux-*.tar.gz dist/installer-SHA256SUMS
+  mobile:
+    needs: verify
+    if: inputs.target != 'installer'
+    runs-on: ubuntu-latest
+    environment: mobile-${{ inputs.network }}
+    permissions:
+      contents: write
+    env:
+      EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+      BSV_NETWORK: ${{ inputs.network }}
+      TARGET: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm install --global eas-cli@28.5.0
+      - name: Prepare signed mobile build
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          ASC_APP_ID: ${{ vars.ASC_APP_ID }}
+        run: |
+          test -n "$EAS_PROJECT_ID" && test -n "$EXPO_TOKEN" || exit 1
+          if [[ "$TARGET" == testflight ]]; then
+            [[ "$ASC_APP_ID" =~ ^[0-9]+$ ]]
+            node -e "const p=require('./eas.json'); p.submit={beta:{ios:{ascAppId:process.env.ASC_APP_ID}}}; require('fs').writeFileSync('eas.json',JSON.stringify(p))"
+            profile=testflight
+            if [[ "$BSV_NETWORK" == mainnet ]]; then profile=production; fi
+            eas build -p ios --profile "$profile" --non-interactive --wait --auto-submit-with-profile beta
+          else
+            profile=preview
+            if [[ "$BSV_NETWORK" == mainnet ]]; then profile=pilot; fi
+            eas build -p android --profile "$profile" --wait --non-interactive --json > "$RUNNER_TEMP/build.json"
+          fi
+      - name: Verify the Android signer before attaching the APK to a draft
+        if: inputs.target == 'android'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNER: ${{ vars.ANDROID_SIGNER_SHA256 }}
+        run: |
+          file="merchant-tools-$BSV_NETWORK.apk"
+          url=$(jq -er '.[0] | select(.status=="FINISHED") | .artifacts.buildUrl' "$RUNNER_TEMP/build.json")
+          curl --proto '=https' --proto-redir '=https' -fLsS "$url" -o "$file"
+          verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          cert=$("$verifier" verify --print-certs "$file" | awk '/Signer #1 certificate SHA-256 digest:/ {print $NF}')
+          [[ "$cert" =~ ^[0-9a-f]{64}$ && "$cert" = "${SIGNER,,}" ]]
+          sha256sum "$file" > "$file.sha256"
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --draft --generate-notes
+          [[ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" = true ]]
+          gh release upload "$GITHUB_REF_NAME" "$file" "$file.sha256"

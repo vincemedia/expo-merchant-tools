@@ -1,8 +1,48 @@
 {
   "build": {
-    "development": { "developmentClient": true, "distribution": "internal", "env": { "BSV_NETWORK": "testnet" } },
-    "preview": { "distribution": "internal", "env": { "BSV_NETWORK": "testnet" } },
-    "production": { "distribution": "store", "autoIncrement": true, "env": { "BSV_NETWORK": "mainnet" } },
-    "pilot": { "distribution": "internal", "env": { "BSV_NETWORK": "mainnet" } }
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "BSV_NETWORK": "testnet"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "env": {
+        "BSV_NETWORK": "testnet"
+      },
+      "autoIncrement": true,
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "production": {
+      "distribution": "store",
+      "autoIncrement": true,
+      "env": {
+        "BSV_NETWORK": "mainnet"
+      }
+    },
+    "pilot": {
+      "distribution": "internal",
+      "env": {
+        "BSV_NETWORK": "mainnet"
+      },
+      "autoIncrement": true,
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "testflight": {
+      "distribution": "store",
+      "autoIncrement": true,
+      "env": {
+        "BSV_NETWORK": "testnet"
+      }
+    }
+  },
+  "cli": {
+    "appVersionSource": "remote"
   }
 }
