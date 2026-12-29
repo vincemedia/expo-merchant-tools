@@ -12,17 +12,27 @@
 
 </div>
 
+**Why accept BSV with Merchant Tools?**
+
+Give customers another way to pay while keeping your existing register, online store and accounting software. You set prices in dollars, pounds or euros. Customers pay in BSV, staff see when the order is paid, and your bookkeeper can match the payment to the original order number.
+
+**What you get**
+
+An open-source starter with a payments API, hosted checkout and a mobile point of sale (POS) for iOS and Android phones and tablets.
+
+**Who it’s for**
+
+Merchants can use a phone or tablet as a BSV payment terminal alongside their register. Developers and agencies can fork the app or connect the API to a custom checkout.
+
+**How it works**
+
+Enter the total on the terminal or send it from your POS with the order number. Merchant Tools calculates the BSV amount. Once the customer approves it in their wallet, the store verifies the signed receipt and checks the transaction on the BSV network. Your POS can read the result or receive a signed webhook.
+
 **Run a shop?** [Build your own practice till](https://merchant-tools-docs.vercel.app/customise.html) without writing code. Describe your products to AI or choose a sample, check a practice receipt and [bring your draft into the app](docs/customisation.md). No account or wallet needed for practice.
 
-**Why** — A customer pays €10.80 just as the connection drops. Can the cashier hand over the order? Merchant Tools lets you check the original payment and recover its receipt before anyone tries to pay again.
-
-**What** — An open-source payments API, hosted checkout and mobile point of sale (POS) for iOS and Android phones and tablets. Fork the app or connect your existing software.
-
-**Who it’s for** — Developers, agencies and merchants who want to keep control of their checkout, infrastructure and accounting integrations.
-
-**How** — Send an order ID and amount. The customer approves the invoice in their wallet. The store verifies a signed merchant receipt and checks the transaction on the BSV network. Read the result or receive a signed webhook, then record the payment once.
-
-> **Pilot limits** — Live Bitcoin SV (BSV) requires a [separate receiving gateway](docs/first-payment.md) and a [compatible customer wallet](docs/integrations.md#wallet-compatibility). The public demos run locally in your browser with sample data. They never request a wallet or move funds.
+> **Pilot limits**
+>
+> Live payments require a [separate receiving gateway](docs/first-payment.md) and a [compatible customer wallet](docs/integrations.md#wallet-compatibility). You receive BSV. Converting it to your local currency requires a separate service. The public demos use sample data and never move funds.
 
 <a href="docs/images/merchant-tools.mp4"><img src="docs/images/merchant-tools.gif" width="100%" alt="A cashier adds three drinks, splits the sale between cash and BSV and awards loyalty points."></a>
 
@@ -37,9 +47,18 @@
 | Accept BSV in WooCommerce | [Install the classic or Blocks plugin](docs/woocommerce.md) | WooCommerce |
 | Add a payment button | [Connect a storefront](docs/checkout.md#sell-online) | Your shop |
 | Send orders to a cashier | [Integrate a register](docs/integrations.md) | Your POS |
-| Enter the total manually | [Use terminal mode](docs/build-your-own.md#choose-a-till-mode) | Your register |
+| Enter the total manually | [Use terminal mode](docs/merchant-guide.md#take-bsv-alongside-an-existing-register) | Your register |
 | Build a branded mobile till | [Fork the Expo app](docs/build-your-own.md) | Merchant Tools |
 | Connect proprietary software | [Follow an order into the ledger](docs/proprietary.md) | The system that owns the order |
+
+## Take your first payment at the counter
+
+1. **Connect the shop.** If you have a receiving gateway, [connect your store](docs/first-payment.md). Otherwise, an operator can [install the complete test shop](docs/deployment.md#install-a-complete-test-shop). Scan the owner QR in the app and check the addresses and wallet identity.
+2. **Choose how to take payments.** Use **Payment terminal** to key in the total and register number, **Integrated checkout** to receive orders from your POS, or **Standalone POS** to run the sale in Merchant Tools.
+3. **Rehearse on testnet.** Open **Go-live checks** and follow the steps for your chosen mode. Pay once from a separate buyer wallet. Check the verified receipt before [publishing the wallet version you tested](docs/integrations.md#wallet-compatibility). The guide lists community ratings separately.
+4. **Match the payment.** In terminal mode, **Today** shows the location’s totals, BSV received and any payments to review. [Export the shift and close the terminal](docs/merchant-guide.md#reconcile-the-terminal). Cashless shifts skip the drawer count.
+
+When entering an amount manually, include the register number. If that number and amount were already paid at the same location today, the till shows the earlier payment. [Check it before charging again](docs/merchant-guide.md#check-a-repeat-payment).
 
 ## Accept a payment
 
@@ -57,10 +76,12 @@ const merchant = createMerchant({
 const order = {
   locationId: 'web',
   externalOrderId: 'order-1042',
-  amount: 1080, // €10.80 in euro cents
-  currency: 'EUR'
+  amount: 1080, // $10.80 in US cents
+  currency: 'USD'
 }
 ```
+
+Use the currency configured for your shop. For a £7.50 order in a UK shop, send `amount: 750` and `currency: 'GBP'`. For a €12 order, send `amount: 1200` and `currency: 'EUR'`.
 
 ### Sell online
 
@@ -135,7 +156,7 @@ Already have a register? [Take BSV alongside it](docs/merchant-guide.md#take-bsv
 
 ## Run the shared service locally
 
-Use [Docker Compose or Node.js with PostgreSQL](docs/deployment.md). The shared service uses Drizzle and stores one merchant’s data per deployment. The receiving wallet runs separately.
+The shared service uses Drizzle and PostgreSQL for one merchant per deployment. With an existing gateway, [run just the store](docs/deployment.md#run-the-shared-service-locally). To try the store, Go gateway and wallet storage together, run `npm run test:shop` after installing the [operator prerequisites](docs/deployment.md#install-a-complete-test-shop). This starts a disposable private stack, checks the gateway identity and owner QR, then removes the stack.
 
 ### Deploy on Vercel
 
