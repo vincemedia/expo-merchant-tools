@@ -47,7 +47,9 @@
     "settlement:sync": "tsx examples/settlements.ts",
     "refund:review": "tsx examples/refund.ts",
     "docs:build": "node site/build.mjs",
-    "docs:test": "node site/test.mjs"
+    "docs:test": "node site/test.mjs",
+    "install:shop": "npm run selfhost -- --build-only && sh scripts/build-receiver.sh && tsx scripts/install.ts",
+    "test:shop": "npm run selfhost -- --build-only && sh scripts/build-receiver.sh && tsx scripts/install.ts \"$(mktemp -d)/shop\" test --smoke"
   },
   "dependencies": {
     "@bsv/air-gap": "^0.1.4",

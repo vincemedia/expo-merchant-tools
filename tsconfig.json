@@ -18,6 +18,7 @@
     "examples",
     "qa/simulator",
     "site/*.tsx",
+    "scripts/install.ts",
     "scripts/owner-code.ts",
     "scripts/checkout.ts"
   ],

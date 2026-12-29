@@ -1,0 +1,272 @@
+import { createServer } from 'node:http'
+import { randomBytes } from 'node:crypto'
+import { cpSync, writeFileSync, readFileSync, realpathSync, mkdirSync, copyFileSync, chmodSync } from 'node:fs'
+import { resolve, relative } from 'node:path'
+import { execFileSync } from 'node:child_process'
+import QRCode from 'qrcode'
+import { PrivateKey, ProtoWallet } from '@bsv/sdk'
+import { randomId, sign, type Rpc } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
+import { ownerCode } from '../src/pos/ownerSetup'
+import { z } from 'zod'
+const host = z
+  .string()
+  .toLowerCase()
+  .max(200)
+  .regex(/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/)
+const fields = z
+  .object({
+    store: host,
+    gateway: host,
+    shop: z
+      .string()
+      .trim()
+      .regex(/^[\p{L}\p{N} ._-]{1,60}$/u),
+    network: z.enum(['test', 'main'])
+  })
+  .strict()
+  .refine(x => x.store !== x.gateway)
+const [folder, keyPath, option] = process.argv.slice(2)
+const lab = option === '--smoke'
+if (!folder || (!lab && !keyPath) || (option && !lab))
+  throw Error('Use npm run install:shop -- /new/directory /path/to/merchant.key')
+const dir = resolve(folder)
+if (!relative(process.cwd(), realpathSync(resolve(dir, '..')) + '/' + dir.split('/').pop()).startsWith('../'))
+  throw Error('Choose a new private directory outside the repository.')
+process.umask(0o077)
+let created = false
+const secret = () => randomBytes(32).toString('hex')
+const key = lab ? PrivateKey.fromRandom().toHex() : readFileSync(realpathSync(keyPath), 'utf8').trim()
+if (!/^[a-f0-9]{64}$/i.test(key)) throw Error('Expected a 32-byte hex merchant key file.')
+const merchant = PrivateKey.fromHex(key)
+if (!merchant.isValid() || merchant.isZero()) throw Error('Invalid merchant key')
+const identity = merchant.toPublicKey().toString()
+const write = (file: string, data: string | Buffer) => writeFileSync(resolve(dir, file), data, { flag: 'wx' })
+function compose(...args: string[]) {
+  const env = { ...process.env }
+  for (const variable of [
+    'COMPOSE_PROJECT_NAME',
+    'COMPOSE_PROFILES',
+    'STORE_DB_PASSWORD',
+    'WALLET_DB_PASSWORD',
+    'BSV_NETWORK',
+    'CHAIN',
+    'MERCHANT_ID',
+    'STORE_HOST',
+    'GATEWAY_HOST',
+    'SHOP'
+  ])
+    delete env[variable]
+  return execFileSync('docker', ['compose', '--env-file', '.env', '-f', 'compose.yaml', ...args], {
+    env,
+    cwd: dir,
+    stdio: ['ignore', 'pipe', 'inherit'],
+    timeout: 240000
+  })
+    .toString()
+    .trim()
+}
+async function install(data: unknown) {
+  const { store, gateway, network, shop } = fields.parse(data)
+  mkdirSync(dir, { mode: 0o700 })
+  created = true
+  const db = secret(),
+    storage = secret()
+  write(
+    '.env',
+    [
+      'COMPOSE_PROJECT_NAME=merchant-' + secret().slice(0, 12),
+      'STORE_DB_PASSWORD=' + db,
+      'WALLET_DB_PASSWORD=' + storage,
+      'BSV_NETWORK=' + network + 'net',
+      'CHAIN=' + network,
+      'MERCHANT_ID=' + identity,
+      'STORE_HOST=' + store,
+      'GATEWAY_HOST=' + gateway,
+      'SHOP=' + shop
+    ].join('\n') + '\n'
+  )
+  write('merchant.key', key)
+  write(
+    'infra-config.yaml',
+    JSON.stringify({
+      server_private_key: PrivateKey.fromRandom().toHex(),
+      bsv_network: network,
+      db: {
+        engine: 'postgres',
+        postgresql: {
+          host: 'wallet-db',
+          port: '5432',
+          user: 'postgres',
+          password: storage,
+          db_name: 'merchant',
+          ssl_mode: 'disable'
+        }
+      },
+      monitor: { enabled: true }
+    })
+  )
+  execFileSync(
+    'openssl',
+    [
+      'req',
+      '-x509',
+      '-newkey',
+      'rsa:3072',
+      '-nodes',
+      '-days',
+      '365',
+      '-subj',
+      '/CN=secure-storage',
+      '-addext',
+      'subjectAltName=DNS:secure-storage',
+      '-keyout',
+      'storage.key',
+      '-out',
+      'storage.crt'
+    ],
+    { cwd: dir, stdio: 'ignore' }
+  )
+  for (const file of ['Storagefile', 'Caddyfile', 'compose.yaml']) copyFileSync('deploy/' + file, dir + '/' + file)
+  cpSync('dist/receiver', dir + '/bin', { recursive: true })
+  cpSync('dist/selfhost', dir + '/app', { recursive: true })
+  // Only the compiled store artifacts must be readable by the node container user.
+  execFileSync('chmod', ['-R', 'a+rX', dir + '/app'])
+  chmodSync(dir + '/merchant.key', 0o400)
+  compose(...(lab ? [] : ['--profile', 'public']), 'up', '-d', '--wait', '--wait-timeout', '170')
+  const rpc = await sign(new ProtoWallet(PrivateKey.fromRandom()), {
+    version: 1,
+    method: 'info',
+    time: Date.now(),
+    nonce: randomId(),
+    body: {}
+  } as Rpc)
+  const raw = compose(
+    'exec',
+    '-T',
+    'store',
+    'node',
+    '-e',
+    `fetch('http://gateway:8787/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:process.argv[1]}).then(r=>r.text()).then(console.log)`,
+    JSON.stringify(rpc)
+  )
+  const info = JSON.parse(raw).result
+  if (info?.merchant !== identity || info.chain !== network) throw Error('Gateway identity or network mismatch')
+  if (!lab) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const probe = await fetch('https://' + store + '/api/store', {
+          method: 'HEAD',
+          redirect: 'error',
+          signal: AbortSignal.timeout(10000)
+        })
+        const result = await fetch('https://' + gateway + '/rpc', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(
+            await sign(new ProtoWallet(PrivateKey.fromRandom()), {
+              version: 1,
+              method: 'info',
+              time: Date.now(),
+              nonce: randomId(),
+              body: {}
+            } as Rpc)
+          ),
+          redirect: 'error',
+          signal: AbortSignal.timeout(10000)
+        })
+        const published = (await result.json()).result
+        if (
+          !probe.ok ||
+          probe.headers.get('x-store-network') !== network + 'net' ||
+          published?.merchant !== identity ||
+          published.chain !== network
+        )
+          throw Error('Public checks failed')
+        break
+      } catch (error) {
+        if (attempt >= 11) throw error
+        await new Promise(resolve => setTimeout(resolve, 5000))
+      }
+    }
+  }
+  const png = await QRCode.toBuffer(
+    ownerCode({ api: 'https://' + store, gateway: 'https://' + gateway, network, owner: identity }),
+    { width: 840, margin: 4 }
+  )
+  write('owner-setup.png', png)
+  return png
+}
+async function wizard() {
+  if (lab) {
+    try {
+      await install({ store: 'shop.example', gateway: 'gateway.example', network: 'test', shop: 'Smoke test' })
+      console.log('Private test stack passed storage, gateway identity, network, store and QR checks.')
+    } finally {
+      if (created) compose('down', '-v')
+    }
+    return
+  }
+  const token = secret()
+  let started = false
+  let output: Buffer | undefined
+  const server = createServer(async (req, res) => {
+    const address = server.address()
+    if (!address || typeof address === 'string') return res.end()
+    const host = '127.0.0.1:' + address.port
+    res.setHeader('Cache-Control', 'no-store')
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"
+    )
+    res.setHeader('Referrer-Policy', 'no-referrer')
+    if (req.headers.host !== host || req.url !== '/' + token) {
+      res.statusCode = 404
+      return res.end()
+    }
+    res.setHeader('Content-Type', 'text/html;charset=utf-8')
+    if (output) {
+      res.setHeader('Content-Type', 'image/png')
+      res.setHeader('Content-Disposition', 'attachment; filename="owner-setup.png"')
+      return res.end(output)
+    }
+    if (started) return res.end('Check the installer terminal and project directory.')
+    if (req.method === 'GET') return res.end(readFileSync('deploy/wizard.html', 'utf8').replace('OWNER_ID', identity))
+    if (
+      req.method !== 'POST' ||
+      req.headers.origin !== 'http://' + host ||
+      Number(req.headers['content-length'] ?? Infinity) > 2048
+    ) {
+      res.statusCode = 403
+      return res.end()
+    }
+    let input = ''
+    for await (const part of req) input += part
+    const form = fields.safeParse(Object.fromEntries(new URLSearchParams(input)))
+    if (!form.success) return res.end('Check the shop name and two different public hostnames. Go back to edit.')
+    if (started) return res.end()
+    started = true
+    try {
+      output = await install(form.data)
+      res.end(
+        '<h1>Shop services connected</h1><p>Confirm the addresses and owner key in the app.</p><a href="/' +
+          token +
+          '">Download owner setup QR</a>'
+      )
+      console.log('Verified. Download the owner QR, then stop the wizard with Ctrl+C.')
+    } catch {
+      console.error(
+        'Install incomplete. Inspect docker compose ps in the new directory. Check DNS and certificates before retrying.'
+      )
+      res.end('Setup incomplete. Check the operator terminal. No owner QR was issued.')
+    }
+  })
+  server.listen(0, '127.0.0.1', () => {
+    const addr = server.address()
+    if (addr && typeof addr !== 'string')
+      console.log('Open on the operator computer http://127.0.0.1:' + addr.port + '/' + token)
+  })
+}
+wizard().catch(() => {
+  console.error('Stack checks failed.')
+  process.exitCode = 1
+})

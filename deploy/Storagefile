@@ -1,0 +1,4 @@
+https://secure-storage {
+  tls /tls/storage.crt /tls/storage.key
+  reverse_proxy storage:8100
+}

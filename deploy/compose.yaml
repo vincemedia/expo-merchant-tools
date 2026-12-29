@@ -1,0 +1,103 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${STORE_DB_PASSWORD}
+      POSTGRES_DB: merchant
+    volumes: [store:/var/lib/postgresql/data]
+    healthcheck: &pgcheck
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres -d merchant']
+      interval: 3s
+      timeout: 3s
+      retries: 40
+  wallet-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${WALLET_DB_PASSWORD}
+      POSTGRES_DB: merchant
+    volumes: [wallet:/var/lib/postgresql/data]
+    healthcheck: *pgcheck
+  storage:
+    image: node:22-bookworm-slim
+    restart: unless-stopped
+    working_dir: /opt
+    depends_on:
+      wallet-db: {condition: service_healthy}
+    volumes:
+      - ./bin/infra:/opt/infra:ro
+      - ./infra-config.yaml:/opt/infra-config.yaml:ro
+    command: [/opt/infra]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8100/').catch(()=>process.exit(1))"]
+      interval: 4s
+      retries: 24
+  secure-storage:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      storage: {condition: service_healthy}
+    volumes:
+      - ./Storagefile:/etc/caddy/Caddyfile:ro
+      - ./storage.crt:/tls/storage.crt:ro
+      - ./storage.key:/tls/storage.key:ro
+  gateway:
+    image: node:22-bookworm-slim
+    restart: unless-stopped
+    depends_on: [secure-storage]
+    volumes:
+      - ./bin/pos:/opt/pos:ro
+      - ./merchant.key:/run/secrets/merchant:ro
+      - ./storage.crt:/tls/storage.crt:ro
+      - state:/state
+    command: [/opt/pos]
+    environment:
+      POS_CHAIN: ${CHAIN}
+      POS_PUBLIC_URL: https://${GATEWAY_HOST}
+      POS_STORAGE_URL: https://secure-storage
+      POS_LISTEN_ADDR: 0.0.0.0:8787
+      POS_MERCHANT_NAME: ${SHOP}
+      POS_STATE_FILE: /state/pos-state.json
+      POS_MERCHANT_KEY_FILE: /run/secrets/merchant
+      SSL_CERT_FILE: /tls/storage.crt
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8787/rpc').catch(()=>process.exit(1))"]
+      interval: 4s
+      retries: 24
+  store:
+    image: node:22-bookworm-slim
+    restart: unless-stopped
+    user: node
+    init: true
+    working_dir: /app
+    volumes: [./app:/app:ro]
+    depends_on:
+      db: {condition: service_healthy}
+    command: [sh, -ec, 'node migrate.cjs && exec node start.cjs']
+    environment:
+      DATABASE_URL: postgres://postgres:${STORE_DB_PASSWORD}@db:5432/merchant
+      BSV_NETWORK: ${BSV_NETWORK}
+      MERCHANT_ID: ${MERCHANT_ID}
+      MERCHANT_GATEWAY_URL: https://${GATEWAY_HOST}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3019/api/store',{method:'HEAD'}).then(r=>process.exit(r.ok?0:1))"]
+      interval: 4s
+      retries: 24
+  edge:
+    profiles: [public]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ['80:80', '443:443']
+    environment:
+      STORE_HOST: ${STORE_HOST}
+      GATEWAY_HOST: ${GATEWAY_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certs:/data
+    depends_on: [gateway,store]
+volumes:
+  store:
+  wallet:
+  state:
+  certs:

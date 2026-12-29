@@ -1,0 +1,12 @@
+{$STORE_HOST} {
+  reverse_proxy store:3019
+}
+{$GATEWAY_HOST} {
+  handle /rpc {
+    request_body {
+      max_size 2MB
+    }
+    reverse_proxy gateway:8787
+  }
+  respond 404
+}

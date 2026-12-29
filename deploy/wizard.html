@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>
+    Connect a shop · Merchant Tools
+  </title>
+  <style>
+    body {
+      background: #f7f6f1;
+      color: #262628;
+      font: 17px/1.5 system-ui;
+      margin: 0;
+    }
+    main {
+      max-width: 510px;
+      margin: 4vh auto;
+      padding: 24px;
+    }
+    label,
+    button {
+      display: block;
+      font-weight: 650;
+      margin-top: 18px;
+    }
+    input:not([type='radio']),
+    button {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 14px;
+      border: 1px solid #999;
+      border-radius: 12px;
+      font: inherit;
+    }
+    button {
+      background: #ffaf00;
+      cursor: pointer;
+    }
+    fieldset {
+      margin: 20px 0;
+      border-radius: 14px;
+    }
+    code {
+      overflow-wrap: anywhere;
+    }
+    *:focus-visible {
+      outline: 3px solid #166444;
+    }
+  </style>
+  <main>
+    <strong>Merchant Tools</strong>
+    <h1>Connect a shop</h1>
+    <p>Point both public names at this host first. Use a separate deployment and wallet for each network.</p>
+    <form method="post">
+      <label>Shop name<input name="shop" maxlength="60" required /></label>
+      <label>Store hostname<input name="store" placeholder="shop.example.com" required /></label>
+      <label>Gateway hostname<input name="gateway" placeholder="pay.example.com" required /></label>
+      <fieldset>
+        <legend>Network</legend>
+        <label><input type="radio" name="network" value="test" checked /> Testnet · practise first</label
+        ><label><input type="radio" name="network" value="main" /> Mainnet · real payments</label>
+      </fieldset>
+      <p>Confirm this public identity matches the owner wallet.</p>
+      <code>OWNER_ID</code>
+      <p>
+        This starts persistent services and copies the mounted merchant key into the private deployment directory. Keep
+        it backed up and restricted.
+      </p>
+      <button>Install and check services</button>
+    </form>
+  </main>
+</html>
