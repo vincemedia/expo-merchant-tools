@@ -10,6 +10,8 @@ In this mode, the wallet directory remains available and the list of shop-tested
 
 Choose this route for a new single-host pilot. The [operator wizard](../scripts/install.ts) starts a separate receiving gateway, wallet storage, the store API and two persistent PostgreSQL databases. If an operator already runs your gateway, [host only the store](#run-the-shared-service-locally).
 
+Using a reviewed installer archive? Follow the [packaged installation](distribution.md) to skip npm, Go and compilation. Both routes require a trusted host and the same DNS, wallet and recovery precautions.
+
 **Before you start**
 
 - Use a dedicated machine with Docker Compose v2, Node.js 22, npm, Go with toolchain downloads enabled, curl, tar and OpenSSL with `-addext`. The [build script](../scripts/build-receiver.sh) verifies a pinned Go Wallet Toolbox archive and builds Linux binaries for the Docker engine. Use a local Docker engine with access to the deployment directory.
@@ -28,6 +30,10 @@ npm run install:shop -- /srv/merchant-test /run/secrets/test-merchant.key
 Open the temporary loopback URL printed in the terminal. On a remote host, forward its displayed port over SSH to the same local port and use the exact URL. Compare the public key with the owner's wallet, enter the shop name and both hostnames without `https://`, select **Testnet** and start installation. Leave the wizard open during startup.
 
 The installer waits for the private services, checks the gateway identity and network, then checks the two public HTTPS origins. Download **owner-setup.png**, stop the wizard with Ctrl+C and [connect the owner till](first-payment.md#owner-setup-qr). This leaves the services running. The wizard does not fund wallets, create a shop in the app, approve staff, configure an external POS or prove that a wallet can complete a payment.
+
+The single-host template pins wallet submission and independent store checks to the same `MT_BROADCASTER` HTTPS base. Installation compares both running containers and checks service health on a public installation. Set the same mobile broadcaster override for custom deployments. These checks cannot prove a funded payment.
+
+For upgrades, back up and rehearse a restore first. Apply the store migration including `mt_presentations.proof`. Update the matched gateway and storage binaries, compose template and private configuration together. Older templates need `MT_BROADCASTER` in the deployment environment. Use the value for the shop network from [the default endpoints](../src/pos/broadcaster.ts). An older gateway without the signed activity extension cannot export the itemised comparison.
 
 **If startup fails**, inspect `docker compose --profile public ps` in the deployment directory. Check DNS, TLS, firewall rules and service health. Keep logs private. After correcting the cause, run `docker compose --profile public up -d --wait` there. From the repository, run `npm run check:shop -- /srv/merchant-test` to recheck the original services and generate a missing QR. If the stored QR differs, verify the owner and both addresses before archiving the old QR. Never start a second gateway against the same wallet to resolve a failure.
 

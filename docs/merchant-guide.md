@@ -57,6 +57,14 @@ Enter the register number whenever possible. A matching number and amount at the
 
 Open **Review and close terminal** to see all terminal payments for this operator’s shift, including those before midnight or at another location. Export the shift and compare it to the register. Resolve pending payments, saved cash sales and unfinished baskets first. Choose **Close terminal and lock**. If the drawer was used, count it even if the expected balance is zero. The full shift report also includes standalone sales.
 
+Tap the shop name for **Till status**. **BSV ready** means the gateway recognised this cashier, the store returned a fresh price and its broadcaster answered the latest check. **Needs attention** flags unfinished work. **BSV unavailable** includes a reason. Check outstanding sales even during an outage.
+
+A buyer can reopen the private payment link to check progress and save a payment receipt. Anyone with the link can see that payment’s details. Keep it private. In-person receipts remain available for 30 days after the quote expires. The receipt covers the BSV portion only. Give the customer the shop receipt for item details, tax and any cash. Opening the explorer link discloses the transaction ID to WhatsOnChain.
+
+If an unpaid basket times out, check the original with the customer first. For an eligible BSV-only basket, **Cancel unpaid request and review a new price** checks the original sale before returning to checkout. The cashier must request the new amount and the customer must approve it. For a split, confirm the cash return once. For an integrated order return to the original register reference.
+
+**Money → Compare transactions** compares signed wallet activity against paid till and website receipts by transaction ID and satoshis. Export the CSV for the complete list. A missing entry can reflect a sync delay or an unrelated deposit. Refresh and investigate before adjusting any records. The comparison never edits a ledger or moves funds.
+
 For a separate wallet balance check, open **More → Money** and expand **Check latest BSV receipt**. Download the BSV CSV to match location, register number and transaction ID.
 
 **Available at gateway** comes from a signed balance response. **Spendable on this device** comes from the phone wallet. They can describe the same funds. Never add them together. Open **Backups and independent access** to check the operator’s latest snapshot and restore drill. If either is missing, [ask the operator to check recovery](deployment.md#back-up-and-restore-the-whole-shop).

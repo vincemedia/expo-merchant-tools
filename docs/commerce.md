@@ -6,8 +6,18 @@ The storefront owns the basket, taxes, stock and order. The shared store issues 
 
 1. Run the [store migration](../README.md#run-the-shared-service-locally). Configure a shop, gateway, rate provider and broadcaster on the same network. Set `BSV_NETWORK=testnet` first. Use a separate database per network.
 2. On the store service set `CHECKOUT_ORIGIN` to its public HTTPS origin and `CHECKOUT_RETURN_ORIGINS` to a comma-separated list of exact HTTPS storefront origins. Set `CHECKOUT_SECRET` to an independent high-entropy secret of at least 32 characters. Keep links private. Rotating this secret invalidates links.
-3. Provision a dedicated **unfunded** cashier signing identity in a secret manager. Supply its 64-character hexadecimal private key only to the backend and enrolment process as `CHECKOUT_CASHIER_KEY`. Never reuse a receiving wallet, owner or staff key. With a fresh gateway invitation in `CHECKOUT_INVITE`, run `npm run checkout:enroll` and approve the printed public identity in the merchant gateway. Remove the invitation. The identity can issue and submit invoices, never withdraw. The gateway holds the merchant funds.
+3. Provision a dedicated **unfunded** cashier signing identity in a secret manager. Supply its 64-character hexadecimal private key only to the backend and enrolment process as `CHECKOUT_CASHIER_KEY`. Never reuse a receiving wallet, owner or staff key. The dashboard can enrol and approve this identity using the steps below. For command-line enrolment, with a fresh gateway invitation in `CHECKOUT_INVITE`, run `npm run checkout:enroll` and approve the printed public identity in the merchant gateway. Remove the invitation. The identity can issue and submit invoices, never withdraw. The gateway holds the merchant funds.
 4. Configure a separate location-scoped API token for your storefront and webhook delivery as in the [integration guide](integrations.md#server-configuration). Schedule `npm run checkout:recover` and `npm run pos:dispatch` independently, for example once a minute. Recovery checks up to 20 due submissions. Alert on persistent pending payments. Never replace an uncertain order.
+
+## Set up without the mobile app
+
+1. Visit `/dashboard.html` on your private store origin. Choose **Connect owner wallet**. Use the same network and public identity as the receiving gateway. Never enter a private key or recovery phrase on the site.
+2. On first use, enter the shop name, currency, default tax rate and whether prices include tax. Review and approve the settings. Reconnecting to an existing shop loads it without replacing the settings. The website continues to calculate final order totals.
+3. When `CHECKOUT_CASHIER_KEY` and `MERCHANT_GATEWAY_URL` are configured, choose **Online checkout → Check cashier**. Compare the full public key with the dedicated identity supplied by your operator through a separate trusted channel. Confirm the gateway address.
+4. Choose **Enrol online cashier**. Check the identity again before **Approve this cashier**. Your wallet signs gateway and store requests. An expired invitation can be renewed. After a lost reply check the cashier status first. Choose **Revoke online access** to stop new invoices for that identity. Resolve pending payments before planned revocation. Select **Lock** when finished.
+5. The single-host template reads the checkout variables, `POS_LOCATION_KEYS`, `WEBHOOK_URL` and `WEBHOOK_SECRET` from the deployment’s private `.env`. It sets the checkout origin from the store host. Recreate the store container after changing settings. Configure the recovery and webhook workers separately on a trusted host with the required credentials.
+
+## Create an order
 
 ```ts
 // Server only. Read prices and order identity from your shop database.
