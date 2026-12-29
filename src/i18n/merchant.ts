@@ -2,6 +2,14 @@ import i18n from 'i18next'
 
 // The counter has its own vocabulary. Keep it separate from consumer wallet actions.
 const english = {
+  terminalConnected: 'Connected',
+  retryTerminal: 'Check connection and rate again',
+  startTerminal: 'Start taking BSV',
+  endTerminal: 'Terminal payments this shift',
+  noDrawer: 'No cash to count. The register keeps the sales records.',
+  alsoStandalone: 'This total excludes standalone sales. See the shift report for all activity.',
+  exportShiftPayments: 'Export shift payments',
+  lockTerminal: 'Close terminal and lock',
   alreadyTaken: 'This receipt and amount were paid today. Check the original before charging again.',
   unfinishedRef: 'This receipt still has an open payment. Check it before asking the customer to pay.',
   reviewPrevious: 'See original payment',

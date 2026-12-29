@@ -16,7 +16,8 @@ import { lineName, discounts } from './store'
 import { Details, ImportProducts } from './CatalogueEditor'
 import { lowStock, stockList } from './inventory'
 import { EmptyState, orderAction } from './EmptyState'
-import { isTerminal } from './terminalActivity'
+import { TerminalRate, checkTerminal } from './TerminalHome'
+import { cashlessEligible, paymentRows, isTerminal } from './terminalActivity'
 import { Mode } from './Terminal'
 import { Scan } from './Counter'
 import { chain } from './gateway'
@@ -466,10 +467,14 @@ export function Office({
     )
   if (page === 'Shift') {
     const expected = shift ? drawer(s, shift) : 0
+    const cashless = terminal && (!shift || cashlessEligible(s, shift))
+    const processed = shift ? paid.filter(x => x.shift === shift.id && x.payment) : []
+    const total = processed.reduce((n, x) => n + x.total, 0)
+    const sats = processed.reduce((n, x) => n + x.sats, 0)
     const history = s.shifts.filter(x => x.closed)
     const others = s.shifts.filter(x => !x.closed && x.user !== t.user)
     const pending = shift && s.sales.some(x => x.shift === shift.id && !x.paid)
-    const blocked = !!shift && (t.queue.length > 0 || !!pending || !!t.b.lines.length)
+    const blocked = (!!shift || cashless) && (t.queue.length > 0 || !!pending || !!t.b.lines.length || !!t.b.tab)
     const blockedPage = t.queue.length ? 'Queue' : pending ? 'Payments' : 'Basket'
     let count: number | undefined
     try {
@@ -482,33 +487,70 @@ export function Office({
       <Page>
         <Box>
           {!shift && !t.b.lines.length && !t.queue.length && <Mode value={t.layout} set={t.setCounter} />}
-          <T bold size={24}>
-            {shift ? copy('countDrawer') : copy('startShift')}
-          </T>
-          {shift ? (
+          {cashless ? (
             <>
-              <T>{copy('countHint')}</T>
-              <T muted>Expected drawer · {m(expected)}</T>
+              <T bold size={24}>
+                {copy(shift ? 'endTerminal' : 'startTerminal')}
+              </T>
+              {shift && (
+                <>
+                  <T bold size={30}>
+                    {m(total)}
+                  </T>
+                  <T>
+                    {processed.length +
+                      ' ' +
+                      copy(processed.length === 1 ? 'paidOne' : 'paidMany') +
+                      ' · ' +
+                      (sats / 1e8).toFixed(8) +
+                      ' BSV'}
+                  </T>
+                  {processed.length > 0 && (
+                    <B
+                      soft
+                      label={copy('exportShiftPayments')}
+                      on={() => void run(() => csv('payments-shift-' + shift.id, paymentRows(processed)))}
+                    />
+                  )}
+                  {paid.some(x => x.shift === shift.id && !x.payment) && <T muted>{copy('alsoStandalone')}</T>}
+                </>
+              )}
+              <T muted>{copy('noDrawer')}</T>
+              <TerminalRate t={t} />
             </>
           ) : (
-            <T>{copy('startingHint')}</T>
-          )}
-          <Field label={shift ? 'Counted cash' : 'Starting cash'} numeric value={raw} set={V} placeholder="0.00" />
-          {count === undefined ? (
-            <T color={c.red}>{copy('invalidAmount')}</T>
-          ) : (
-            shift &&
-            !!raw && (
-              <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>
-                <T bold color={difference ? c.red : c.green}>
-                  {difference ? m(Math.abs(difference)) + (difference < 0 ? ' short' : ' extra') : copy('countMatches')}
-                </T>
-                <T muted>{difference ? copy('countAgain') : copy('closeShiftHint')}</T>
-              </View>
-            )
-          )}
-          {!!shift && !!raw && count !== undefined && !!difference && (
-            <Field label={copy('differenceNote')} value={reason} set={v => D(v.slice(0, 80))} />
+            <>
+              <T bold size={24}>
+                {shift ? copy('countDrawer') : copy('startShift')}
+              </T>
+              {shift ? (
+                <>
+                  <T>{copy('countHint')}</T>
+                  <T muted>Expected drawer · {m(expected)}</T>
+                </>
+              ) : (
+                <T>{copy('startingHint')}</T>
+              )}
+              <Field label={shift ? 'Counted cash' : 'Starting cash'} numeric value={raw} set={V} placeholder="0.00" />
+              {count === undefined ? (
+                <T color={c.red}>{copy('invalidAmount')}</T>
+              ) : (
+                shift &&
+                !!raw && (
+                  <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>
+                    <T bold color={difference ? c.red : c.green}>
+                      {difference
+                        ? m(Math.abs(difference)) + (difference < 0 ? ' short' : ' extra')
+                        : copy('countMatches')}
+                    </T>
+                    <T muted>{difference ? copy('countAgain') : copy('closeShiftHint')}</T>
+                  </View>
+                )
+              )}
+              {!!shift && !!raw && count !== undefined && !!difference && (
+                <Field label={copy('differenceNote')} value={reason} set={v => D(v.slice(0, 80))} />
+              )}
+            </>
           )}
           {blocked && (
             <B
@@ -518,18 +560,31 @@ export function Office({
             />
           )}
           <B
-            label={shift ? 'Close and lock' : 'Open shift'}
+            label={cashless ? copy(shift ? 'lockTerminal' : 'openTerminal') : shift ? 'Close and lock' : 'Open shift'}
             disabled={
-              t.busy || count === undefined || blocked || (!!shift && (!raw || (!!difference && !reason.trim())))
+              t.busy ||
+              blocked ||
+              (cashless
+                ? t.offline || (!shift && !t.bsvReady)
+                : count === undefined || (!!shift && (!raw || (!!difference && !reason.trim()))))
             }
             on={() =>
               void run(async () => {
-                if (count === undefined) return
-                await t.submit(
-                  shift
-                    ? { type: 'close', count, expected, shift: shift.id, note: difference ? reason : undefined }
-                    : { type: 'open', float: count }
-                )
+                if (cashless) {
+                  if (!shift && !t.demo) await checkTerminal(t)
+                  await t.submit(
+                    shift
+                      ? { type: 'close', count: 0, expected: 0, shift: shift.id, cashless: true }
+                      : { type: 'open', float: 0, cashless: true }
+                  )
+                } else {
+                  if (count === undefined) return
+                  await t.submit(
+                    shift
+                      ? { type: 'close', count, expected, shift: shift.id, note: difference ? reason : undefined }
+                      : { type: 'open', float: count }
+                  )
+                }
                 if (shift) t.lock()
                 else go(t.from === 'Readiness' ? 'Readiness' : 'Counter')
               })
@@ -537,7 +592,8 @@ export function Office({
           />
         </Box>
         {shift && <ShiftReport t={t} x={shift} current />}
-        {shift && <CashLog t={t} />}
+        {shift && !cashless && <CashLog t={t} />}
+        {cashless && owner && !t.demo && <B quiet label={copy('checkShop')} on={() => go('Readiness')} />}
         <Disclosure label={copy('widgetTitle')}>
           <T muted>{copy('widgetHint')}</T>
           <Pick

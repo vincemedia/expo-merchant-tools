@@ -8,6 +8,17 @@ import type { Till } from './useTill'
 import { terminalActivity, paymentRows, referenceOf } from './terminalActivity'
 import { csv } from './Books'
 
+export async function checkTerminal(t: Till) {
+  const c = t.config!
+  const [info, q] = await Promise.all([t.api.info(c.gateway), t.api.quote(c)])
+  if (info.owner !== c.owner || info.user !== c.user || info.cashier?.state !== 'active')
+    throw Error(copy('checkTerminal'))
+  const delay = q.expires - Date.now()
+  if (!(delay > 0 && delay <= 120000 && q.source && Number.isSafeInteger(q.rate) && q.rate > 0))
+    throw Error(copy('refreshPrice'))
+  return q
+}
+
 export function TerminalRate({ t }: { t: Till }) {
   const [quote, set] = useState<Quote>(),
     [retry, refresh] = useState(0),
@@ -19,11 +30,10 @@ export function TerminalRate({ t }: { t: Till }) {
     let active = true,
       timeout: ReturnType<typeof setTimeout> | undefined
     busy(true)
-    void t.api
-      .quote(c)
+    void checkTerminal(t)
       .then(q => {
         const delay = q.expires - Date.now()
-        if (!active || !(delay > 0 && delay <= 120000 && Number.isSafeInteger(q.rate) && q.rate > 0)) return
+        if (!active || delay <= 0) return
         set(q)
         timeout = setTimeout(() => set(undefined), delay)
       })
@@ -39,11 +49,15 @@ export function TerminalRate({ t }: { t: Till }) {
   if (t.demo) return <T muted>{copy('practiceRate')}</T>
   if (t.offline || !t.bsvReady) return <T muted>{copy(t.offline ? 'terminalOffline' : 'checkTerminal')}</T>
   if (!quote && !checking)
-    return <B quiet icon={RefreshCw} label={copy('refreshPrice')} on={() => refresh(retry + 1)} />
+    return <B quiet icon={RefreshCw} label={copy('retryTerminal')} on={() => refresh(retry + 1)} />
   return (
     <T muted>
       {quote
-        ? '1 BSV ≈ ' + money(quote.rate, t.s.config.currency) + ' · ' + quote.source.split('/')[0]
+        ? copy('terminalConnected') +
+          ' · 1 BSV ≈ ' +
+          money(quote.rate, t.s.config.currency) +
+          ' · ' +
+          quote.source.split('/')[0]
         : copy('checkingRate')}
     </T>
   )

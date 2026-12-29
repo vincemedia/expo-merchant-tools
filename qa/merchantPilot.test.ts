@@ -135,3 +135,39 @@ test('a keyed reference cannot bypass prior payment review or override an unfini
   s.sales.push({ ...row, id: 'pending', paid: false, user: 'another', total: 999 })
   assert.throws(() => request('other'), /unfinished payment/)
 })
+
+test('cashless close is rechecked against pending orders, float, net-zero movements and cash history', () => {
+  const s = apply(fresh(), 'owner', 'owner', { id: 'start', action: { type: 'open', float: 0, cashless: true } }, 10)
+  const close = () =>
+    apply(
+      s,
+      'owner',
+      'owner',
+      { id: 'end', action: { type: 'close', count: 0, expected: 0, shift: 'start', cashless: true } },
+      100
+    )
+  s.sales = [{ ...paid, paid: false }]
+  assert.throws(close, /pending payments/)
+  s.sales = [paid]
+  assert.equal(close().shifts[0].closed, 100)
+  assert.match(close().audit[0].detail, /cashless terminal/)
+  s.shifts[0].float = 10
+  assert.throws(close, /Cash activity/)
+  s.shifts[0].float = 0
+  s.movements = [10, -10].map((amount, i) => ({
+    id: String(i),
+    user: 'owner',
+    shift: 'start',
+    at: 20,
+    reason: 'Test',
+    direction: i ? 'Out' : 'In',
+    amount
+  }))
+  assert.throws(close, /Cash activity/)
+  s.movements = []
+  s.sales = [{ ...paid, cash: 10 }]
+  assert.throws(close, /Cash activity/)
+  s.sales = []
+  s.shifts[0].cashHandled = true
+  assert.throws(close, /Cash activity/)
+})

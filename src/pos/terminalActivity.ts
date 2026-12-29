@@ -79,3 +79,14 @@ export function registerMatch(
   }
   return latest
 }
+
+// A balanced drawer may still have been used. Keep the count for any cash activity.
+export function cashlessEligible(s: Store, x: Store['shifts'][number]) {
+  return (
+    !x.float &&
+    !x.cashHandled &&
+    !s.movements?.some(m => m.shift === x.id) &&
+    !s.sales.some(y => y.shift === x.id && (y.cash > 0 || y.tender === 'Cash')) &&
+    !s.audit.some(e => e.shift === x.id && (e.released?.cash || e.detail.startsWith('Offline cash returned')))
+  )
+}

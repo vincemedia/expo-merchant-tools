@@ -3,7 +3,7 @@ import { sats } from './sats'
 export { sats } from './sats'
 import { totals } from './tax'
 export { totals, taxBands } from './tax'
-import { registerMatch, RegisterConflict } from './terminalActivity'
+import { cashlessEligible, registerMatch, RegisterConflict } from './terminalActivity'
 import { drawer, bookActions, recordBook, receipt, type BookEvent, saleParts } from './accounting'
 import { z } from 'zod'
 import { passport, gtin, unitKey, sameBarcode } from './passport'
@@ -167,9 +167,10 @@ const event = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('kitchen'), sale: id, stage: z.enum(['Ready', 'Collected']) }),
   z.object({ type: z.literal('staff'), key: z.string().regex(/^0[23][a-f0-9]{64}$/), name, active: z.boolean() }),
-  z.object({ type: z.literal('open'), float: amount }),
+  z.object({ type: z.literal('open'), float: amount, cashless: z.literal(true).optional() }),
   z.object({
     type: z.literal('close'),
+    cashless: z.literal(true).optional(),
     count: amount,
     shift: id.optional(),
     expected: z.number().int().nonnegative().safe().optional(),
@@ -351,6 +352,7 @@ export type Sale = Basket &
     config: Settings
   }
 export type Shift = {
+  cashHandled?: boolean
   operator?: string
   note?: string
   id: string
@@ -797,12 +799,23 @@ export function apply(
     }
     case 'open':
       check(!shift, 'Shift already open')
+      if (a.cashless) {
+        check(a.float === 0, 'Check the starting cash.')
+        detail += ' · cashless terminal'
+      }
       s.shifts.unshift({ id, user, operator: admin ? 'Owner' : s.staff[user], at: now, float: a.float })
       break
     case 'close': {
       const x = active()
       check(!s.sales.some(y => y.shift === x.id && !y.paid), 'Resolve pending payments before closing')
       const expected = drawer(s, x)
+      if (a.cashless) {
+        check(
+          a.shift === x.id && a.count === 0 && expected === 0 && cashlessEligible(s, x),
+          'Cash activity found. Refresh and count the drawer.'
+        )
+        detail += ' · cashless terminal'
+      }
       check(
         (!a.shift || a.shift === x.id) && (a.expected === undefined || a.expected === expected),
         'Shift or drawer changed. Refresh and count again.'
@@ -828,6 +841,7 @@ export function apply(
         s.shifts.some(x => x.id === a.shift && x.user === user),
         'Check the original shift.'
       )
+      s.shifts.find(x => x.id === a.shift)!.cashHandled = true
       metadata.shift = a.shift
       metadata.order = id
       detail = 'Offline cash returned · ' + money(a.total, s.config.currency) + ' · ' + id
@@ -907,6 +921,7 @@ export function apply(
           a.invoice && a.quote && a.quote.expires > now && !s.sales.some(y => y.invoice === a.invoice),
           'Expired quote or reused invoice'
         )
+      if (a.cash) x.cashHandled = true
       stock(a.basket, -1)
       // Reprints use the current logo. Never duplicate a JPEG on every sale.
       const receiptConfig = { ...s.config }
