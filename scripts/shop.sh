@@ -16,6 +16,13 @@ else
   dir=$(cd "$dir" && pwd -P)
 fi
 case "$dir" in "$root"|"$root"/*) fail 'Keep deployment files outside the repository.';; esac
+verify_shop(){
+  if [[ -f "$root/scripts/install.cjs" ]]; then
+    (cd "$root" && node scripts/install.cjs --verify "$dir")
+  else
+    "$root/node_modules/.bin/tsx" "$root/scripts/install.ts" --verify "$dir"
+  fi
+}
 compose(){ docker compose --env-file "$dir/.env" -f "$dir/compose.yaml" --profile public "$@"; }
 digest(){ openssl dgst -sha256 -r "$1" | cut -d' ' -f1; }
 project(){ sed -n 's/^COMPOSE_PROJECT_NAME=//p' "$dir/.env"; }
@@ -155,13 +162,13 @@ case "$action" in
       cp "$dir/storage.crt" "$dir/storage.key" "$stage/"
       mv "$stage/new.crt" "$dir/storage.crt"
       mv "$stage/new.key" "$dir/storage.key"
-      if ! compose up -d --wait --force-recreate --no-deps secure-storage gateway || ! "$root/node_modules/.bin/tsx" "$root/scripts/install.ts" --verify "$dir"; then
+      if ! compose up -d --wait --force-recreate --no-deps secure-storage gateway || ! verify_shop; then
         mv "$stage/storage.crt" "$stage/storage.key" "$dir/"
         compose up -d --wait --force-recreate --no-deps secure-storage gateway
         fail 'Renewal failed. Original certificate restored.'
       fi
     fi
-    "$root/node_modules/.bin/tsx" "$root/scripts/install.ts" --verify "$dir"
+    verify_shop
     refresh_health checked
     ;;
   *) fail 'Use backup, restore, record-drill, health or maintain';;

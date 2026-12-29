@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Build the same distribution locally or in an architecture matrix.
+set -euo pipefail
+export TARGETARCH="${TARGETARCH:-$(docker version --format '{{.Server.Arch}}')}"
+case "$TARGETARCH" in amd64|arm64) ;; *) echo "Unsupported Linux architecture" >&2; exit 1;; esac
+npm run selfhost -- --build-only
+sh scripts/build-receiver.sh
+out="dist/installers/linux-$TARGETARCH"
+mkdir -p "$out"/{deploy,scripts,dist/receiver,dist/selfhost/{public,server}}
+cp LICENSE "$out/"
+cp deploy/{Caddyfile,Storagefile,compose.yaml,wizard.html} "$out/deploy/"
+cp scripts/shop.sh "$out/scripts/"
+cp dist/receiver/{infra,pos,LICENSE} "$out/dist/receiver/"
+cp dist/selfhost/{start,migrate}.cjs "$out/dist/selfhost/"
+cp server/schema.sql "$out/dist/selfhost/server/"
+cp public/{card.html,card.js,card.css,commerce.css,dashboard.html,dashboard.js,manifest.json,pay-button.js,pay.html,pay.js,playground.html,playground.js} "$out/dist/selfhost/public/"
+node_modules/.bin/esbuild scripts/{install,identity}.ts --bundle --platform=node --target=node22 --out-extension:.js=.cjs --outdir="$out/scripts"
+COPYFILE_DISABLE=1 tar -czf "dist/merchant-tools-linux-$TARGETARCH.tar.gz" -C "$out" LICENSE deploy scripts dist
