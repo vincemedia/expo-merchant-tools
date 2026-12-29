@@ -27,6 +27,7 @@ func (s *Service) statement(ctx context.Context, state *State, owner bool, invoi
 		}
 	}
 	var health struct {
+		Drill   int64 `json:"drill"`
 		Backup  int64 `json:"backup"`
 		Expiry  int64 `json:"expiry"`
 		Checked int64 `json:"checked"`

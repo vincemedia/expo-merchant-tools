@@ -51,7 +51,10 @@
     "install:shop": "npm run selfhost -- --build-only && sh scripts/build-receiver.sh && tsx scripts/install.ts",
     "test:shop": "npm run selfhost -- --build-only && sh scripts/build-receiver.sh && tsx scripts/install.ts --smoke",
     "check:shop": "tsx scripts/install.ts --verify",
-    "wallet:create": "tsx scripts/identity.ts"
+    "wallet:create": "tsx scripts/identity.ts",
+    "shop": "bash scripts/shop.sh",
+    "test:restore": "MT_RESTORE_DRILL=1 npm run test:shop",
+    "test:pressure": "NODE_PATH=\"$PWD/node_modules\" tsx qa/gateway.ts qa/simulator --store --pressure"
   },
   "dependencies": {
     "@bsv/air-gap": "^0.1.4",

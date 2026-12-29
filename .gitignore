@@ -36,3 +36,9 @@ qa/results/
 /public/commerce.css
 /public/playground.js
 /owner-setup.png
+
+# Receiving wallet and encrypted shop recovery material
+merchant.key
+*.age
+*.agekey
+restore-report.json

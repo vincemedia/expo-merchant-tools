@@ -998,7 +998,7 @@ export function Office({
     const names: Partial<Record<PageName, string>> = {
       Tabs: 'Held orders',
       Books: 'Accounts',
-      Treasury: 'Money',
+      Treasury: copy('moneyScreen'),
       Audit: 'Activity'
     }
     const restock = s.items.filter(i => !i.archived && i.stock <= lowStock).length

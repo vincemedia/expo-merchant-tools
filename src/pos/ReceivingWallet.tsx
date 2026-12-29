@@ -113,6 +113,10 @@ export function ReceivingWallet({ t }: { t: Till }) {
               Last encrypted snapshot ·{' '}
               {statement.health.backup ? new Date(statement.health.backup).toLocaleString() : 'Unknown'}
             </T>
+            <T>
+              {copy('lastDrill')} ·{' '}
+              {statement.health.drill ? new Date(statement.health.drill).toLocaleString() : copy('unverifiedBackup')}
+            </T>
             {maintenance(statement.health).map(x => (
               <T key={x}>{x}</T>
             ))}

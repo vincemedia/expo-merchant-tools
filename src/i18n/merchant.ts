@@ -2,6 +2,10 @@ import i18n from 'i18next'
 
 // The counter has its own vocabulary. Keep it separate from consumer wallet actions.
 const english = {
+  moneyScreen: 'Money',
+  ownerMismatch: 'These words do not match the receiving wallet in the setup code. Check the owner and network.',
+  lastDrill: 'Last checked restore',
+  unverifiedBackup: 'No restore recorded',
   newOwnerHelp: 'Starting with a new receiving wallet?',
   ownerCreate:
     'On your private computer, run npm run wallet:create with a new key file path. Write down and verify the recovery words. Restore them here on the owner phone.',

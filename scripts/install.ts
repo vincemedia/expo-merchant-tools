@@ -2,7 +2,7 @@ import { parseEnv } from 'node:util'
 import { tmpdir } from 'node:os'
 import { mkdtempSync, rmSync, existsSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { cpSync, writeFileSync, readFileSync, realpathSync, mkdirSync, copyFileSync, chmodSync } from 'node:fs'
 import { resolve, relative } from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -35,7 +35,7 @@ const verify = folder === '--verify'
 if (!folder || (!lab && !keyPath) || option)
   throw Error('Use npm run install:shop -- /new/directory /path/to/merchant.key')
 const temp = lab ? mkdtempSync(resolve(tmpdir(), 'merchant-lab-')) : undefined
-const dir = temp ? resolve(temp, 'shop') : verify ? realpathSync(keyPath) : resolve(folder)
+let dir = temp ? resolve(temp, 'shop') : verify ? realpathSync(keyPath) : resolve(folder)
 if (!relative(process.cwd(), realpathSync(resolve(dir, '..')) + '/' + dir.split('/').pop()).startsWith('../'))
   throw Error('Choose a new private directory outside the repository.')
 process.umask(0o077)
@@ -201,6 +201,8 @@ async function checkDeployment() {
   )
   if (lab && (balance.sats !== 0 || !(await query('mt.statement', PrivateKey.fromRandom(), randomId())).error))
     throw Error('Owner statement checks failed')
+  if (lab && existsSync(dir + '/health/status.json') && (!balance.health.drill || !balance.health.backup))
+    throw Error('Missing backup evidence')
   if (verify) console.log('Gateway spendable balance · ' + balance.sats + ' sat · ' + identity)
   if (info?.merchant !== identity || info.chain !== network) throw Error('Gateway identity or network mismatch')
   if (!lab) {
@@ -259,6 +261,63 @@ async function wizard() {
   if (lab) {
     try {
       await install({ store: 'shop.example', gateway: 'gateway.example', network: 'test', shop: 'Smoke test' })
+      if (process.env.MT_RESTORE_DRILL && temp) {
+        const id = temp + '/backup.id',
+          restoredDir = temp + '/restored'
+        execFileSync('age-keygen', ['-o', id], { stdio: 'ignore' })
+        const recipient = execFileSync('age-keygen', ['-y', id], { encoding: 'utf8' }).trim()
+        for (const service of ['db', 'wallet-db'])
+          compose(
+            'exec',
+            '-T',
+            service,
+            'psql',
+            '-U',
+            'postgres',
+            'merchant',
+            '-c',
+            'create table drill(id int); insert into drill values(1)'
+          )
+        const snapshot = execFileSync('bash', ['scripts/shop.sh', 'backup', dir, recipient, temp], {
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'inherit']
+        }).match(/^Snapshot (.+)$/m)![1]
+        const digest = createHash('sha256').update(readFileSync(snapshot)).digest('hex')
+        const source = dir
+        try {
+          execFileSync('bash', ['scripts/shop.sh', 'restore', restoredDir, snapshot, id, digest], { stdio: 'inherit' })
+          execFileSync('bash', ['scripts/shop.sh', 'record-drill', dir, restoredDir + '/restore-report.json'], {
+            stdio: 'inherit'
+          })
+          await checkDeployment()
+          compose('stop')
+          dir = restoredDir
+          if (readFileSync(dir + '/merchant.key', 'utf8') !== key) throw Error('Wrong restored identity')
+          compose('up', '-d', '--wait', '--wait-timeout', '170')
+          for (const service of ['db', 'wallet-db'])
+            if (
+              compose('exec', '-T', service, 'psql', '-U', 'postgres', 'merchant', '-Atc', 'select id from drill') !==
+              '1'
+            )
+              throw Error('Missing restored row')
+          await checkDeployment()
+          console.log('Restored wallet, shop and gateway restarted and verified.')
+        } finally {
+          dir = source
+          if (
+            existsSync(restoredDir + '/compose.yaml') &&
+            parseEnv(readFileSync(restoredDir + '/.env', 'utf8')).COMPOSE_PROJECT_NAME !==
+              parseEnv(readFileSync(dir + '/.env', 'utf8')).COMPOSE_PROJECT_NAME
+          ) {
+            dir = restoredDir
+            try {
+              compose('down', '-v')
+            } finally {
+              dir = source
+            }
+          }
+        }
+      }
       console.log('Private test stack passed storage, gateway identity, network, store and QR checks.')
     } finally {
       if (created && existsSync(resolve(dir, 'compose.yaml'))) compose('down', '-v')
@@ -339,7 +398,8 @@ async function wizard() {
       console.log('Open on the operator computer http://127.0.0.1:' + addr.port + '/' + token)
   })
 }
-wizard().catch(() => {
+wizard().catch(error => {
+  if (lab) console.error(error.message)
   console.error('Stack checks failed.')
   process.exitCode = 1
 })

@@ -196,6 +196,31 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
       <B soft icon={ScanLine} label={copy('pair')} on={() => choose('Cashier')} disabled={busy} />
     </>
   )
+  const ownerScanner = (
+    <>
+      <B soft icon={ScanLine} label={copy('scanOwner')} disabled={busy} on={() => F(true)} />
+      {scan && (
+        <Scan
+          close={() => F(false)}
+          on={value => {
+            F(false)
+            void run(async () => {
+              const data = readOwnerCode(value, chain)
+              check(
+                !walletBuilt || (await t.api.identity()) === data.owner,
+                'This code belongs to a different owner wallet.'
+              )
+              found(undefined)
+              G(data.gateway)
+              U(data.api)
+              pin(data.owner)
+              edit(true)
+            })
+          }}
+        />
+      )}
+    </>
+  )
   const restore = (
     <>
       <T muted>
@@ -212,6 +237,7 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
             const input = classifyImportInput(secret)
             H('')
             check(input && !(await deps.hasStoredIdentity()), 'Check your recovery words and try again.')
+            check(!pinned || input.identityKey === pinned, copy('ownerMismatch'))
             const r = await restoreWallet(deps, input, { restore: false, medium: 'phrase' })
             check(r.kind === 'ok', 'Could not restore wallet')
           })
@@ -365,7 +391,28 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
                   <T muted size={15}>
                     {copy('setupAfter')}
                   </T>
-                  <Disclosure label={copy('switchOwner')}>{restore}</Disclosure>
+                  {ownerScanner}
+                  {pinned ? (
+                    <>
+                      <T bold>{copy('verifyAddresses')}</T>
+                      <T>{pinned}</T>
+                      <T>{api}</T>
+                      <T>{gateway}</T>
+                      {restore}
+                      <B
+                        quiet
+                        label={copy('manualSetup')}
+                        on={() => {
+                          pin(undefined)
+                          H('')
+                          G('')
+                          U('')
+                        }}
+                      />
+                    </>
+                  ) : (
+                    <Disclosure label={copy('switchOwner')}>{restore}</Disclosure>
+                  )}
                 </>
               )}
             </Box>
@@ -397,27 +444,7 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
                   )}
                   {!cash && (
                     <>
-                      <B soft icon={ScanLine} label={copy('scanOwner')} disabled={busy} on={() => F(true)} />
-                      {scan && (
-                        <Scan
-                          close={() => F(false)}
-                          on={value => {
-                            F(false)
-                            void run(async () => {
-                              const data = readOwnerCode(value, chain)
-                              check(
-                                (await t.api.identity()) === data.owner,
-                                'This code belongs to a different owner wallet.'
-                              )
-                              found(undefined)
-                              G(data.gateway)
-                              U(data.api)
-                              pin(data.owner)
-                              edit(true)
-                            })
-                          }}
-                        />
-                      )}
+                      {ownerScanner}
                       {pinned && (
                         <Box>
                           <T bold>{copy('verifyAddresses')}</T>

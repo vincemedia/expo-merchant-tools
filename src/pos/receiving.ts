@@ -1,3 +1,5 @@
+import { verify, type Signed } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
+import { z } from 'zod'
 import { check, type Quote, type Store } from './store'
 import { bookBalance } from './accounting'
 import { calendar } from './calendar'
@@ -43,8 +45,6 @@ export function valuation(sats: number, q?: Quote, now = Date.now()) {
   return Number.isSafeInteger(minor) ? minor : undefined
 }
 
-import { verify, type Signed } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
-import { z } from 'zod'
 const timestamp = z.number().int().nonnegative().safe()
 const statementSchema = z.object({
   kind: z.literal('mt.statement'),
@@ -53,7 +53,7 @@ const statementSchema = z.object({
   gateway: z.string(),
   at: timestamp,
   sats: timestamp,
-  health: z.object({ checked: timestamp, backup: timestamp, expiry: timestamp }),
+  health: z.object({ checked: timestamp, backup: timestamp, drill: timestamp.optional(), expiry: timestamp }),
   receipt: z
     .object({
       invoice: z.string().regex(/^[a-f0-9]{32}$/),

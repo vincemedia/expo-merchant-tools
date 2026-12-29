@@ -107,7 +107,7 @@ export default function Merchant() {
     Payment: 'BSV payment',
     Readiness: 'Go-live checks',
     Books: 'Accounts',
-    Treasury: 'BSV sales',
+    Treasury: copy('moneyScreen'),
     Audit: 'Activity'
   }
   const { width, height, fontScale } = useWindowDimensions()
