@@ -403,7 +403,7 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
             !fullCash &&
             quoteNeeded &&
             seconds <= 30 &&
-            (rateExpired ? (
+            (!seconds ? (
               <T center muted>
                 {copy(t.busy ? 'checkoutRateLoading' : 'checkoutRateRequired')}
               </T>

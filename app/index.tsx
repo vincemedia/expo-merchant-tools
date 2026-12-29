@@ -243,7 +243,7 @@ export default function Merchant() {
               <SaleHelp demo={t.demo} start={guided ? undefined : () => guide(true)} />
             )}
             {!t.owner && isRoot && (
-              <B quiet label="More" on={() => go('More')}>
+              <B quiet label={copy('moreTools')} on={() => go('More')}>
                 <LayoutGrid color={c.ink} size={20} />
               </B>
             )}

@@ -313,6 +313,7 @@ const english = {
   bsvUnavailable: 'BSV unavailable',
   bsvAvailable: 'BSV ready',
   needsReview: 'Needs attention',
+  moreTools: 'More',
   tillStatus: 'Till status',
   lockTillNow: 'Lock till',
   checkoutNow: 'Checkout',
