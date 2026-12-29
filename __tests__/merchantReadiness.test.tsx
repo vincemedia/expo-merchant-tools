@@ -43,6 +43,7 @@ function guide() {
 test('verified testnet till prepares checkout only when the owner chooses it', async () => {
   const { screen, t } = guide()
   await screen.findByText('Service checks passed')
+  expect(screen.queryByText(/Share wallet test results/)).toBeNull()
   expect(t.basket).not.toHaveBeenCalled()
   fireEvent.press(screen.getByText('Review €1.00 test sale'))
   expect(t.basket).toHaveBeenCalledWith(

@@ -13,6 +13,7 @@ export function WalletTrials({ t, paid }: { t: Till; paid?: Sale }) {
     [loyalty, toggle] = useState(false)
   if (!t.owner || t.demo) return null
   const records = t.s.walletTrials ?? []
+  if (!paid && !records.length) return null
   return (
     <Box>
       <Disclosure label={copy('walletTrials')}>

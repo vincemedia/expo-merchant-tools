@@ -130,13 +130,13 @@ export function Payment({
   const { s, b, demo, ticket, job, page, go, run } = t,
     c = useColors(),
     { width } = useWindowDimensions()
-  const [manual, setManual] = useState(false),
+  const [twoWayTicket, setTwoWayTicket] = useState<string>(),
     [linkFailed, failed] = useState(false)
   const link =
     !demo && ticket?.capability && t.config?.api
       ? t.config.api.replace(/\/$/, '') + '/pay.html#' + ticket.capability
       : ''
-  const oneScan = !!link && !manual
+  const oneScan = !!link && twoWayTicket !== ticket?.id
   const qr = oneScan ? link : ticket?.invoice ? encodePos(ticket.invoice) : ''
   const reserved = !!ticket && s.sales.some(x => x.id === ticket.id && !x.paid)
   const [guest, display] = useState(!!t.presenting),
@@ -707,23 +707,11 @@ export function Payment({
               ) : (
                 <>
                   <T bold center>
-                    {copy('showCode')}
+                    {copy(oneScan ? 'linkTitle' : 'showCode')}
                   </T>
                   <PayQr value={qr} level="Q" size={Math.min(330, width - 116)} />
                   <T center>{copy(oneScan ? 'oneScan' : 'scanCode')}</T>
-                  {!!link && (
-                    <>
-                      <B quiet label={copy(oneScan ? 'responseQr' : 'linkQr')} on={() => setManual(!manual)} />
-                      {oneScan && (
-                        <B
-                          soft
-                          label={copy('sharePayment')}
-                          on={() => void run(() => Share.share({ message: link }))}
-                        />
-                      )}
-                      {linkFailed && <T>{copy('linkFailed')}</T>}
-                    </>
-                  )}
+                  {linkFailed && <T>{copy('linkFailed')}</T>}
                   <T center muted>
                     {copy('waitForPaid')}
                   </T>
@@ -735,6 +723,30 @@ export function Payment({
                       display(true)
                     }}
                   />
+                  {oneScan ? (
+                    <>
+                      <B
+                        quiet
+                        icon={Share2}
+                        label={copy('sharePayment')}
+                        on={() => void run(() => Share.share({ message: link }))}
+                      />
+                      <Disclosure key={ticket.id} label={copy('linkHelp')}>
+                        <T muted>{copy('fallbackHint')}</T>
+                        <B
+                          soft
+                          disabled={t.busy || t.offline || linkFailed}
+                          label={copy('responseQr')}
+                          on={() => setTwoWayTicket(ticket.id)}
+                        />
+                      </Disclosure>
+                    </>
+                  ) : (
+                    <>
+                      <B label={copy('scanPayment')} on={() => F(true)} />
+                      {!!link && <B quiet label={copy('linkQr')} on={() => setTwoWayTicket(undefined)} />}
+                    </>
+                  )}
                   {guest && (
                     <CustomerPayment
                       shop={stored.config.name}
@@ -747,16 +759,9 @@ export function Payment({
                       close={() => display(false)}
                     >
                       <PayQr value={qr} level="Q" size={Math.min(360, width - 100)} />
-                      <T center>
-                        {oneScan
-                          ? copy('oneScan')
-                          : 'Scan with your wallet, then show your payment code to the cashier. ' +
-                            remaining +
-                            's left.'}
-                      </T>
+                      <T center>{copy(oneScan ? 'oneScan' : 'twoWayGuest')}</T>
                     </CustomerPayment>
                   )}
-                  {!oneScan && <B label={copy('scanPayment')} on={() => F(true)} />}
                 </>
               )}
             </>

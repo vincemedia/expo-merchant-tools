@@ -27,38 +27,27 @@ function WalletOptions({ origin, t }: { origin: string; t: Till }) {
       controller.abort()
     }
   }, [origin])
+  const trials = publicTrials(t.s.walletTrials ?? [], chain)
   const open = (url: string) => void t.run(() => Linking.openURL(url))
   return (
     <>
-      {publicTrials(t.s.walletTrials ?? [], chain).map((x, i) => (
-        <React.Fragment key={i}>
-          <T bold>{copy('testedHere') + ' · ' + trialLabel(x)}</T>
-          <T muted>{instructions(x.wallet, x.route)}</T>
-        </React.Fragment>
-      ))}
+      {!!trials.length && (
+        <Disclosure label={copy('walletEvidence')}>
+          {trials.map((x, i) => (
+            <React.Fragment key={i}>
+              <T bold>{trialLabel(x)}</T>
+              <T muted>{instructions(x.wallet, x.route)}</T>
+            </React.Fragment>
+          ))}
+        </Disclosure>
+      )}
       <T bold>{copy('radarHeading')}</T>
       <T muted>{copy(results === undefined ? 'radarWait' : results.length ? 'radarHint' : 'radarUnavailable')}</T>
       {results?.map((row, i) => (
         <B
           key={row.slug}
           soft
-          label={
-            i +
-            1 +
-            '. ' +
-            row.name +
-            ' · ' +
-            row.rating.toFixed(2) +
-            ' / 5 (' +
-            row.reviews +
-            ')' +
-            ' · ' +
-            copy(
-              t.s.walletTrials?.some(x => x.network === chain && x.wallet.toLowerCase() === row.name.toLowerCase())
-                ? 'testedHere'
-                : 'untestedHere'
-            )
-          }
+          label={i + 1 + '. ' + row.name + ' · ' + row.rating.toFixed(2) + ' / 5 (' + row.reviews + ')'}
           on={() => open('https://bsvradar.com/apps/' + row.slug)}
         />
       ))}
@@ -98,7 +87,10 @@ export function WalletGuide({ t }: { t: Till }) {
         <T bold center size={22}>
           {title}
         </T>
-        <T center>{copy('walletConnectionHelp')}</T>
+        <T center>{copy('brcPayments')}</T>
+        <T center muted>
+          {copy('walletConnectionHelp')}
+        </T>
         <PayQr value={url} size={188} level="Q" />
         <T muted>{copy('walletRouteHelp')}</T>
         <B soft label={copy('shareGuide')} on={() => void t.run(() => Share.share({ message: url }))} />

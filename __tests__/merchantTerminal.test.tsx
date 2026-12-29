@@ -73,6 +73,8 @@ test('the public wallet guide loads ratings only on demand and keeps purchase li
     fireEvent.press(screen.getByText('Help customers pay with BSV'))
     expect(await screen.findByText(/1\. Alpha/)).toBeTruthy()
     expect(screen.getByText(/3\. Gamma/)).toBeTruthy()
+    expect(screen.getByText(/No shop approval or registration/)).toBeTruthy()
+    expect(screen.queryByText(/untested here|verified here|Versions tested by this shop/i)).toBeNull()
     expect(screen.queryByText(/Delta|Unsafe|Where and how to buy/)).toBeNull()
     expect(request).toHaveBeenCalledWith('https://shop.example/api/v1/wallets', expect.anything())
   } finally {

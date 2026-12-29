@@ -131,8 +131,6 @@ export function Readiness({ t }: { t: Till }) {
           <T>{'Merchant · ' + c.owner}</T>
         </Disclosure>
       </Box>
-      <WalletGuide t={t} />
-      <WalletTrials t={t} paid={paid} />
       {funds !== undefined && (
         <Box>
           <Task done={funds >= 1502} label={copy('fundCheck')} hint={copy(funds < 0 ? 'fundUnavailable' : 'fundLow')} />
@@ -207,6 +205,8 @@ export function Readiness({ t }: { t: Till }) {
         <T muted>{copy('lastChecks')}</T>
       </Box>
       <B soft label={t.shift ? 'Go to counter' : 'Open shift'} on={() => t.go(t.shift ? 'Counter' : 'Shift')} />
+      <WalletGuide t={t} />
+      <WalletTrials t={t} paid={paid} />
     </Page>
   )
 }
