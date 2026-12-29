@@ -1,4 +1,11 @@
-import { verifyStatement, type Statement } from './receiving'
+import {
+  verifyActivity,
+  allActions,
+  reconcileWallet,
+  type Activity,
+  verifyStatement,
+  type Statement
+} from './receiving'
 import { pairCode, readInvite } from './pairing'
 import { mergeStore, type Patch } from './sync'
 import { Transaction, Random, Utils, type WalletInterface } from '@bsv/sdk'
@@ -193,6 +200,35 @@ export function makeClient(
   }
   return {
     info,
+    compare: async (c: Config, s: Store) => {
+      check(
+        c.user === c.owner && (await wallet.getPublicKey({ identityKey: true }, origin)).publicKey === c.owner,
+        'Owner wallet required'
+      )
+      const url = serviceUrl(c.gateway)
+      const actions = await allActions(async offset => {
+        const nonce = randomId()
+        const signed = await rpc<Signed<Activity>>(url + '/rpc', 'mt.activity', { offset }, nonce)
+        return verifyActivity(signed, c.owner, url, chain, nonce, offset)
+      })
+      const receipts = s.sales
+        .filter(x => x.paid && x.tender === 'BSV' && x.txid)
+        .map(x => ({ txid: x.txid!, reference: x.receiptNo || x.id, sats: x.sats, at: x.postedAt ?? x.at }))
+      // Hosted orders don't create till sales. Register orders already appear above.
+      for (let page = 0; ; page++) {
+        const d = await rpc<import('../../server/dashboard').Dashboard>(
+          serviceUrl(c.api) + '/api/store',
+          'mt.dashboard',
+          { owner: c.owner, chain, query: { page, status: 'accepted' } }
+        )
+        check(d.network === chain, 'Wrong store network')
+        for (const x of d.payments)
+          if (x.mode === 'hosted' && x.txid && x.sats)
+            receipts.push({ txid: x.txid, reference: x.externalOrderId, sats: x.sats, at: x.updatedAt })
+        if (!d.more) break
+      }
+      return reconcileWallet(actions, receipts)
+    },
     statement: async (c: Config, invoice?: string) => {
       check(
         c.user === c.owner &&

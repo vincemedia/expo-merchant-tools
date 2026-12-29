@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	sdk "github.com/bsv-blockchain/go-sdk/wallet"
 	"os"
 	"time"
 )
@@ -47,4 +48,33 @@ func (s *Service) statement(ctx context.Context, state *State, owner bool, invoi
 		"kind": "mt.statement", "nonce": nonce, "chain": s.config.Chain, "gateway": s.config.URL,
 		"at": time.Now().UnixMilli(), "sats": sats, "receipt": receipt, "health": health,
 	})
+}
+
+// Return only accounting fields. Wallet labels and input metadata are private.
+func (s *Service) activity(ctx context.Context, owner bool, raw json.RawMessage, nonce string) (any, error) {
+	if !owner {
+		return nil, errors.New("merchant authorization required")
+	}
+	var page struct {
+		Offset uint32 `json:"offset"`
+	}
+	if json.Unmarshal(raw, &page) != nil {
+		return nil, errors.New("bad statement offset")
+	}
+	w, ok := s.config.Wallet.(MerchantWallet)
+	if !ok {
+		return nil, errors.New("wallet activity unavailable")
+	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	limit := uint32(200)
+	result, err := w.ListActions(ctx, sdk.ListActionsArgs{Labels: []string{}, Limit: &limit, Offset: &page.Offset}, originator)
+	if err != nil || result == nil {
+		return nil, errors.New("wallet activity unavailable")
+	}
+	rows := make([]map[string]any, 0, len(result.Actions))
+	for _, a := range result.Actions {
+		rows = append(rows, map[string]any{"txid": a.Txid.String(), "sats": a.Satoshis, "outgoing": a.IsOutgoing, "status": a.Status})
+	}
+	return Sign(ctx, s.config.Wallet, map[string]any{"kind": "mt.activity", "nonce": nonce, "chain": s.config.Chain, "gateway": s.config.URL, "at": time.Now().UnixMilli(), "offset": page.Offset, "total": result.TotalActions, "rows": rows})
 }

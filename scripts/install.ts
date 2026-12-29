@@ -10,7 +10,7 @@ import QRCode from 'qrcode'
 import { PrivateKey, ProtoWallet } from '@bsv/sdk'
 import { randomId, sign, type Rpc } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { broadcasterUrl } from '../src/pos/broadcaster'
-import { verifyStatement } from '../src/pos/receiving'
+import { verifyActivity, verifyStatement } from '../src/pos/receiving'
 import { ownerCode } from '../src/pos/ownerSetup'
 import { z } from 'zod'
 const host = z
@@ -217,6 +217,17 @@ async function checkDeployment() {
     network,
     nonce
   )
+  const activityNonce = randomId()
+  const activity = await verifyActivity(
+    (await query('mt.activity', merchant, activityNonce)).result,
+    identity,
+    'https://' + gateway,
+    network,
+    activityNonce,
+    0
+  )
+  if (lab && (activity.total !== 0 || !(await query('mt.activity', PrivateKey.fromRandom(), randomId())).error))
+    throw Error('Owner activity checks failed')
   if (lab && (balance.sats !== 0 || !(await query('mt.statement', PrivateKey.fromRandom(), randomId())).error))
     throw Error('Owner statement checks failed')
   if (lab && existsSync(dir + '/health/status.json') && (!balance.health.drill || !balance.health.backup))

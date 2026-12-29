@@ -14,7 +14,7 @@ cp "$out/../../deploy/statement.go" pkg/pos/statement.go
 # Keep the extension behind upstream signature, replay and owner checks.
 node -e 'const fs=require("fs"),f="pkg/pos/service.go",s=fs.readFileSync(f,"utf8"),k="case \"info\":"
 if(s.split(k).length!==2)throw Error("Verify the upstream POS dispatch")
-fs.writeFileSync(f,s.replace(k,"case \"mt.statement\": return s.statement(ctx,state,owner,body.Invoice,p.Nonce)\n"+k))'
+fs.writeFileSync(f,s.replace(k,"case \"mt.activity\": return s.activity(ctx,owner,p.Body,p.Nonce)\ncase \"mt.statement\": return s.statement(ctx,state,owner,body.Invoice,p.Nonce)\n"+k))'
 cp "$out/../../deploy/broadcaster.go" pkg/infra/broadcaster.go
 node -e 'const fs=require("fs"),f="pkg/infra/server.go",s=fs.readFileSync(f,"utf8"),k="err = cfg.Validate()"
 if(s.split(k).length!==2)throw Error("Verify upstream service initialisation")

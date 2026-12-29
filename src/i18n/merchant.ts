@@ -136,6 +136,12 @@ const english = {
   registerNumberHelp:
     'Start with a letter, number or #. Use up to 60 characters, including spaces, dots, slashes, dashes or underscores.',
   compareBalance: 'How do these amounts compare?',
+  compareActivity: 'Compare transactions',
+  statementHelp:
+    'Compare wallet deposits with paid shop and website orders. Refresh after a new sale. A difference needs review before you take any action.',
+  statementIssues: 'Transactions to check',
+  statementCount: 'Transactions compared',
+  exportActivity: 'Export itemised statement',
   refreshWallet: 'Refresh wallet',
   balanceHelp:
     'Other wallet activity, fees and sync delays can change the difference. Compare with the gateway wallet statement before recording an adjustment. Open a receipt to check its network status.',

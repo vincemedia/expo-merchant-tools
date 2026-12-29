@@ -99,3 +99,111 @@ export function maintenance(health: Statement['health'], now = Date.now()) {
   if (health.expiry - now < 30 * 86400000) issues.push('Check the storage certificate and renew it before expiry.')
   return issues
 }
+
+const activitySchema = z.object({
+  kind: z.literal('mt.activity'),
+  nonce: z.string(),
+  chain: z.enum(['main', 'test']),
+  gateway: z.string(),
+  at: timestamp,
+  offset: timestamp,
+  total: timestamp,
+  rows: z
+    .array(
+      z.object({
+        txid: z.string().regex(/^[a-f0-9]{64}$/),
+        sats: z.number().int().safe(),
+        outgoing: z.boolean(),
+        status: z.string().min(1).max(64)
+      })
+    )
+    .max(200)
+})
+export type Activity = z.infer<typeof activitySchema>
+export async function verifyActivity(
+  envelope: Signed<Activity>,
+  owner: string,
+  gateway: string,
+  chain: string,
+  nonce: string,
+  offset: number
+) {
+  const data = activitySchema.parse(await verify(envelope, owner))
+  check(
+    data.chain === chain &&
+      data.gateway === gateway &&
+      data.nonce === nonce &&
+      data.offset === offset &&
+      Math.abs(Date.now() - data.at) <= 60000,
+    'Check the wallet statement origin and clock'
+  )
+  return data
+}
+type Entry = Activity['rows'][number]
+export async function allActions(read: (offset: number) => Promise<Activity>) {
+  const entries: Entry[] = []
+  let total: number | undefined
+  const ids = new Set<string>()
+  do {
+    const page = await read(entries.length)
+    total ??= page.total
+    check(
+      total === page.total &&
+        page.offset === entries.length &&
+        entries.length + page.rows.length <= total &&
+        (total === 0 || page.rows.length > 0),
+      'Wallet activity changed. Refresh the statement.'
+    )
+    for (const entry of page.rows) {
+      check(!ids.has(entry.txid), 'Wallet activity changed. Refresh the statement.')
+      ids.add(entry.txid)
+      entries.push(entry)
+    }
+  } while (entries.length < total)
+  return entries
+}
+type Recorded = { txid: string; reference: string; sats: number; at: number }
+export function reconcileWallet(actions: Entry[], receipts: Recorded[]) {
+  const expected = new Map(receipts.map(r => [r.txid, r]))
+  check(expected.size === receipts.length, 'Multiple receipts for one transaction. Check the original orders.')
+  const result = actions.map<{ txid: string; issue: string; receipt?: Recorded; wallet?: Entry }>(a => {
+    const r = expected.get(a.txid)
+    expected.delete(a.txid)
+    const issue = a.outgoing
+      ? 'Outgoing'
+      : !r
+        ? 'No receipt'
+        : a.sats !== r.sats
+          ? 'Amount differs'
+          : !['completed', 'unproven', 'sending'].includes(a.status)
+            ? 'Check status'
+            : 'Matched'
+    return { txid: a.txid, issue, receipt: r, wallet: a }
+  })
+  for (const r of expected.values()) result.push({ txid: r.txid, issue: 'Missing from wallet', receipt: r })
+  return result.sort((a, b) => Number(a.issue === 'Matched') - Number(b.issue === 'Matched'))
+}
+export function statementRows(result: ReturnType<typeof reconcileWallet>) {
+  return [
+    [
+      'Comparison',
+      'Transaction ID',
+      'Direction',
+      'Wallet status',
+      'Wallet sat',
+      'Receipt sat',
+      'Reference',
+      'Paid UTC'
+    ],
+    ...result.map(({ txid, issue, wallet, receipt }) => [
+      issue,
+      txid,
+      wallet ? (wallet.outgoing ? 'out' : 'in') : '',
+      wallet?.status ?? '',
+      wallet?.sats ?? '',
+      receipt?.sats ?? '',
+      receipt?.reference ?? '',
+      receipt ? new Date(receipt.at).toISOString() : ''
+    ])
+  ]
+}
