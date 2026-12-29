@@ -11,7 +11,7 @@ Use this starter if your team can operate a store service, integrate a receiving
 | Run a standalone shop | Products, stock, staff, shifts, cash, BSV and split tenders | App build, device security and local business rules |
 | Operate offline | Local practice café and queued standalone cash recovery | Sync before exporting. BSV verification requires connectivity |
 | Accept cards or other coins | Practice card flow only. Live crypto support is BSV only | Retain your existing card processor |
-| Accept from a customer | Signed invoices, BRC-29 output checks and receipt matching | Compatible funded customer wallet and the merchant receiving wallet |
+| Accept from a customer | Signed invoices, BRC-29 output checks and receipt matching | Funded [BRC-100 customer wallet](integrations.md#wallet-compatibility) and the merchant receiving wallet |
 | Convert to fiat | Read-only matching of settlement proceeds and fees | Provider contract and execution |
 | Refund customers | Requests and owner decisions for hosted orders, standalone credit records | Reimburse through existing systems. Withdrawals and staff payouts are disabled |
 | Meet local tax requirements | Configurable rates, reporting and journals | [Market-specific rules and validation](accounting.md#adapting-a-fork-to-a-market) |

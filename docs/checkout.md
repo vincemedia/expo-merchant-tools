@@ -2,7 +2,7 @@
 
 ## Sell online
 
-Your shop calculates prices and tax, owns stock and issues the receipt. The hosted service can accept a payment while every till is closed.
+Your shop calculates prices and tax, owns stock and issues the receipt. The hosted service can accept a payment while every till is closed. Customers open the payment link in their own BRC-100 wallet and approve the amount. The merchant has no customer wallets to register.
 
 **WooCommerce.** Run `npm run woo:pack` with Docker and `zip` installed. Upload `dist/merchant-tools-bsv.zip` in WordPress. Follow the [configuration and migration guide](woocommerce.md) to connect the store, enable the payment method and set up signed notifications. The guide includes the review of the upstream gateway.
 
@@ -72,7 +72,7 @@ const payment = await merchant.createPayment({
 console.log(payment.id, payment.status)
 ```
 
-The request starts as `requested`. The `amsterdam-01` till shows €10.80. Check the order number and tap **Request BSV**. The customer opens the private link and authorises payment in a compatible wallet. Choose **Use two-way wallet QR instead** for wallets that scan signed invoices. Only the store's verified `accepted` state should trigger fulfilment.
+The request starts as `requested`. The `amsterdam-01` till shows €10.80. Check the order number and tap **Request BSV**. The customer scans the private payment link and authorises payment in their BRC-100 wallet. If scanning fails, share the same link privately. The [two-way fallback](integrations.md#wallet-compatibility) requires a wallet that supports signed invoice QRs. Only the store's verified `accepted` state should trigger fulfilment.
 
 - **Recover after a timeout.** Repeat the same request, call `merchant.getPayment(payment.id)`, or use `merchant.recover('amsterdam-01', 'ORDER-1042')`. Conflicting details for the same order return 409.
 - **Receive results.** Register `merchant.on('payment.accepted', handler)` and pass the raw signed HTTP body to `merchant.handleWebhook`. The example receiver checks the stored order before posting once. Schedule `npm run pos:dispatch` on a trusted host. The database outbox records retries and supports [manual replay](integrations.md#webhooks).

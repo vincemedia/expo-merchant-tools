@@ -39,11 +39,13 @@ Approve BSV in your own wallet, take a receipt and earn points towards a free it
 
 ## Take BSV alongside an existing register
 
+Customers can use their own BRC-100 wallet. The shop approves staff and tills only. You can [share a wallet test result](integrations.md#optional-wallet-test-results) after a successful rehearsal, but customers can pay without a listing.
+
 1. Ask your operator for the [owner setup QR](first-payment.md#owner-setup-qr). Choose **Payment terminal** to keep products, taxes and sales on your existing register.
 2. Run **Go-live checks**. If a check fails, follow its instructions and retry. **Share diagnostics** shares check results, network and time without shop addresses, keys or receipts. A successful connection still needs a [real test payment](first-payment.md#4-collect-and-verify-one-payment).
 3. In **Settings → Help customers pay with BSV**, print the counter sign or share the public link. A customer can check their wallet network without signing. The guide links to [BSV Radar](https://bsvradar.com/apps?category=wallet) and, for mainnet, [BuyBSV](https://www.buybsv.com/). Only print the public guide. Keep each customer’s payment QR private.
 4. Choose **Open terminal**. Enter the final amount, such as £12.50, and the register receipt number. In **Integrated checkout**, select the order sent by your POS instead. Check the amount before requesting payment.
-5. The customer scans the payment QR and approves once. Wait for the till to confirm payment. You can share confirmation from the paid screen. If the result is unclear, [recover the original payment](#when-a-payment-stops-halfway).
+5. The customer scans the payment QR or opens the private link in their wallet and approves once. Wait for the till to confirm payment. You can share confirmation from the paid screen. If the result is unclear, [recover the original payment](#when-a-payment-stops-halfway).
 
 ### Check a repeat payment
 
@@ -282,8 +284,8 @@ The till checks the GTIN check digit and the catalogue match locally. Anyone can
 ### Accept BSV
 
 1. Check the total in the shop currency. The smaller number shows how much Bitcoin SV (BSV) the customer will pay. Tap the smaller BSV amount to check the rate, source and time left. A warning appears in the final 20 seconds. If time runs out, tap **Get a new rate** and review the updated BSV amount. The cash portion stays the same.
-2. Tap **Request** with the amount due in BSV, for example **Request €8.00 in BSV**. The customer scans the signed invoice and approves the purchase in a compatible wallet. **Time left to pay** uses whichever expires first, the quote or the invoice.
-3. Keep the till screen open. With a single-scan link, the wallet sends the response back automatically. If the wallet needs a signed invoice QR, choose **Use two-way wallet QR instead** before signing. Tap **Scan customer payment** to read the response, keeping the camera steady if it is animated. If the customer already approved the payment, check the original request before switching methods.
+2. Tap **Request** with the amount due in BSV, for example **Request €8.00 in BSV**. The QR contains a private payment link. The customer scans it with their BRC-100 wallet, checks the amount and approves once. **Time left to pay** uses whichever expires first, the quote or the invoice.
+3. Keep the till screen open. The payment page returns the signed response automatically. If the customer can’t scan, tap **Share private payment link** and send it directly to them. If their wallet specifically supports two-way QR, you can choose **Trouble opening the link? → Use two-way wallet QR instead** before signing. Tap **Scan customer payment** to read the response, keeping the camera steady if it is animated. If the customer already approved the payment, check the original request before switching methods.
 4. Wait for the paid receipt on the till before handing over goods. The store checks the signed receipt and independently verifies the transaction status. The customer's screen alone cannot confirm merchant acceptance.
 
 ### When a payment stops halfway

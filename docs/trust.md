@@ -16,7 +16,7 @@
 
 ## Payment links and loyalty
 
-Read the [wallet compatibility matrix](integrations.md#wallet-compatibility) before enabling a new wallet. Open `/pay.html` without an invoice to check connectivity and network. A real checkout still requires the buyer's explicit approval. The customer-facing screen can also feed a native NFC driver. The fork supplies the hardware integration.
+The [standard payment link](integrations.md#wallet-compatibility) works with BRC-100 wallets by design. Customers can use a wallet the shop has never tested. Merchant approval applies to staff and tills. Open `/pay.html` without an invoice to check connectivity and network. A real checkout still requires the buyer's explicit approval. The customer-facing screen can also feed a native NFC driver. The fork supplies the hardware integration.
 
 For loyalty, choose a stocked reward and fund the separate, limited issuer wallet. The customer can show the same [public wallet identity QR](wallet.md#wallet-identity-at-the-counter) to join, earn and check points. The issuing till can opt into automatic points for that sale. Another approved till can [request a signed update](merchant-guide.md#use-a-card-at-a-different-till). The issuer or its recovered replacement must be available to approve it. A free item needs a fresh proof from the current holder. The public reader caches verified transaction history and checks the current holder and latest output on every refresh. Optional Apple and Google presentation links require your own pass provider.
 

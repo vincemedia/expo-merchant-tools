@@ -44,7 +44,7 @@ The lab runs a real PostgreSQL store, a local HTTP payment API and an in-process
 
 ## Wallet handoff
 
-Choose **Connect wallet** to wait for BSV Desktop or the wallet in the current browser to unlock. The page checks the network before offering approval and again before signing. **Use another wallet** generates a QR locally and offers a private HTTPS link to open in BSV Browser. Approve on one device only. Keep the link out of analytics, logs and support tickets. For an explicitly trusted app handler see the [wallet link settings](integrations.md#wallet-compatibility). No customer wallet keys or payment frames pass through a pairing relay.
+Open the private payment link and choose **Connect wallet** to unlock your BRC-100 wallet. The page checks the network before offering approval and again before signing. **Scan or copy this payment link** lets you open the same payment on another device or in your wallet browser. The QR is generated locally. Approve on one device only. Keep the link out of analytics, logs and support tickets. For an explicitly trusted app handler see the [wallet link settings](integrations.md#wallet-compatibility). No customer wallet keys or payment frames pass through a pairing relay.
 
 ## Match settlement proceeds
 

@@ -18,7 +18,7 @@ define('MTBSV_TOKEN', getenv('MTBSV_TOKEN'));
 define('MTBSV_SECRET', getenv('WEBHOOK_SECRET'));
 ```
 
-4. Enable **WooCommerce → Settings → Payments → Merchant Tools · BSV**. Test classic and Blocks checkout with a compatible testnet wallet. Verify the signed notification and order transaction ID before shipping. A late payment on a cancelled order needs manual reconciliation. Review rejected deliveries and replay only after resolving discrepancies.
+4. Enable **WooCommerce → Settings → Payments → Merchant Tools · BSV**. Test classic and Blocks checkout by opening the payment link in a testnet BRC-100 wallet. Verify the signed notification and order transaction ID before shipping. A late payment on a cancelled order needs manual reconciliation. Review rejected deliveries and replay only after resolving discrepancies.
 5. For a live deployment switch both the store and plugin to their respective mainnet settings (`mainnet` and `main`). Use fresh credentials. Finish old SendBSV orders in their original gateway and disable the old payment option for new orders. No historical address or key import is performed.
 
 ## Verify one order

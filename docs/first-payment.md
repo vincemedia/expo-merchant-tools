@@ -9,7 +9,7 @@ Your goal is one paid order with a matching invoice, signed receipt and transact
 | Store API and database | This repository and your PostgreSQL host | A migrated database for one test merchant |
 | Receiving gateway | Your operator or [Go Wallet Toolbox](https://github.com/bsv-blockchain/go-wallet-toolbox/tree/adaf8c6bd913538fd4fba94d35e1e7b23d741ead/pkg/pos) | Persistent gateway state and a functioning wallet storage service |
 | Owner | Merchant administrator | Wallet identity matches the gateway's public identity |
-| Buyer | Separate testnet wallet | [Compatible signing and transport](integrations.md#wallet-compatibility), test coins for amount and fees |
+| Buyer | Separate testnet BRC-100 wallet | [Payment link connection and signing](integrations.md#wallet-compatibility), test coins for amount and fees |
 | Rates and network visibility | Store operator | A fresh quote and a broadcaster tracking gateway transactions |
 
 The development lab supplies simulations of these services. It cannot issue a real testnet receipt. The starter includes neither a hosted merchant account nor a funded wallet. If you have no receiving infrastructure yet, [run the local exercise](recovery-lab.md) first.
@@ -83,7 +83,7 @@ On the owner device, open **Set up my shop**, unlock the matching wallet and tap
 1. [Build a native testnet app](build-your-own.md#run-the-mobile-app). Choose **Set up my shop** on the owner device. Use the merchant administrator wallet, then scan the setup QR or enter both HTTPS origins. Check the name and identity before saving the shop. Choose EUR for the examples.
 2. Choose **More → Go-live checks** and **Enable BSV on this owner till** if prompted. Open the shift once the till is approved. Resolve network, approval or quote errors before collecting. [Pair another cashier](merchant-guide.md#3-pair-a-cashier) only after this works.
 3. In a separate buyer wallet, select **testnet**. Request test coins from the [BSV faucet](https://bsvfaucet.com/) or another test wallet. Wait until the wallet shows spendable funds. Check the quoted satoshis plus network fee against the balance. A testnet rate can still be based on a real fiat price.
-4. Open **Help customers pay with BSV** in Settings and scan its public guide QR, or visit `/pay.html?network=testnet` at the store origin inside a compatible wallet browser and choose **Check wallet**. Confirm testnet. Connectivity alone cannot prove that the wallet supports the full payment flow.
+4. Open **Help customers pay with BSV** in Settings and scan its public guide QR, or visit `/pay.html?network=testnet` at the store origin inside a BRC-100 wallet browser and choose **Check wallet**. Confirm testnet. Connectivity alone cannot prove that the wallet supports the full payment flow.
 
 ## 4. Collect and verify one payment
 
@@ -95,7 +95,7 @@ In **Go-live checks**, follow the rehearsal for the way this till will be used. 
 | Integrated checkout | [Submit an order](integrations.md) to the configured location. Open the test order queue, match the order number and request the exact amount. |
 | Standalone POS | Review the test sale for one currency unit plus applicable tax and choose BSV. |
 
-The buyer opens the private link, checks merchant, network, amount and fee, then approves once. Use the two-way QR fallback only with a wallet that supports the signed POS protocol.
+The buyer scans the till QR or opens the private link in their BRC-100 wallet, checks merchant, network, amount and fee, then approves once. Use the two-way QR fallback only with a wallet that supports the signed POS protocol.
 
 - **Cashier** — wait for **Payment verified** and open the paid receipt. An upload or wallet notification is insufficient.
 - **Owner** — find the same sale and transaction ID in the till activity and gateway records. Check the receipt amount in satoshis. The store checks independent network visibility under the [acceptance policy](trust.md#trust-model).
@@ -103,7 +103,7 @@ The buyer opens the private link, checks merchant, network, amount and fee, then
 
 If confirmation is missing, keep the same invoice and use [payment recovery](merchant-guide.md#when-a-payment-stops-halfway). Check the broadcaster and wallet storage monitor. Never start a second payment to diagnose the first.
 
-After verifying the payment, use **Go-live checks → Publish tested wallet versions** to record the buyer wallet build and route you personally tested. [Learn what this publishes](integrations.md#wallet-compatibility). Repeat on each build and network you intend to support.
+**Optional.** After verifying your own test payment, open **Go-live checks → Share wallet test results** to [share the build and route you tried](integrations.md#optional-wallet-test-results). Customers can pay with their own BRC-100 wallet even if you never publish a result.
 
 ## 5. Add online orders
 

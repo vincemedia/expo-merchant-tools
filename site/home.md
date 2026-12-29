@@ -6,6 +6,10 @@ Add a payment option to your shop or register. Keep the catalogue, stock and fin
 
 [Step-by-step guide](../docs/customisation.md) · [Try a €10.80 online checkout](https://merchant-tools-docs.vercel.app/checkout.html)
 
+## Customers can use their own wallet
+
+Merchant Tools is [compatible with BRC-100 wallets by design](../docs/integrations.md#wallet-compatibility). Customers scan the payment QR at the till or follow the same kind of link online. They check the amount and approve in their wallet. No shop registration is required.
+
 ## Explore the demos
 
 <div class="cards">
@@ -32,4 +36,4 @@ The buyer approved. Your screen is still waiting. Keep the order on hold and rec
 
 ## Before going live
 
-This is a pilot starter for Bitcoin SV. Live payments need a separate merchant gateway and compatible wallets. Review [the limits](../docs/capabilities.md), [take a testnet payment](../docs/first-payment.md) and [plan recovery](../docs/pilot-operations.md) before accepting real funds.
+This is a pilot starter for Bitcoin SV. Live payments need a separate merchant gateway and a funded BRC-100 wallet on the same network. Review [the limits](../docs/capabilities.md), [take a testnet payment](../docs/first-payment.md) and [plan recovery](../docs/pilot-operations.md) before accepting real funds.

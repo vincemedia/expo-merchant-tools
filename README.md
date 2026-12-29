@@ -24,15 +24,19 @@ An open-source starter with a payments API, hosted checkout and a mobile point o
 
 Merchants can use a phone or tablet as a BSV payment terminal alongside their register. Developers and agencies can fork the app or connect the API to a custom checkout.
 
+**Compatible with BRC-100 wallets by design**
+
+Customers open a private payment link in their own [BRC-100 wallet](docs/integrations.md#wallet-compatibility). They can scan it at the till or follow it online. Merchants don’t need to register or approve customer wallets.
+
 **How it works**
 
-Enter the total on the terminal or send it from your POS with the order number. Merchant Tools calculates the BSV amount. Once the customer approves it in their wallet, the store verifies the signed receipt and checks the transaction on the BSV network. Your POS can read the result or receive a signed webhook.
+Enter the total on the terminal or send it from your POS with the order number. Merchant Tools calculates the BSV amount. Once the customer checks the amount and approves the payment, the store verifies the signed receipt and checks the transaction on the BSV network. Your POS can read the result or receive a signed webhook.
 
 **Run a shop?** [Build your own practice till](https://merchant-tools-docs.vercel.app/customise.html) without writing code. Describe your products to AI or choose a sample, check a practice receipt and [bring your draft into the app](docs/customisation.md). No account or wallet needed for practice.
 
 > **Pilot limits**
 >
-> Live payments require a [separate receiving gateway](docs/first-payment.md) and a [compatible customer wallet](docs/integrations.md#wallet-compatibility). You receive BSV. Converting it to your local currency requires a separate service. The public demos use sample data and never move funds.
+> Live payments require a [separate receiving gateway](docs/first-payment.md) and a funded wallet that can connect to the payment page on the same network. You receive BSV. Converting it to your local currency requires a separate service. The public demos use sample data and never move funds.
 
 <a href="docs/images/merchant-tools.mp4"><img src="docs/images/merchant-tools.gif" width="100%" alt="A cashier adds three drinks, splits the sale between cash and BSV and awards loyalty points."></a>
 
@@ -55,7 +59,7 @@ Enter the total on the terminal or send it from your POS with the order number. 
 
 1. **Connect the shop.** If you have a receiving gateway, [connect your store](docs/first-payment.md). Otherwise, an operator can [install the complete test shop](docs/deployment.md#install-a-complete-test-shop). Scan the owner QR in the app and check the addresses and wallet identity.
 2. **Choose how to take payments.** Use **Payment terminal** to key in the total and register number, **Integrated checkout** to receive orders from your POS, or **Standalone POS** to run the sale in Merchant Tools.
-3. **Rehearse on testnet.** Open **Go-live checks** and follow the steps for your chosen mode. Pay once from a separate buyer wallet. Check the verified receipt before [publishing the wallet version you tested](docs/integrations.md#wallet-compatibility). The guide lists community ratings separately.
+3. **Rehearse on testnet.** Open **Go-live checks** and follow the steps for your chosen mode. Open the link in a separate buyer wallet, pay once and check the verified receipt. [Sharing a tested wallet version](docs/integrations.md#optional-wallet-test-results) is optional and never affects who can pay.
 4. **Match the payment.** In terminal mode, **Today** shows the location’s totals, BSV received and any payments to review. [Export the shift and close the terminal](docs/merchant-guide.md#reconcile-the-terminal). Cashless shifts skip the drawer count.
 
 When entering an amount manually, include the register number. If that number and amount were already paid at the same location today, the till shows the earlier payment. [Check it before charging again](docs/merchant-guide.md#check-a-repeat-payment).

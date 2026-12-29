@@ -26,7 +26,7 @@ If you already have the separate TypeScript reference controller, run `npm run s
 | --- | --- |
 | `POS_API_TOKEN` | Optional administrator credential with access to every location, dispatch and replay. At least 32 characters. Keep this out of tills and location connectors. |
 | `POS_LOCATION_KEYS` | Optional JSON map from location ID to unique bearer token. Example shape `{"amsterdam-01":"<random-token>"}`. Each token must have at least 32 characters. |
-| `TILL_LOCATIONS` | JSON map from approved public wallet identity to allowed locations. Example shape `{"<public-key>":["amsterdam-01"]}`. Omission lets approved operators use any location. With the map enabled, unlisted operators have no terminal or inbox access. Include owners who sell. |
+| `TILL_LOCATIONS` | JSON map from an approved till’s public identity to its allowed locations. Example shape `{"<public-key>":["amsterdam-01"]}`. Omission lets approved operators use any location. With the map enabled, unlisted operators have no terminal or inbox access. Include owners who sell. |
 | `WEBHOOK_URL` | One trusted HTTPS receiver shared across the merchant’s locations. Redirects fail. Never let a shopper supply the destination. |
 | `WEBHOOK_SECRET` | Separate random secret of at least 32 characters, also on the receiver. |
 | `MERCHANT_ID` | Receiving gateway public identity, also pinned by the reconciliation example. |
@@ -56,35 +56,45 @@ Verify the HMAC over the timestamp, a dot and the exact UTF-8 request body befor
 
 ## Reconcile a business day
 
+Manual terminal payments can include a `registerReference` in payment events and reconciliation output. The original `externalOrderId` remains system-generated for terminal payments. Integrated checkout continues to use the identifier from the upstream register.
+
 Set `MERCHANT_ID` to the expected public key. Convert your local accounting boundaries into UTC milliseconds and run `npm run --silent pos:reconcile -- START_MS END_MS [statement.json]`. Start is inclusive and end is exclusive. The [connector](../examples/reconcile.ts) paginates results, verifies each receipt and writes one JSON record per accepted payment to standard output. Stage output and import only on a zero exit code. Use a fixed end time and overlap successive runs, deduplicating by payment ID. The SDK's `reconcile({locationId,from,until})` returns accepted totals for all matching records on each page. Do not sum those totals across pages.
 
 An optional JSON array of provider records can match conversion proceeds and fees. Each record requires `paymentId`, `txid`, a unique provider `reference`, the shop `currency`, exact `sats`, `gross`, `fee`, `net` in minor units and an `at` timestamp. The sample supports one complete conversion per payment. It rejects duplicate or unmatched records, foreign currencies and inconsistent totals. Record variance separately from revenue. Adapt [the provider contracts](../packages/accounting/settlement.ts) for batched settlement, partial conversions, exchange rates, treasury observations or refund review. No adapter here executes withdrawals, refunds, conversions or staff payments.
 
 ## Wallet compatibility
 
-The counter sign opens `/pay.html?network=mainnet` or `/pay.html?network=testnet` without an invoice. **Check wallet** requests an unlocked wallet and reads its network and provider version. This version can identify a shared SDK. It stays in the browser and cannot establish that the wallet supports checkout.
+**Merchant Tools is compatible with [BRC-100 wallets](https://bsv.brc.dev/wallet/0100) by design.** Customers open a private HTTPS payment link from a till QR or online checkout. Customers never need to register their wallet with the shop. Only staff and tills need merchant approval. Buyers approve each payment in their wallet.
+
+The [payment page](../holder/pay.ts) reads the signed invoice. The [checkout code](../holder/customer.ts) uses the wallet interface to check the network, derive the BRC-29 output, request deferred signing and obtain a signed Atomic BEEF transaction with `noSend`. The merchant gateway handles submission. The wallet needs to be reachable from the page, grant the requested permissions and have enough BSV on the same network for the amount and fees.
+
+The counter sign opens `/pay.html?network=mainnet` or `/pay.html?network=testnet` without an invoice. **Check wallet** reads the unlocked wallet’s network and provider version. This version can identify a shared SDK. It stays in the browser. The connection check does not sign a payment or certify a wallet build.
+
+| Customer environment | Supported route | Check before a pilot |
+| --- | --- | --- |
+| BRC-100 wallet browser | Open the private payment link and approve once. The connection check at `/pay.html` is optional. | Deferred signing, BRC-29 derivation, Atomic BEEF, noSend and abort support require a funded testnet rehearsal. |
+| Wallet with the matching Merchant POS protocol | Before approval, choose **Trouble opening the link? → Use two-way wallet QR instead** and scan the signed invoice | Wallet needs `bsvpos1:` support and compatible response QR framing. |
+| BSV Desktop Collectibles | Receive, transfer and inspect a 1Sat card, approve a redemption on `/card.html` | Test the customer wallet build, identity, network, custom instructions and proof permissions. |
+| Ordinary camera or web browser | Opens an HTTPS payment link or public balance checker | Opening a link alone grants no spending or redemption capability. |
+
+The single-scan link carries a short-lived secret in its fragment. Keep it private. The server stores its digest and one sealed response. Never treat a link, screenshot, successful upload or customer confirmation as payment. A signed invoice covers the BSV amount. Compare the shop and fiat amount on both screens. Retry a lost upload from the same browser session using the saved response. The pilot caps the encoded response at 130,000 characters. If the link opens in an ordinary browser, copy the same link into the wallet browser. Only use the two-way fallback with wallets that implement that protocol, before signing. Keep the till visible. An uncertain signature or submission needs the original wallet and gateway checked before trying again.
+
+For an existing wallet URL scheme, set `<meta name="mt-wallet-link" content="yourwallet://pay">` on [the payment page](../public/pay.html). This adds a customer-initiated link carrying the private invoice URL as a `url` query parameter. Configure only a handler you trust and verify the HTTPS origin inside the wallet. Prefer platform-verified universal links where possible.
+
+Wallet vendors can register HTTPS app links for the merchant's verified domain and handle `/pay.html#…` inside the wallet browser. The [NFC adapter](../src/pos/customerDisplay.ts) hands the same expiring URL to an optional native NDEF driver while customer view is open. Device association, native entitlements, the NFC driver and hardware testing are deployment work.
+
+### Optional wallet test results
+
+Checkout works with an empty list. The payment page never checks a wallet against the published results. To share examples of successful payments in the public guide, follow these steps.
 
 1. Complete [a first payment](first-payment.md#4-collect-and-verify-one-payment) yourself. Check the buyer app name and version on the buyer's device.
-2. On the owner till open **Go-live checks → Publish tested wallet versions**. Confirm that the displayed receipt is yours, then enter the build and select **Payment link** or **Two-way QR**. Mark loyalty only after testing both earning and redeeming points.
+2. On the owner till open **Go-live checks → Share wallet test results · optional**. Confirm that the displayed receipt is yours, then enter the build and select **Payment link** or **Two-way QR**. Mark loyalty only after testing both earning and redeeming points.
 3. Review the public guide. The store requires a paid BSV invoice and transaction ID. The owner attests to the wallet name, version, route and loyalty result. Remove a stale claim from the same panel and repeat the exercise after an upgrade.
 
 `GET /api/v1/wallet-tests` returns the wallet, version, route, network, date and loyalty flag for the deployed network. It omits the linked receipt ID and customer details. Never put customer information into public fields. The list starts empty. A community rating, a successful wallet connection and automated tests with a simulated wallet are insufficient reasons to publish a result.
 
 The separate `GET /api/v1/wallets` route ranks live [BSV Radar wallet listings](https://bsvradar.com/apps?category=wallet) by average rating, breaking ties by review count and then name. The public search API is limited to ten matches, so [the adapter](../server/walletDirectory.ts) reads the directory page data and caches results for an hour. If the page format changes, the guide still links to the directory. Wallet discovery never receives an invoice or customer identifier. The guide links to [BuyBSV](https://www.buybsv.com/) for purchase options outside testnet. Buying and exchange services are external.
 
-Manual terminal payments can include a `registerReference` in payment events and reconciliation output. The original `externalOrderId` remains system-generated for terminal payments. Integrated checkout continues to use the identifier from the upstream register.
-
-| Customer environment | Supported route | Check before a pilot |
-| --- | --- | --- |
-| BRC-100 wallet browser | Open `/pay.html` to check connectivity and network, then open a payment link | Deferred signing, BRC-29 derivation, Atomic BEEF, noSend and abort support require a funded testnet rehearsal. |
-| Wallet with the matching Merchant POS protocol | Choose **Use two-way wallet QR instead** and scan the signed invoice | Wallet needs `bsvpos1:` support and compatible response QR framing. |
-| BSV Desktop Collectibles | Receive, transfer and inspect a 1Sat card, approve a redemption on `/card.html` | Test the customer wallet build, identity, network, custom instructions and proof permissions. |
-| Ordinary camera or web browser | Opens an HTTPS payment link or public balance checker | Opening a link alone grants no spending or redemption capability. |
-
-The single-scan link carries a short-lived secret in its fragment. Keep it private. The server stores its digest and one sealed response. Never treat a link, screenshot, successful upload or customer confirmation as payment. A signed invoice covers the BSV amount. Compare the shop and fiat amount on both screens. Retry a lost upload from the same browser session using the saved response. The pilot caps the encoded response at 130,000 characters. For incompatible wallets, choose the two-way route before signing. Keep the till visible. An uncertain signature or submission needs the original wallet and gateway checked before trying again.
-
-For an existing wallet URL scheme, set `<meta name="mt-wallet-link" content="yourwallet://pay">` on [the payment page](../public/pay.html). This adds a customer-initiated link carrying the private invoice URL as a `url` query parameter. Configure only a handler you trust and verify the HTTPS origin inside the wallet. Prefer platform-verified universal links where possible.
-
-Wallet vendors can register HTTPS app links for the merchant's verified domain and handle `/pay.html#…` inside the wallet browser. The [NFC adapter](../src/pos/customerDisplay.ts) hands the same expiring URL to an optional native NDEF driver while customer view is open. Device association, native entitlements, the NFC driver and hardware testing are deployment work.
+### Loyalty passes
 
 For optional presentation passes, add `<meta name="mt-apple" content="https://passes.example/apple">` or `mt-google` to [the holder page](../public/card.html). The chosen provider receives the public `card` reference when the customer follows the link. It must verify the chain state and handle platform signing, pass issuance, updates and revocation. A pass cannot approve a reward. The browser caches public loyalty transactions in local storage and revalidates the linkage and latest tip. Clearing site data rebuilds the history. A first read on a new device still scales with history length.
