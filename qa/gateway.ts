@@ -95,6 +95,7 @@ async function main() {
       received.add(id)
     })
   }
+  let loseSettlement = true
   let delayed = true,
     dropCommit = true,
     disconnected = false
@@ -128,7 +129,7 @@ async function main() {
     assert.equal(input, url + '/rpc')
     const req = JSON.parse(String(init?.body))
     const result = await service.call(req)
-    if (req.payload.method === 'settle') throw Error('Simulated network loss')
+    if (loseSettlement && req.payload.method === 'settle') throw Error('Simulated network loss')
     return Response.json({ result })
   }
   try {
@@ -446,6 +447,67 @@ async function main() {
     assert.ok(result)
     assert.equal(result.receipt.payload.txid, tx.id('hex'))
     assert.equal(credits, 1)
+    if (process.argv.includes('--pressure')) {
+      assert.ok(lab && !integrated, 'Use --store without --integrated')
+      await admin.store(shop, { device: 'manager', id: 'manager-shift', action: { type: 'open', float: 0 } })
+      const transactions = new Set<string>()
+      let expected = 0
+      for (let index = 0; index < 40; index++) {
+        const [device, operator, config] =
+          index % 2 ? (['register', till, cfg] as const) : (['manager', admin, shop] as const)
+        loseSettlement = index >= 30
+        const current = await operator.store(config)
+        const basket = { ...empty(), lines: [{ id: 'custom', name: 'Pressure test', price: 500 + index, qty: 1 }] }
+        const request = await operator.issue(
+          config,
+          current,
+          basket,
+          index < 10 ? 100 : 0,
+          await operator.quote(config)
+        )
+        const held = await operator.store(config, { id: request.id, device, action: request.action }, request)
+        const { frame } = await makeFrame(encodePos(request.invoice))
+        const candidate = receive(request, frame)
+        if (loseSettlement)
+          await assert.rejects(operator.settle(config, candidate, 'submit', held), /Simulated network loss/)
+        const complete = await operator.settle(
+          config,
+          JSON.parse(JSON.stringify(candidate)),
+          loseSettlement ? 'check' : 'submit',
+          held
+        )
+        assert.ok(complete && complete.txid)
+        const pay = {
+          device,
+          id: 'pay-' + request.id,
+          action: { type: 'accept' as const, sale: request.id, txid: complete.txid }
+        }
+        await operator.store(config, pay, complete)
+        const replay = await operator.store(config, pay, complete)
+        const row = replay.sales.find(x => x.id === request.id)
+        assert.ok(row?.paid && row.txid === complete.txid && row.sats === complete.receipt.payload.amount)
+        expected += complete.receipt.payload.amount
+        transactions.add(complete.txid)
+      }
+      const [left, right] = await Promise.all([admin.store(shop), till.store(cfg)])
+      assert.deepEqual(
+        left.sales.filter(x => x.user === cfg.user),
+        right.sales
+      )
+      assert.equal(right.sales.length, 21)
+      const batch = left.sales.filter(x => x.id !== ticket.id)
+      assert.equal(batch.length, 40)
+      assert.equal(batch.filter(x => x.cash > 0).length, 10)
+      assert.equal(
+        batch.reduce((sum, x) => sum + x.sats, 0),
+        expected
+      )
+      assert.equal(transactions.size, 40)
+      assert.equal(credits, 41)
+      console.log(
+        'Simulation only. Two tills reconciled 30 orders including 10 splits, plus 10 interrupted replies. No broadcasts.'
+      )
+    }
     if (pos && server) {
       const guide = 'http://127.0.0.1:' + (server.address() as { port: number }).port + '/api/v1/wallet-tests'
       const trial = {
