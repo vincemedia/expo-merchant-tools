@@ -10,17 +10,54 @@ import type { Till } from './useTill'
 import type { Payment } from '../../packages/payments'
 import type { CounterLayout } from './counterLayout'
 export const modes = ['Standalone POS', 'Payment terminal', 'Integrated checkout'] as const
-export function Mode({ value, set }: { value: CounterLayout; set: (v: CounterLayout) => void }) {
+export function Mode({
+  value,
+  set,
+  onboarding
+}: {
+  onboarding?: boolean
+  value: CounterLayout
+  set: (v: CounterLayout) => void
+}) {
   const mode = value.mode || modes[0]
   return (
     <>
-      <Pick
-        label={copy('howToSell')}
-        values={[...modes]}
-        value={mode}
-        set={v => set({ mode: v as (typeof modes)[number] })}
-      />
-      <T muted>{copy(mode === modes[0] ? 'fullTill' : mode === modes[1] ? 'amountTill' : 'linkedTill')}</T>
+      {onboarding ? (
+        <>
+          <T bold size={20}>
+            How do you want to sell?
+          </T>
+          {(
+            [
+              ['Payment terminal', 'Accept BSV payments', 'Enter an amount and keep your register.'],
+              ['Integrated checkout', 'Connect my existing system', 'Collect orders sent by your POS or website.'],
+              ['Standalone POS', 'Run my entire shop', 'Manage products, cash, stock and shifts here.']
+            ] as const
+          ).map(([id, title, help]) => (
+            <React.Fragment key={id}>
+              <B
+                hint={help}
+                selected={mode === id}
+                soft={mode !== id}
+                icon={mode === id ? CircleCheck : undefined}
+                label={title}
+                on={() => set({ mode: id })}
+              />
+              <T muted>{help}</T>
+            </React.Fragment>
+          ))}
+        </>
+      ) : (
+        <Pick
+          label={copy('howToSell')}
+          values={[...modes]}
+          value={mode}
+          set={v => set({ mode: v as (typeof modes)[number] })}
+        />
+      )}
+      {!onboarding && (
+        <T muted>{copy(mode === modes[0] ? 'fullTill' : mode === modes[1] ? 'amountTill' : 'linkedTill')}</T>
+      )}
       {mode !== modes[0] && (
         <Field
           label={copy('branch')}

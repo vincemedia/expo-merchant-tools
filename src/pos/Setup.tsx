@@ -155,7 +155,7 @@ export function Business({
   )
 }
 export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
-  const [preset, setPreset] = useState<CounterLayout>({}),
+  const [preset, setPreset] = useState<CounterLayout>({ mode: 'Payment terminal' }),
     [cash, setCash] = useState(false)
   const [editServices, edit] = useState(!process.env.EXPO_PUBLIC_STORE_URL)
   const [pinned, pin] = useState<string>()
@@ -192,8 +192,8 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
       <T muted size={14}>
         {network}
       </T>
+      <B icon={Shop} label={copy('owner')} on={() => choose('Merchant')} disabled={busy} />
       <B soft icon={ScanLine} label={copy('pair')} on={() => choose('Cashier')} disabled={busy} />
-      <B soft icon={Shop} label={copy('owner')} on={() => choose('Merchant')} disabled={busy} />
     </>
   )
   const restore = (
@@ -357,6 +357,16 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
                     {copy('beforeSetup')}
                   </T>
                   <T>{copy('setupWallet')}</T>
+                  <Disclosure label="Starting with a new receiving wallet?">
+                    <T>
+                      On your private computer, run npm run wallet:create with a new key file path. Write down and
+                      verify the recovery words. Restore them here on the owner phone.
+                    </T>
+                    <T>
+                      Only the dedicated receiving key goes on the gateway. Anyone who controls that host can access
+                      these funds. Keep savings separate and never share recovery words with staff.
+                    </T>
+                  </Disclosure>
                   <T>{copy('setupServices')}</T>
                   <T muted size={15}>
                     {copy('setupAfter')}
@@ -372,6 +382,7 @@ export function Setup({ t, initial = '' }: { t: Till; initial?: SetupRole }) {
               {mode === 'Merchant' ? (
                 <>
                   <Mode
+                    onboarding
                     value={preset}
                     set={v => {
                       setPreset({ ...preset, ...v })

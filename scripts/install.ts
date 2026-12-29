@@ -28,7 +28,7 @@ const fields = z
   })
   .strict()
   .refine(x => x.store !== x.gateway)
-const [folder, keyPath, option] = process.argv.slice(2)
+const [folder, keyPath, backupPath, option] = process.argv.slice(2)
 const lab = folder === '--smoke'
 const verify = folder === '--verify'
 if (!folder || (!lab && !keyPath) || option)
@@ -47,6 +47,22 @@ if (!/^[a-f0-9]{64}$/i.test(key)) throw Error('Expected a 32-byte hex merchant k
 const merchant = PrivateKey.fromHex(key)
 if (!merchant.isValid() || merchant.isZero()) throw Error('Invalid merchant key')
 const identity = merchant.toPublicKey().toString()
+// Check the encrypted recovery copy before offering a live installation.
+// age prompts on the controlling terminal. Never log the decrypted bytes.
+let restored = false
+if (backupPath && !verify && !lab) {
+  try {
+    const recovered = execFileSync('age', ['--decrypt', realpathSync(backupPath)], {
+      stdio: ['inherit', 'pipe', 'inherit'],
+      maxBuffer: 1024
+    })
+    restored = recovered.toString().trim().toLowerCase() === key.toLowerCase()
+    recovered.fill(0)
+  } catch {
+    /* Fail closed without logging child process buffers. */
+  }
+  if (!restored) throw Error('Could not restore a matching receiving key from the encrypted backup.')
+}
 const write = (file: string, data: string | Buffer) => writeFileSync(resolve(dir, file), data, { flag: 'wx' })
 function compose(...args: string[]) {
   const env = { ...process.env }
@@ -74,8 +90,10 @@ function compose(...args: string[]) {
 }
 async function install(data: unknown) {
   const { store, gateway, network, shop } = fields.parse(data)
+  if (network === 'main' && !restored) throw Error('Verify a receiving key backup before live installation.')
   mkdirSync(dir, { mode: 0o700 })
   created = true
+  mkdirSync(dir + '/health')
   const db = secret(),
     storage = secret()
   write(
@@ -257,7 +275,18 @@ async function wizard() {
       return res.end(output)
     }
     if (started) return res.end('Check the installer terminal and project directory.')
-    if (req.method === 'GET') return res.end(readFileSync('deploy/wizard.html', 'utf8').replace('OWNER_ID', identity))
+    if (req.method === 'GET')
+      return res.end(
+        readFileSync('deploy/wizard.html', 'utf8')
+          .replace('OWNER_ID', identity)
+          .replace('BACKUP_GATE', restored ? '' : 'disabled')
+          .replace(
+            'BACKUP_STATUS',
+            restored
+              ? 'Receiving key restored and matched.'
+              : 'Mainnet locked. Supply a matching encrypted key backup as the third installer argument to unlock.'
+          )
+      )
     if (
       req.method !== 'POST' ||
       req.headers.origin !== 'http://' + host ||
@@ -269,6 +298,8 @@ async function wizard() {
     let input = ''
     for await (const part of req) input += part
     const form = fields.safeParse(Object.fromEntries(new URLSearchParams(input)))
+    if (form.success && form.data.network === 'main' && !restored)
+      return res.end('Mainnet requires a verified encrypted key backup.')
     if (!form.success) return res.end('Check the shop name and two different public hostnames. Go back to edit.')
     if (started) return res.end()
     started = true

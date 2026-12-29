@@ -20,7 +20,8 @@
     "site/*.tsx",
     "scripts/install.ts",
     "scripts/owner-code.ts",
-    "scripts/checkout.ts"
+    "scripts/checkout.ts",
+    "scripts/identity.ts"
   ],
   "exclude": ["node_modules", "ios", "android", "qa/results"]
 }

@@ -50,7 +50,8 @@
     "docs:test": "node site/test.mjs",
     "install:shop": "npm run selfhost -- --build-only && sh scripts/build-receiver.sh && tsx scripts/install.ts",
     "test:shop": "npm run selfhost -- --build-only && sh scripts/build-receiver.sh && tsx scripts/install.ts --smoke",
-    "check:shop": "tsx scripts/install.ts --verify"
+    "check:shop": "tsx scripts/install.ts --verify",
+    "wallet:create": "tsx scripts/identity.ts"
   },
   "dependencies": {
     "@bsv/air-gap": "^0.1.4",

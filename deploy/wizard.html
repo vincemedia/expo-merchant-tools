@@ -56,13 +56,13 @@
       <fieldset>
         <legend>Network</legend>
         <label><input type="radio" name="network" value="test" checked /> Testnet · practise first</label
-        ><label><input type="radio" name="network" value="main" /> Mainnet · real payments</label>
+        ><label><input type="radio" name="network" value="main" BACKUP_GATE /> Mainnet · real payments</label>
       </fieldset>
+      <p>BACKUP_STATUS</p>
       <p>Confirm this public identity matches the owner wallet.</p>
       <code>OWNER_ID</code>
       <p>
-        This starts persistent services and copies the mounted merchant key into the private deployment directory. Keep
-        it backed up and restricted.
+        This starts persistent services and copies the mounted merchant key into the private deployment directory. Anyone with access to the key or Docker daemon can control these funds. Keep long-term savings separate.
       </p>
       <button>Install and check services</button>
     </form>

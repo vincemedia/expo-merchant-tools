@@ -1,6 +1,6 @@
 import React from 'react'
 import { render, fireEvent, waitFor } from '@testing-library/react-native'
-import { Terminal } from '../src/pos/Terminal'
+import { Mode, Terminal } from '../src/pos/Terminal'
 import { fresh } from '../src/pos/store'
 import type { Till } from '../src/pos/useTill'
 jest.mock('../src/pos/gateway', () => ({ chain: 'test' }))
@@ -108,4 +108,13 @@ test('repeat register amounts require a distinct order decision before a new quo
       })
     )
   )
+})
+
+test('owner can keep the register, link orders or run the shop', () => {
+  const set = jest.fn()
+  const screen = render(<Mode onboarding value={{ mode: 'Payment terminal' }} set={set} />)
+  expect(screen.getByRole('button', { name: 'Accept BSV payments', selected: true })).toBeTruthy()
+  fireEvent.press(screen.getByText('Connect my existing system'))
+  fireEvent.press(screen.getByText('Run my entire shop'))
+  expect(set.mock.calls).toEqual([[{ mode: 'Integrated checkout' }], [{ mode: 'Standalone POS' }]])
 })
