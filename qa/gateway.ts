@@ -447,6 +447,34 @@ async function main() {
     assert.equal(result.receipt.payload.txid, tx.id('hex'))
     assert.equal(credits, 1)
     if (pos && server) {
+      const guide = 'http://127.0.0.1:' + (server.address() as { port: number }).port + '/api/v1/wallet-tests'
+      const trial = {
+        type: 'walletTrial' as const,
+        sale: sale.id,
+        wallet: 'Test provider',
+        version: '1.0',
+        network: 'test' as const,
+        route: 'Payment link' as const,
+        loyalty: false
+      }
+      await assert.rejects(till.store(cfg, { id: randomUUID(), action: trial }))
+      await assert.rejects(admin.store(shop, { id: randomUUID(), action: { ...trial, network: 'main' } }))
+      await admin.store(shop, { id: randomUUID(), action: trial })
+      const published = await (await original(guide)).json()
+      assert.deepEqual(published, [
+        {
+          wallet: trial.wallet,
+          version: trial.version,
+          network: 'test',
+          route: trial.route,
+          loyalty: false,
+          date: new Date((await admin.store(shop)).sales.find(x => x.id === sale.id)!.at).toISOString().slice(0, 10)
+        }
+      ])
+      assert.equal((await till.store(cfg)).walletTrials?.[0].sale, '')
+      await admin.store(shop, { id: randomUUID(), action: { type: 'removeTrial', sale: sale.id } })
+      assert.deepEqual(await (await original(guide)).json(), [])
+      console.log('Owner published and removed a receipt-backed wallet test without exposing the receipt.')
       process.env.CHECKOUT_CASHIER_KEY = cashierKey.toHex()
       process.env.CHECKOUT_ORIGIN = 'https://store.invalid'
       process.env.CHECKOUT_SECRET = randomUUID()

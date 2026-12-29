@@ -120,7 +120,7 @@ export function TerminalHome({ t }: { t: Till }) {
               <T bold>{referenceOf(x)}</T>
               <T muted size={14}>
                 {new Date(x.at).toLocaleTimeString(undefined, {
-                  timeZone: t.s.config.zone,
+                  timeZone: t.s.config.zone || 'UTC',
                   hour: '2-digit',
                   minute: '2-digit'
                 })}

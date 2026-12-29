@@ -6,7 +6,7 @@ export const isTerminal = (layout?: CounterLayout) => !!layout?.mode && layout.m
 export const referenceOf = (x: Sale) =>
   x.payment?.registerReference || x.payment?.externalOrderId || '#' + x.id.slice(-6)
 export function terminalActivity(s: Store, location: string, user?: string, now = Date.now()) {
-  const day = calendar(s.config.zone),
+  const day = calendar(s.config.zone || 'UTC'),
     today = day(now).day
   const rows = s.sales
     .filter(x => x.payment?.locationId === location && (!user || x.user === user))

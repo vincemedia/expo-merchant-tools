@@ -30,7 +30,7 @@ export default async function handle(req: IncomingMessage & { body?: unknown }, 
       const [row] = await db
         .select({ data: stores.data })
         .from(stores)
-        .where(eq(stores.owner, process.env.MERCHANT_ID || ''))
+        .where(eq(stores.owner, process.env.MERCHANT_ID?.toLowerCase() || ''))
       return res.end(
         JSON.stringify(
           publicTrials(row?.data.walletTrials ?? [], process.env.BSV_NETWORK === 'mainnet' ? 'main' : 'test')

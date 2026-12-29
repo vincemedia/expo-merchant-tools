@@ -8,6 +8,29 @@ servers:
 security:
   - token: []
 paths:
+  /wallet-tests:
+    get:
+      operationId: listWalletTests
+      description: Receipt-backed wallet tests reported by this shop's owner on the deployed network.
+      security: []
+      responses:
+        '200':
+          description: Public build details without sale or customer identifiers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [wallet, version, route, network, date, loyalty]
+                  properties:
+                    wallet: {type: string}
+                    version: {type: string}
+                    route: {type: string, enum: ['Payment link', 'Two-way QR']}
+                    network: {type: string, enum: [main, test]}
+                    date: {type: string, format: date}
+                    loyalty: {type: boolean}
+        '503': {description: Store unavailable}
   /refunds:
     post:
       operationId: requestRefund

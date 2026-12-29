@@ -1,3 +1,4 @@
+import { RegisterConflict } from '../src/pos/terminalActivity'
 import { overview } from './dashboard'
 import { decideRefund } from './refunds'
 import { transition, waiting } from './payments'
@@ -36,9 +37,8 @@ const body = z.object({
   recovery: z.custom<Signed<Rpc>>().optional(),
   receipt: z.custom<Signed<Receipt>>().optional()
 })
-// Only this domain rejection (inside the locked transaction, before writes)
-// tells a cash till that it may safely edit the order and try a fresh command.
-import { RegisterConflict } from '../src/pos/terminalActivity'
+// Only definitive rejections inside the lock, before any write, allow
+// the till to discard an unpresented request or edit a rejected cash order.
 export class OrderRejected extends Error {}
 export async function service(req: Signed<Rpc>) {
   const p = await verify(req)
@@ -250,6 +250,7 @@ function view(s: Store, user: string, owner: string): Store {
   return {
     ...s,
     staff: { [user]: s.staff[user] },
+    walletTrials: s.walletTrials?.map(x => ({ ...x, sale: '' })),
     audit: [],
     releases: s.audit.flatMap(e =>
       e.order && e.released?.user === user ? [{ order: e.order, invoice: e.released.invoice }] : []
