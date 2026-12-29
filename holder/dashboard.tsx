@@ -1,3 +1,5 @@
+import { ShopSetup, OnlineCheckout } from './ShopSetup'
+import type { Setup } from './owner'
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { connectOwner, type Filter } from './owner'
@@ -68,11 +70,15 @@ function DashboardApp() {
   const [filter, filterBy] = useState(base),
     [search, term] = useState(''),
     [review, choose] = useState<Refund>()
-  const session = useRef<Awaited<ReturnType<typeof connectOwner>> | undefined>(undefined)
+  const session = useRef<Awaited<ReturnType<typeof connectOwner>> | ReturnType<typeof demoOwner> | undefined>(undefined)
+  const [setup, configure] = useState(false),
+    [online, enable] = useState(false)
   const revision = useRef(0)
   function lock() {
     revision.current++
     session.current = undefined
+    configure(false)
+    enable(false)
     set(undefined)
     practice(false)
     choose(undefined)
@@ -85,7 +91,7 @@ function DashboardApp() {
     window.addEventListener('pagehide', lock)
     return () => window.removeEventListener('pagehide', lock)
   }, [])
-  async function load(query = filter, sample?: boolean, decision?: 'approved' | 'declined') {
+  async function load(query = filter, sample?: boolean, decision?: 'approved' | 'declined', settings?: Setup) {
     if (busy) return
     const version = ++revision.current
     wait(true)
@@ -93,11 +99,26 @@ function DashboardApp() {
     try {
       const api = sample === undefined ? session.current : sample ? demoOwner() : await connectOwner()
       if (!api || version !== revision.current) return
+      if ('discover' in api && sample === false) {
+        const info = await api.discover()
+        if (version !== revision.current) return
+        enable(info.online)
+        if (!info.configured) {
+          session.current = api
+          configure(true)
+          return
+        }
+      }
+      if (settings && 'create' in api) {
+        await api.create(settings)
+        if (version !== revision.current) return
+      }
       if (decision && review) await api.decide(review, decision)
       const next = await api.report(query)
       if (version !== revision.current) return
       session.current = api
       if (sample !== undefined) practice(sample)
+      configure(false)
       set(next)
       filterBy(query)
       choose(undefined)
@@ -141,7 +162,14 @@ function DashboardApp() {
         )}
         {!data && <a href="/playground.html">Developer playground</a>}
       </header>
-      {!data ? (
+      {setup && session.current && 'create' in session.current ? (
+        <ShopSetup
+          api={session.current}
+          busy={busy}
+          create={settings => void load(base, undefined, undefined, settings)}
+          lock={lock}
+        />
+      ) : !data ? (
         <article className="welcome">
           <b className="sub">Merchant dashboard</b>
           <h1>Follow each payment from order to settlement.</h1>
@@ -149,8 +177,8 @@ function DashboardApp() {
             <p>Sample orders only. No wallet or credentials needed.</p>
           ) : (
             <p>
-              Connect the shop owner’s BSV wallet to view orders and review refund requests. Signing in never requests a
-              payment.
+              Connect the shop owner’s BSV wallet to set up your shop, view orders and review refund requests. Signing
+              in never requests a payment.
             </p>
           )}
           <div className="tools">
@@ -175,6 +203,9 @@ function DashboardApp() {
               Refresh
             </button>
           </div>
+          {!demo && online && session.current && 'online' in session.current && (
+            <OnlineCheckout api={session.current} />
+          )}
           <Overview data={data} />
           <article>
             <div className="line">

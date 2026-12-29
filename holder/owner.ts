@@ -4,6 +4,8 @@ import { connectForPayment } from './handoff'
 import type { Refund } from '../packages/payments'
 import type { Dashboard } from '../server/dashboard'
 export type Filter = { page: number; refundPage: number; search: string; status?: string }
+export type Setup = { name: string; currency: string; tax: number; included: boolean }
+export type OnlineTill = { id: string; state: string; gateway: string }
 export async function connectOwner() {
   const wallet = new WalletClient('auto', location.hostname)
   const network = await connectForPayment(wallet)
@@ -35,6 +37,28 @@ export async function connectOwner() {
     return (await res.json()).result as T
   }
   return {
+    network,
+    owner,
+    discover: () => rpc<{ configured: boolean; online: boolean }>('mt.setup', {}),
+    create: (settings: Setup) =>
+      rpc('mt.setup', { command: { id: randomId(), device: 'web', action: { type: 'settings', settings } } }),
+    online: async (method?: 'invite' | 'approve' | 'revoke', id?: string) => {
+      if ((await wallet.getNetwork({})).network !== network) throw Error('Network changed')
+      const recovery = method
+        ? await sign<Rpc>(
+            wallet,
+            {
+              version: 1,
+              method,
+              nonce: randomId(),
+              time: Date.now(),
+              body: method === 'invite' ? {} : { cashier: id }
+            },
+            location.hostname
+          )
+        : undefined
+      return rpc<OnlineTill>('mt.onlineTill', { recovery })
+    },
     report: (query: Filter) => rpc<Dashboard>('mt.dashboard', { query }),
     decide: (
       { id, paymentId, externalRefundId, amount, currency, txid, reason }: Refund,

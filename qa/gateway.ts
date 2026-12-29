@@ -9,6 +9,9 @@ import { resolve } from 'node:path'
 import { PrivateKey, ProtoWallet, Transaction, P2PKH, PublicKey } from '@bsv/sdk'
 import { pairCode, readInvite } from '../src/pos/pairing'
 import {
+  sign,
+  randomId,
+  type Rpc,
   decodePaymentRequest,
   decodePos,
   encodePos,
@@ -112,6 +115,7 @@ async function main() {
     if (disconnected) throw Error('Network unavailable')
     if (backend && String(input).startsWith('https://rates.invalid/'))
       return Response.json({ 'bitcoin-cash-sv': { eur: 50, last_updated_at: Math.floor(Date.now() / 1000) } })
+    if (backend && input === 'https://network.invalid/health') return Response.json({ healthy: !delayed })
     if (backend && String(input).startsWith('https://network.invalid/tx/'))
       return Response.json({
         txid: String(input).split('/').pop(),
@@ -158,7 +162,14 @@ async function main() {
     await admin.gateway(url, 'approve', { cashier: info.user })
     assert.equal((await till.info(url)).cashier?.state, 'active')
     if (lab) {
+      assert.equal((await admin.discover(shop.api, merchant)).configured, false)
       await admin.create(shop, fresh().config, 'manager')
+      assert.equal((await admin.discover(shop.api, merchant)).configured, true)
+      assert.equal((await admin.probe(shop)).healthy, false)
+      assert.equal(
+        (await admin.create(shop, { ...fresh().config, name: 'No overwrite' }, 'web')).config.name,
+        fresh().config.name
+      )
       await admin.store(shop, { device: 'manager', id: 'product', action: { type: 'item', item: menu[0] } })
       await admin.store(shop, {
         device: 'manager',
@@ -549,6 +560,35 @@ async function main() {
       await admin.store(shop, { id: randomUUID(), action: { type: 'removeTrial', sale: sale.id } })
       assert.deepEqual(await (await original(guide)).json(), [])
       console.log('Owner published and removed a receipt-backed wallet test without exposing the receipt.')
+      const online = PrivateKey.fromRandom()
+      process.env.CHECKOUT_CASHIER_KEY = online.toHex()
+      const webId = online.toPublicKey().toString()
+      const webTill = async (method?: string, id = webId, signer = owner) => {
+        const recovery = method
+          ? await sign<Rpc>(owner, {
+              version: 1,
+              method,
+              nonce: randomId(),
+              time: Date.now(),
+              body: method === 'invite' ? {} : { cashier: id }
+            })
+          : undefined
+        return backend!.service(
+          await sign<Rpc>(signer, {
+            version: 1,
+            method: 'mt.onlineTill',
+            nonce: randomId(),
+            time: Date.now(),
+            body: { owner: merchant, chain: 'test', ...(recovery ? { recovery } : {}) }
+          })
+        ) as Promise<{ state: string }>
+      }
+      await assert.rejects(webTill(undefined, webId, cashier))
+      assert.equal((await webTill('invite')).state, 'pending')
+      await assert.rejects(webTill('approve', info.user))
+      assert.equal((await webTill('approve')).state, 'active')
+      assert.equal((await webTill('revoke')).state, 'revoked')
+      assert.equal((await admin.probe(shop)).healthy, true)
       process.env.CHECKOUT_CASHIER_KEY = cashierKey.toHex()
       process.env.CHECKOUT_ORIGIN = 'https://store.invalid'
       process.env.CHECKOUT_SECRET = randomUUID()

@@ -69,6 +69,12 @@ const write = (file: string, data: string | Buffer) => writeFileSync(resolve(dir
 function compose(...args: string[]) {
   const env = { ...process.env }
   for (const variable of [
+    'CHECKOUT_CASHIER_KEY',
+    'CHECKOUT_SECRET',
+    'CHECKOUT_RETURN_ORIGINS',
+    'POS_LOCATION_KEYS',
+    'WEBHOOK_URL',
+    'WEBHOOK_SECRET',
     'MT_BROADCASTER',
     'COMPOSE_PROJECT_NAME',
     'COMPOSE_PROFILES',

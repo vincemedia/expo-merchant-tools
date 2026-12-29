@@ -84,6 +84,13 @@ services:
       BSV_BROADCASTER_URL: ${MT_BROADCASTER:?Set MT_BROADCASTER}
       MERCHANT_ID: ${MERCHANT_ID}
       MERCHANT_GATEWAY_URL: https://${GATEWAY_HOST}
+      CHECKOUT_ORIGIN: https://${STORE_HOST}
+      CHECKOUT_CASHIER_KEY: ${CHECKOUT_CASHIER_KEY:-}
+      CHECKOUT_SECRET: ${CHECKOUT_SECRET:-}
+      CHECKOUT_RETURN_ORIGINS: ${CHECKOUT_RETURN_ORIGINS:-}
+      POS_LOCATION_KEYS: ${POS_LOCATION_KEYS:-}
+      WEBHOOK_URL: ${WEBHOOK_URL:-}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
     healthcheck:
       test: [CMD, node, -e, "fetch('http://127.0.0.1:3019/api/store',{method:'HEAD'}).then(r=>process.exit(r.ok?0:1))"]
       interval: 4s

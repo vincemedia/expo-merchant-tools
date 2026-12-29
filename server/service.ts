@@ -1,3 +1,4 @@
+import { onlineTill } from './onlineTill'
 import { RegisterConflict } from '../src/pos/terminalActivity'
 import { overview } from './dashboard'
 import { decideRefund } from './refunds'
@@ -57,6 +58,7 @@ export async function service(req: Signed<Rpc>) {
         'mt.reward',
         'mt.collect',
         'mt.refund',
+        'mt.onlineTill',
         'mt.dashboard'
       ].includes(p.method),
     'Expired or invalid request'
@@ -64,6 +66,14 @@ export async function service(req: Signed<Rpc>) {
   const b = body.parse(p.body),
     owner = key(b.owner)
   check(owner === process.env.MERCHANT_ID?.toLowerCase() && b.chain === chain, 'Wrong store or network')
+  if (p.method === 'mt.onlineTill') {
+    check(user === owner, 'Owner access required')
+    await db.transaction(async tx => {
+      await tx.delete(nonces).where(lt(nonces.expires, now))
+      await tx.insert(nonces).values({ nonce: user + p.nonce, expires: now + 121000 })
+    })
+    return onlineTill(owner, chain, b.recovery)
+  }
   const cmd = b.command,
     a = cmd?.action
   // Verify signed evidence before asking the broadcaster. Keep network I/O
@@ -103,6 +113,7 @@ export async function service(req: Signed<Rpc>) {
         const [shop] = await tx.select().from(stores).where(eq(stores.owner, owner))
         return {
           configured: !!shop,
+          online: !!(process.env.CHECKOUT_CASHIER_KEY && process.env.MERCHANT_GATEWAY_URL),
           name: shop?.data.config.name,
           ...(b.diagnostics ? { recoveryReady } : {})
         }
