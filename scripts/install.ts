@@ -1,3 +1,6 @@
+import { parseEnv } from 'node:util'
+import { tmpdir } from 'node:os'
+import { mkdtempSync, rmSync, existsSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { randomBytes } from 'node:crypto'
 import { cpSync, writeFileSync, readFileSync, realpathSync, mkdirSync, copyFileSync, chmodSync } from 'node:fs'
@@ -26,16 +29,20 @@ const fields = z
   .strict()
   .refine(x => x.store !== x.gateway)
 const [folder, keyPath, option] = process.argv.slice(2)
-const lab = option === '--smoke'
-if (!folder || (!lab && !keyPath) || (option && !lab))
+const lab = folder === '--smoke'
+const verify = folder === '--verify'
+if (!folder || (!lab && !keyPath) || option)
   throw Error('Use npm run install:shop -- /new/directory /path/to/merchant.key')
-const dir = resolve(folder)
+const temp = lab ? mkdtempSync(resolve(tmpdir(), 'merchant-lab-')) : undefined
+const dir = temp ? resolve(temp, 'shop') : verify ? realpathSync(keyPath) : resolve(folder)
 if (!relative(process.cwd(), realpathSync(resolve(dir, '..')) + '/' + dir.split('/').pop()).startsWith('../'))
   throw Error('Choose a new private directory outside the repository.')
 process.umask(0o077)
 let created = false
 const secret = () => randomBytes(32).toString('hex')
-const key = lab ? PrivateKey.fromRandom().toHex() : readFileSync(realpathSync(keyPath), 'utf8').trim()
+const key = lab
+  ? PrivateKey.fromRandom().toHex()
+  : readFileSync(realpathSync(verify ? resolve(dir, 'merchant.key') : keyPath), 'utf8').trim()
 if (!/^[a-f0-9]{64}$/i.test(key)) throw Error('Expected a 32-byte hex merchant key file.')
 const merchant = PrivateKey.fromHex(key)
 if (!merchant.isValid() || merchant.isZero()) throw Error('Invalid merchant key')
@@ -133,6 +140,18 @@ async function install(data: unknown) {
   execFileSync('chmod', ['-R', 'a+rX', dir + '/app'])
   chmodSync(dir + '/merchant.key', 0o400)
   compose(...(lab ? [] : ['--profile', 'public']), 'up', '-d', '--wait', '--wait-timeout', '170')
+  return checkDeployment()
+}
+async function checkDeployment() {
+  const env = parseEnv(readFileSync(resolve(dir, '.env'), 'utf8'))
+  const { store, gateway, network } = fields.parse({
+    store: env.STORE_HOST,
+    gateway: env.GATEWAY_HOST,
+    network: env.CHAIN,
+    shop: env.SHOP
+  })
+  if (env.MERCHANT_ID !== identity || env.BSV_NETWORK !== network + 'net')
+    throw Error('Deployment configuration mismatch')
   const rpc = await sign(new ProtoWallet(PrivateKey.fromRandom()), {
     version: 1,
     method: 'info',
@@ -177,6 +196,7 @@ async function install(data: unknown) {
         const published = (await result.json()).result
         if (
           !probe.ok ||
+          !result.ok ||
           probe.headers.get('x-store-network') !== network + 'net' ||
           published?.merchant !== identity ||
           published.chain !== network
@@ -193,16 +213,23 @@ async function install(data: unknown) {
     ownerCode({ api: 'https://' + store, gateway: 'https://' + gateway, network, owner: identity }),
     { width: 840, margin: 4 }
   )
-  write('owner-setup.png', png)
+  if (!existsSync(resolve(dir, 'owner-setup.png'))) write('owner-setup.png', png)
+  else if (!readFileSync(resolve(dir, 'owner-setup.png')).equals(png)) throw Error('Saved owner setup differs.')
   return png
 }
 async function wizard() {
+  if (verify) {
+    await checkDeployment()
+    console.log('Verified the store and gateway. The owner setup code is in owner-setup.png.')
+    return
+  }
   if (lab) {
     try {
       await install({ store: 'shop.example', gateway: 'gateway.example', network: 'test', shop: 'Smoke test' })
       console.log('Private test stack passed storage, gateway identity, network, store and QR checks.')
     } finally {
-      if (created) compose('down', '-v')
+      if (created && existsSync(resolve(dir, 'compose.yaml'))) compose('down', '-v')
+      if (temp) rmSync(temp, { recursive: true, force: true })
     }
     return
   }
@@ -255,7 +282,7 @@ async function wizard() {
       console.log('Verified. Download the owner QR, then stop the wizard with Ctrl+C.')
     } catch {
       console.error(
-        'Install incomplete. Inspect docker compose ps in the new directory. Check DNS and certificates before retrying.'
+        'Install incomplete. Inspect docker compose ps in the new directory. Check DNS and certificates, then run npm run check:shop -- /deployment/directory.'
       )
       res.end('Setup incomplete. Check the operator terminal. No owner QR was issued.')
     }
