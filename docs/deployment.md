@@ -1,5 +1,11 @@
 # Host the store
 
+## Run without a database
+
+The demo café, public loyalty card page, wallet connection guide and browser playground can run without a database. Leave `DATABASE_URL` unset. After `npm ci`, run `npm run build:service` and `npm run store`. Open [the playground](http://127.0.0.1:3019/playground.html) or [the wallet guide](http://127.0.0.1:3019/pay.html?network=testnet). Use HTTPS for a device wallet.
+
+In this mode, the wallet directory remains available and the list of shop-tested wallets is empty. The shared store, live checkout, payment recovery and reconciliation endpoints return HTTP 503. They cannot accept payments or write simulated receipts. A merchant who needs those features can use their own PostgreSQL instance.
+
 ## Install a complete test shop
 
 Choose this route for a new single-host pilot. The [operator wizard](../scripts/install.ts) starts a separate receiving gateway, wallet storage, the store API and two persistent PostgreSQL databases. If an operator already runs your gateway, [host only the store](#run-the-shared-service-locally).
@@ -106,6 +112,8 @@ For online orders, [enrol a dedicated checkout cashier](commerce.md) and configu
 Schedule recovery and dispatch separately on a trusted host, for example once a minute. Monitor pending payments and failed deliveries. A web build alone starts no scheduled jobs.
 
 ## Deploy on Vercel
+
+For a public demo, follow step 2 alone and leave `DATABASE_URL` unset. For a live store, follow all steps below.
 
 1. Provision PostgreSQL and run `DATABASE_URL="$DIRECT_DATABASE_URL" npm run db:migrate` from a trusted environment. For an existing shop, follow the [backup and migration procedure](pilot-operations.md#upgrade-a-shop).
 2. [Import your fork](https://vercel.com/new) with the repository root as the project directory. Choose **Other**, Node 22.x and `npm ci`. Include development dependencies for the build. [vercel.json](../vercel.json) bundles the store handler and builds the customer and merchant pages.

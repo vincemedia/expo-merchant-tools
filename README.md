@@ -156,6 +156,8 @@ Already have a register? [Take BSV alongside it](docs/merchant-guide.md#take-bsv
 
 ## Run the shared service locally
 
+[Run the public pages without a database](docs/deployment.md#run-without-a-database) to try the wallet guide, loyalty card page and checkout playground. Only configure PostgreSQL when you need a shared store.
+
 The shared service uses Drizzle and PostgreSQL for one merchant per deployment. With an existing gateway, [run just the store](docs/deployment.md#run-the-shared-service-locally). To try the store, Go gateway and wallet storage together, run `npm run test:shop` after installing the [operator prerequisites](docs/deployment.md#install-a-complete-test-shop). This starts a disposable private stack, checks the gateway identity and owner QR, then removes the stack.
 
 ### Deploy on Vercel

@@ -5,7 +5,7 @@ import { randomId, sign, type Rpc } from '@bsv/expo-wallet-toolbox/core/pos/prot
 import { defaults } from '../src/pos/store'
 async function main() {
   assert.ok(process.env.TEST_DATABASE_URL, 'Use a disposable TEST_DATABASE_URL')
-  process.env.DATABASE_URL = process.env.TEST_DATABASE_URL
+  delete process.env.DATABASE_URL
   const wallet = new ProtoWallet(PrivateKey.fromRandom())
   const owner = (await wallet.getPublicKey({ identityKey: true })).publicKey
   process.env.BSV_NETWORK = 'testnet'
@@ -16,6 +16,20 @@ async function main() {
     const addr = server.address()
     assert.ok(addr && typeof addr === 'object')
     const url = 'http://127.0.0.1:' + addr.port + '/api/store'
+    const api = new URL('/api/v1/', url)
+    for (const route of [url, new URL('present', api), new URL('checkout', api), new URL('payments', api)]) {
+      const disabled = await fetch(route, { method: 'POST', body: '{}' })
+      assert.equal(disabled.status, 503)
+      assert.deepEqual(await disabled.json(), { error: 'No shared store is configured.' })
+    }
+    assert.equal((await fetch(url, { method: 'HEAD' })).status, 503)
+    for (const route of [new URL('wallet-tests', api), url + '?mtRoute=wallet-tests']) {
+      const tests = await fetch(route)
+      assert.equal(tests.status, 200)
+      assert.deepEqual(await tests.json(), [])
+    }
+    console.log('Public guide works without a database and unconfigured payment routes refuse writes')
+    process.env.DATABASE_URL = process.env.TEST_DATABASE_URL
     const body = JSON.stringify(
       await sign(wallet, {
         method: 'mt.setup',
