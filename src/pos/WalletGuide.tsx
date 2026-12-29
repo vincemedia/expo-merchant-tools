@@ -42,12 +42,23 @@ function WalletOptions({ origin, t }: { origin: string; t: Till }) {
         <B
           key={row.slug}
           soft
-          hint={copy(
-            t.s.walletTrials?.some(x => x.network === chain && x.wallet.toLowerCase() === row.name.toLowerCase())
-              ? 'testedHere'
-              : 'untestedHere'
-          )}
-          label={i + 1 + '. ' + row.name + ' · ' + row.rating.toFixed(2) + ' / 5 (' + row.reviews + ')'}
+          label={
+            i +
+            1 +
+            '. ' +
+            row.name +
+            ' · ' +
+            row.rating.toFixed(2) +
+            ' / 5 (' +
+            row.reviews +
+            ')' +
+            ' · ' +
+            copy(
+              t.s.walletTrials?.some(x => x.network === chain && x.wallet.toLowerCase() === row.name.toLowerCase())
+                ? 'testedHere'
+                : 'untestedHere'
+            )
+          }
           on={() => open('https://bsvradar.com/apps/' + row.slug)}
         />
       ))}

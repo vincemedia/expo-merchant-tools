@@ -32,3 +32,23 @@ export function walletLink(scheme: string | undefined, href: string) {
   if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/pay.html' || !url.hash) return
   return scheme + '?url=' + encodeURIComponent(url.href)
 }
+
+// A BRC-100 provider can report an SDK version shared by several apps.
+// Display it locally for troubleshooting. Never infer payment support from it.
+export async function providerVersion(wallet: Pick<WalletInterface, 'getVersion'>, timeout = 2000) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    const result = await Promise.race([
+      wallet.getVersion({}),
+      new Promise<undefined>(resolve => {
+        timer = setTimeout(() => resolve(undefined), timeout)
+      })
+    ])
+    const version = result?.version
+    return version && /^[a-z0-9 ._+/-]{1,30}$/i.test(version) ? version : undefined
+  } catch {
+    return undefined
+  } finally {
+    clearTimeout(timer)
+  }
+}

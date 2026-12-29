@@ -1,6 +1,6 @@
 import { showGuide } from './walletGuide'
 import QRCode from 'qrcode'
-import { connectForPayment, walletLink } from './handoff'
+import { connectForPayment, providerVersion, walletLink } from './handoff'
 import { WalletClient } from '@bsv/sdk'
 import { authorizePurchase, inspectInvoice } from './customer'
 const wallet = new WalletClient('auto', location.hostname)
@@ -76,11 +76,13 @@ async function start() {
     action('Check wallet', async () => {
       try {
         const network = await connectForPayment(wallet)
+        const version = await providerVersion(wallet)
         status(
           expected && network !== expected
             ? 'This till uses ' + expected + '. Your wallet is on ' + network + '. Switch networks and check again.'
             : 'Connected to ' +
                 network +
+                (version ? ' · Wallet provider ' + version : '') +
                 '. Payment support is still untested. Scan a new payment QR at the till to pay.'
         )
       } catch {

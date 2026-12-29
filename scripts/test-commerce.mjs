@@ -117,7 +117,22 @@ for (const network of ['testnet', 'mainnet']) {
     runScripts: 'outside-only'
   })
   const requests = []
+  const calls = []
   Object.assign(w, {
+    CWI: {
+      getVersion: async () => {
+        calls.push('version')
+        return w.JSON.parse(JSON.stringify({ version: 'provider-1.0' }))
+      },
+      waitForAuthentication: async () => {
+        calls.push('unlock')
+        return w.JSON.parse(JSON.stringify({ authenticated: true }))
+      },
+      getNetwork: async () => {
+        calls.push('network')
+        return w.JSON.parse(JSON.stringify({ network: 'testnet' }))
+      }
+    },
     TextEncoder,
     TextDecoder,
     Request,
@@ -154,6 +169,13 @@ for (const network of ['testnet', 'mainnet']) {
   assert.equal(d.querySelector('#rankings a').href, 'https://bsvradar.com/apps/test')
   assert.equal(d.querySelector('#rankings b'), null)
   assert.match(d.getElementById('status').textContent, /No payment/)
+  assert.deepEqual(calls, [])
+  await d.getElementById('proceed').onclick()
+  assert.match(
+    d.getElementById('status').textContent,
+    network === 'testnet' ? /provider-1.0.*untested/ : /Switch networks/
+  )
+  assert.deepEqual(calls, ['version', 'unlock', 'network', 'version'])
   w.close()
 }
 console.log('Public wallet guide checked both networks without a payment request.')

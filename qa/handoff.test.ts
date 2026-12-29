@@ -24,3 +24,11 @@ test('wait for an unlocked wallet, time out without asking for a signature', asy
   assert.equal(await connectForPayment(wallet), 'testnet')
   await assert.rejects(connectForPayment({ ...wallet, waitForAuthentication: () => new Promise(() => {}) }, 5))
 })
+
+import { providerVersion } from '../holder/handoff'
+test('a provider version is optional and cannot stall or inject content into the guide', async () => {
+  const getVersion = async () => ({ version: 'wallet-1.0' })
+  assert.equal(await providerVersion({ getVersion }), 'wallet-1.0')
+  assert.equal(await providerVersion({ getVersion: async () => ({ version: '<script>' }) }), undefined)
+  assert.equal(await providerVersion({ getVersion: () => new Promise(() => {}) }, 5), undefined)
+})
