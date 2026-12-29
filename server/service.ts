@@ -250,6 +250,16 @@ export async function service(req: Signed<Rpc>) {
   if (p.method !== 'mt.quote' || !('currency' in response) || !response.currency) return response
   const currency = response.currency
   const result = await prices(currency)
+  if (b.diagnostics === 'readiness') {
+    const healthy = await fetch(broadcasterUrl(chain, process.env.BSV_BROADCASTER_URL) + '/health', {
+      redirect: 'error',
+      signal: AbortSignal.timeout(4500)
+    })
+      .then(async r => r.ok && (await r.json()).healthy === true)
+      .catch(() => false)
+    // This probe cannot reserve an order or authorize a payment.
+    return { ...result, healthy }
+  }
   await db.delete(quotes).where(lt(quotes.expires, now))
   await db.insert(quotes).values({ id: result.source, currency, rate: result.rate, expires: result.expires })
   return result

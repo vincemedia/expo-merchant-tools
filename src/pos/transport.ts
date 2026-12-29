@@ -324,6 +324,12 @@ export function makeClient(
     store,
     issue,
     settle,
+    probe: (c: Config) =>
+      rpc<Quote & { healthy: boolean }>(serviceUrl(c.api) + '/api/store', 'mt.quote', {
+        owner: c.owner,
+        chain,
+        diagnostics: 'readiness'
+      }),
     quote: (c: Config) => rpc<Quote>(serviceUrl(c.api) + '/api/store', 'mt.quote', { owner: c.owner, chain })
   }
 }

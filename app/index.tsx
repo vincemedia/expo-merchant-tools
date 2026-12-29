@@ -1,3 +1,4 @@
+import { useReadiness } from '../src/pos/useReadiness'
 import { Demo, type SetupRole } from '../src/pos/Demo'
 import React, { useEffect, useState } from 'react'
 import {
@@ -175,6 +176,7 @@ export default function Merchant() {
     void t.run(t.flush)
   }, [config, t.queue, t.offline, t.job, t.ticket, t.busy, t.conflict, page])
   const waiting = s.sales.filter(x => !x.paid && x.tender === 'BSV').length
+  const readiness = useReadiness(t, waiting)
   const pay = !!t.job || !!t.ticket || ['Payment', 'Checkout', 'Receipt'].includes(page)
   const heading = (
     <View key={fontScale} style={{ flex: 1 }}>
@@ -192,7 +194,7 @@ export default function Merchant() {
         </Row>
       ) : (
         <T muted size={13} lines={1}>
-          {chain === 'main' ? 'Mainnet' : 'Testnet'} · {t.owner ? 'Owner' : config?.name}
+          {readiness.label} · {chain === 'main' ? 'Mainnet' : 'Testnet'}
         </T>
       )}
     </View>
@@ -225,8 +227,17 @@ export default function Merchant() {
               >
                 {heading}
               </B>
-            ) : (
+            ) : t.demo ? (
               heading
+            ) : (
+              <B
+                quiet
+                label={copy('tillStatus') + ' · ' + readiness.label}
+                style={{ flex: 1, paddingHorizontal: 0, paddingVertical: 0, justifyContent: 'flex-start' }}
+                on={() => details(true)}
+              >
+                {heading}
+              </B>
             )}
             {['Counter', 'Basket', 'Checkout'].includes(page) && !t.job && !t.ticket && (
               <SaleHelp demo={t.demo} start={guided ? undefined : () => guide(true)} />
@@ -279,6 +290,9 @@ export default function Merchant() {
           <Sheet title={copy('tillStatus')} close={() => details(false)}>
             <T bold>{s.config.name + ' · ' + (t.offline ? 'Offline' : 'Connected')}</T>
             <T muted>{(chain === 'main' ? 'Mainnet' : 'Testnet') + ' · ' + (t.owner ? 'Owner' : config.name)}</T>
+            <T bold>{readiness.label}</T>
+            {!!readiness.reason && <T>{readiness.reason}</T>}
+            {t.bsvReady && !t.offline && <B quiet label={copy('retryTerminal')} on={readiness.refresh} />}
             {!!t.queue.length && (
               <B
                 soft
