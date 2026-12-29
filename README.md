@@ -57,10 +57,10 @@ Enter the total on the terminal or send it from your POS with the order number. 
 
 ## Take your first payment at the counter
 
-1. **Connect the shop.** If you have a receiving gateway, [connect your store](docs/first-payment.md). Otherwise, an operator can [install the complete test shop](docs/deployment.md#install-a-complete-test-shop). Scan the owner QR in the app and check the addresses and wallet identity.
-2. **Choose how to take payments.** Use **Payment terminal** to key in the total and register number, **Integrated checkout** to receive orders from your POS, or **Standalone POS** to run the sale in Merchant Tools.
+1. **Connect the shop.** [Create a dedicated receiving wallet](docs/deployment.md#create-a-dedicated-receiving-wallet) on a trusted owner computer. If you already have a receiving gateway, [connect your store](docs/first-payment.md). Otherwise, an operator can [install the complete test shop](docs/deployment.md#install-a-complete-test-shop). Scan the owner QR in the app and check the addresses and wallet identity.
+2. **Choose how to take payments.** The default **Accept BSV payments** keeps the register you have. Choose **Connect my existing system** for orders from your POS or **Run my entire shop** for products, stock and shifts.
 3. **Rehearse on testnet.** Open **Go-live checks** and follow the steps for your chosen mode. Open the link in a separate buyer wallet, pay once and check the verified receipt. [Sharing a tested wallet version](docs/integrations.md#optional-wallet-test-results) is optional and never affects who can pay.
-4. **Match the payment.** In terminal mode, **Today** shows the location’s totals, BSV received and any payments to review. [Export the shift and close the terminal](docs/merchant-guide.md#reconcile-the-terminal). Cashless shifts skip the drawer count.
+4. **Match the payment.** Return to **Go-live checks** for a signed receipt match. In **More → Money**, compare the receiving gateway balance with recorded sales and [check your backups](docs/deployment.md#back-up-and-restore-the-whole-shop). In terminal mode, **Today** shows the location’s totals, BSV received and any payments to review. [Export the shift and close the terminal](docs/merchant-guide.md#reconcile-the-terminal). Cashless shifts skip the drawer count.
 
 When entering an amount manually, include the register number. If that number and amount were already paid at the same location today, the till shows the earlier payment. [Check it before charging again](docs/merchant-guide.md#check-a-repeat-payment).
 

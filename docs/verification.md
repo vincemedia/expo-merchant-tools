@@ -6,6 +6,8 @@ Run `npm run typecheck` and `npm test` from the root. Without `TEST_DATABASE_URL
 
 | If you changed | Check |
 | --- | --- |
+| Two tills | Run `npm run test:pressure` with a migrated, disposable `TEST_DATABASE_URL`. This checks 30 simulated sales including ten splits and a further ten lost replies. The owner sees both tills. The cashier sees only their own receipts. It measures no funded payment latency. |
+| Encrypted recovery | Run `npm run test:restore` with the deployment tools, `age` and `age-keygen`. Check [an independent restore](deployment.md#rehearse-a-restore) with the operator before deployment. |
 | Full deployment | `npm run test:shop` builds and destroys a private test stack. Check live DNS and TLS separately with [the setup guide](deployment.md#install-a-complete-test-shop). |
 | Terminal payments and wallet evidence | [Shift and dashboard tests](../__tests__/merchantShift.test.tsx), [register checks](../qa/merchantPilot.test.ts) and `npm run test:recovery -- ../bsv-merchant --store --integrated` with the [disposable gateway fixture](../TESTING.md#payment-recovery-lab) |
 | Hosted checkout, dashboard or playground | `npm run test:commerce` for browser simulations and `npm run dev:commerce -- --smoke` for the local service |

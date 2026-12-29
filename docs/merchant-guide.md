@@ -41,7 +41,7 @@ Approve BSV in your own wallet, take a receipt and earn points towards a free it
 
 Customers can use their own BRC-100 wallet. The shop approves staff and tills only. You can [share a wallet test result](integrations.md#optional-wallet-test-results) after a successful rehearsal, but customers can pay without a listing.
 
-1. Ask your operator for the [owner setup QR](first-payment.md#owner-setup-qr). Choose **Payment terminal** to keep products, taxes and sales on your existing register.
+1. Ask your operator for the [owner setup QR](first-payment.md#owner-setup-qr). Choose **Accept BSV payments** (Payment terminal) to keep products, taxes and sales on your existing register.
 2. Run **Go-live checks**. If a check fails, follow its instructions and retry. **Share diagnostics** shares check results, network and time without shop addresses, keys or receipts. A successful connection still needs a [real test payment](first-payment.md#4-collect-and-verify-one-payment).
 3. In **Settings → Help customers pay with BSV**, print the counter sign or share the public link. A customer can check their wallet network without signing. The guide links to [BSV Radar](https://bsvradar.com/apps?category=wallet) and, for mainnet, [BuyBSV](https://www.buybsv.com/). Only print the public guide. Keep each customer’s payment QR private.
 4. Choose **Open terminal**. Enter the final amount, such as £12.50, and the register receipt number. In **Integrated checkout**, select the order sent by your POS instead. Check the amount before requesting payment.
@@ -57,7 +57,9 @@ Enter the register number whenever possible. A matching number and amount at the
 
 Open **Review and close terminal** to see all terminal payments for this operator’s shift, including those before midnight or at another location. Export the shift and compare it to the register. Resolve pending payments, saved cash sales and unfinished baskets first. Choose **Close terminal and lock**. If the drawer was used, count it even if the expected balance is zero. The full shift report also includes standalone sales.
 
-For a separate wallet balance check, open **More → BSV sales** and expand **Check latest BSV receipt**. Download the BSV CSV to match location, register number and transaction ID.
+For a separate wallet balance check, open **More → Money** and expand **Check latest BSV receipt**. Download the BSV CSV to match location, register number and transaction ID.
+
+**Available at gateway** comes from a signed balance response. **Spendable on this device** comes from the phone wallet. They can describe the same funds. Never add them together. Open **Backups and independent access** to check the operator’s latest snapshot and restore drill. If either is missing, [ask the operator to check recovery](deployment.md#back-up-and-restore-the-whole-shop).
 
 The owner wallet must match the gateway identity. Its local storage can lag the gateway. Confirm a discrepancy against the receiving wallet statement before acting. The comparison includes external register receipts and subtracts recorded standalone disposals. It does not import unrelated activity or external conversions. Only standalone sales enter the built-in accounting journal. No funds move when you check a balance.
 
@@ -131,7 +133,7 @@ Start with [local PostgreSQL](../README.md#run-the-shared-service-locally) or [d
 
 ### 2. Set up the owner
 
-Choose **Set up my shop** on the owner's trusted device. Check the requirements and choose **Sign in as the shop owner**. Restore the wallet identity registered with the gateway. Enter the HTTPS store and gateway addresses and tap **Check shop connection**. If the owner already has a shop, check its name and tap **Open existing shop**. The app preserves the catalogue, staff and tax settings, even if another device finished setup in the meantime.
+Choose **Set up my shop** on the owner's trusted device. Scan the owner setup QR before restoring the wallet. Compare the public identity and both addresses with your operator. The app checks that the recovery words match the scanned identity before saving. Without a QR, choose **Sign in as the shop owner**, restore the wallet and enter the HTTPS addresses manually. Tap **Check shop connection**. If the owner already has a shop, check its name and tap **Open existing shop**. The app preserves the catalogue, staff and tax settings, even if another device finished setup in the meantime.
 
 For a new shop, enter the shop name and tax rate. Choose **EUR**, **GBP**, **USD**, **CAD**, **AUD** or **CHF**. Select **Tax included** or **Add tax**, then **Save shop**. The currency locks after setup.
 
@@ -347,7 +349,7 @@ Finish or hold the basket, sync saved cash sales and resolve pending payments. G
 - For a live BSV sale, open **Payment details → Check BSV status** to see whether the network has seen or mined the transaction. This leaves the original receipt unchanged.
 - Tap **Request a refund** on a paid receipt, enter the amount and reason, then tap **Save refund request**. This tells the owner and leaves the customer’s money untouched. Pending, approved and resolved requests count against the available amount across tills. Declining a request releases it. The original sale and totals stay intact.
 - When an item actually comes back, the owner can open an approved or resolved request and choose **Record returned items**. Check the original receipt, enter the quantity and choose **Keep out** for damaged goods or **Restock** for items ready to sell. Save each line separately. Archived, tracked, dated and recalled goods stay out for inspection. A return updates inventory only. Record any financial settlement outside Merchant Tools.
-- **Reports** groups sales by period and tax rate. Open **Sales breakdown** for tax, tips and totals, or **Export files** to download the records. **Accounts** shows the journal. **BSV sales** shows accepted BSV at the original sale rates. Check the merchant wallet for current holdings and confirmation status.
+- **Reports** groups sales by period and tax rate. Open **Sales breakdown** for tax, tips and totals, or **Export files** to download the records. **Accounts** shows the journal. **Money** shows accepted BSV at the original sale rates. Check the merchant wallet for current holdings and confirmation status.
 - **Requests** shows past requests. Owners can open **New withdrawal request** to record one. Owners can approve, decline or resolve a request with a review note. No request sends money. The [staff payout proposal](design/staff-payouts.md) explains the deferred workflow.
 
 ### Invoices, credits and closing the books
@@ -358,7 +360,7 @@ Finish or hold the basket, sync saved cash sales and resolve pending payments. G
 
 **For a refund**, review the request under **More → Requests**. After approval, choose **Record a credit** only when a price reduction or refund is confirmed. Choose the original line or spread the amount across the remaining lines. Review the tax adjustment and enter a unique reference. Choose **This drawer** only for cash already paid from the owner's open drawer. Skip the separate cash withdrawal so the refund is counted once. Use **External** for amounts settled elsewhere. Save the credit note PDF. Record returned goods separately.
 
-**For the end of a period**, sync every till and close each shift. Open **More → Accounts**. Check the period, counts, credits and outstanding requests. Review the account codes, save the journal and archive securely, then close through the last completed day. A close covers all earlier days and cannot be undone in the app. **BSV sales** lets you compare recorded amounts with your wallet statement and log conversions completed elsewhere.
+**For the end of a period**, sync every till and close each shift. Open **More → Accounts**. Check the period, counts, credits and outstanding requests. Review the account codes, save the journal and archive securely, then close through the last completed day. A close covers all earlier days and cannot be undone in the app. **Money** lets you compare recorded amounts with your wallet statement and log conversions completed elsewhere.
 
 See [the accounting guide](accounting.md) for a worked example, file formats and local requirements to check before trading.
 

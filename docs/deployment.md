@@ -14,7 +14,7 @@ Choose this route for a new single-host pilot. The [operator wizard](../scripts/
 
 - Use a dedicated machine with Docker Compose v2, Node.js 22, npm, Go with toolchain downloads enabled, curl, tar and OpenSSL with `-addext`. The [build script](../scripts/build-receiver.sh) verifies a pinned Go Wallet Toolbox archive and builds Linux binaries for the Docker engine. Use a local Docker engine with access to the deployment directory.
 - Point two distinct public DNS names at the machine. Allow incoming TCP 80 and 443 for Caddy and outbound access for certificates, rates and BSV services. Leave database, wallet storage and raw gateway ports private.
-- Have the wallet operator provision a recoverable **testnet** merchant identity that the owner can unlock in the app. Supply its protected file containing a 32-byte hex key. The installer copies that key to the gateway host. Anyone with access to the key or Docker daemon can control the receiving wallet. Never paste a key or recovery phrase into a web form, app setting or command. If the owner wallet cannot share that identity with a gateway, arrange a compatible wallet before continuing.
+- [Create a dedicated receiving wallet](#create-a-dedicated-receiving-wallet) or have the wallet operator provision a recoverable **testnet** merchant identity that the owner can unlock in the app. Supply its protected file containing a 32-byte hex key. The installer copies that key to the gateway host. Anyone with access to the key or Docker daemon can control the receiving wallet. Never paste a key or recovery phrase into a web form, app setting or command. If the owner wallet cannot share that identity with a gateway, arrange a compatible wallet before continuing.
 - Pick a new directory outside the checkout with an existing private parent. Keep it on persistent storage. Do not mix test and production keys or deployments.
 
 From the repository root, install dependencies and optionally test the stack with disposable credentials. The smoke test publishes no ports and removes its own volumes.
@@ -31,7 +31,74 @@ The installer waits for the private services, checks the gateway identity and ne
 
 **If startup fails**, inspect `docker compose --profile public ps` in the deployment directory. Check DNS, TLS, firewall rules and service health. Keep logs private. After correcting the cause, run `docker compose --profile public up -d --wait` there. From the repository, run `npm run check:shop -- /srv/merchant-test` to recheck the original services and generate a missing QR. If the stored QR differs, verify the owner and both addresses before archiving the old QR. Never start a second gateway against the same wallet to resolve a failure.
 
-**Operate the pilot** with a single gateway writer. Make encrypted backups of the private directory including hidden files, both database volumes and the gateway state volume. Test restoration in isolation. Record the expiry of `storage.crt` and replace its private key and certificate together before the 365-day expiry, then recreate the internal proxy and gateway and rerun checks. Caddy manages the public certificates separately. Use `docker compose --profile public stop` to pause the stack. Deleting volumes loses records. Add scoped [integration credentials](integrations.md) to the store service only when needed. Complete the [pilot checks](trust.md#before-taking-real-payments) before a separate mainnet rollout.
+**Operate the pilot** with a single gateway writer. Use the [encrypted backup and maintenance commands](#back-up-and-restore-the-whole-shop) and test restoration in isolation. Caddy manages the public certificates separately. Use `docker compose --profile public stop` to pause the stack. Deleting volumes loses records. Add scoped [integration credentials](integrations.md) to the store service only when needed. Complete the [pilot checks](trust.md#before-taking-real-payments) before a separate mainnet rollout.
+
+## Create a dedicated receiving wallet
+
+Use a private owner computer with this checkout and dependencies installed. Close screen sharing, terminal recording and remote sessions. The owner phone and gateway will share control of a hot receiving wallet. Anyone who can read the key or control the Docker host can move its funds. Keep savings on an independent wallet. Cashiers only need their own identities.
+
+```sh
+umask 077
+mkdir -m 700 "$HOME/merchant-test"
+npm run wallet:create -- "$HOME/merchant-test/merchant.key"
+```
+
+Type `CREATE` in the local terminal. Write the words down offline and re-enter them when prompted. The command checks that they restore the same wallet before writing a new key file. It uses the mobile wallet’s first profile. Restore the words **only on the owner device**. Compare the public identity with the installer. You can scan the initial owner QR before restoring to catch a mismatch before saving the wallet. If using a previously provisioned dedicated wallet, confirm it supports the same identity on the phone and gateway. A customer payment address alone cannot configure a receiver.
+
+Mount the protected key on the gateway through your own secret manager. Never enter words or private keys in the wizard, source code, environment, cashier app or a support request. Keep the receiving key backup and the full storage backup below. Recovery words restore control of the identity. Wallet storage also holds the information needed to find and use past payments.
+
+**Before a separate mainnet installation**, repeat the process with a different dedicated wallet. Install the `age` CLI and make a passphrase-encrypted key backup on the trusted owner computer. Keep a copy and the passphrase separately. Use the actual protected paths on the host.
+
+```sh
+age -p -o /secure/merchant.key.age /run/secrets/live-merchant.key
+npm run install:shop -- /srv/merchant-live /run/secrets/live-merchant.key /secure/merchant.key.age
+```
+
+Store a separate offline copy of the encrypted file before installation. The standard wizard enables mainnet only after decrypting that copy and checking the key matches. The prompt requires an interactive trusted terminal. This checks key recovery only. Complete the [funded pilot checks](release-criteria.md) separately. Custom gateways need their own controls.
+
+## Back up and restore the whole shop
+
+These commands target the included single-host Compose template. Install `age` and `age-keygen`. Run `npm run test:restore` first. It creates a disposable test stack with data in both databases, encrypts it, restores into a different project and checks a restarted receiver. It never uses your shop.
+
+1. On a separate trusted recovery computer, run `age-keygen -o /secure/shop.agekey`. Protect the identity file offline and keep a second secure copy. Send only the public recipient beginning with `age1` to the deployment host.
+2. Finish all payments, sync the tills and close checkout. Use a protected, encrypted host filesystem with room for both database dumps. The backup briefly stops writers. It saves the shop configuration, compiled application, receiving key, storage credentials, TLS material, both PostgreSQL databases, table counts and gateway state. The public proxy reissues certificates. Back up custom mounts, DNS, external integrations and device-local data such as [loyalty wallets](pilot-operations.md#replace-a-loyalty-till) separately.
+3. Run the following in the checkout. Use an existing private off-host backup directory. Save each printed SHA-256 separately through a trusted channel. Keep several generations. Alert on command failures and monitor free space.
+
+```sh
+npm run shop -- backup /srv/merchant-test "$PUBLIC_AGE_RECIPIENT" /mnt/offsite
+npm run shop -- health /srv/merchant-test
+```
+
+For daily automation, adapt these crontab entries to your checkout, account, full executable PATH and closed hours. Replace the sample public recipient. Send output to a protected operator log with failure alerts. The template does not install a scheduler on your machine.
+
+```cron
+15 2 * * * cd /opt/merchant-tools && npm run shop -- backup /srv/merchant-test age1REPLACE /mnt/offsite
+45 3 * * * cd /opt/merchant-tools && npm run shop -- maintain /srv/merchant-test
+```
+
+`health` checks the internal certificate, signed gateway balance, public services, network and backup age. A snapshot older than 36 hours triggers a warning and nonzero exit. `maintain` also rotates the internal TLS pair inside 30 days of expiry and recreates the two affected services. If the restart check fails it attempts to restore the previous pair. Public TLS remains with Caddy. Review quotes and payment visibility in **Go-live checks** and on the latest receipt. If a job is interrupted, check running services and protect any temporary dumps before clearing a stale maintenance lock.
+
+### Rehearse a restore
+
+Use a fresh private directory on an isolated Docker host of the same architecture with the same code revision. Verify the archive checksum against the separately trusted value before restoring. Anyone with the recipient can encrypt an archive. Never run a backup supplied by an untrusted party.
+
+```sh
+npm run shop -- restore /srv/rehearsal /mnt/offsite/SHOP.tar.gz.age /secure/shop.agekey "$TRUSTED_SHA256"
+```
+
+This creates a fresh Compose project, restores both databases in transactions, compares all public table counts, checks gateway state and leaves services stopped. Compare sales, stock, journal and wallet records against independent exports before cutover. To record the successful drill in **Money**, transfer only the generated report over a trusted channel. Run this on the original host before the next snapshot. The report must match the latest archive and source project.
+
+```sh
+npm run shop -- record-drill /srv/merchant-test /secure/restore-report.json
+```
+
+For disaster recovery, isolate the old host first. Never start overlapping receivers. Reconcile activity since the backup separately, including any interrupted sales. Point both hostnames to the replacement, run `docker compose --profile public up -d --wait` in the restored directory and run `npm run check:shop -- /srv/rehearsal` from the checkout. Compare the identity, balance and latest receipt before taking an order. Verify the operator schedule and take a fresh backup.
+
+### Upgrade and roll back
+
+Record the current and target Git commits, image digests and native builds. Rehearse on testnet. Close checkout and take a verified snapshot before changing the live host. From the target checkout run `npm ci`, `npm run selfhost -- --build-only` and `sh scripts/build-receiver.sh`. Stop services in the deployment directory. Stage the new `dist/selfhost` as `app` and `dist/receiver` as `bin`, retaining previous copies. Keep app files readable by the node container. Compare the Compose and proxy templates, preserving custom settings and the original project name, keys and volumes. Older installs need a private `health` directory and the read-only gateway mount in [compose.yaml](../deploy/compose.yaml).
+
+Start services, run the checks above and [verify migration results](pilot-operations.md#upgrade-a-shop) before reopening. If a deployment fails before any writes or schema changes, stop and restore the previous artifacts and templates. After migrations, restore the verified snapshot in isolation with the previous version. Never overwrite more recent payments with an older snapshot.
 
 ## Run the shared service locally
 

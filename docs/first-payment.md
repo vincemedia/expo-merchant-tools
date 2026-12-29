@@ -87,7 +87,9 @@ On the owner device, open **Set up my shop**, unlock the matching wallet and tap
 
 ## 4. Collect and verify one payment
 
-In **Go-live checks**, follow the rehearsal for the way this till will be used. Only a paid BSV receipt from that mode and, for terminals, the selected location completes the step.
+In **Go-live checks**, follow the rehearsal for the way this till will be used. Return here after payment. **First payment verified** requires a paid BSV sale in this mode and location and a fresh signed response from the configured gateway matching its invoice, transaction and amount. Open **Money** to check the spendable balance separately. A verified receipt alone does not establish access to a particular unspent output.
+
+The included gateway build adds the owner-only [statement method](../deploy/statement.go). An unmodified upstream gateway can accept payments but cannot provide this automatic cross-check. Check its own statement and backup records independently. Never repeat a payment to clear a missing status.
 
 | Mode | First test |
 | --- | --- |
