@@ -50,3 +50,32 @@ export function paymentRows(rows: Sale[]) {
     ])
   ]
 }
+
+export class RegisterConflict extends Error {}
+export function registerMatch(
+  s: Store,
+  location: string,
+  reference: string | undefined,
+  amount: number,
+  now = Date.now()
+) {
+  const key = reference?.trim().toUpperCase()
+  if (!key) return
+  const day = calendar(s.config.zone || 'UTC'),
+    today = day(now).day
+  let latest: Sale | undefined
+  for (const x of s.sales) {
+    const p = x.payment
+    if (!p || p.locationId !== location || p.externalOrderId || p.registerReference?.trim().toUpperCase() !== key)
+      continue
+    if (!x.paid) return x
+    if (
+      x.total === amount &&
+      x.config.currency === s.config.currency &&
+      day(x.at).day === today &&
+      (!latest || x.at > latest.at)
+    )
+      latest = x
+  }
+  return latest
+}

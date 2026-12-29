@@ -2,6 +2,10 @@ import i18n from 'i18next'
 
 // The counter has its own vocabulary. Keep it separate from consumer wallet actions.
 const english = {
+  alreadyTaken: 'This receipt and amount were paid today. Check the original before charging again.',
+  unfinishedRef: 'This receipt still has an open payment. Check it before asking the customer to pay.',
+  reviewPrevious: 'See original payment',
+  separateOrder: 'This is a different order. Request BSV',
   practiceRate: 'Practice only · simulated rate',
   terminalOffline: 'Offline · showing saved records',
   checkingRate: 'Checking the exchange rate…',

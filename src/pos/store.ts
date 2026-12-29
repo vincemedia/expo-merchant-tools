@@ -3,6 +3,7 @@ import { sats } from './sats'
 export { sats } from './sats'
 import { totals } from './tax'
 export { totals, taxBands } from './tax'
+import { registerMatch, RegisterConflict } from './terminalActivity'
 import { drawer, bookActions, recordBook, receipt, type BookEvent, saleParts } from './accounting'
 import { z } from 'zod'
 import { passport, gtin, unitKey, sameBarcode } from './passport'
@@ -101,6 +102,7 @@ const payment = z
   .object({
     locationId: id,
     registerReference: registerNumber.optional(),
+    duplicateOf: id.optional(),
     paymentId: z.string().uuid().optional(),
     externalOrderId: z.string().min(1).max(120).optional()
   })
@@ -848,7 +850,8 @@ export function apply(
       break
     case 'checkout': {
       const x = active()
-      check(!s.sales.some(y => y.user === user && !y.paid), 'Resolve the existing payment first')
+      if (s.sales.some(y => y.user === user && !y.paid))
+        throw new RegisterConflict('Resolve the existing payment first')
       check(paymentMethods(demo).includes(a.tender), 'Demo tender')
       if (a.basket.payment) {
         const { payment: p, lines, tab, tip, discount } = a.basket
@@ -865,6 +868,16 @@ export function apply(
             !!p.paymentId === !!p.externalOrderId,
           'Invalid terminal payment'
         )
+        const prior = registerMatch(s, p.locationId, p.registerReference, lines[0].price, now)
+        if (prior && !prior.paid)
+          throw new RegisterConflict(
+            'This register receipt has an unfinished payment. Check Payments with the owner before continuing.'
+          )
+        if (prior && !admin && prior.user !== user)
+          throw new RegisterConflict('Another cashier took this payment. Ask the owner to check the original receipt.')
+        if (prior?.id !== p.duplicateOf)
+          throw new RegisterConflict('Check the latest payment for this register receipt before requesting another.')
+        if (prior) detail += ' · different order confirmed against ' + prior.id
       }
       consume(a.basket)
       const t = totals(a.basket, s.config)

@@ -1,5 +1,5 @@
 import { Share } from 'react-native'
-import { referenceOf } from './terminalActivity'
+import { registerMatch, referenceOf } from './terminalActivity'
 import { WalletGuide } from './WalletGuide'
 import React, { useEffect, useState } from 'react'
 import { RefreshCw, QrCode, CircleCheck } from 'lucide-react-native'
@@ -88,13 +88,15 @@ export function Terminal({ t }: { t: Till }) {
   }
   const ref = linked ? '' : reference.trim()
   const invalid = !!ref && !registerNumber.safeParse(ref).success
-  function take(price: number, p?: Payment) {
+  const match = registerMatch(t.s, location, ref, amount)
+  function take(price: number, p?: Payment, duplicateOf?: string) {
     void t.run(async () => {
       const basket = {
         ...empty(),
         payment: {
           locationId: location,
           registerReference: ref || undefined,
+          duplicateOf,
           paymentId: p?.id,
           externalOrderId: p?.externalOrderId
         },
@@ -141,12 +143,31 @@ export function Terminal({ t }: { t: Till }) {
             <Field numeric currency={currency} label={copy('finalAmount')} value={raw} set={set} />
             <Field label={copy('registerNumber')} placeholder="#10482" value={reference} set={setReference} />
             {invalid && <T>{copy('registerNumberHelp')}</T>}
-            <B
-              icon={QrCode}
-              label={amount ? copy('requestPayment') + ' ' + money(amount, currency) : copy('requestPayment')}
-              disabled={disabled || invalid || !amount}
-              on={() => take(amount)}
-            />
+            {match ? (
+              <>
+                <T bold>{copy(match.paid ? 'alreadyTaken' : 'unfinishedRef')}</T>
+                <B
+                  soft
+                  label={copy(match.paid ? 'reviewPrevious' : 'finishPayment') + ' · ' + money(match.total, currency)}
+                  on={() => (match.paid ? t.receipt(match.id) : t.go('Payments'))}
+                />
+                {match.paid && (
+                  <B
+                    quiet
+                    disabled={disabled || invalid || !amount}
+                    label={copy('separateOrder') + ' · ' + money(amount, currency)}
+                    on={() => take(amount, undefined, match.id)}
+                  />
+                )}
+              </>
+            ) : (
+              <B
+                icon={QrCode}
+                label={amount ? copy('requestPayment') + ' ' + money(amount, currency) : copy('requestPayment')}
+                disabled={disabled || invalid || !amount}
+                on={() => take(amount)}
+              />
+            )}
           </>
         )}
         <T muted size={14}>

@@ -38,6 +38,7 @@ const body = z.object({
 })
 // Only this domain rejection (inside the locked transaction, before writes)
 // tells a cash till that it may safely edit the order and try a fresh command.
+import { RegisterConflict } from '../src/pos/terminalActivity'
 export class OrderRejected extends Error {}
 export async function service(req: Signed<Rpc>) {
   const p = await verify(req)
@@ -173,7 +174,8 @@ export async function service(req: Signed<Rpc>) {
       try {
         out = apply(s, owner, user, cmd, now)
       } catch (e) {
-        if (a.type === 'checkout' && a.tender === 'Cash' && e instanceof Error) throw new OrderRejected(e.message)
+        if (a.type === 'checkout' && (a.tender === 'Cash' || e instanceof RegisterConflict) && e instanceof Error)
+          throw new OrderRejected(e.message)
         throw e
       }
       if (a.type === 'checkout' && a.tender === 'BSV') {

@@ -53,15 +53,13 @@ test('integrated checkout presents an immutable mapped request', async () => {
 })
 test('the public wallet guide loads ratings only on demand and keeps purchase links off testnet', async () => {
   const prev = global.fetch
-  const request = jest
-    .fn()
-    .mockResolvedValue({
-      ok: true,
-      json: async () => [
-        { name: 'Unsafe', slug: '../x', rating: 5, reviews: 4 },
-        ...['Alpha', 'Beta', 'Gamma', 'Delta'].map(name => ({ name, slug: name, rating: 4, reviews: 5 }))
-      ]
-    })
+  const request = jest.fn().mockResolvedValue({
+    ok: true,
+    json: async () => [
+      { name: 'Unsafe', slug: '../x', rating: 5, reviews: 4 },
+      ...['Alpha', 'Beta', 'Gamma', 'Delta'].map(name => ({ name, slug: name, rating: 4, reviews: 5 }))
+    ]
+  })
   global.fetch = request
   try {
     const { screen, t } = terminal()
@@ -80,4 +78,32 @@ test('the public wallet guide loads ratings only on demand and keeps purchase li
   } finally {
     global.fetch = prev
   }
+})
+
+test('repeat register amounts require a distinct order decision before a new quote', async () => {
+  const { t, screen } = terminal()
+  t.s.sales = [
+    {
+      id: 'previous',
+      at: Date.now(),
+      paid: true,
+      user: t.user,
+      config: t.s.config,
+      total: 1080,
+      payment: { locationId: 'default', registerReference: 'R1' }
+    } as (typeof t.s.sales)[number]
+  ]
+  fireEvent.changeText(screen.getByTestId('input-Total including tax'), '10,80')
+  fireEvent.changeText(screen.getByTestId('input-Register receipt number (optional)'), 'r1')
+  expect(screen.getByText(/See original payment/)).toBeTruthy()
+  expect(screen.queryByLabelText(/^Request BSV/)).toBeNull()
+  expect(t.charge).not.toHaveBeenCalled()
+  fireEvent.press(screen.getByLabelText(/different order/))
+  await waitFor(() =>
+    expect(t.charge).toHaveBeenCalledWith(
+      expect.objectContaining({
+        basket: expect.objectContaining({ payment: expect.objectContaining({ duplicateOf: 'previous' }) })
+      })
+    )
+  )
 })

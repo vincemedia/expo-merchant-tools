@@ -93,3 +93,45 @@ test('terminal day follows the shop clock and keeps unresolved older payments vi
   )
   assert.equal(terminalActivity(s, 'shop', 'owner', now).total, 120)
 })
+
+import { registerMatch, RegisterConflict } from '../src/pos/terminalActivity'
+import { empty } from '../src/pos/store'
+test('a keyed reference cannot bypass prior payment review or override an unfinished invoice', () => {
+  const s = apply(fresh(), 'owner', 'owner', { id: 'start', action: { type: 'open', float: 0 } }, 20)
+  const row = { ...paid, config: s.config, payment: { locationId: 'north', registerReference: 'Shop-123' } }
+  s.sales = [row]
+  assert.equal(registerMatch(s, 'north', ' shop-123 ', 120, 25), row)
+  assert.equal(registerMatch(s, 'south', 'Shop-123', 120, 25), undefined)
+  assert.equal(registerMatch(s, 'north', 'Shop-123', 121, 25), undefined)
+  assert.equal(registerMatch(s, 'north', 'Shop-123', 120, 86400001), undefined)
+  assert.equal(registerMatch(s, 'north', '', 120, 25), undefined)
+  const request = (duplicateOf?: string) =>
+    apply(
+      s,
+      'owner',
+      'owner',
+      {
+        id: 'next',
+        action: {
+          type: 'checkout',
+          basket: {
+            ...empty(),
+            payment: { ...row.payment, duplicateOf },
+            lines: [{ id: 'custom', name: 'External', qty: 1, price: 120 }]
+          },
+          cash: 0,
+          tender: 'BSV',
+          invoice: 'next',
+          quote: { rate: 5000, expires: 1000, source: 'lab' }
+        }
+      },
+      30
+    )
+  assert.throws(() => request(), RegisterConflict)
+  assert.throws(() => request('stale'), RegisterConflict)
+  assert.match(request('a').audit[0].detail, /different order confirmed against a/)
+  s.sales.push({ ...row, id: 'other', at: 26 })
+  assert.throws(() => request('a'), RegisterConflict)
+  s.sales.push({ ...row, id: 'pending', paid: false, user: 'another', total: 999 })
+  assert.throws(() => request('other'), /unfinished payment/)
+})

@@ -411,7 +411,17 @@ export function useTill() {
     await reserve(t)
   }
   async function reserve(t = ticket!) {
-    await submit(t.action, t.id, t)
+    try {
+      await submit(t.action, t.id, t)
+    } catch (e) {
+      // Only a definitive rejection before the first QR is shown can clear a ticket.
+      if (e instanceof RejectedSale && !t.frame && !t.receipt && !t.txid && !s.sales.some(x => x.id === t.id)) {
+        saveTicket(undefined)
+        go('Counter')
+        await refresh().catch(() => {})
+      }
+      throw e
+    }
     basket(empty())
   }
   async function accept(bytes?: Uint8Array, checkOnly = false) {
