@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process'
 import QRCode from 'qrcode'
 import { PrivateKey, ProtoWallet } from '@bsv/sdk'
 import { randomId, sign, type Rpc } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
+import { verifyStatement } from '../src/pos/receiving'
 import { ownerCode } from '../src/pos/ownerSetup'
 import { z } from 'zod'
 const host = z
@@ -170,23 +171,37 @@ async function checkDeployment() {
   })
   if (env.MERCHANT_ID !== identity || env.BSV_NETWORK !== network + 'net')
     throw Error('Deployment configuration mismatch')
-  const rpc = await sign(new ProtoWallet(PrivateKey.fromRandom()), {
-    version: 1,
-    method: 'info',
-    time: Date.now(),
-    nonce: randomId(),
-    body: {}
-  } as Rpc)
-  const raw = compose(
-    'exec',
-    '-T',
-    'store',
-    'node',
-    '-e',
-    `fetch('http://gateway:8787/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:process.argv[1]}).then(r=>r.text()).then(console.log)`,
-    JSON.stringify(rpc)
+  async function query(method: string, signer: PrivateKey, nonce: string) {
+    const rpc = await sign(new ProtoWallet(signer), {
+      version: 1,
+      method,
+      time: Date.now(),
+      nonce,
+      body: {}
+    } as Rpc)
+    const raw = compose(
+      'exec',
+      '-T',
+      'store',
+      'node',
+      '-e',
+      `fetch('http://gateway:8787/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:process.argv[1]}).then(r=>r.text()).then(console.log)`,
+      JSON.stringify(rpc)
+    )
+    return JSON.parse(raw)
+  }
+  const info = (await query('info', PrivateKey.fromRandom(), randomId())).result
+  const nonce = randomId()
+  const balance = await verifyStatement(
+    (await query('mt.statement', merchant, nonce)).result,
+    identity,
+    'https://' + gateway,
+    network,
+    nonce
   )
-  const info = JSON.parse(raw).result
+  if (lab && (balance.sats !== 0 || !(await query('mt.statement', PrivateKey.fromRandom(), randomId())).error))
+    throw Error('Owner statement checks failed')
+  if (verify) console.log('Gateway spendable balance · ' + balance.sats + ' sat · ' + identity)
   if (info?.merchant !== identity || info.chain !== network) throw Error('Gateway identity or network mismatch')
   if (!lab) {
     for (let attempt = 0; ; attempt++) {

@@ -998,7 +998,7 @@ export function Office({
     const names: Partial<Record<PageName, string>> = {
       Tabs: 'Held orders',
       Books: 'Accounts',
-      Treasury: 'BSV sales',
+      Treasury: 'Money',
       Audit: 'Activity'
     }
     const restock = s.items.filter(i => !i.archived && i.stock <= lowStock).length
@@ -1014,7 +1014,7 @@ export function Office({
       Stock: 'products prices inventory catalogue restock barcode',
       Team: 'staff cashiers permissions pairing',
       Books: 'exports tax csv',
-      Treasury: 'bitcoin payments receiving wallet balance reconciliation rate',
+      Treasury: 'bsv sales bitcoin payments receiving wallet balance reconciliation rate',
       Payments: 'recover lost missing unpaid pending receipt payment',
       Settings: 'appearance dark light theme shop currency tax receipts default wallet guide print sign',
       Loyalty: 'cards rewards points stamps',

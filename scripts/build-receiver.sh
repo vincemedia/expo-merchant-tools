@@ -10,6 +10,11 @@ cd "$work"
 curl -fsSL "https://codeload.github.com/bsv-blockchain/go-wallet-toolbox/tar.gz/$rev" -o source.tar.gz
 node -e 'if(require("node:crypto").createHash("sha256").update(require("node:fs").readFileSync("source.tar.gz")).digest("hex")!==process.argv[1])process.exit(1)' "$sha"
 tar -xzf source.tar.gz --strip-components=1
+cp "$out/../../deploy/statement.go" pkg/pos/statement.go
+# Keep the extension behind upstream signature, replay and owner checks.
+node -e 'const fs=require("fs"),f="pkg/pos/service.go",s=fs.readFileSync(f,"utf8"),k="case \"info\":"
+if(s.split(k).length!==2)throw Error("Verify the upstream POS dispatch")
+fs.writeFileSync(f,s.replace(k,"case \"mt.statement\": return s.statement(ctx,state,owner,body.Invoice,p.Nonce)\n"+k))'
 arch=$(docker version --format '{{.Server.Arch}}')
 GOOS=linux GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$out/" ./cmd/pos ./cmd/infra
 cp LICENSE* "$out/"

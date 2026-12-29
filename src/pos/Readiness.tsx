@@ -1,3 +1,5 @@
+import { useStatement } from './useStatement'
+import { matchesReceipt, maintenance, summary } from './receiving'
 import { WalletTrials } from './WalletTrials'
 import { matchesMode } from './compatibility'
 import { Share } from 'react-native'
@@ -36,6 +38,9 @@ export function Readiness({ t }: { t: Till }) {
   const pending = t.s.sales.some(x => !x.paid)
   const terminal = t.layout?.mode && t.layout.mode !== 'Standalone POS'
   const paid = t.s.sales.find(x => x.paid && x.tender === 'BSV' && x.txid && matchesMode(x, t.layout ?? {}))
+  const result = useStatement(t, paid?.invoice, checks?.quoteUntil ?? 0)
+  const wallet = result?.value
+  const matched = matchesReceipt(wallet, paid)
   const quote = checks && checks.quoteUntil > now
   const connected = checks?.gateway && checks.store && checks.cashier && quote && !t.offline
   const ready = connected && checks.recovery && !pending && !t.queue.length
@@ -122,7 +127,13 @@ export function Readiness({ t }: { t: Till }) {
           <B
             quiet
             label={copy('shareChecks')}
-            on={() => void t.run(() => Share.share({ message: diagnostics(checks, chain, !!paid) }))}
+            on={() =>
+              void t.run(() =>
+                Share.share({
+                  message: diagnostics(checks, chain, !!paid) + '\nGateway receipt matched ' + (matched ? 'yes' : 'no')
+                })
+              )
+            }
           />
         )}
         <Disclosure label={copy('serviceDetails')}>
@@ -131,41 +142,54 @@ export function Readiness({ t }: { t: Till }) {
           <T>{'Merchant · ' + c.owner}</T>
         </Disclosure>
       </Box>
-      {funds !== undefined && (
-        <Box>
-          <Task done={funds >= 1502} label={copy('fundCheck')} hint={copy(funds < 0 ? 'fundUnavailable' : 'fundLow')} />
-          <B soft label={copy('loyalty')} on={() => t.go('Loyalty')} />
-        </Box>
-      )}
-      {(pending || !!t.queue.length) && (
-        <B
-          label={pending ? 'Review unfinished payments' : 'Review saved cash'}
-          on={() => t.go(pending ? 'Payments' : 'Queue')}
-        />
-      )}
       <Box>
-        {(!t.layout?.mode || t.layout?.mode === 'Standalone POS') && (
-          <>
-            <Task
-              done={t.s.items.some(x => !x.archived)}
-              label={copy('launchProducts')}
-              hint={copy('launchStockHelp')}
-            />
-            <B soft label={copy('launchStock')} on={() => t.go('Stock')} />
-          </>
+        <T bold size={21}>
+          {matched
+            ? 'First payment verified'
+            : test
+              ? 'Try a payment with a second wallet'
+              : 'Check your first receipt'}
+        </T>
+        {!paid && (
+          <T>
+            {test
+              ? 'Use a separate funded testnet wallet. Open the payment link, check the amount and approve once. Wait for Payment verified on the till.'
+              : 'After a real sale, return here to compare the paid receipt with the receiving wallet.'}
+          </T>
         )}
-        <Task
-          done={checks?.team ?? false}
-          label={copy('launchTeam')}
-          hint={checks?.issues.team ?? copy('launchTeamHelp')}
-        />
-        <B soft label={checks?.team ? 'Review team' : 'Pair a cashier'} on={() => t.go('Team')} />
+        {paid && (
+          <T>
+            {matched
+              ? 'The signed gateway receipt matches the invoice, transaction and amount.'
+              : !result
+                ? 'Checking your receipt…'
+                : 'Receipt on file. Check the original payment with the gateway before relying on this setup. Do not charge again.'}
+          </T>
+        )}
+        {wallet ? (
+          <>
+            <T>Available at gateway · {wallet.sats.toLocaleString()} sat</T>
+            <T>
+              {wallet.sats === summary(t.s).expected
+                ? 'Balance matches sales records.'
+                : 'Review the difference from recorded sales in Money.'}
+            </T>
+            {maintenance(wallet.health).map(issue => (
+              <T muted key={issue}>
+                {issue}
+              </T>
+            ))}
+          </>
+        ) : (
+          result && <T muted>Gateway balance unavailable. Check wallet storage or use your operator’s statement.</T>
+        )}
+        <B soft label="Review money and backups" on={() => t.go('Treasury')} />
       </Box>
       <Box>
         {test ? (
           <>
             <Task
-              done={!!paid}
+              done={matched}
               label={copy('launchTrial')}
               hint={copy(
                 !terminal ? 'trialHelp' : t.layout.mode === 'Integrated checkout' ? 'trialLinked' : 'trialTerminal'
@@ -196,13 +220,43 @@ export function Readiness({ t }: { t: Till }) {
           </>
         ) : (
           <>
-            <Task done={!!paid} label={copy('firstReceived')} hint={copy('firstWalletHint')} />
+            <Task done={matched} label={copy('firstReceived')} hint={copy('firstWalletHint')} />
             {paid && <B soft label={copy('viewPaidReceipt')} on={() => t.receipt(paid.id)} />}
             <T bold>{copy('liveReview')}</T>
             <T>{copy('liveReviewHint')}</T>
           </>
         )}
         <T muted>{copy('lastChecks')}</T>
+      </Box>
+      {funds !== undefined && (
+        <Box>
+          <Task done={funds >= 1502} label={copy('fundCheck')} hint={copy(funds < 0 ? 'fundUnavailable' : 'fundLow')} />
+          <B soft label={copy('loyalty')} on={() => t.go('Loyalty')} />
+        </Box>
+      )}
+      {(pending || !!t.queue.length) && (
+        <B
+          label={pending ? 'Review unfinished payments' : 'Review saved cash'}
+          on={() => t.go(pending ? 'Payments' : 'Queue')}
+        />
+      )}
+      <Box>
+        {(!t.layout?.mode || t.layout?.mode === 'Standalone POS') && (
+          <>
+            <Task
+              done={t.s.items.some(x => !x.archived)}
+              label={copy('launchProducts')}
+              hint={copy('launchStockHelp')}
+            />
+            <B soft label={copy('launchStock')} on={() => t.go('Stock')} />
+          </>
+        )}
+        <Task
+          done={checks?.team ?? false}
+          label={copy('launchTeam')}
+          hint={checks?.issues.team ?? copy('launchTeamHelp')}
+        />
+        <B soft label={checks?.team ? 'Review team' : 'Pair a cashier'} on={() => t.go('Team')} />
       </Box>
       <B soft label={t.shift ? 'Go to counter' : 'Open shift'} on={() => t.go(t.shift ? 'Counter' : 'Shift')} />
       <WalletGuide t={t} />

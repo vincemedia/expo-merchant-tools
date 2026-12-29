@@ -1,3 +1,4 @@
+import { verifyStatement, type Statement } from './receiving'
 import { pairCode, readInvite } from './pairing'
 import { mergeStore, type Patch } from './sync'
 import { Transaction, Random, Utils, type WalletInterface } from '@bsv/sdk'
@@ -38,12 +39,12 @@ export function makeClient(
   chain: 'main' | 'test',
   os: 'ios' | 'android'
 ) {
-  async function rpc<T>(url: string, method: string, body: Record<string, unknown> = {}) {
+  async function rpc<T>(url: string, method: string, body: Record<string, unknown> = {}, nonce = randomId()) {
     check(
       network === chain && (await wallet.getNetwork({}, origin)).network === (chain === 'main' ? 'mainnet' : 'testnet'),
       'Wallet network mismatch'
     )
-    const req = await sign(wallet, { method, version: 1, body, nonce: randomId(), time: Date.now() } as Rpc, origin)
+    const req = await sign(wallet, { method, version: 1, body, nonce, time: Date.now() } as Rpc, origin)
     const controller = new AbortController(),
       timer = setTimeout(() => controller.abort(), 15000)
     try {
@@ -192,6 +193,17 @@ export function makeClient(
   }
   return {
     info,
+    statement: async (c: Config, invoice?: string) => {
+      check(
+        c.user === c.owner &&
+          (await wallet.getPublicKey({ identityKey: true }, origin).then(x => x.publicKey)) === c.owner,
+        'Owner wallet required'
+      )
+      const nonce = randomId(),
+        gatewayUrl = serviceUrl(c.gateway)
+      const signed = await rpc<Signed<Statement>>(gatewayUrl + '/rpc', 'mt.statement', { invoice }, nonce)
+      return verifyStatement(signed, c.owner, gatewayUrl, chain, nonce)
+    },
     collect: async (c: Config, invoice: string) => {
       const r = await rpc<{ frame: string | null }>(serviceUrl(c.api) + '/api/store', 'mt.collect', {
         owner: c.owner,

@@ -51,6 +51,7 @@ services:
       - ./merchant.key:/run/secrets/merchant:ro
       - ./storage.crt:/tls/storage.crt:ro
       - state:/state
+      - ./health:/health:ro
     command: [/opt/pos]
     environment:
       POS_CHAIN: ${CHAIN}
