@@ -34,7 +34,7 @@ export class PosService {
     const { method, body } = await verify(signed)
     const { wallet, merchant, chain, name, url, accept } = this.options
     const id = signed.identityKey
-    if (['invite', 'approve', 'cashiers', 'sales'].includes(method)) assert.equal(id, merchant)
+    if (['invite', 'approve', 'revoke', 'cashiers', 'sales'].includes(method)) assert.equal(id, merchant)
     switch (method) {
       case 'info':
         return { chain, name, merchant, cashier: { state: this.cashiers.get(id) } }
@@ -58,6 +58,10 @@ export class PosService {
       case 'approve':
         assert.equal(this.cashiers.get(String(body.cashier)), 'pending')
         this.cashiers.set(String(body.cashier), 'active')
+        return {}
+      case 'revoke':
+        assert.ok(this.cashiers.has(String(body.cashier)))
+        this.cashiers.set(String(body.cashier), 'revoked')
         return {}
       case 'cashiers':
         return [...this.cashiers].map(([identity, state]) => ({ identity, state }))

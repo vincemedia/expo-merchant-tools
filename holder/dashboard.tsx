@@ -102,7 +102,7 @@ function DashboardApp() {
       if ('discover' in api && sample === false) {
         const info = await api.discover()
         if (version !== revision.current) return
-        enable(info.online)
+        enable(!!info.online)
         if (!info.configured) {
           session.current = api
           configure(true)

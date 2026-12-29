@@ -113,7 +113,7 @@ export async function service(req: Signed<Rpc>) {
         const [shop] = await tx.select().from(stores).where(eq(stores.owner, owner))
         return {
           configured: !!shop,
-          online: !!(process.env.CHECKOUT_CASHIER_KEY && process.env.MERCHANT_GATEWAY_URL),
+          ...(process.env.CHECKOUT_CASHIER_KEY && process.env.MERCHANT_GATEWAY_URL ? { online: true } : {}),
           name: shop?.data.config.name,
           ...(b.diagnostics ? { recoveryReady } : {})
         }

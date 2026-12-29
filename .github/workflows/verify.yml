@@ -28,6 +28,7 @@ jobs:
       - run: DATABASE_URL="$TEST_DATABASE_URL" npm run db:migrate
       - run: npm test
       - run: npm run test:pressure
+      - run: npm run test:recovery -- qa/simulator --store --integrated
       - run: npm run docs:build && npm run docs:test
       - run: npm run test:commerce
       - run: npm run dev:commerce -- --smoke

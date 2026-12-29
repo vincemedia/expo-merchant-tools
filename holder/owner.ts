@@ -39,7 +39,7 @@ export async function connectOwner() {
   return {
     network,
     owner,
-    discover: () => rpc<{ configured: boolean; online: boolean }>('mt.setup', {}),
+    discover: () => rpc<{ configured: boolean; online?: boolean }>('mt.setup', {}),
     create: (settings: Setup) =>
       rpc('mt.setup', { command: { id: randomId(), device: 'web', action: { type: 'settings', settings } } }),
     online: async (method?: 'invite' | 'approve' | 'revoke', id?: string) => {

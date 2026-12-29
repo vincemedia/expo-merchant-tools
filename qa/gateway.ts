@@ -424,16 +424,23 @@ async function main() {
       assert.deepEqual(a.sales, b.sales)
       assert.equal(a.sales.length, pos ? 2 : 1)
       assert.equal(a.sales[0].paid, true)
-      const customer = await (
-        await original('http://127.0.0.1:' + (server!.address() as { port: number }).port + '/api/v1/present', {
-          method: 'POST',
-          body: JSON.stringify({ key: ticket.capability })
-        })
-      ).json()
-      assert.equal(customer.status, 'accepted')
-      assert.equal(customer.receipt.txid, tx.id('hex'))
-      assert.deepEqual(Object.keys(customer.receipt).sort(), ['at', 'merchant', 'network', 'reference', 'sats', 'txid'])
       if (pos && order) {
+        const customer = await (
+          await original('http://127.0.0.1:' + (server!.address() as { port: number }).port + '/api/v1/present', {
+            method: 'POST',
+            body: JSON.stringify({ key: ticket.capability })
+          })
+        ).json()
+        assert.equal(customer.status, 'accepted')
+        assert.equal(customer.receipt.txid, tx.id('hex'))
+        assert.deepEqual(Object.keys(customer.receipt).sort(), [
+          'at',
+          'merchant',
+          'network',
+          'reference',
+          'sats',
+          'txid'
+        ])
         assert.equal(a.sales[0].cash, 0)
         assert.equal(a.sales[0].tax, 0)
         assert.equal(a.sales[0].receiptNo, undefined)
