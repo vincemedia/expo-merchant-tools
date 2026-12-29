@@ -62,8 +62,8 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
   const { cash, due, change } = amounts ?? { cash: 0, due: total, change: 0 }
   const valid = !!amounts && validTender(total, cash, cashOnly, split)
   const fullCash = split && !!amounts && due === 0
-  const rateExpired = quoteNeeded && !seconds
-  const canCharge = !unfinished && valid && !reconnect && !resume && (!bsv || (t.bsvReady && !!seconds))
+  const rateExpired = quoteNeeded && seconds <= 30
+  const canCharge = !unfinished && valid && !reconnect && !resume && (!bsv || (t.bsvReady && seconds > 30))
   function choose(option: Tender) {
     if (method === option) return
     Keyboard.dismiss()
@@ -87,7 +87,7 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
     if (resume) return editSplit(true)
     if (fullCash) return choose('Cash')
     if (!canCharge) return
-    if (bsv && (!q || Date.now() >= q.expires)) {
+    if (bsv && (!q || Date.now() + 30000 >= q.expires)) {
       tick(Date.now())
       return
     }
@@ -402,7 +402,7 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
           {!resume &&
             !fullCash &&
             quoteNeeded &&
-            seconds <= 20 &&
+            seconds <= 30 &&
             (rateExpired ? (
               <T center muted>
                 {copy(t.busy ? 'checkoutRateLoading' : 'checkoutRateRequired')}

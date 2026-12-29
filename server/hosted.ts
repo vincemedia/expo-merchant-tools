@@ -24,7 +24,7 @@ const input = order.extend(terms.shape)
 type Row = {
   payload: Payment
   request: Ticket['invoice']
-  terms: z.infer<typeof terms>
+  terms: z.infer<typeof terms> & { merchant?: string }
   expires: string
   frame: string | null
   expected_txid: string
@@ -115,7 +115,7 @@ export async function createCheckout(owner: string, raw: unknown, at: (s: string
       const row = await lookup(tx, owner, p.id)
       if (row.terms.successUrl !== successUrl || row.terms.cancelUrl !== cancelUrl || p.status === 'cancelled')
         fail(409, 'Check original order.')
-      if (p.status === 'accepted' || row.frame || +row.expires > Date.now() + 10000) return link(p, +row.expires)
+      if (p.status === 'accepted' || row.frame || +row.expires > Date.now() + 30000) return link(p, +row.expires)
     }
     const [shop] = await tx.execute(
       sql`SELECT 1 FROM stores WHERE owner=${owner} AND data->'config'->>'currency'=${o.currency}`
@@ -136,7 +136,7 @@ export async function createCheckout(owner: string, raw: unknown, at: (s: string
     )
     const invoice = ticket.invoice.payload.invoice,
       expires = Math.min(ticket.invoice.payload.expires, quote.expires)
-    check(expires > Date.now() + 10000, 'Stale quote')
+    check(expires > Date.now() + 30000, 'Stale quote')
     const now = Date.now()
     p = await record(
       tx,
@@ -157,8 +157,8 @@ export async function createCheckout(owner: string, raw: unknown, at: (s: string
       !existing
     )
     await tx.execute(sql`INSERT INTO invoices(invoice,order_id,owner) VALUES(${invoice},${ticket.id},${owner})`)
-    await tx.execute(sql`INSERT INTO mt_checkouts(payment_id,terms,request,expires) VALUES(${p.id},${JSON.stringify({ successUrl, cancelUrl })}::jsonb,${JSON.stringify(ticket.invoice)}::jsonb,${expires})
- ON CONFLICT(payment_id) DO UPDATE SET request=excluded.request,expires=excluded.expires`)
+    await tx.execute(sql`INSERT INTO mt_checkouts(payment_id,terms,request,expires) VALUES(${p.id},${JSON.stringify({ successUrl, cancelUrl, merchant: info.name })}::jsonb,${JSON.stringify(ticket.invoice)}::jsonb,${expires})
+ ON CONFLICT(payment_id) DO UPDATE SET terms=excluded.terms,request=excluded.request,expires=excluded.expires`)
     return link(p, expires)
   })
 }
@@ -260,6 +260,17 @@ export async function hosted(req: IncomingMessage, res: ServerResponse) {
         expires: +row.expires,
         invoice: p.invoice,
         code: !expired && !row.frame && p.status === 'pending' ? encodePos(row.request) : undefined,
+        receipt:
+          p.status === 'accepted'
+            ? {
+                merchant: row.terms.merchant || 'BSV payment',
+                reference: p.invoice,
+                network: chain,
+                at: p.updatedAt,
+                txid: p.txid,
+                sats: p.sats
+              }
+            : undefined,
         returnUrl: p.status === 'accepted' ? row.terms.successUrl : row.terms.cancelUrl
       })
     )

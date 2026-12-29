@@ -37,12 +37,57 @@ async function send(frame?: string) {
   if (!res.ok) throw Error('Check invoice.')
   return res.json()
 }
+let clock: ReturnType<typeof setInterval> | undefined
+function displayReceipt(r: {
+  amount: number
+  currency: string
+  receipt: { network: string; merchant: string; reference: string; txid: string; at: number; sats: number }
+}) {
+  const x = r.receipt
+  if (!/^[a-f0-9]{64}$/.test(x.txid)) return
+  const network = x.network === 'main' ? 'Mainnet' : 'Testnet'
+  $('network').textContent = network
+  const when = new Date(x.at)
+  $('detail').textContent = x.merchant + ' · ' + x.sats.toLocaleString() + ' sat · ' + when.toLocaleString()
+  const receipt = $('receipt')
+  receipt.hidden = false
+  const reference = document.createElement('p')
+  reference.textContent = 'Reference ' + x.reference
+  const tx = document.createElement('a')
+  tx.href = 'https://' + (network === 'Testnet' ? 'test.' : '') + 'whatsonchain.com/tx/' + x.txid
+  tx.rel = 'noopener noreferrer'
+  tx.target = '_blank'
+  tx.textContent = 'View transaction on WhatsOnChain'
+  const download = document.createElement('button')
+  download.className = 'secondary'
+  download.textContent = 'Save payment receipt'
+  download.onclick = () => {
+    const body = [
+      'BSV payment receipt',
+      x.merchant,
+      when.toISOString(),
+      reference.textContent,
+      r.currency + ' ' + (r.amount / 100).toFixed(2),
+      x.sats + ' sat',
+      network,
+      x.txid
+    ].join('\n')
+    const a = document.createElement('a')
+    a.download = 'receipt-' + x.txid.slice(0, 12) + '.txt'
+    a.href = URL.createObjectURL(new Blob([body], { type: 'text/plain;charset=utf-8' }))
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+  }
+  receipt.replaceChildren(reference, tx, download)
+}
 let checks = 0
 let finished = false
 let poll: ReturnType<typeof setTimeout> | undefined
 async function showResult(r: Awaited<ReturnType<typeof send>>) {
   if (finished) return true
-  if (!hosted || !(r.submitted || r.status === 'expired' || r.status === 'cancelled')) return false
+  if (!(r.submitted || r.status === 'expired' || r.status === 'cancelled')) return false
+  clearInterval(clock)
+  $('clock').hidden = true
   clearTimeout(poll)
   button.hidden = true
   $('handoff')?.remove()
@@ -51,6 +96,7 @@ async function showResult(r: Awaited<ReturnType<typeof send>>) {
     finished = true
     $('name').textContent = paid ? 'Payment verified' : r.status === 'expired' ? 'Quote expired' : 'Checkout cancelled'
     status(paid ? 'The shop has received your payment.' : 'Return to the shop to check this order before trying again.')
+    if (paid && r.receipt) displayReceipt(r)
     if (r.returnUrl) action('Return to shop', async () => location.assign(r.returnUrl))
   } else {
     status('Payment submitted. Waiting for verification. Do not pay again.')
@@ -114,7 +160,7 @@ async function start() {
   function submitted() {
     button.hidden = true
     $('handoff')?.remove()
-    status('Response sent. Wait for the cashier to confirm payment. Do not pay again.')
+    void showResult({ submitted: true, status: 'pending' })
     sessionStorage.removeItem(store)
   }
   async function retry() {
@@ -183,7 +229,7 @@ async function start() {
         status('Check the original order in your wallet before retrying.')
       }
     }
-    if (hosted) poll = setTimeout(() => void watch(), 4000)
+    poll = setTimeout(() => void watch(), 4000)
     try {
       await QRCode.toCanvas($('phone-qr') as HTMLCanvasElement, location.href, {
         width: 480,
@@ -200,7 +246,30 @@ async function start() {
       ? 'Check the shop and total. Your wallet may charge a network fee.'
       : 'Compare the shop and both amounts with the till. Your wallet may charge a network fee.'
   )
+  const deadline = Math.min(s.expires, r.expires)
+  function tick() {
+    const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+    $('clock').hidden = false
+    $('clock').textContent =
+      left > 10
+        ? 'Approve within ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')
+        : 'Time is up. Check the original order with the shop before requesting a fresh price.'
+    if (left <= 10) {
+      clearInterval(clock)
+      button.hidden = true
+      handoff.hidden = true
+      status('If you already approved, check your payment. Do not pay twice.')
+      action('Check original payment', async () => {
+        await showResult(await send())
+      })
+    }
+  }
+  clock = setInterval(tick, 1000)
+  tick()
+  if (Date.now() + 10000 >= deadline) return
+  let manual = false
   action('Connect wallet', async () => {
+    manual = true
     let network
     status('Unlock your BSV wallet to continue. No payment is requested yet.')
     alternate.disabled = true
@@ -214,6 +283,10 @@ async function start() {
     } finally {
       alternate.disabled = false
     }
+    ready(network)
+  })
+  function ready(network: string) {
+    if (finished || !handoff.isConnected || Date.now() + 10000 >= deadline) return
     if (network !== (s.network === 'test' ? 'testnet' : 'mainnet'))
       return status('Use a wallet on the same network as the till.')
     status('Review the amount and fee in your wallet before approving.')
@@ -222,10 +295,19 @@ async function start() {
       const fresh = await send()
       if (await showResult(fresh)) return
       if (fresh.submitted) return submitted()
-      if (fresh.code !== r.code || Date.now() + 10000 >= r.expires || sessionStorage.getItem(store)) throw Error()
-      await authorizePurchase(wallet, r.code, frame => sessionStorage.setItem(store, frame))
+      if (fresh.code !== r.code || Date.now() + 10000 >= deadline || sessionStorage.getItem(store)) throw Error()
+      await authorizePurchase(wallet, r.code, frame => sessionStorage.setItem(store, frame), deadline)
       await retry()
     })
-  })
+  }
+  // Existing sessions can skip the unlock step. Never request authentication on page load.
+  try {
+    if ((await wallet.isAuthenticated({})).authenticated && !manual) {
+      const { network } = await wallet.getNetwork({})
+      if (!manual && $('phone')?.hidden && !button.disabled) ready(network)
+    }
+  } catch {
+    /* Connect and cross-device handoff stay available. */
+  }
 }
 void start().catch(() => status('This link is unavailable or has expired. Ask the cashier to check your payment.'))

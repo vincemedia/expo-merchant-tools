@@ -225,8 +225,24 @@ export async function service(req: Signed<Rpc>) {
           s.sales.find(x => x.id === a.sale)!,
           'cancelled'
         )
-      if (a.type === 'accept' || a.type === 'release' || a.type === 'cancel')
-        await closePresentation(tx, s.sales.find(x => x.id === a.sale)!.invoice!, a.type !== 'cancel')
+      if (a.type === 'accept' || a.type === 'release' || a.type === 'cancel') {
+        const sale = out.sales.find(x => x.id === a.sale)
+        await closePresentation(
+          tx,
+          s.sales.find(x => x.id === a.sale)!.invoice!,
+          a.type !== 'cancel',
+          a.type === 'accept' && sale?.paid && sale.txid
+            ? {
+                merchant: sale.config.name,
+                at: sale.postedAt ?? sale.at,
+                sats: sale.sats,
+                txid: sale.txid,
+                reference: sale.receiptNo || sale.id,
+                network: chain
+              }
+            : undefined
+        )
+      }
       await data.write(out)
     }
     return data.reply(view(out, user, owner), b.since)

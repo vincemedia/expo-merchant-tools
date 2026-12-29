@@ -14,14 +14,19 @@ function digest(raw: string) {
 }
 export async function register(tx: Tx, sale: Sale, invoice: Ticket['invoice'], key: string) {
   const expires = Math.min(invoice.payload.expires, sale.quote!.expires)
-  await tx.execute(sql`DELETE FROM mt_presentations WHERE expires<${Date.now() - 86400000} AND response IS NULL`)
+  await tx.execute(sql`DELETE FROM mt_presentations WHERE expires<${Date.now() - 30 * 86400000} AND response IS NULL`)
   await tx.execute(
     sql`INSERT INTO mt_presentations(invoice,capability,request,expires,amount,currency) VALUES (${sale.invoice},${digest(key)},${JSON.stringify(invoice)}::jsonb,${expires},${sale.total - sale.cash},${sale.config.currency})`
   )
 }
-export async function closePresentation(tx: Tx, invoice: string, confirmed: boolean) {
+export async function closePresentation(
+  tx: Tx,
+  invoice: string,
+  confirmed: boolean,
+  proof?: { merchant: string; at: number; sats: number; txid: string; reference: string; network: string }
+) {
   const rows = await tx.execute(
-    sql`UPDATE mt_presentations SET closed=true,request=NULL,response=NULL WHERE invoice=${invoice} AND (${confirmed} OR response IS NULL) RETURNING invoice`
+    sql`UPDATE mt_presentations SET closed=true,request=NULL,response=NULL,proof=COALESCE(proof,${proof ? JSON.stringify(proof) : null}::jsonb) WHERE invoice=${invoice} AND (${confirmed} OR response IS NULL) RETURNING invoice`
   )
   if (!rows.length && !confirmed) {
     const [pending] = await tx.execute(
@@ -60,15 +65,22 @@ export async function present(req: IncomingMessage, res: ServerResponse) {
         amount: number
         currency: string
         response: string | null
+        proof: { network: string } | null
       }>(
-        sql`SELECT p.request,p.expires,p.amount,p.currency,p.response FROM mt_presentations p JOIN invoices i USING(invoice) WHERE i.owner=${process.env.MERCHANT_ID?.toLowerCase() || ''} AND p.capability=${digest(key)} AND NOT p.closed FOR UPDATE OF p`
+        sql`SELECT p.proof,p.request,p.expires,p.amount,p.currency,p.response FROM mt_presentations p JOIN invoices i USING(invoice) WHERE i.owner=${process.env.MERCHANT_ID?.toLowerCase() || ''} AND p.capability=${digest(key)} FOR UPDATE OF p`
       )
-      check(
-        r &&
-          +r.expires > Date.now() &&
-          r.request.payload.chain === (process.env.BSV_NETWORK === 'mainnet' ? 'main' : 'test'),
-        'Expired link'
-      )
+      const network = process.env.BSV_NETWORK === 'mainnet' ? 'main' : 'test'
+      if (r?.proof && r.proof.network === network && +r.expires + 30 * 86400000 > Date.now())
+        return { status: 'accepted', submitted: true, amount: r.amount, currency: r.currency, receipt: r.proof }
+      check(r?.request?.payload.chain === network, 'Invalid link')
+      if (!frame && (r.response || +r.expires <= Date.now()))
+        return {
+          status: r.response ? 'pending' : 'expired',
+          submitted: !!r.response,
+          amount: r.amount,
+          currency: r.currency
+        }
+      check(+r.expires > Date.now() || frame === r.response, 'Expired link')
       if (frame) {
         check(!r.response || r.response === frame, 'A response is already waiting.')
         receive({ invoice: r.request } as Ticket, Buffer.from(frame, 'base64'))

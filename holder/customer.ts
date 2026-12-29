@@ -15,8 +15,18 @@ export async function inspectInvoice(code: string) {
 }
 // Only the customer page calls this after a separate review and explicit tap.
 // The signed action must remain noSend. The merchant gateway handles submission.
-export async function authorizePurchase(wallet: CustomerWallet, code: string, save: (frame: string) => void) {
+export async function authorizePurchase(
+  wallet: CustomerWallet,
+  code: string,
+  save: (frame: string) => void,
+  deadline = Infinity
+) {
   const s = await inspectInvoice(code)
+  const expires = Math.min(deadline, s.expires)
+  function checkTime() {
+    if (Date.now() >= expires) throw Error('Quote expired.')
+  }
+  checkTime()
   const { network } = await wallet.getNetwork({})
   if (network !== (s.network === 'test' ? 'testnet' : 'mainnet')) throw Error('Wrong wallet network.')
   const { publicKey: senderIdentityKey } = await wallet.getPublicKey({ identityKey: true })
@@ -29,6 +39,7 @@ export async function authorizePurchase(wallet: CustomerWallet, code: string, sa
     forSelf: false
   })
   const lockingScript = new P2PKH().lock(PublicKey.fromString(publicKey).toAddress()).toHex()
+  checkTime()
   const created = await wallet.createAction({
     description: 'BSV merchant payment',
     outputs: [
@@ -44,10 +55,11 @@ export async function authorizePurchase(wallet: CustomerWallet, code: string, sa
   const reference = created.signableTransaction?.reference
   try {
     if (!reference) throw Error('Wallet cannot defer signing.')
+    checkTime()
     const { tx } = await wallet.signAction({ reference, spends: {}, options: { noSend: true } })
     if (!tx) throw Error('Signature unavailable.')
     const output = Transaction.fromAtomicBEEF(tx).outputs[0]
-    if (output?.satoshis !== amount || output.lockingScript.toHex() !== lockingScript || Date.now() >= s.expires)
+    if (output?.satoshis !== amount || output.lockingScript.toHex() !== lockingScript || Date.now() >= expires)
       throw Error('Check payment output and expiry.')
     const frame = Utils.toBase64(
       Array.from(

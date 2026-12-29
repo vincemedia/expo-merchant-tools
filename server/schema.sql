@@ -71,3 +71,6 @@ CREATE TABLE IF NOT EXISTS mt_refunds (
  external_id text NOT NULL, payload jsonb NOT NULL, decision jsonb,
  UNIQUE(payment_id,external_id)
 );
+
+-- Minimal customer receipt, kept separately from private sale and wallet data.
+ALTER TABLE mt_presentations ADD COLUMN IF NOT EXISTS proof jsonb;

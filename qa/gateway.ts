@@ -326,6 +326,9 @@ async function main() {
       )
       assert.equal((await present(key, response)).status, 200)
       assert.equal((await present(key, response)).status, 200)
+      const waiting = await (await present(key)).json()
+      assert.equal(waiting.status, 'pending')
+      assert.equal(waiting.receipt, undefined)
       assert.equal(await admin.collect(shop, ticket.action.invoice!), undefined)
       const collected = await till.collect(cfg, ticket.action.invoice!)
       assert.equal(receive(ticket, collected!).txid, saved.txid)
@@ -410,6 +413,15 @@ async function main() {
       assert.deepEqual(a.sales, b.sales)
       assert.equal(a.sales.length, pos ? 2 : 1)
       assert.equal(a.sales[0].paid, true)
+      const customer = await (
+        await original('http://127.0.0.1:' + (server!.address() as { port: number }).port + '/api/v1/present', {
+          method: 'POST',
+          body: JSON.stringify({ key: ticket.capability })
+        })
+      ).json()
+      assert.equal(customer.status, 'accepted')
+      assert.equal(customer.receipt.txid, tx.id('hex'))
+      assert.deepEqual(Object.keys(customer.receipt).sort(), ['at', 'merchant', 'network', 'reference', 'sats', 'txid'])
       if (pos && order) {
         assert.equal(a.sales[0].cash, 0)
         assert.equal(a.sales[0].tax, 0)
@@ -575,6 +587,7 @@ async function main() {
       await due()
       const paid = await (await poll()).json()
       assert.equal(paid.status, 'accepted')
+      assert.equal(paid.receipt.txid, payment.tx.id('hex'))
       assert.equal(paid.returnUrl, terms.successUrl)
       assert.equal((await pos.getPayment(a.payment.id)).txid, payment.tx.id('hex'))
       assert.equal((await (await poll(payload)).json()).status, 'accepted')
