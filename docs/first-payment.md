@@ -16,6 +16,8 @@ The development lab supplies simulations of these services. It cannot issue a re
 
 ## 1. Prepare the receiving gateway
 
+**Starting from scratch?** Follow [Install a complete test shop](deployment.md#install-a-complete-test-shop) for the store, gateway, wallet storage, HTTPS and owner QR. Once the checks pass, continue at [Owner setup QR](#owner-setup-qr). Use the manual steps below if your services run separately.
+
 **Already have one?** Ask the operator for its testnet HTTPS origin, compressed public merchant identity (66 hex characters starting with 02 or 03), supported RPC methods and broadcaster. Confirm that the merchant administrator controls the corresponding wallet. Skip to step 2.
 
 **Hosting your own?** Use the [upstream deployment instructions](https://github.com/bsv-blockchain/go-wallet-toolbox/blob/adaf8c6bd913538fd4fba94d35e1e7b23d741ead/pkg/pos/README.md). Provision an authenticated Wallet Toolbox storage service with blockchain validation and background broadcast monitoring. An empty database by itself cannot receive payments.
@@ -64,7 +66,7 @@ Expect HTTP 204 and `x-store-network: testnet`. This checks store readiness only
 
 ## Owner setup QR
 
-After provisioning the two services, export these four values in the operator shell. Use the actual public merchant identity and choose a new output filename.
+If the installer supplied a QR, scan it directly. For manual deployments, export these four values in the operator shell. Use the actual public merchant identity and choose a new output filename.
 
 ```sh
 export BSV_NETWORK=testnet
@@ -79,19 +81,29 @@ On the owner device, open **Set up my shop**, unlock the matching wallet and tap
 ## 3. Pair an owner and prepare a buyer
 
 1. [Build a native testnet app](build-your-own.md#run-the-mobile-app). Choose **Set up my shop** on the owner device. Use the merchant administrator wallet, then scan the setup QR or enter both HTTPS origins. Check the name and identity before saving the shop. Choose EUR for the examples.
-2. Open a shift. Choose **Enable BSV on this owner till**, then **More → Go-live checks**. Resolve network, approval or quote errors before collecting. [Pair another cashier](merchant-guide.md#3-pair-a-cashier) only after this works.
+2. Choose **More → Go-live checks** and **Enable BSV on this owner till** if prompted. Open the shift once the till is approved. Resolve network, approval or quote errors before collecting. [Pair another cashier](merchant-guide.md#3-pair-a-cashier) only after this works.
 3. In a separate buyer wallet, select **testnet**. Request test coins from the [BSV faucet](https://bsvfaucet.com/) or another test wallet. Wait until the wallet shows spendable funds. Check the quoted satoshis plus network fee against the balance. A testnet rate can still be based on a real fiat price.
 4. Open **Help customers pay with BSV** in Settings and scan its public guide QR, or visit `/pay.html?network=testnet` at the store origin inside a compatible wallet browser and choose **Check wallet**. Confirm testnet. Connectivity alone cannot prove that the wallet supports the full payment flow.
 
 ## 4. Collect and verify one payment
 
-On the till, choose **Review test sale** in Go-live checks. This uses one currency unit plus applicable tax. Choose BSV. The buyer opens the private link, checks merchant, network, amount and fee, then approves once. Use the two-way QR fallback only with a wallet that supports the signed POS protocol.
+In **Go-live checks**, follow the rehearsal for the way this till will be used. Only a paid BSV receipt from that mode and, for terminals, the selected location completes the step.
+
+| Mode | First test |
+| --- | --- |
+| Payment terminal | Choose **Open terminal for test payment**, enter 1.00 and a unique register number, then request BSV. |
+| Integrated checkout | [Submit an order](integrations.md) to the configured location. Open the test order queue, match the order number and request the exact amount. |
+| Standalone POS | Review the test sale for one currency unit plus applicable tax and choose BSV. |
+
+The buyer opens the private link, checks merchant, network, amount and fee, then approves once. Use the two-way QR fallback only with a wallet that supports the signed POS protocol.
 
 - **Cashier** — wait for **Payment verified** and open the paid receipt. An upload or wallet notification is insufficient.
 - **Owner** — find the same sale and transaction ID in the till activity and gateway records. Check the receipt amount in satoshis. The store checks independent network visibility under the [acceptance policy](trust.md#trust-model).
 - **Integrator** — for an API order also read the saved payment ID, check the exact order, amount, network, currency and location, then [post once](proprietary.md). Standalone receipts stay in till reports.
 
 If confirmation is missing, keep the same invoice and use [payment recovery](merchant-guide.md#when-a-payment-stops-halfway). Check the broadcaster and wallet storage monitor. Never start a second payment to diagnose the first.
+
+After verifying the payment, use **Go-live checks → Publish tested wallet versions** to record the buyer wallet build and route you personally tested. [Learn what this publishes](integrations.md#wallet-compatibility). Repeat on each build and network you intend to support.
 
 ## 5. Add online orders
 

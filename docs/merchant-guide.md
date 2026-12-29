@@ -42,8 +42,20 @@ Approve BSV in your own wallet, take a receipt and earn points towards a free it
 1. Ask your operator for the [owner setup QR](first-payment.md#owner-setup-qr). Choose **Payment terminal** to keep products, taxes and sales on your existing register.
 2. Run **Go-live checks**. If a check fails, follow its instructions and retry. **Share diagnostics** shares check results, network and time without shop addresses, keys or receipts. A successful connection still needs a [real test payment](first-payment.md#4-collect-and-verify-one-payment).
 3. In **Settings → Help customers pay with BSV**, print the counter sign or share the public link. A customer can check their wallet network without signing. The guide links to [BSV Radar](https://bsvradar.com/apps?category=wallet) and, for mainnet, [BuyBSV](https://www.buybsv.com/). Only print the public guide. Keep each customer’s payment QR private.
-4. Enter the final amount and optionally the register receipt number. The customer scans the payment QR and approves once. Wait for the till to confirm payment. If approval already happened, [recover the original payment](#when-a-payment-stops-halfway).
-5. Search receipts by register number. **More → BSV sales** shows today’s receipts, the owner wallet’s spendable balance on this device, the rate at refresh and the difference from recorded payments. Expand **Check latest BSV receipt** for network status. Download the BSV CSV to match location, register number and transaction ID. Register references can repeat across days or locations. Use the payment ID to deduplicate.
+4. Choose **Open terminal**. Enter the final amount, such as £12.50, and the register receipt number. In **Integrated checkout**, select the order sent by your POS instead. Check the amount before requesting payment.
+5. The customer scans the payment QR and approves once. Wait for the till to confirm payment. You can share confirmation from the paid screen. If the result is unclear, [recover the original payment](#when-a-payment-stops-halfway).
+
+### Check a repeat payment
+
+Enter the register number whenever possible. A matching number and amount at the same location on the same shop day brings up the paid receipt. Review it before choosing **This is a different order**. This choice appears in the audit log. An unfinished payment with that reference blocks a new request even if its amount changed. Ask the owner to check another cashier’s payment. Without a reference there is no match by amount alone.
+
+### Reconcile the terminal
+
+**Today** shows paid totals in the shop currency and BSV, the current quote, recent receipts and payments that still need attention. It combines manual and integrated payments at the selected location. Owners see all cashiers there and can export the day. Cashiers see their own payments. Search **History** by register number. Use the payment ID to deduplicate imports.
+
+Open **Review and close terminal** to see all terminal payments for this operator’s shift, including those before midnight or at another location. Export the shift and compare it to the register. Resolve pending payments, saved cash sales and unfinished baskets first. Choose **Close terminal and lock**. If the drawer was used, count it even if the expected balance is zero. The full shift report also includes standalone sales.
+
+For a separate wallet balance check, open **More → BSV sales** and expand **Check latest BSV receipt**. Download the BSV CSV to match location, register number and transaction ID.
 
 The owner wallet must match the gateway identity. Its local storage can lag the gateway. Confirm a discrepancy against the receiving wallet statement before acting. The comparison includes external register receipts and subtracts recorded standalone disposals. It does not import unrelated activity or external conversions. Only standalone sales enter the built-in accounting journal. No funds move when you check a balance.
 
@@ -125,7 +137,7 @@ Open a shift and choose **More → Stock → Add product**. Enter the name, pric
 
 **Go-live checks** opens for a new owner. Reopen it from **More**. Check the store and gateway addresses, the merchant identity and the till’s approval. If recovery is unavailable, ask whoever runs the store to check its gateway setting. Refresh an expired rate with **Run checks again**.
 
-On testnet, open a shift and tap **Review test sale** with the amount shown. This prepares a custom item for one unit of the shop currency plus applicable tax. Use **BSV** and a testnet buyer wallet. Check the paid receipt in the shared store. Test transactions appear in test shop reports. On mainnet, use a separate test shop for rehearsal.
+For a standalone testnet till, open a shift and tap **Review test sale** with the amount shown. This prepares a custom item for one unit of the shop currency plus applicable tax. Use **BSV** and a testnet buyer wallet. Check the paid receipt in the shared store. Test transactions appear in test shop reports. On mainnet, use a separate test shop for rehearsal.
 
 ### 3. Pair a cashier
 

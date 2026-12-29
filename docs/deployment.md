@@ -1,5 +1,32 @@
 # Host the store
 
+## Install a complete test shop
+
+Choose this route for a new single-host pilot. The [operator wizard](../scripts/install.ts) starts a separate receiving gateway, wallet storage, the store API and two persistent PostgreSQL databases. If an operator already runs your gateway, [host only the store](#run-the-shared-service-locally).
+
+**Before you start**
+
+- Use a dedicated machine with Docker Compose v2, Node.js 22, npm, Go with toolchain downloads enabled, curl, tar and OpenSSL with `-addext`. The [build script](../scripts/build-receiver.sh) verifies a pinned Go Wallet Toolbox archive and builds Linux binaries for the Docker engine. Use a local Docker engine with access to the deployment directory.
+- Point two distinct public DNS names at the machine. Allow incoming TCP 80 and 443 for Caddy and outbound access for certificates, rates and BSV services. Leave database, wallet storage and raw gateway ports private.
+- Have the wallet operator provision a recoverable **testnet** merchant identity that the owner can unlock in the app. Supply its protected file containing a 32-byte hex key. The installer copies that key to the gateway host. Anyone with access to the key or Docker daemon can control the receiving wallet. Never paste a key or recovery phrase into a web form, app setting or command. If the owner wallet cannot share that identity with a gateway, arrange a compatible wallet before continuing.
+- Pick a new directory outside the checkout with an existing private parent. Keep it on persistent storage. Do not mix test and production keys or deployments.
+
+From the repository root, install dependencies and optionally test the stack with disposable credentials. The smoke test publishes no ports and removes its own volumes.
+
+```sh
+npm ci
+npm run test:shop
+npm run install:shop -- /srv/merchant-test /run/secrets/test-merchant.key
+```
+
+Open the temporary loopback URL printed in the terminal. On a remote host, forward its displayed port over SSH to the same local port and use the exact URL. Compare the public key with the owner's wallet, enter the shop name and both hostnames without `https://`, select **Testnet** and start installation. Leave the wizard open during startup.
+
+The installer waits for the private services, checks the gateway identity and network, then checks the two public HTTPS origins. Download **owner-setup.png**, stop the wizard with Ctrl+C and [connect the owner till](first-payment.md#owner-setup-qr). This leaves the services running. The wizard does not fund wallets, create a shop in the app, approve staff, configure an external POS or prove that a wallet can complete a payment.
+
+**If startup fails**, inspect `docker compose --profile public ps` in the deployment directory. Check DNS, TLS, firewall rules and service health. Keep logs private. After correcting the cause, run `docker compose --profile public up -d --wait` there. From the repository, run `npm run check:shop -- /srv/merchant-test` to recheck the original services and generate a missing QR. If the stored QR differs, verify the owner and both addresses before archiving the old QR. Never start a second gateway against the same wallet to resolve a failure.
+
+**Operate the pilot** with a single gateway writer. Make encrypted backups of the private directory including hidden files, both database volumes and the gateway state volume. Test restoration in isolation. Record the expiry of `storage.crt` and replace its private key and certificate together before the 365-day expiry, then recreate the internal proxy and gateway and rerun checks. Caddy manages the public certificates separately. Use `docker compose --profile public stop` to pause the stack. Deleting volumes loses records. Add scoped [integration credentials](integrations.md) to the store service only when needed. Complete the [pilot checks](trust.md#before-taking-real-payments) before a separate mainnet rollout.
+
 ## Run the shared service locally
 
 Use one store deployment per merchant identity and network. The store manages orders and reports. The separate merchant gateway holds the receiving wallet. For a simulated gateway, use the [local lab](getting-started.md#try-an-online-order).

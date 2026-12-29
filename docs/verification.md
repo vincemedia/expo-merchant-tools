@@ -6,6 +6,8 @@ Run `npm run typecheck` and `npm test` from the root. Without `TEST_DATABASE_URL
 
 | If you changed | Check |
 | --- | --- |
+| Full deployment | `npm run test:shop` builds and destroys a private test stack. Check live DNS and TLS separately with [the setup guide](deployment.md#install-a-complete-test-shop). |
+| Terminal payments and wallet evidence | [Shift and dashboard tests](../__tests__/merchantShift.test.tsx), [register checks](../qa/merchantPilot.test.ts) and `npm run test:recovery -- ../bsv-merchant --store --integrated` with the [disposable gateway fixture](../TESTING.md#payment-recovery-lab) |
 | Hosted checkout, dashboard or playground | `npm run test:commerce` for browser simulations and `npm run dev:commerce -- --smoke` for the local service |
 | WooCommerce gateway | `npm run woo:pack` for PHP checks and the ZIP, then `bash scripts/woo-test.sh` for a real WooCommerce order with a simulated payment provider |
 | Prices, inventory or tender handling | [Store](../qa/store.test.ts), [retail](../qa/retail.test.ts) and [PostgreSQL](../qa/postgres.test.ts) tests |

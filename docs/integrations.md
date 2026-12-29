@@ -62,7 +62,13 @@ An optional JSON array of provider records can match conversion proceeds and fee
 
 ## Wallet compatibility
 
-The public counter sign opens `/pay.html?network=mainnet` or `/pay.html?network=testnet` without an invoice. Publish only builds that completed an end-to-end payment by adding the wallet, version, network, route and date to [the tested list](../holder/walletGuide.ts) and rebuilding the service. Start with the [first receipt exercise](first-payment.md). Leave the list empty until there is evidence.
+The counter sign opens `/pay.html?network=mainnet` or `/pay.html?network=testnet` without an invoice. **Check wallet** requests an unlocked wallet and reads its network and provider version. This version can identify a shared SDK. It stays in the browser and cannot establish that the wallet supports checkout.
+
+1. Complete [a first payment](first-payment.md#4-collect-and-verify-one-payment) yourself. Check the buyer app name and version on the buyer's device.
+2. On the owner till open **Go-live checks → Publish tested wallet versions**. Confirm that the displayed receipt is yours, then enter the build and select **Payment link** or **Two-way QR**. Mark loyalty only after testing both earning and redeeming points.
+3. Review the public guide. The store requires a paid BSV invoice and transaction ID. The owner attests to the wallet name, version, route and loyalty result. Remove a stale claim from the same panel and repeat the exercise after an upgrade.
+
+`GET /api/v1/wallet-tests` returns the wallet, version, route, network, date and loyalty flag for the deployed network. It omits the linked receipt ID and customer details. Never put customer information into public fields. The list starts empty. A community rating, a successful wallet connection and automated tests with a simulated wallet are insufficient reasons to publish a result.
 
 The separate `GET /api/v1/wallets` route ranks live [BSV Radar wallet listings](https://bsvradar.com/apps?category=wallet) by average rating, breaking ties by review count and then name. The public search API is limited to ten matches, so [the adapter](../server/walletDirectory.ts) reads the directory page data and caches results for an hour. If the page format changes, the guide still links to the directory. Wallet discovery never receives an invoice or customer identifier. The guide links to [BuyBSV](https://www.buybsv.com/) for purchase options outside testnet. Buying and exchange services are external.
 
