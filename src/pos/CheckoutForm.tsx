@@ -21,7 +21,8 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
   const { s, b, q, demo, run } = t
   const c = useColors()
   const { width } = useWindowDimensions()
-  const [chosen, select] = useState<Tender>(t.preferred)
+  const [previous, remember] = useState(q && q.expires <= Date.now() ? q : undefined)
+  const [chosen, select] = useState<Tender>(previous ? 'BSV' : t.preferred)
   const [raw, enter] = useState('')
   const [panel, show] = useState<'customer' | 'order' | 'rate'>()
   const [now, tick] = useState(Date.now)
@@ -78,6 +79,7 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
     t.fail('')
   }
   function refresh() {
+    if (q) remember(q)
     close()
     void run(t.quote)
   }
@@ -410,6 +412,11 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
             ) : (
               <B quiet label={copy('expiryWarning') + ' · ' + timer} on={() => show('rate')} />
             ))}
+          {previous && q && canCharge && bsv && due > 0 && sats(due, previous.rate) !== sats(due, q.rate) && (
+            <T center>
+              {copy('changedQuote')} · {sats(due, previous.rate)} sat
+            </T>
+          )}
           {demo && (
             <T center size={14} color={c.accentText}>
               {copy('demo')}

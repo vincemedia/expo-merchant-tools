@@ -145,7 +145,11 @@ async function start() {
   $('amount').textContent = new Intl.NumberFormat(undefined, { style: 'currency', currency: r.currency }).format(
     r.amount / 100
   )
-  if (await showResult(r)) return
+  const store = 'mt.response.' + key + (invoice || '')
+  if (await showResult(r)) {
+    if (r.submitted) sessionStorage.removeItem(store)
+    return
+  }
   const s = await inspectInvoice(r.code)
   $('name').textContent = s.merchantName || 'BSV payment'
   $('network').textContent = s.network === 'main' ? 'Mainnet' : 'Testnet'
@@ -156,7 +160,6 @@ async function start() {
   guide.rel = 'noopener noreferrer'
   guide.textContent = 'Wallet help'
   $('help').append(' ', guide)
-  const store = 'mt.response.' + key + (invoice || '')
   function submitted() {
     button.hidden = true
     $('handoff')?.remove()
@@ -166,6 +169,8 @@ async function start() {
   async function retry() {
     const frame = sessionStorage.getItem(store)
     if (!frame) throw Error()
+    clearInterval(clock)
+    $('clock').hidden = true
     action('Retry the same response', retry)
     status('Sending your response…')
     const result = await send(frame)

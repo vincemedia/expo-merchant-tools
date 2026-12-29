@@ -404,6 +404,11 @@ export function useTill() {
     const t: Ticket = demo
       ? { id: randomId(), invoice: null!, action: { ...action, invoice: randomId() } }
       : await api.issue(config!, s, action.basket, action.cash, action.quote!)
+    if (!demo)
+      check(
+        Math.min(t.invoice.payload.expires, action.quote!.expires) > Date.now() + 30000,
+        'Refresh the price and review the new BSV amount.'
+      )
     t.action.expected = action.expected
     apply(s, config!.owner, user, { id: t.id, action: t.action }, Date.now(), demo)
     saveTicket(t)
@@ -471,8 +476,17 @@ export function useTill() {
     finish(ticket.id)
     return true
   }
-  async function cancel() {
+  async function cancel(reviewPrice = false) {
     check(ticket && !ticket.frame, 'Already submitted')
+    if (reviewPrice)
+      check(
+        !ticket.action.cash &&
+          !ticket.action.basket.payment &&
+          !ticket.txid &&
+          !ticket.receipt &&
+          Math.min(ticket.invoice.payload.expires, ticket.action.quote!.expires) <= Date.now(),
+        'Check the original payment first'
+      )
     if (!demo) {
       if (await checkOriginal()) return
       const r = await api.gateway<{ pending: boolean; receipt: unknown }>(config!.gateway, 'status', {
@@ -487,7 +501,8 @@ export function useTill() {
     }
     basket(ticket.action.basket.payment ? empty() : { ...ticket.action.basket, tab: undefined })
     saveTicket(undefined)
-    go('Counter')
+    Q(reviewPrice ? ticket.action.quote : undefined)
+    go(reviewPrice ? 'Checkout' : 'Counter')
   }
   return {
     api,

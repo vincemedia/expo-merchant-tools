@@ -773,7 +773,9 @@ const english = {
   retrySave: 'Try saving the order again',
   beforeScan: 'Wait for the payment code before asking the customer to pay.',
   updateNeeded: 'The shop hasn’t saved this order yet.',
-  expired: 'Time ran out. Cancel this unpaid request, then review the order again.',
+  expired: 'Time ran out. Check that the customer did not pay before cancelling.',
+  reviewNewPrice: 'Cancel unpaid request and review a new price',
+  changedQuote: 'Price changed. Check with the customer. Previous amount',
   funding: 'Loyalty wallet setup',
   fundHelp:
     'This till uses a separate wallet for card fees. Ask the owner before adding funds. Keep only a small amount on this device.',

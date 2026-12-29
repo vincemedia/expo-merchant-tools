@@ -115,7 +115,7 @@ export async function createCheckout(owner: string, raw: unknown, at: (s: string
       const row = await lookup(tx, owner, p.id)
       if (row.terms.successUrl !== successUrl || row.terms.cancelUrl !== cancelUrl || p.status === 'cancelled')
         fail(409, 'Check original order.')
-      if (p.status === 'accepted' || row.frame || +row.expires > Date.now() + 30000) return link(p, +row.expires)
+      if (p.status === 'accepted' || row.frame || +row.expires > Date.now()) return link(p, +row.expires)
     }
     const [shop] = await tx.execute(
       sql`SELECT 1 FROM stores WHERE owner=${owner} AND data->'config'->>'currency'=${o.currency}`

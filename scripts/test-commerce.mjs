@@ -183,3 +183,135 @@ for (const network of ['testnet', 'mainnet']) {
   w.close()
 }
 console.log('Public wallet guide checked both networks without a payment request.')
+
+for (const hosted of [false, true]) {
+  const key = (hosted ? 'web.' : '') + 'a'.repeat(64)
+  const { window: w } = new JSDOM(readFileSync('public/pay.html', 'utf8'), {
+    url: 'https://shop.invalid/pay.html#' + key,
+    runScripts: 'outside-only'
+  })
+  const txid = 'f'.repeat(64)
+  let calls = 0
+  Object.assign(w, {
+    TextEncoder,
+    TextDecoder,
+    Request,
+    Response,
+    structuredClone,
+    AbortSignal,
+    fetch: async (url, params) => {
+      assert.equal(url, hosted ? '/api/v1/checkout' : '/api/v1/present')
+      assert.deepEqual(JSON.parse(params.body), { key })
+      const response = { amount: 1080, currency: 'GBP', submitted: true }
+      return Response.json(
+        ++calls === 1
+          ? { ...response, status: 'pending' }
+          : {
+              ...response,
+              status: 'accepted',
+              receipt: {
+                merchant: 'Example <b>shop</b>',
+                network: 'test',
+                txid,
+                sats: 12345,
+                reference: 'R123',
+                at: Date.now()
+              }
+            }
+      )
+    }
+  })
+  w.eval(readFileSync('public/pay.js', 'utf8'))
+  await wait(60)
+  const d = w.document
+  assert.match(d.getElementById('status').textContent, /Do not pay again/)
+  assert.equal(d.getElementById('receipt').hidden, true)
+  assert.equal(d.getElementById('handoff'), null)
+  await d.getElementById('proceed').onclick()
+  assert.equal(d.getElementById('name').textContent, 'Payment verified')
+  assert.match(d.getElementById('detail').textContent, /Example <b>shop/)
+  assert.equal(d.querySelector('#receipt a').href, 'https://test.whatsonchain.com/tx/' + txid)
+  assert.match(d.getElementById('receipt').textContent, /R123/)
+  assert.equal(d.querySelector('#receipt button').textContent, 'Save payment receipt')
+  assert.equal(calls, 2)
+  w.close()
+}
+console.log(
+  'In-person and hosted links recover a pending payment and offer a verified receipt without opening a wallet.'
+)
+
+{
+  const { window: w } = new JSDOM(readFileSync('public/dashboard.html', 'utf8'), {
+    url: 'https://shop.invalid/dashboard.html',
+    runScripts: 'outside-only',
+    pretendToBeVisual: true
+  })
+  const d = w.document
+  const { PrivateKey, ProtoWallet } = await import('@bsv/sdk')
+  const signer = new ProtoWallet(PrivateKey.fromRandom())
+  const wrap = fn => async args => w.JSON.parse(JSON.stringify(await fn(structuredClone(args))))
+  let created
+  Object.assign(w, {
+    TextEncoder,
+    TextDecoder,
+    Request,
+    Response,
+    structuredClone,
+    AbortSignal,
+    CWI: {
+      getVersion: wrap(() => ({ version: 'provider-1.0' })),
+      waitForAuthentication: wrap(() => ({ authenticated: true })),
+      getNetwork: wrap(() => ({ network: 'testnet' })),
+      getPublicKey: wrap(args => signer.getPublicKey(args)),
+      createSignature: wrap(args => signer.createSignature(args))
+    },
+    fetch: async (url, params) => {
+      assert.equal(url, '/api/store')
+      const { payload, signature } = JSON.parse(params.body)
+      assert.ok(signature.length)
+      assert.equal(payload.body.chain, 'test')
+      if (payload.method === 'mt.setup') {
+        if (payload.body.command) created = payload.body.command.action.settings
+        return Response.json({ result: { configured: false, online: true } })
+      }
+      assert.equal(payload.method, 'mt.dashboard')
+      return Response.json({
+        result: {
+          name: created.name,
+          currency: created.currency,
+          network: 'test',
+          days: [],
+          payments: [],
+          refunds: [],
+          at: Date.now()
+        }
+      })
+    }
+  })
+  w.eval(readFileSync('public/dashboard.js', 'utf8'))
+  const click = async label => {
+    const button = [...d.querySelectorAll('button')].find(x => x.textContent === label)
+    assert.ok(button && !button.disabled, label + ' unavailable ' + d.body.textContent.slice(-180))
+    button.click()
+    await wait(100)
+  }
+  await wait(80)
+  await click('Connect owner wallet')
+  const inputs = d.querySelectorAll('input')
+  assert.equal(inputs.length, 2, d.body.textContent.slice(-160))
+  ;['Bakery', '7.25'].forEach((value, i) => {
+    Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, 'value').set.call(inputs[i], value)
+    inputs[i].dispatchEvent(new w.Event('input', { bubbles: true }))
+  })
+  await wait(40)
+  await click('GBP')
+  await click('Review settings')
+  assert.equal(created, undefined)
+  await click('Create shop')
+  assert.deepEqual(created, { name: 'Bakery', currency: 'GBP', included: true, tax: 725 })
+  assert.match(d.body.textContent, /Check cashier/)
+  await click('Lock')
+  assert.doesNotMatch(d.body.textContent, /Bakery/)
+  w.close()
+}
+console.log('Owner wallet created a test shop after review, then locked the dashboard.')

@@ -142,6 +142,7 @@ test('quotes stay quiet until near expiry. Refreshing preserves the split and ne
     t.q = { ...t.q!, expires: Date.now() + 120000, rate: 10000 }
     refresh()
     expect(screen.getByText('0.05400000 BSV')).toBeTruthy()
+    expect(screen.getByText(/Price changed.*10800000 sat/)).toBeTruthy()
     press('Request €5.40 in BSV')
     expect(charge).toHaveBeenCalledWith(expect.objectContaining({ cash: 540, quote: t.q }))
     screen.unmount()

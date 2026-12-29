@@ -687,7 +687,17 @@ export function Payment({
                   />
                 </>
               ) : expired ? (
-                <T>{copy('expired')}</T>
+                <>
+                  <T>{copy('expired')}</T>
+                  {!demo && !stored.cash && !ticket.action.basket?.payment && !ticket.txid && !ticket.receipt && (
+                    <B
+                      soft
+                      disabled={t.busy || t.offline}
+                      label={copy('reviewNewPrice')}
+                      on={() => void run(() => t.cancel(true))}
+                    />
+                  )}
+                </>
               ) : demo ? (
                 <>
                   <T center>{copy('demoScan')}</T>

@@ -1,5 +1,6 @@
+import { useReadiness } from '../src/pos/useReadiness'
 import React from 'react'
-import { fireEvent, render } from '@testing-library/react-native'
+import { fireEvent, render, act, waitFor, renderHook } from '@testing-library/react-native'
 import { Readiness } from '../src/pos/Readiness'
 import { empty, fresh } from '../src/pos/store'
 import type { Till } from '../src/pos/useTill'
@@ -95,4 +96,28 @@ test('the first payment milestone needs both a paid store sale and a matching ga
   const mismatch = guide(199).screen
   await mismatch.findByText(/Receipt on file/)
   expect(mismatch.queryByText('First payment verified')).toBeNull()
+})
+
+test('header checks require live gateway, a fresh rate and a healthy broadcaster, and flag pending orders', async () => {
+  const config = { owner: 'owner', user: 'staff', gateway: 'https://gateway.test', api: 'https://store.test' }
+  const api = {
+    info: async () => ({ ...config, cashier: { state: 'active' } }),
+    probe: jest.fn().mockResolvedValue({ rate: 50, source: 'lab', expires: Date.now() + 90000, healthy: true })
+  }
+  const t = { config, api, bsvReady: true, queue: [] } as unknown as Till
+  const h = renderHook(
+    ({ waiting, offline }: { waiting: number; offline: boolean }) => useReadiness({ ...t, offline }, waiting),
+    {
+      initialProps: { waiting: 0, offline: false }
+    }
+  )
+  await waitFor(() => expect(h.result.current.label).toBe('BSV ready'))
+  h.rerender({ waiting: 1, offline: false })
+  expect(h.result.current.label).toBe('Needs attention')
+  api.probe.mockResolvedValueOnce({ rate: 50, source: 'lab', expires: Date.now() + 90000, healthy: false })
+  act(() => h.result.current.refresh())
+  await waitFor(() => expect(h.result.current.reason).toMatch(/broadcaster/))
+  h.rerender({ waiting: 0, offline: true })
+  expect(h.result.current.label).toBe('BSV unavailable')
+  h.unmount()
 })
