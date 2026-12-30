@@ -1,3 +1,4 @@
+import { finishName, loyaltyColors } from '../src/pos/rewards/finish'
 import { showGuide } from './walletGuide'
 import QRCode from 'qrcode'
 import { connectForPayment, providerVersion, walletLink } from './handoff'
@@ -94,6 +95,8 @@ async function showResult(r: Awaited<ReturnType<typeof send>>) {
   const paid = r.status === 'accepted'
   if (paid || !r.submitted) {
     finished = true
+    window.ononline = null
+    document.onvisibilitychange = null
     $('name').textContent = paid ? 'Payment verified' : r.status === 'expired' ? 'Quote expired' : 'Checkout cancelled'
     status(paid ? 'The shop has received your payment.' : 'Return to the shop to check this order before trying again.')
     if (paid && r.receipt) displayReceipt(r)
@@ -101,8 +104,17 @@ async function showResult(r: Awaited<ReturnType<typeof send>>) {
   } else {
     status('Payment submitted. Waiting for verification. Do not pay again.')
     const update = async () => {
+      if (finished) return
+      clearTimeout(poll)
       await showResult(await send())
     }
+    const resume = () => {
+      if (finished || document.visibilityState === 'hidden') return
+      checks = 0
+      void update().catch(() => status('Check the original payment again. Do not pay twice.'))
+    }
+    window.ononline = resume
+    document.onvisibilitychange = resume
     action('Check payment', update)
     if (++checks <= 12)
       poll = setTimeout(
@@ -213,6 +225,24 @@ async function start() {
   }
   if (!hosted && !/^[a-f0-9]{64}$/.test(key)) throw Error()
   const r = await send()
+  if (r.brand) {
+    const header = document.querySelector('header')
+    const color = loyaltyColors[finishName(r.brand.color)]
+    if (
+      typeof r.brand.logo === 'string' &&
+      r.brand.logo.length <= 32000 &&
+      /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(r.brand.logo)
+    ) {
+      const logo = document.createElement('img')
+      logo.width = logo.height = 32
+      logo.alt = ''
+      logo.src = r.brand.logo
+      logo.style.borderRadius = '10px'
+      header?.querySelector('svg')?.replaceWith(logo)
+    }
+    button.style.backgroundColor = color
+    button.style.color = '#fff'
+  }
   invoice = r.invoice
   $('help').textContent = 'Use your own BRC-100 wallet. Keep this link private and never share your recovery words.'
 
@@ -246,7 +276,7 @@ async function start() {
     clearInterval(clock)
     $('clock').hidden = true
     action('Retry the same response', retry)
-    status('Sending your response…')
+    status('Signed response saved. Sending it to the shop. Do not pay again.')
     const result = await send(frame)
     if (await showResult(result)) {
       sessionStorage.removeItem(store)

@@ -22,6 +22,8 @@ const terms = z.object({
 })
 const input = order.extend(terms.shape)
 type Row = {
+  logo?: string
+  color?: string
   payload: Payment
   request: Ticket['invoice']
   terms: z.infer<typeof terms> & { merchant?: string }
@@ -71,7 +73,7 @@ async function gateway(owner: string) {
 }
 async function lookup(tx: Tx, owner: string, id: string, scope?: string) {
   const [row] =
-    await tx.execute<Row>(sql`SELECT p.payload,c.* FROM mt_payments p JOIN mt_checkouts c ON p.id=c.payment_id
+    await tx.execute<Row>(sql`SELECT p.payload,c.*,s.data->'config'->>'logo' AS logo,s.data->'program'->>'color' AS color FROM mt_payments p JOIN mt_checkouts c ON p.id=c.payment_id JOIN stores s ON p.owner=s.owner
  WHERE p.owner=${owner} AND p.id=${id} AND p.payload->>'network'=${chain} ${scope ? sql`AND p.location=${scope}` : sql.raw('')} FOR UPDATE OF p,c`)
   if (!row) fail(404, 'Unknown checkout.')
   return row
@@ -165,8 +167,8 @@ export async function createCheckout(
       !existing
     )
     await tx.execute(sql`INSERT INTO invoices(invoice,order_id,owner) VALUES(${invoice},${ticket.id},${owner})`)
-    await tx.execute(sql`INSERT INTO mt_checkouts(payment_id,terms,request,expires) VALUES(${p.id},${JSON.stringify({ successUrl, cancelUrl, merchant: info.name })}::jsonb,${JSON.stringify(ticket.invoice)}::jsonb,${expires})
- ON CONFLICT(payment_id) DO UPDATE SET terms=excluded.terms,request=excluded.request,expires=excluded.expires`)
+    await tx.execute(sql`INSERT INTO mt_checkouts(payment_id,terms,request,expires,timeline) VALUES(${p.id},${JSON.stringify({ successUrl, cancelUrl, merchant: info.name })}::jsonb,${JSON.stringify(ticket.invoice)}::jsonb,${expires},${JSON.stringify([{ at: now, state: existing ? 'Unused quote renewed' : 'Quote issued' }])}::jsonb)
+ ON CONFLICT(payment_id) DO UPDATE SET terms=excluded.terms,request=excluded.request,expires=excluded.expires,timeline=CASE WHEN jsonb_array_length(mt_checkouts.timeline)<180 THEN mt_checkouts.timeline||excluded.timeline ELSE mt_checkouts.timeline END`)
     return link(p, expires)
   }
   return transaction ? issue(transaction) : db.transaction(issue)
@@ -272,6 +274,7 @@ export async function hosted(req: IncomingMessage, res: ServerResponse) {
     const expired = Date.now() >= +row.expires && !row.frame && p.status === 'pending'
     res.end(
       JSON.stringify({
+        brand: { logo: row.logo, color: row.color },
         status: expired ? 'expired' : p.status,
         submitted: !!row.frame || p.status === 'accepted',
         amount: p.amount,
