@@ -63,13 +63,15 @@ A buyer can reopen the private payment link to check progress and save a payment
 
 If an unpaid basket times out, check the original with the customer first. For an eligible BSV-only basket, **Cancel unpaid request and review a new price** checks the original sale before returning to checkout. The cashier must request the new amount and the customer must approve it. For a split, confirm the cash return once. For an integrated order return to the original register reference.
 
-**Money → Compare transactions** compares signed wallet activity against paid till and website receipts by transaction ID and satoshis. Export the CSV for the complete list. A missing entry can reflect a sync delay or an unrelated deposit. Refresh and investigate before adjusting any records. The comparison never edits a ledger or moves funds.
+Open **More → Money → Wallet statements and accountant ZIP** as owner. Choose the dates and tap **Preview statement**. Pick **Wallet → Needs review** to check unmatched deposits, outgoing transfers and missing information. Search by transaction ID, invoice or receipt to open a single entry and share its PDF. Use **All time** for entries with no known date.
+
+Choose **Payments** for customer orders or **Settlements** for actual conversions by date. Tap **Share accountant ZIP** to send the full period, including the financial summary, all wallet entries, credits and tax journal. The ZIP always includes every direction. Review [the file guide](accounting.md#wallet-statements-and-accountant-zip) before importing. A missing entry can reflect a sync delay or an unrelated deposit. Refresh and investigate before adjusting any records.
 
 For a separate wallet balance check, open **More → Money** and expand **Check latest BSV receipt**. Download the BSV CSV to match location, register number and transaction ID.
 
 **Available at gateway** comes from a signed balance response. **Spendable on this device** comes from the phone wallet. They can describe the same funds. Never add them together. Open **Backups and independent access** to check the operator’s latest snapshot and restore drill. If either is missing, [ask the operator to check recovery](deployment.md#back-up-and-restore-the-whole-shop).
 
-The owner wallet must match the gateway identity. Its local storage can lag the gateway. Confirm a discrepancy against the receiving wallet statement before acting. The comparison includes external register receipts and subtracts recorded standalone disposals. It does not import unrelated activity or external conversions. Only standalone sales enter the built-in accounting journal. No funds move when you check a balance.
+The owner wallet must match the gateway identity. Its local storage can lag the gateway. Confirm a discrepancy against the receiving wallet statement before acting. The quick till comparison includes register receipts and subtracts recorded standalone disposals. Use the full statement to see hosted orders, recorded conversions and unrelated wallet activity. Only standalone sales enter the built-in accounting journal. No funds move when you check a balance.
 
 ## Try the café
 

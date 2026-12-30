@@ -33,7 +33,7 @@ The installer waits for the private services, checks the gateway identity and ne
 
 The single-host template pins wallet submission and independent store checks to the same `MT_BROADCASTER` HTTPS base. Installation compares both running containers and checks service health on a public installation. Set the same mobile broadcaster override for custom deployments. These checks cannot prove a funded payment.
 
-For upgrades, back up and rehearse a restore first. Apply the store migration including `mt_presentations.proof`. Update the matched gateway and storage binaries, compose template and private configuration together. Older templates need `MT_BROADCASTER` in the deployment environment. Use the value for the shop network from [the default endpoints](../src/pos/broadcaster.ts). An older gateway without the signed activity extension cannot export the itemised comparison.
+For upgrades, back up and rehearse a restore first. Apply the store migration including `mt_presentations.proof`. Update the matched gateway and storage binaries, compose template and private configuration together. Older templates need `MT_BROADCASTER` in the deployment environment. Use the value for the shop network from [the default endpoints](../src/pos/broadcaster.ts). Rebuild and deploy the receiver and storage together for dated activity and verified outgoing fee amounts. Earlier activity responses have no wallet time or fee. Gateways predating signed activity cannot export wallet history.
 
 **If startup fails**, inspect `docker compose --profile public ps` in the deployment directory. Check DNS, TLS, firewall rules and service health. Keep logs private. After correcting the cause, run `docker compose --profile public up -d --wait` there. From the repository, run `npm run check:shop -- /srv/merchant-test` to recheck the original services and generate a missing QR. If the stored QR differs, verify the owner and both addresses before archiving the old QR. Never start a second gateway against the same wallet to resolve a failure.
 
@@ -161,6 +161,7 @@ See [the environment template](../.env.example). Export server variables in the 
 | `SETTLEMENT_ORIGIN`, `SETTLEMENT_TOKEN` | Sync job | Optional provider adapter and read-only credential. |
 | `EXPO_PUBLIC_MERCHANT_GATEWAY_URL` | Mobile build | Optional default HTTPS gateway root for owner setup. Match the service setting. |
 | `BSV_BROADCASTER_URL` | Service only | Optional HTTPS root of the BSV Broadcaster tracking gateway payments. Omit the trailing `/tx`. Defaults to the public instance for the chosen network. |
+| `HISTORICAL_RATE_URL` | Service only | Optional HTTPS daily BSV price adapter for [owner statements](accounting.md#historical-rates). This setting never changes checkout pricing. |
 | `SECOND_RATE_URL` | Service only | Optional independent feed. Each feed must return a fresh price in the shop currency. The hosts must differ and prices must agree within 2%. Configuring this disables fallback. Invalid, stale or future quotes stop checkout. |
 | `STORE_METRICS` | Service only | Set to 1 to log a request ID, HTTP status and processing time. |
 | `EAS_PROJECT_ID` | Mobile build | Project UUID for the linked Merchant Tools project. |

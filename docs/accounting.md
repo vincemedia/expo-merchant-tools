@@ -1,8 +1,76 @@
 # Connecting the till to the books
 
-[Run an export](#run-an-export) · [Choose an integration boundary](#choose-an-integration-boundary) · [Reconcile a shift](#reconcile-a-shift) · [Scrip comparison](#comparison-with-the-scrip-prototype) · [Local requirements](#adapting-a-fork-to-a-market)
+[Wallet statements](#wallet-statements-and-accountant-zip) · [Run an export](#run-an-export) · [Choose an integration boundary](#choose-an-integration-boundary) · [Reconcile a shift](#reconcile-a-shift) · [Scrip comparison](#comparison-with-the-scrip-prototype) · [Local requirements](#adapting-a-fork-to-a-market)
 
 The starter records the sales side of a shop. It can supply a journal to an accounting system, or supply payment evidence to a POS that already journals its own orders. Pick one system to post each transaction. If a sale arrives through both systems, importing both journals doubles revenue.
+
+## Wallet statements and accountant ZIP
+
+As owner, sync all tills and open **More → Money → Wallet statements and accountant ZIP**. In the demo café, take a practice BSV payment first. Practice files use simulated movements, carry a practice label and have no explorer QR. An unpaired till can report its own records only.
+
+1. Choose a period. The shop time zone determines the dates. Weeks start on Monday. Quarters follow calendar months. Custom dates include both ends. Current periods run through today.
+2. Open **Currency and financial year** to change the reporting currency or the first month and day of the financial year. For example, enter 4 and 6 for 6 April. Preview saves these choices for this shop and network on this device. The default is 1 January and the shop currency.
+3. Tap **Preview statement**. If the wallet balance or shop revision changes during the read, preview again. Review the counts, dates, balance and any missing information.
+4. Choose **Share accountant ZIP** for the full period. For a smaller file, pick a statement type and PDF, CSV or JSON. Wallet filters apply only to the individual wallet files. Search within the preview to find a single transaction PDF.
+
+| View | PDF | CSV | JSON |
+| --- | --- | --- | --- |
+| Wallet | Opening and closing balances, movement totals and dated entries | Signed movements, fees, payment references, rates and matching status | Filtered rows, balances and totals |
+| Payments | Customer payments by payment date | Orders, tender, cash applied, BSV share and quote | Gross totals by currency and underlying payments |
+| Settlements | Proceeds and results by conversion date | Original basis, gross proceeds, fee, net and gain | Currency totals and conversion records |
+| Accountant | Financial summary | Standalone journal | Complete period report and supporting tables |
+
+Opening and closing balances cover the whole receiving gateway even on a filtered statement. The app reconstructs them from dated, completed or unproven wallet movements only when their sum agrees with the current signed balance. An unproven transaction may still be awaiting mining. Incomplete history, pending activity or a discrepancy leaves balances unavailable. A matching total cannot prove that the gateway has every historical action. Other wallets, including a separate loyalty wallet, are outside this scope.
+
+Wallet dates use the action creation time. For older gateways, a payment date can place a matched entry in the period without claiming it is the wallet time. Entries without either date appear under **All time** and in the exception file. Network fees are informational. The receiver derives them for outgoing transactions only when all source values can be matched against the raw transaction. A blank is unknown. A zero is a known value.
+
+**Example.** A £50 BSV payment in March stays in March sales. A recorded April conversion for £65 with a £1 fee shows £15 gain before fees, £64 net proceeds and £14 after fees in April. A £10 cash portion of a £60 split sale creates no additional BSV basis. A refund request alone never reduces revenue. A posted credit appears on its own date.
+
+### What to give the accountant
+
+The ZIP includes two PDFs, twelve tables and data files, and a reading guide. It is unencrypted. Use a private transfer channel. Cached exports are eligible for cleanup the next time you export after 24 hours. Save your submitted files securely.
+
+- **Financial-summary.pdf** and **Wallet-statement.pdf** show the standalone books and the complete wallet period. The original signed gateway responses are checked during preview. The generated reports are not digitally signed.
+- **Wallet-transactions.csv**, **Exchange-rates.csv** and **Reconciliation-issues.csv** provide a trail from each transaction to receipts and valuation evidence. Use the individual PDF to review related refunds, credits and conversions across dates. Its explorer QR is generated locally. Opening it shares the public transaction ID with WhatsOnChain.
+- **Sales.csv** includes standalone, terminal, integrated POS and hosted orders. Match external orders to the system that owns them. **Sale-lines.csv**, **Tax-summary.csv** and **Accounting-journal.csv** cover standalone books. Import the journal only once.
+- **Refunds-and-credits.csv** distinguishes requests from posted credits. **Settlements.csv**, **Fees.csv** and **Realised-gains.csv** describe overlapping events. Avoid deducting a fee twice.
+- **Accounting-data.json** contains the versioned report model. **README.txt** records the scope, period, units and conventions.
+
+### Historical rates
+
+Amounts and rates use integer hundredths of the named fiat currency. BSV uses integer satoshis. Each matched payment retains the original BSV-funded amount and quote. Reporting in another currency uses a daily estimate. The shop's live quote values the current balance only. Opening estimates use the previous shop day's rate and closing estimates use the last day of the period. Missing historical data stays unavailable. Older quotes may have no observation timestamp.
+
+For a self-hosted feed, set `HISTORICAL_RATE_URL` on the store service. The owner-authenticated `mt.history` read sends an HTTPS GET with `from`, `to`, `currency` and `zone` to that fixed endpoint. The data request includes the previous day where needed. Return one observation per shop day for the requested currency. Use your chosen daily close convention. Future, duplicate, out-of-window or wrong-currency observations invalidate the feed response. A provider outage leaves original prices intact.
+
+You can also paste a JSON array under **Currency and financial year → Historical BSV rates**. The following example records £18.00 per BSV.
+
+```json
+[
+  { "at": "2026-03-31T20:00:00Z", "currency": "GBP", "rateMinor": 1800, "source": "Example daily close" }
+]
+```
+
+A successful preview replaces the device's previous imported list. Imported observations take precedence over the optional provider for the same shop day and currency. They never replace a matched checkout price in its original currency. The provider limit is 20,000 observations and 3 million characters. No third-party historical provider is enabled by default.
+
+### Build a custom statement connector
+
+The [accounting entry point](../packages/accounting/index.ts) exposes the same data and renderers as the till. Supply a trusted store snapshot and verified wallet evidence. Use [the tests](../qa/statements.test.ts) as fixtures for your connector.
+
+```ts
+import { statements, statementRates, statementDocuments } from './packages/accounting'
+
+const prefs = statementRates.settings.parse({ currency: 'GBP', fiscalMonth: 4, fiscalDay: 6 })
+const report = statements.report(store, snapshot, {
+  owner, network: 'test', demo: false, period: 'Last month', prefs,
+  now: Date.now(), rates: statementRates.dailyRates(samples, store.config.zone)
+})
+const files = statementDocuments.archiveText(report)
+const summaryHTML = statementDocuments.summaryHTML(report, store.config.logo)
+```
+
+The version 1 JSON uses `base` for identity, scope, shop zone, period, preferences and generation time. `balances` records the signed observation and reconstructed amounts. `rows` contains wallet and receipt evidence. `sales`, `adjustments` and `conversions` use their own event dates. `books` contains standalone figures and header-first journal, tax and line arrays. Event times are Unix milliseconds. Observation strings and CSV times use ISO 8601. Treat absent fields as unknown. Use `base.network`, owner and transaction ID together for wallet matching.
+
+Replace the [daily lookup and period rules](../src/pos/statements/rates.ts) for other calendars and pricing conventions. Adapt the [settlement provider](../packages/accounting/settlement.ts) for external conversions, the [lot allocation](../src/pos/accounting.ts) for your basis policy and [journal mappings](../src/pos/exports.ts) for your target ledger. Keep local tax and statutory forms downstream of the shared model.
 
 ## Run an export
 

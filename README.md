@@ -68,7 +68,7 @@ Enter the total on the terminal or send it from your POS with the order number. 
 3. **Rehearse on testnet.** Open **Go-live checks** and follow the steps for your chosen mode. Open the link in a separate buyer wallet, pay once and check the verified receipt. [Sharing a tested wallet version](docs/integrations.md#optional-wallet-test-results) is optional and never affects who can pay.
 4. **Match the payment.** Return to **Go-live checks** for a signed receipt match. In **More → Money**, compare the receiving gateway balance with recorded sales and [check your backups](docs/deployment.md#back-up-and-restore-the-whole-shop). In terminal mode, **Today** shows the location’s totals, BSV received and any payments to review. [Export the shift and close the terminal](docs/merchant-guide.md#reconcile-the-terminal). Cashless shifts skip the drawer count.
 
-Tap the shop heading to check the gateway, rate and broadcaster. **BSV ready** describes the till. Wait for the specific sale to show as paid before handing it over. The buyer can reopen the original private link and save a payment receipt. Owners can use **Money → Compare transactions** to inspect and export differences between the receiving wallet and recorded sales.
+Tap the shop heading to check the gateway, rate and broadcaster. **BSV ready** describes the till. Wait for the specific sale to show as paid before handing it over. The buyer can reopen the original private link and save a payment receipt. Owners can use **Money → Wallet statements and accountant ZIP** to compare the receiving wallet with till and online orders, inspect individual payments or share a period with their bookkeeper.
 
 When entering an amount manually, include the register number. If that number and amount were already paid at the same location today, the till shows the earlier payment. [Check it before charging again](docs/merchant-guide.md#check-a-repeat-payment).
 
@@ -151,6 +151,10 @@ Run `npm run sandbox` for automated recovery tests. Run `npm run dev:commerce --
 Already have a register? [Take BSV alongside it](docs/merchant-guide.md#take-bsv-alongside-an-existing-register). Scan the [owner setup QR](docs/first-payment.md#owner-setup-qr), choose **Payment terminal**, print a wallet guide and match payments by register receipt number. [Automatic quotes](docs/deployment.md) use WhatsOnChain for USD and CoinGecko for other shop currencies.
 
 ### Connect an accounting system
+
+Try **More → Money → Wallet statements and accountant ZIP** in the demo café. Choose a period, preview it and select **Share accountant ZIP**. The [statement guide](docs/accounting.md#wallet-statements-and-accountant-zip) covers PDF, CSV and JSON exports, including single transactions. Original checkout values stay separate from historical estimates and actual conversion proceeds.
+
+Use the [accounting package](packages/accounting/index.ts) to build your own reports. It accepts a daily price lookup, keeps amounts in integer units and separates externally recorded orders from the standalone ledger.
 
 [Match payments and settlement records](docs/integrations.md#reconcile-a-business-day) when another system owns the order. For standalone sales, [export a balanced journal](docs/accounting.md) and adapt tax rules to your market.
 
