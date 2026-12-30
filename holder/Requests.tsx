@@ -46,6 +46,7 @@ export function Requests({ api, currency }: { api: Operator; currency: string })
     [busy, wait] = useState(false),
     [error, set] = useState(''),
     [selected, select] = useState('')
+  const [mode, choose] = useState('private')
   const draft = useRef(crypto.randomUUID())
   const money = (n: number) => new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(n / 100)
   async function run(query: Record<string, unknown>, form?: HTMLFormElement) {
@@ -76,7 +77,22 @@ export function Requests({ api, currency }: { api: Operator; currency: string })
           Refresh requests
         </button>
       </div>
-      <p>Send a private link. The BSV price is set when the customer opens checkout.</p>
+      <div className="tools">
+        {[
+          ['private', 'Private request'],
+          ['fixed', 'Buy button'],
+          ['minimum', 'Tips & donations']
+        ].map(([key, title]) => (
+          <button key={key} aria-pressed={mode === key} disabled={busy} onClick={() => choose(key)}>
+            {title}
+          </button>
+        ))}
+      </div>
+      <p>
+        {mode === 'private'
+          ? 'Send a private link. The BSV price is set when the customer opens checkout.'
+          : 'This link is public and reusable. Each buyer gets a separate invoice. Keep personal details out of the reference and note.'}
+      </p>
       <form
         className="tools request-fields"
         onSubmit={e => {
@@ -93,7 +109,9 @@ export function Requests({ api, currency }: { api: Operator; currency: string })
                 days: Number(f.get('days')),
                 memo: f.get('memo'),
                 reference: f.get('reference'),
-                partial: f.has('partial')
+                partial: f.has('partial'),
+                mode,
+                goal: f.get('goal') ? Math.round(Number(f.get('goal')) * 100) : undefined
               }
             },
             form
@@ -101,7 +119,7 @@ export function Requests({ api, currency }: { api: Operator; currency: string })
         }}
       >
         <label>
-          Amount ({currency})
+          {mode === 'minimum' ? 'Minimum' : 'Amount'} ({currency})
           <input type="number" step=".01" min=".01" max="1000000" inputMode="decimal" name="amount" required />
         </label>
         <label>
@@ -116,20 +134,29 @@ export function Requests({ api, currency }: { api: Operator; currency: string })
           Days to pay
           <input type="number" min="1" max="365" name="days" required defaultValue="7" />
         </label>
-        <label>
-          <input type="checkbox" name="partial" /> Allow deposits
-        </label>
+        {mode === 'private' && (
+          <label>
+            <input type="checkbox" name="partial" /> Allow deposits
+          </label>
+        )}
+        {mode === 'minimum' && (
+          <label>
+            Optional public goal
+            <input type="number" step=".01" min=".01" max="1000000" name="goal" />
+          </label>
+        )}
         <button className="primary" disabled={busy}>
-          Create private link
+          {mode === 'private' ? 'Create private link' : 'Create public button'}
         </button>
       </form>
       {error && <p role="alert">{error}</p>}
       {rows.map(b => {
+        const reusable = b.terms.mode && b.terms.mode !== 'private'
         const state = b.cancelled
           ? 'Cancelled'
-          : b.pending
+          : !reusable && b.pending
             ? 'Checking payment'
-            : b.paid === b.terms.amount
+            : !reusable && b.paid === b.terms.amount
               ? 'Paid'
               : Date.now() >= +b.due
                 ? 'Expired'
@@ -149,12 +176,25 @@ export function Requests({ api, currency }: { api: Operator; currency: string })
             <small>
               {money(b.paid)} received · Due {new Date(+b.due).toLocaleString()}
             </small>
-            {state === "Open" && selected===b.id && (
+            {state === 'Open' && selected === b.id && (
               <>
                 <Share url={b.url} />
-                {!b.paid && (
+                {reusable && (
+                  <label>
+                    Paste into your website
+                    <input
+                      readOnly
+                      onFocus={e => e.target.select()}
+                      value={'<a href="' + b.url + '" rel="noreferrer">Pay with BSV</a>'}
+                    />
+                  </label>
+                )}
+                {reusable && (
+                  <p>Stopping this button prevents new checkouts. Issued invoices stay valid until expiry.</p>
+                )}
+                {(reusable || !b.paid) && (
                   <button disabled={busy} onClick={() => run({ action: 'cancel', id: b.id })}>
-                    Cancel unused link
+                    {reusable ? 'Stop button' : 'Cancel unused link'}
                   </button>
                 )}
               </>

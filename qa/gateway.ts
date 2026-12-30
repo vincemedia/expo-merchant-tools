@@ -689,6 +689,23 @@ async function main() {
       console.log(
         'Private requests serialized concurrent quotes, enforced signed ownership and revoked unused invoices.'
       )
+      const buttonId = randomUUID()
+      const [button] = (await bills({ ...intent, id: buttonId, terms: { ...intent.terms, mode: 'fixed' } })).filter(
+        r => r.id === buttonId
+      )
+      const buy = (attempt: string, amount = 650) =>
+        original(endpoint.replace('/checkout', '/request'), {
+          method: 'POST',
+          body: JSON.stringify({ key: button.url.split('#')[1], amount, attempt })
+        })
+      const attempt = randomUUID()
+      assert.equal((await buy(attempt, 649)).status, 400)
+      const one = (await (await buy(attempt)).json()).url
+      assert.ok(one)
+      assert.equal((await (await buy(attempt)).json()).url, one)
+      assert.notEqual((await (await buy(randomUUID())).json()).url, one)
+      await bills({ action: 'cancel', id: buttonId })
+      assert.equal((await buy(randomUUID())).status, 400)
       const terminal = async (query: Record<string, unknown>, signer = owner) =>
         backend!.service(
           await sign<Rpc>(signer, {

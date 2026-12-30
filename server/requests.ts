@@ -14,6 +14,8 @@ const terms = z
     reference: z.string().trim().max(80),
     memo: z.string().trim().max(160),
     partial: z.boolean().default(false),
+    mode: z.enum(['private', 'fixed', 'minimum']).default('private'),
+    goal: order.shape.amount.optional(),
     days: z.number().int().min(1).max(365)
   })
   .strict()
@@ -28,6 +30,7 @@ async function lock(tx: Tx, owner: string, chain: string, id: string) {
     sql`SELECT id,terms,due,cancelled,created FROM mt_requests WHERE id=${id} AND owner=${owner} AND network=${chain} FOR UPDATE`
   )
   if (!r) fail(404, 'Unknown request')
+  if (r.terms.mode && r.terms.mode !== 'private') return { r, paid: 0, active: undefined }
   const rows = await tx.execute<{ payload: Payment; submitted: boolean; expires: string }>(sql`
   SELECT p.payload,c.frame IS NOT NULL submitted,c.expires FROM mt_contributions a JOIN mt_payments p ON p.id=a.payment_id
   JOIN mt_checkouts c ON p.id=c.payment_id WHERE a.request_id=${id} FOR UPDATE OF p,c`)
@@ -58,7 +61,7 @@ export async function manageRequests(tx: Tx, owner: string, chain: string, raw: 
   const bills = await tx.execute<
     RequestRow & { paid: number; pending: boolean }
   >(sql`SELECT r.id,r.terms,r.due,r.created,r.cancelled,
-  coalesce(sum((p.payload->>'amount')::int) FILTER (WHERE p.payload->>'status'='accepted'),0)::int paid,
+  coalesce(sum((p.payload->>'amount')::int) FILTER (WHERE p.payload->>'status'='accepted'),0)::float8 paid,
   coalesce(bool_or(c.frame IS NOT NULL),false) pending FROM mt_requests r LEFT JOIN mt_contributions a ON a.request_id=r.id
   LEFT JOIN mt_payments p ON p.id=a.payment_id LEFT JOIN mt_checkouts c ON c.payment_id=p.id
   WHERE r.owner=${owner} AND r.network=${chain} GROUP BY r.id ORDER BY r.created DESC LIMIT 100`)
@@ -67,8 +70,8 @@ export async function manageRequests(tx: Tx, owner: string, chain: string, raw: 
 // Resolve a private request only after the buyer explicitly asks for a price.
 // Serializing on the parent prevents two tabs reserving the same balance.
 export async function resolveRequest(raw: unknown) {
-  const { key, amount } = z
-    .object({ key: z.string().max(112), amount: order.shape.amount.optional() })
+  const { key, amount, attempt } = z
+    .object({ key: z.string().max(112), attempt: uuid.optional(), amount: order.shape.amount.optional() })
     .strict()
     .parse(raw)
   const owner = process.env.MERCHANT_ID?.toLowerCase() || '',
@@ -79,6 +82,39 @@ export async function resolveRequest(raw: unknown) {
     fail(404, 'Unknown link')
   return db.transaction(async tx => {
     const { r, paid, active } = await lock(tx, owner, chain, id)
+    if (r.terms.mode && r.terms.mode !== 'private') {
+      const [totals] = await tx.execute<{ raised: string; recent: number }>(sql`SELECT
+       coalesce(sum((payload->>'amount')::int) FILTER(WHERE payload->>'status'='accepted'),0) raised,
+       count(*) FILTER(WHERE (payload->>'createdAt')::bigint>${Date.now() - 60000})::int recent
+       FROM mt_contributions JOIN mt_payments ON payment_id=id WHERE request_id=${id}`)
+      if (!amount)
+        return {
+          ...r.terms,
+          remaining: r.terms.amount,
+          paid: r.terms.goal ? Number(totals.raised) : undefined,
+          due: +r.due,
+          cancelled: r.cancelled
+        }
+      if (
+        !attempt ||
+        r.cancelled ||
+        +r.due <= Date.now() ||
+        totals.recent >= 30 ||
+        amount < r.terms.amount ||
+        (r.terms.mode === 'fixed' && amount !== r.terms.amount)
+      )
+        fail(409, 'Check button')
+      const externalOrderId = 'btn-' + stamp(owner, id, attempt)
+      const checkout = await createCheckout(
+        owner,
+        { locationId: 'buttons', externalOrderId, amount, currency: r.terms.currency },
+        s => s,
+        tx,
+        +r.due
+      )
+      await tx.execute(sql`INSERT INTO mt_contributions VALUES(${id},${checkout.payment.id}) ON CONFLICT DO NOTHING`)
+      return { url: checkout.url }
+    }
     const remaining = r.terms.amount - paid
     const state = {
       ...r.terms,

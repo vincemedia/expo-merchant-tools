@@ -113,13 +113,14 @@ async function showResult(r: Awaited<ReturnType<typeof send>>) {
   return true
 }
 async function requestPage() {
+  const attempt = crypto.randomUUID()
   const resolve = async (amount?: number) => {
     const res = await fetch('/api/v1/request', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       redirect: 'error',
       cache: 'no-store',
-      body: JSON.stringify({ key, amount })
+      body: JSON.stringify({ key, amount, attempt })
     })
     if (!res.ok) throw Error()
     return res.json()
@@ -128,8 +129,18 @@ async function requestPage() {
   const money = (n: number) =>
     new Intl.NumberFormat(undefined, { style: 'currency', currency: bill.currency }).format(n / 100)
   $('name').textContent = bill.reference || 'Payment request'
-  $('amount').textContent = money(bill.remaining) + ' remaining'
-  $('detail').textContent = [bill.memo, money(bill.paid) + ' received', 'Due ' + new Date(bill.due).toLocaleString()]
+  const reusable = bill.mode && bill.mode !== 'private'
+  $('amount').textContent =
+    money(bill.remaining) + (reusable ? (bill.mode === 'minimum' ? ' minimum' : '') : ' remaining')
+  $('detail').textContent = [
+    bill.memo,
+    reusable
+      ? bill.goal
+        ? money(bill.paid) + ' raised toward ' + money(bill.goal)
+        : ''
+      : money(bill.paid) + ' received',
+    'Due ' + new Date(bill.due).toLocaleString()
+  ]
     .filter(Boolean)
     .join(' · ')
   if (bill.cancelled || !bill.remaining || (!bill.submitted && Date.now() >= bill.due)) {
@@ -138,10 +149,10 @@ async function requestPage() {
   }
   const amount = document.createElement('input')
   amount.value = ((bill.reserved || bill.remaining) / 100).toFixed(2)
-  if (bill.partial && !bill.reserved) {
+  if ((bill.partial || bill.mode === 'minimum') && !bill.reserved) {
     amount.type = 'number'
-    amount.min = '0.01'
-    amount.max = amount.value
+    amount.min = reusable ? amount.value : '0.01'
+    amount.max = reusable ? '1000000' : amount.value
     amount.step = '0.01'
     amount.required = true
     const label = document.createElement('label')
