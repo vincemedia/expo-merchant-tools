@@ -121,6 +121,8 @@ async function install(data: unknown) {
       'CHAIN=' + network,
       'MT_BROADCASTER=' + broadcasterUrl(network),
       'MERCHANT_ID=' + identity,
+      'CHECKOUT_CASHIER_KEY=' + PrivateKey.fromRandom().toHex(),
+      'CHECKOUT_SECRET=' + secret(),
       'STORE_HOST=' + store,
       'GATEWAY_HOST=' + gateway,
       'SHOP=' + shop
@@ -184,6 +186,7 @@ async function checkDeployment() {
     network: env.CHAIN,
     shop: env.SHOP
   })
+  if (preview && network !== 'test') throw Error('Preview requires testnet')
   if (env.MERCHANT_ID !== identity || env.BSV_NETWORK !== network + 'net')
     throw Error('Deployment configuration mismatch')
   const base = broadcasterUrl(network, env.MT_BROADCASTER)

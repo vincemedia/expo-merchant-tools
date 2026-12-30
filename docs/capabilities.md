@@ -7,7 +7,7 @@ Use this starter if your team can operate a store service, integrate a receiving
 | Keep an existing register | Payment-only terminal or orders sent to a till | Existing sale, receipt and tax handling |
 | Use a language other than TypeScript | [Versioned HTTP API](openapi.yaml), signed events and lookup | Server-side client and signature verification |
 | Add BSV online | Hosted checkout, button, [WooCommerce adapter](woocommerce.md) | Store setup, separate gateway, HTTPS and scheduled recovery |
-| Operate without React Native | HTTP client, checkout pages, dashboard and browser demos | [Set up the shop and online cashier in the browser](commerce.md) with the configured owner wallet. The in-person till still uses the app |
+| Operate without React Native | HTTP client, checkout pages, dashboard and browser demos | [Set up the shop and online cashier in the browser](commerce.md) with the configured owner wallet. Use the browser for amount-only sales or the native till for cash, shifts and stock |
 | Run a standalone shop | Products, stock, staff, shifts, cash, BSV and split tenders | App build, device security and local business rules |
 | Operate offline | Local practice café and queued standalone cash recovery | Sync before exporting. BSV verification requires connectivity |
 | Accept cards or other coins | Practice card flow only. Live crypto support is BSV only | Retain your existing card processor |

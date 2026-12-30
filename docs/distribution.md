@@ -23,6 +23,12 @@ The drill runs disposable private containers with random keys. It neither broadc
 
 With the dedicated testnet key already provisioned, run `node scripts/install.cjs /srv/merchant-test /run/secrets/test-merchant.key`. Use a new directory outside the installer. Follow the [wizard and backup instructions](deployment.md#install-a-complete-test-shop). Recheck with `node scripts/install.cjs --verify /srv/merchant-test`. Use `bash scripts/shop.sh` for ongoing maintenance. Keep the matched installer with the deployment records. Never unpack over an existing store.
 
+## Check a host
+
+After extracting the preview, run `node scripts/preflight.mjs /srv shop.example.com pay.example.com` with the actual parent directory and hostnames. Compare the returned addresses with your host and plan enough free space for both databases and snapshots. After installation repeat with `MT_VERIFY_TLS=1` to validate both public certificates. Use the installer’s verification command for the receiving identity, current network and signed gateway activity.
+
+The preview installer creates a fresh link secret and a separate unfunded online cashier in the private deployment directory. These are covered by the encrypted backup. Keep them out of source control. The owner must still enrol and approve the cashier through **Online checkout**. A restored deployment keeps its original values.
+
 ## Extract the same package from a registry
 
 An operator can distribute the Linux packages as a multi-architecture container image. Use the reviewed image digest supplied by the operator. This is a file carrier. Extract it without running it or mounting a Docker socket.

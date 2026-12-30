@@ -45,3 +45,5 @@ A build is not evidence of a funded transaction. Record pending release gates ex
 - b537968 Commerce smoke passed refused unapproved, changed and duplicate external references, exact retry, settlement and original approval checks.
 
 - 88c016e Typecheck and signed owner smoke covered date boundaries and all three exception filters.
+
+- d8ed3fb Hosted checkout lab and web regression passed new and renewed quotes, branded receipt page and signed acceptance.

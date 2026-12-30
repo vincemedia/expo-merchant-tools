@@ -4,6 +4,8 @@
 
 The storefront owns the basket, taxes, stock and order. The shared store issues a BSV invoice via the merchant gateway and verifies a receipt without an open mobile app. The database and gateway must stay available. An uploaded response, return URL or browser message cannot authorise fulfilment.
 
+New single-host preview installations already include the checkout origin, a random link secret and an unfunded cashier key. Preserve those values. Set return origins for any storefront. Existing installations and separate operators can configure the same settings manually.
+
 1. Run the [store migration](../README.md#run-the-shared-service-locally). Configure a shop, gateway, rate provider and broadcaster on the same network. Set `BSV_NETWORK=testnet` first. Use a separate database per network.
 2. On the store service set `CHECKOUT_ORIGIN` to its public HTTPS origin and `CHECKOUT_RETURN_ORIGINS` to a comma-separated list of exact HTTPS storefront origins. Set `CHECKOUT_SECRET` to an independent high-entropy secret of at least 32 characters. Keep links private. Rotating this secret invalidates links.
 3. Provision a dedicated **unfunded** cashier signing identity in a secret manager. Supply its 64-character hexadecimal private key only to the backend and enrolment process as `CHECKOUT_CASHIER_KEY`. Never reuse a receiving wallet, owner or staff key. The dashboard can enrol and approve this identity using the steps below. For command-line enrolment, with a fresh gateway invitation in `CHECKOUT_INVITE`, run `npm run checkout:enroll` and approve the printed public identity in the merchant gateway. Remove the invitation. The identity can issue and submit invoices, never withdraw. The gateway holds the merchant funds.
