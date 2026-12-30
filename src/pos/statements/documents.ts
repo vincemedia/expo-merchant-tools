@@ -3,7 +3,17 @@ import QRCode from 'qrcode'
 import { escapeText } from '../print'
 import { encodeCSV } from '../exports'
 import { money } from '../store'
-import { bsv, iso, select, totals, type Filter, type Movement, type Report } from './report'
+import {
+  statementSummary,
+  type Mode,
+  bsv,
+  iso,
+  select,
+  totals,
+  type Filter,
+  type Movement,
+  type Report
+} from './report'
 
 function text(value: unknown) {
   return escapeText(String(value ?? 'Unavailable'))
@@ -50,6 +60,7 @@ export function walletRows(r: Report, rows: Movement[]) {
       'Owner',
       'Shop time zone',
       'Tax invoice',
+      'Settlement',
       'Booked'
     ],
     ...rows.map(x => [
@@ -86,6 +97,7 @@ export function walletRows(r: Report, rows: Movement[]) {
       r.base.owner,
       r.base.zone,
       x.taxInvoice,
+      x.settlement,
       x.booked
     ])
   ]
@@ -96,30 +108,7 @@ export function archiveText(r: Report) {
   const currency = base.prefs.currency
   return {
     'Wallet-transactions.csv': encodeCSV(walletRows(r, rows)),
-    'Sales.csv': encodeCSV([
-      [
-        'Sale or order',
-        'Receipt',
-        'UTC',
-        'Channel',
-        'Tender',
-        'Total minor',
-        'Cash applied minor',
-        'Currency',
-        'Transaction ID'
-      ],
-      ...r.sales.map(x => [
-        x.id,
-        x.receipt,
-        iso(x.at),
-        x.channel,
-        x.tender,
-        x.total,
-        Math.min(x.cash, x.total ?? 0),
-        x.currency,
-        x.txid
-      ])
-    ]),
+    'Sales.csv': encodeCSV(paymentRows(r)),
     'Sale-lines.csv': encodeCSV(books.lines),
     'Refunds-and-credits.csv': encodeCSV([
       ['ID', 'UTC', 'Kind', 'Reference', 'Amount minor', 'Currency', 'Status or method', 'Transaction ID', 'Sale'],
@@ -148,6 +137,16 @@ export function archiveText(r: Report) {
       ]),
       [
         '',
+        balances.openingDay,
+        'Opening',
+        currency,
+        balances.openingRate?.rateMinor,
+        balances.openingRate?.source,
+        balances.openingRate?.at,
+        balances.openingEstimate
+      ],
+      [
+        '',
         base.end,
         'Period end',
         currency,
@@ -157,20 +156,7 @@ export function archiveText(r: Report) {
         balances.closingEstimate
       ]
     ]),
-    'Settlements.csv': encodeCSV([
-      [
-        'Transaction ID',
-        'UTC',
-        'Channel',
-        'Reference',
-        'Converted sat',
-        'Currency',
-        'Gross minor',
-        'Fee minor',
-        'Net minor'
-      ],
-      ...conversions.map(x => [x.txid, iso(x.at), x.channel, x.reference, x.sats, x.currency, x.gross, x.fee, x.net])
-    ]),
+    'Settlements.csv': encodeCSV(conversionRows(r)),
     'Fees.csv': encodeCSV([
       ['Transaction ID', 'UTC', 'Kind', 'Reference', 'Network fee sat', 'Conversion fee minor', 'Currency'],
       ...rows
@@ -190,6 +176,7 @@ export function archiveText(r: Report) {
         'Gross proceeds minor',
         'Fee minor',
         'Net proceeds minor',
+        'Gain before fees minor',
         'Result after fees minor'
       ],
       ...conversions.map(x => [
@@ -203,6 +190,7 @@ export function archiveText(r: Report) {
         x.gross,
         x.fee,
         x.net,
+        x.gross - x.basis,
         x.gain
       ])
     ]),
@@ -280,8 +268,9 @@ function balance(r: Report) {
     '<div class="card"><b>' +
     text(copy('pdfWholeWallet')) +
     '</b>' +
-    pair('Opening', sat(b.opening)) +
-    pair('Closing', sat(b.closing)) +
+    pair('Opening', sat(b.opening) + (b.opening !== undefined ? ' · ' + bsv(b.opening) + ' BSV' : '')) +
+    (b.openingRate ? pair('Opening estimate', fiat(b.openingEstimate, r.base.prefs.currency)) : '') +
+    pair('Closing', sat(b.closing) + (b.closing !== undefined ? ' · ' + bsv(b.closing) + ' BSV' : '')) +
     (b.reason
       ? '<p>' + text(b.reason) + '</p>'
       : pair('Closing estimate', fiat(b.closingEstimate, r.base.prefs.currency)) +
@@ -427,6 +416,7 @@ export async function transactionHTML(r: Report, x: Movement, logo?: string) {
       '</code>' +
       qr +
       '</div>' +
+      pair('Settlement', x.settlement) +
       pair('Refunds or credits / conversions', x.adjustments.length + ' / ' + x.conversions.length)
   ]
   const links = [
@@ -461,4 +451,144 @@ export async function transactionHTML(r: Report, x: Movement, logo?: string) {
         '</p>'
     )
   return page(r, 'Transaction statement', pages, logo)
+}
+
+function paymentRows(r: Report) {
+  return [
+    [
+      'Sale or order',
+      'Receipt',
+      'UTC',
+      'Channel',
+      'Tender',
+      'Total minor',
+      'Cash applied minor',
+      'Currency',
+      'Transaction ID',
+      'Invoice',
+      'BSV portion minor',
+      'Satoshis',
+      'Quote minor per BSV',
+      'Source'
+    ],
+    ...r.sales.map(x => [
+      x.id,
+      x.receipt,
+      iso(x.at),
+      x.channel,
+      x.tender,
+      x.total,
+      x.cash,
+      x.currency,
+      x.txid,
+      x.invoice,
+      x.tender === 'BSV' && x.total !== undefined ? x.total - x.cash : '',
+      x.sats,
+      x.rate,
+      x.source
+    ])
+  ]
+}
+function conversionRows(r: Report) {
+  return [
+    [
+      'Transaction ID',
+      'UTC',
+      'Channel',
+      'Reference',
+      'Converted sat',
+      'Currency',
+      'Original basis minor',
+      'Gross minor',
+      'Gain before fees minor',
+      'Fee minor',
+      'Net minor',
+      'Result after fees minor'
+    ],
+    ...r.conversions.map(x => [
+      x.txid,
+      iso(x.at),
+      x.channel,
+      x.reference,
+      x.sats,
+      x.currency,
+      x.basis,
+      x.gross,
+      x.gross - x.basis,
+      x.fee,
+      x.net,
+      x.gain
+    ])
+  ]
+}
+export function otherReport(r: Report, mode: Exclude<Mode, 'Wallet'>, format: 'pdf' | 'csv' | 'json', logo?: string) {
+  if (format === 'csv')
+    return encodeCSV(
+      mode === 'Payments' ? paymentRows(r) : mode === 'Settlements' ? conversionRows(r) : r.books.journal
+    )
+  if (format === 'json')
+    return JSON.stringify(
+      {
+        version: 1,
+        ...(mode === 'Accountant'
+          ? r
+          : {
+              base: r.base,
+              mode,
+              totals: statementSummary(r, mode),
+              rows: mode === 'Payments' ? r.sales : r.conversions
+            })
+      },
+      null,
+      2
+    )
+  if (mode === 'Accountant') return summaryHTML(r, logo)
+  const pages = [
+    '<h2>' +
+      text(mode) +
+      ' · ' +
+      (mode === 'Payments' ? r.sales : r.conversions).length +
+      '</h2>' +
+      statementSummary(r, mode)
+        .map(x => pair(x.label, fiat(x.amount, x.currency)))
+        .join('') +
+      '<p>' +
+      text(copy(mode === 'Payments' ? 'paymentScope' : 'conversionScope')) +
+      '</p>'
+  ]
+  const lines =
+    mode === 'Payments'
+      ? r.sales.map(x =>
+          pair(
+            iso(x.at) + ' · ' + x.channel,
+            (x.receipt || x.id) +
+              ' · ' +
+              x.tender +
+              ' · ' +
+              fiat(x.total, x.currency || r.books.currency) +
+              (x.sats ? ' · ' + sat(x.sats) : '')
+          )
+        )
+      : r.conversions.map(x =>
+          pair(
+            iso(x.at) + ' · ' + x.channel,
+            x.reference +
+              ' · ' +
+              sat(x.sats) +
+              ' · ' +
+              x.currency +
+              ' · basis ' +
+              fiat(x.basis, x.currency) +
+              ' · gross ' +
+              fiat(x.gross, x.currency) +
+              ' · fee ' +
+              fiat(x.fee, x.currency) +
+              ' · net ' +
+              fiat(x.net, x.currency) +
+              ' · result ' +
+              fiat(x.gain, x.currency)
+          )
+        )
+  for (let i = 0; i < lines.length; i += 7) pages.push(lines.slice(i, i + 7).join(''))
+  return page(r, mode === 'Payments' ? 'Payment statement' : 'Settlement statement', pages, logo)
 }

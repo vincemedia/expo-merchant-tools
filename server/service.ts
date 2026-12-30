@@ -8,7 +8,7 @@ import { grant } from './rewards'
 import { checkRelease, probeRecovery } from './recovery'
 import { eq, lt, sql } from 'drizzle-orm'
 import { hydrate } from './records'
-import { prices } from './rates'
+import { historicalPrices, prices } from './rates'
 import { z } from 'zod'
 import { db, stores, invoices, nonces, quotes } from './db'
 import {
@@ -53,6 +53,7 @@ export async function service(req: Signed<Rpc>) {
       [
         'mt.store',
         'mt.quote',
+        'mt.history',
         'mt.setup',
         'mt.orders',
         'mt.reward',
@@ -66,12 +67,13 @@ export async function service(req: Signed<Rpc>) {
   const b = body.parse(p.body),
     owner = key(b.owner)
   check(owner === process.env.MERCHANT_ID?.toLowerCase() && b.chain === chain, 'Wrong store or network')
-  if (p.method === 'mt.onlineTill') {
+  if (p.method === 'mt.onlineTill' || p.method === 'mt.history') {
     check(user === owner, 'Owner access required')
     await db.transaction(async tx => {
       await tx.delete(nonces).where(lt(nonces.expires, now))
       await tx.insert(nonces).values({ nonce: user + p.nonce, expires: now + 121000 })
     })
+    if (p.method === 'mt.history') return historicalPrices(p.body.query)
     return onlineTill(owner, chain, b.recovery)
   }
   const cmd = b.command,

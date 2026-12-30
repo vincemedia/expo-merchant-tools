@@ -200,3 +200,41 @@ test('PDF pages, QR, CSV and zipped JSON share the same model with clear practic
     4
   )
 })
+
+import { otherReport, walletRows } from '../src/pos/statements/documents'
+import { statementSummary } from '../src/pos/statements/report'
+test('separate reports use the same period and distinguish gross gain from net proceeds', () => {
+  const { s, snapshot } = fixture()
+  const r = report(s, snapshot, { ...options, period: 'All time' })
+  assert.equal(JSON.parse(otherReport(r, 'Payments', 'json')).rows[0].cash, 280)
+  assert.match(otherReport(r, 'Payments', 'pdf'), /R-000001/)
+  assert.match(otherReport(r, 'Payments', 'csv'), /"280","EUR"/)
+  assert.equal(otherReport(r, 'Accountant', 'csv'), archiveText(r)['Accounting-journal.csv'])
+  assert.equal(otherReport(r, 'Settlements', 'csv'), archiveText(r)['Settlements.csv'])
+  assert.equal(statementSummary(r, 'Settlements').find(x => x.label === 'Gain before fees')?.amount, 100)
+  assert.match(otherReport(r, 'Settlements', 'pdf'), /890|8\.90/)
+  assert.equal(new Set(walletRows(r, r.rows).map(row => row.length)).size, 1)
+})
+
+import { historicalPrices } from '../server/rates'
+test('optional history provider receives dates and currency only and rejects misdated or cross-currency observations', async t => {
+  const old = process.env.HISTORICAL_RATE_URL
+  t.after(() => {
+    if (old) process.env.HISTORICAL_RATE_URL = old
+    else delete process.env.HISTORICAL_RATE_URL
+  })
+  process.env.HISTORICAL_RATE_URL = 'https://ledger.example/daily'
+  const q = { from: '2025-03-01', to: '2025-03-31', currency: 'GBP', zone: 'Europe/London' }
+  t.mock.method(globalThis, 'fetch', async (url: URL) => {
+    assert.deepEqual(Object.fromEntries(url.searchParams), {
+      ...q,
+      currency: url.searchParams.get('currency'),
+      to: url.searchParams.get('to')
+    })
+    return Response.json([{ currency: 'GBP', source: 'Ledger', rateMinor: 5000, at: '2025-03-31T12:00:00Z' }])
+  })
+  assert.equal((await historicalPrices(q))[0].rateMinor, 5000)
+  await assert.rejects(historicalPrices({ ...q, currency: 'EUR' }), /currency/)
+  await assert.rejects(historicalPrices({ ...q, to: '2025-03-30' }), /dates/)
+  await assert.rejects(historicalPrices({ ...q, txid }))
+})

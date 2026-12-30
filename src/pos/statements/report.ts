@@ -1,11 +1,13 @@
 import { accountingExport, journalRows, taxRows, lineRows, type ExportContext } from '../exports'
-import { calendar } from '../calendar'
+import { calendar, offset } from '../calendar'
 import { observedAt, reconcileWallet, tillReceipts, type Recorded } from '../receiving'
 import { periodSales } from '../reports'
 import { check, type Store } from '../store'
 import type { Refund } from '../../../packages/payments'
 import { convert, dates, type HistoricalRates, type Period, type Preferences } from './rates'
 
+export const modes = ['Wallet', 'Payments', 'Settlements', 'Accountant'] as const
+export type Mode = (typeof modes)[number]
 export const filters = ['All activity', 'Incoming', 'Outgoing', 'Sales', 'Other deposits', 'Needs review'] as const
 export type Filter = (typeof filters)[number]
 export type Snapshot = {
@@ -36,6 +38,7 @@ type Input = ExportContext & {
   from?: string
   to?: string
   prefs: Preferences
+  feedUnavailable?: boolean
   rates: HistoricalRates
   now: number
 }
@@ -184,6 +187,7 @@ export function report(s: Store, snapshot: Snapshot, options: Input) {
     period,
     prefs,
     generated: iso(now),
+    feedUnavailable: options.feedUnavailable,
     scope: snapshot.scope
   }
   let before = 0,
@@ -236,6 +240,13 @@ export function report(s: Store, snapshot: Snapshot, options: Input) {
           rate: original ? receipt?.rate : rate?.rateMinor,
           source: original ? receipt?.source : rate?.source,
           rateAt: original ? iso(observedAt(receipt?.source)) : rate?.at,
+          settlement: !receipt
+            ? 'No linked payment'
+            : !settled.has(txid)
+              ? 'No conversion recorded'
+              : settled.get(txid)!.reduce((sum, e) => sum + e.sats, 0) === receipt.sats
+                ? 'Converted'
+                : 'Partly converted',
           adjustments: credits.get(txid) ?? [],
           conversions: settled.get(txid) ?? []
         }
@@ -248,9 +259,14 @@ export function report(s: Store, snapshot: Snapshot, options: Input) {
     before >= 0 &&
     through >= 0 &&
     [before, through, total].every(Number.isSafeInteger)
+  const openingDay = period === 'All time' ? undefined : offset(start, -1)
+  const openingRate = complete && openingDay ? rates(openingDay, prefs.currency) : undefined
   const closingRate = complete ? rates(end, prefs.currency) : undefined
   const balances = {
     observed: snapshot.balance,
+    openingDay,
+    openingRate,
+    openingEstimate: openingRate ? convert(before, openingRate.rateMinor) : undefined,
     opening: complete ? before : undefined,
     closing: complete ? through : undefined,
     closingRate,
@@ -261,13 +277,17 @@ export function report(s: Store, snapshot: Snapshot, options: Input) {
         ? 'No signed gateway balance'
         : 'Cannot tie dated, booked movements to the signed balance'
   }
-  const sales = data.sales.map(x => ({
+  const payments = data.sales.map(x => ({
     id: x.id,
     receipt: x.receiptNo,
     at: x.postedAt ?? x.at,
     tender: x.tender,
     total: x.total,
-    cash: x.cash,
+    cash: Math.min(x.cash, x.total),
+    sats: x.tender === 'BSV' ? x.sats : undefined,
+    invoice: x.invoice,
+    source: x.quote?.source,
+    rate: x.quote?.rate,
     currency: x.config.currency,
     txid: x.txid
   }))
@@ -281,6 +301,10 @@ export function report(s: Store, snapshot: Snapshot, options: Input) {
             tender: 'BSV',
             total: r.amount,
             cash: 0,
+            sats: r.sats,
+            invoice: r.invoice,
+            source: r.source,
+            rate: r.rate,
             currency: r.currency,
             txid: r.txid,
             channel: r.channel
@@ -295,7 +319,7 @@ export function report(s: Store, snapshot: Snapshot, options: Input) {
     undated,
     adjustments: adjustments.filter(inPeriod),
     conversions: conversions.filter(inPeriod),
-    sales: [...sales.map(x => ({ ...x, channel: 'standalone' })), ...external],
+    sales: [...payments.map(x => ({ ...x, channel: 'standalone' })), ...external].sort((a, b) => b.at - a.at),
     books: {
       currency: data.currency,
       gross: data.gross,
@@ -352,4 +376,32 @@ export function totals(rows: Movement[]) {
     else original += x.value
   }
   return { incoming, outgoing, fees, knownFees, missing, estimates, original }
+}
+
+export function statementSummary(r: Report, mode: Exclude<Mode, 'Wallet'>) {
+  const result: { label: string; currency: string; amount: number }[] = []
+  const put = (label: string, currency: string, amount: number) => {
+    const found = result.find(x => x.label === label && x.currency === currency)
+    if (found) found.amount += amount
+    else result.push({ label, currency, amount })
+  }
+  if (mode === 'Payments')
+    for (const x of r.sales) {
+      if (x.currency && x.total !== undefined) put('Gross payments', x.currency, x.total)
+    }
+  if (mode === 'Accountant') {
+    put('Standalone sales', r.books.currency, r.books.gross)
+    put('Posted credits', r.books.currency, r.books.credits)
+    put('Tax', r.books.currency, r.books.tax)
+  }
+  if (mode === 'Settlements')
+    for (const x of r.conversions) {
+      put('Original basis', x.currency, x.basis)
+      put('Gross proceeds', x.currency, x.gross)
+      put('Gain before fees', x.currency, x.gross - x.basis)
+      put('Conversion fees', x.currency, x.fee)
+      put('Net proceeds', x.currency, x.net)
+      put('Result after fees', x.currency, x.gain)
+    }
+  return result
 }

@@ -2,6 +2,13 @@ import i18n from 'i18next'
 
 // The counter has its own vocabulary. Keep it separate from consumer wallet actions.
 const english = {
+  historyOffline: 'Historical feed unavailable. Only saved quotes and your imported observations are available.',
+  statementType: 'Statement type',
+  paymentScope:
+    'All payments by sale date, including register and website orders. Totals include tax and precede any credits.',
+  conversionScope:
+    'Recorded conversions by settlement date. Net proceeds already include fees. Gains use the original basis of the BSV converted.',
+  accountantScope: 'PDF summarises finances. CSV contains the standalone journal. JSON includes all period tables.',
   pdfRefundHint: 'Refund requests do not show payment. Conversion results include fees.',
   pdfAllRelated: 'Related records across all dates',
   pdfReferenceStatus: 'Reference / status',
@@ -33,7 +40,7 @@ const english = {
   previewStatement: 'Preview statement',
   shareAccountant: 'Share accountant ZIP',
   packageHelp:
-    'Includes all activity for the period, financial records and your public identity. Share securely. The filters below only change wallet exports.',
+    'Includes all activity for the period, financial records and your public identity. Share securely. The options below change individual files only.',
   walletFilter: 'Wallet export',
   findTransaction: 'Find one PDF by receipt, invoice or transaction ID',
   noStatementRows: 'No entries found. Try another period or filter.',

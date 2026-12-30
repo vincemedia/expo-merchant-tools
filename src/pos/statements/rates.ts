@@ -96,3 +96,14 @@ export function convert(sats: number, rate: number) {
   check(Number.isSafeInteger(value), 'Fiat value too large.')
   return value
 }
+
+export const historyQuery = z
+  .object({
+    from: z.string().refine(validDay),
+    to: z.string().refine(validDay),
+    currency: z.enum(currencies),
+    zone: z.string().min(1).max(80)
+  })
+  .strict()
+  .refine(x => x.from <= x.to)
+export type RateQuery = z.infer<typeof historyQuery>

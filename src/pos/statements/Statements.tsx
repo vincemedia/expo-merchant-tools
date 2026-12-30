@@ -4,11 +4,23 @@ import { Archive, FileText } from 'lucide-react-native'
 import { copy } from '../../i18n/merchant'
 import { Box, B, Disclosure, Field, Row, T, Pick } from '../ui'
 import { chain } from '../gateway'
-import { calendar } from '../calendar'
+import { calendar, offset } from '../calendar'
 import { check, money } from '../store'
 import type { Till } from '../useTill'
 import { currencies, dailyRates, dates, parseRates, periods, settings, type Period } from './rates'
-import { filters, localSnapshot, report, select, totals, type Report, type Snapshot, type Filter } from './report'
+import {
+  modes,
+  type Mode,
+  statementSummary,
+  filters,
+  localSnapshot,
+  report,
+  select,
+  totals,
+  type Report,
+  type Snapshot,
+  type Filter
+} from './report'
 
 export function Statements({ t }: { t: Till }) {
   if (!t.owner || !t.config) return null
@@ -46,9 +58,11 @@ function Builder({ t, id }: { t: Till; id: string }) {
     set(undefined)
     const prefs = settings.safeParse({ currency, fiscalMonth: Number(month), fiscalDay: Number(day) })
     check(prefs.success, 'Check the financial year start. Use a month and day that exist every year.')
-    dates(today, period, prefs.data, from, to)
+    const [firstDay, lastDay] = dates(today, period, prefs.data, from, to)
     const samples = parseRates(raw),
-      rates = dailyRates(samples, s.config.zone)
+      overrides = dailyRates(samples, s.config.zone)
+    let rates = overrides,
+      feedUnavailable = false
     let snapshot: Snapshot
     if (gateway) {
       const first = await t.api.statement(c),
@@ -57,6 +71,18 @@ function Builder({ t, id }: { t: Till; id: string }) {
       const { sats, at } = await t.api.statement(c)
       check(sats === first.sats && at >= first.at, 'Wallet balance changed. Preview again.')
       snapshot = { rows, refunds, balance: { sats, at }, scope: 'Gateway' }
+      try {
+        const history = await t.api.historical(c, {
+          from: period === 'All time' ? '2009-01-01' : offset(firstDay, -1),
+          to: lastDay,
+          currency: prefs.data.currency,
+          zone: s.config.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
+        })
+        const provider = dailyRates(parseRates(JSON.stringify(history)), s.config.zone)
+        rates = (date, code) => overrides(date, code) ?? provider(date, code)
+      } catch {
+        feedUnavailable = true
+      }
     } else snapshot = localSnapshot(s, t.demo)
     const r = report(s, snapshot, {
       owner: c.owner,
@@ -67,6 +93,7 @@ function Builder({ t, id }: { t: Till; id: string }) {
       to,
       prefs: prefs.data,
       rates,
+      feedUnavailable,
       now: Date.now()
     })
     Storage.setItemSync(id, JSON.stringify(prefs.data))
@@ -115,6 +142,7 @@ function Builder({ t, id }: { t: Till; id: string }) {
   )
 }
 function Preview({ t, r }: { t: Till; r: Report }) {
+  const [mode, pickMode] = useState<Mode>('Wallet')
   const [filter, choose] = useState<Filter>('All activity'),
     [count, show] = useState(6),
     [query, find] = useState('')
@@ -130,13 +158,15 @@ function Preview({ t, r }: { t: Till; r: Report }) {
   const share = (format: 'zip' | 'csv' | 'json' | 'pdf', x?: Report['rows'][number]) => () =>
     void t.run(async () => {
       const { shareReport } = require('./share') as typeof import('./share')
-      await shareReport(r, filter, format, t.s.config.logo, x)
+      if (mode === 'Wallet' || format === 'zip') await shareReport(r, filter, format, t.s.config.logo, x)
+      else await shareReport(r, 'All activity', format, t.s.config.logo, undefined, mode)
     })
   return (
     <>
       <T bold size={18}>
         {r.base.scope + ' · ' + (r.base.period === 'All time' ? 'All time' : r.base.start + ' to ' + r.base.end)}
       </T>
+      {r.base.feedUnavailable && <T muted>{copy('historyOffline')}</T>}
       <T muted>{r.base.zone + ' · ' + new Date(r.base.generated).toLocaleString()}</T>
       <T bold>
         {r.sales.length +
@@ -154,58 +184,121 @@ function Preview({ t, r }: { t: Till; r: Report }) {
       <B icon={Archive} label={copy('shareAccountant')} on={share('zip')} disabled={t.busy} />
       <T muted>{copy('packageHelp')}</T>
       <Pick
-        label={copy('walletFilter')}
-        value={filter}
-        values={[...filters]}
+        label={copy('statementType')}
+        value={mode}
+        values={[...modes]}
         set={v => {
-          choose(v as Filter)
+          pickMode(v as Mode)
           show(6)
           find('')
         }}
       />
-      <T bold>{rows.length + ' entries · ' + sum.incoming + ' sat in · ' + sum.outgoing + ' sat out'}</T>
-      <T>
-        {'Original payments ' +
-          money(sum.original, c) +
-          ' · Estimates ' +
-          money(sum.estimates, c) +
-          ' · ' +
-          sum.missing +
-          ' unavailable'}
-      </T>
+      {mode === 'Wallet' ? (
+        <>
+          <Pick
+            label={copy('walletFilter')}
+            value={filter}
+            values={[...filters]}
+            set={v => {
+              choose(v as Filter)
+              show(6)
+              find('')
+            }}
+          />
+          <T bold>{rows.length + ' entries · ' + sum.incoming + ' sat in · ' + sum.outgoing + ' sat out'}</T>
+          <T>
+            {'Original payments ' +
+              money(sum.original, c) +
+              ' · Estimates ' +
+              money(sum.estimates, c) +
+              ' · ' +
+              sum.missing +
+              ' unavailable'}
+          </T>
+        </>
+      ) : (
+        <>
+          <T muted>
+            {copy(
+              mode === 'Payments' ? 'paymentScope' : mode === 'Settlements' ? 'conversionScope' : 'accountantScope'
+            )}
+          </T>
+          {statementSummary(r, mode).map(x => (
+            <T bold key={x.currency + x.label}>
+              {x.label + ' · ' + money(x.amount, x.currency) + ' ' + x.currency}
+            </T>
+          ))}
+          {mode !== 'Accountant' && <T>{(mode === 'Payments' ? r.sales : r.conversions).length + ' entries'}</T>}
+        </>
+      )}
       <Row style={{ flexWrap: 'wrap' }}>
         {(['pdf', 'csv', 'json'] as const).map(f => (
           <B key={f} soft style={{ flexGrow: 1 }} label={f.toUpperCase()} disabled={t.busy} on={share(f)} />
         ))}
       </Row>
-      <Field
-        label={copy('findTransaction')}
-        search
-        value={query}
-        set={v => {
-          find(v)
-          show(6)
-        }}
-      />
-      {!visible.length && <T muted>{copy('noStatementRows')}</T>}
-      {visible.slice(0, count).map(x => (
-        <Disclosure
-          key={x.txid}
-          label={
-            (x.receipt?.reference || x.txid.slice(-10)) + ' · ' + (x.movement ?? x.receipt?.sats) + ' sat · ' + x.issue
-          }
-        >
-          <T>{(x.day || 'Undated') + ' · ' + (x.status || 'Unverified') + ' · ' + x.direction}</T>
-          <T bold>{x.method + (x.value !== undefined ? ' · ' + money(x.value, c) : '')}</T>
-          {!!x.receipt?.currency && x.receipt.amount !== undefined && (
-            <T>{'At checkout · ' + money(x.receipt.amount, x.receipt.currency)}</T>
+      {mode === 'Wallet' ? (
+        <>
+          <Field
+            label={copy('findTransaction')}
+            search
+            value={query}
+            set={v => {
+              find(v)
+              show(6)
+            }}
+          />
+          {!visible.length && <T muted>{copy('noStatementRows')}</T>}
+          {visible.slice(0, count).map(x => (
+            <Disclosure
+              key={x.txid}
+              label={
+                (x.receipt?.reference || x.txid.slice(-10)) +
+                ' · ' +
+                (x.movement ?? x.receipt?.sats) +
+                ' sat · ' +
+                x.issue
+              }
+            >
+              <T>{(x.day || 'Undated') + ' · ' + (x.status || 'Unverified') + ' · ' + x.direction}</T>
+              <T bold>{x.method + (x.value !== undefined ? ' · ' + money(x.value, c) : '')}</T>
+              {!!x.receipt?.currency && x.receipt.amount !== undefined && (
+                <T>{'At checkout · ' + money(x.receipt.amount, x.receipt.currency)}</T>
+              )}
+              {!!x.rate && (
+                <T muted>{money(x.rate, c) + ' per BSV · ' + (x.source?.split('/')[0] || 'Unknown source')}</T>
+              )}
+              <T muted>{x.txid}</T>
+              <B soft label={copy('transactionPDF')} on={share('pdf', x)} disabled={t.busy} />
+            </Disclosure>
+          ))}
+          {visible.length > count && <B quiet label={copy('moreTransactions')} on={() => show(count + 12)} />}
+        </>
+      ) : mode === 'Accountant' ? null : (
+        <>
+          {mode === 'Payments'
+            ? r.sales
+                .slice(0, count)
+                .map(x => (
+                  <T key={x.channel + ':' + x.id}>
+                    {(x.receipt || x.id) +
+                      ' · ' +
+                      x.tender +
+                      ' · ' +
+                      money(x.total ?? 0, x.currency || r.books.currency)}
+                  </T>
+                ))
+            : r.conversions
+                .slice(0, count)
+                .map((x, i) => (
+                  <T key={i}>
+                    {x.reference + ' · Net ' + money(x.net, x.currency) + ' · Result ' + money(x.gain, x.currency)}
+                  </T>
+                ))}
+          {(mode === 'Payments' ? r.sales : r.conversions).length > count && (
+            <B quiet label={copy('moreTransactions')} on={() => show(count + 12)} />
           )}
-          {!!x.rate && <T muted>{money(x.rate, c) + ' per BSV · ' + (x.source?.split('/')[0] || 'Unknown source')}</T>}
-          <T muted>{x.txid}</T>
-          <B soft label={copy('transactionPDF')} on={share('pdf', x)} disabled={t.busy} />
-        </Disclosure>
-      ))}
-      {visible.length > count && <B quiet label={copy('moreTransactions')} on={() => show(count + 12)} />}
+        </>
+      )}
     </>
   )
 }

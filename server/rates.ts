@@ -1,3 +1,5 @@
+import { calendar } from '../src/pos/calendar'
+import { dailyRates, historyQuery, parseRates } from '../src/pos/statements/rates'
 import { randomUUID } from 'node:crypto'
 import { check } from '../src/pos/store'
 
@@ -59,4 +61,30 @@ export async function prices(currency: string) {
     rate: first.rate,
     expires: Math.min(first.expires, second?.expires ?? Infinity)
   }
+}
+
+// An optional, operator-supplied daily price feed. Only dates, shop zone
+// and currency leave the service, never an identity, invoice or transaction.
+export async function historicalPrices(query: unknown) {
+  const endpoint = process.env.HISTORICAL_RATE_URL
+  if (!endpoint) return []
+  const { currency, from, to, zone } = historyQuery.parse(query)
+  const url = new URL(endpoint)
+  check(url.protocol === 'https:' && !url.username && !url.password, 'Invalid historical rate service')
+  for (const [key, value] of Object.entries({ currency, from, to, zone })) url.searchParams.set(key, value)
+  const res = await fetch(url, { signal: AbortSignal.timeout(4500), redirect: 'error' })
+  check(res.ok, 'No historical rates')
+  const body = await res.text()
+  check(body.length <= 3000000, 'Historical feed too large')
+  const samples = parseRates(body)
+  const local = calendar(zone)
+  dailyRates(samples, zone)
+  check(
+    samples.every(x => {
+      const day = local(Date.parse(x.at)).day
+      return x.currency === currency && day >= from && day <= to
+    }),
+    'Check historical rate currency and dates'
+  )
+  return samples
 }

@@ -202,6 +202,12 @@ export function makeClient(
   }
   return {
     info,
+    historical: (c: Config, query: import('./statements/rates').RateQuery) =>
+      rpc<import('./statements/rates').Sample[]>(serviceUrl(c.api) + '/api/store', 'mt.history', {
+        owner: c.owner,
+        chain,
+        query
+      }),
     compare: async (c: Config, s: Store, refunds?: import('../../packages/payments').Refund[]) => {
       check(
         c.user === c.owner && (await wallet.getPublicKey({ identityKey: true }, origin)).publicKey === c.owner,

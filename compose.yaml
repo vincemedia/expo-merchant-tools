@@ -40,6 +40,7 @@ services:
       TILL_LOCATIONS: ${TILL_LOCATIONS:-}
       BSV_BROADCASTER_URL: ${BSV_BROADCASTER_URL:-}
       RATE_URL: ${RATE_URL:-}
+      HISTORICAL_RATE_URL: ${HISTORICAL_RATE_URL:-}
       SECOND_RATE_URL: ${SECOND_RATE_URL:-}
     healthcheck:
       test:
