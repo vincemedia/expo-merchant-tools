@@ -16,17 +16,20 @@ appId: com.vincemedia.merchanttools
 - tapOn: "Review.*10.80"
 - tapOn: "Split with cash"
 - tapOn:
-    id: "input-Cash portion"
-- inputText: "2.80"
+    id: "input-How much cash did you receive."
+- waitForAnimationToEnd
+- inputText: "02.80"
 - tapOn: "Done editing"
-- tapOn: "Request BSV"
+- tapOn: "Request .*8.00 in BSV"
 - assertVisible: "Finish practice payment"
 - takeScreenshot: request
 - tapOn: "Finish practice payment"
+- assertVisible: ".*Paid.*Cash.*BSV.*"
+- takeScreenshot: receipt
 - tapOn: "Loyalty card"
-- takeScreenshot: card
 - tapOn: "Create card and add points"
 - assertVisible: "2 / 10 points"
+- takeScreenshot: rewards
 - tapOn: "New sale"
 - tapOn: "Today"
 - takeScreenshot: report

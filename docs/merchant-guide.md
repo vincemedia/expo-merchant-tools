@@ -403,6 +403,12 @@ Choose **Open demo café → More → Loyalty → Try a sample loyalty card**. T
 - **Voucher** accepts a product code. Scan the voucher, switch cameras or tap **Enter code manually**. In the card view, **Vouchers** shows vouchers linked to that card.
 - **History** shows each recorded change with the resulting balance. The issuing till records times locally. Another till can reconstruct balance changes from the public card, without private shop details or original timestamps.
 
+### Choose a card finish
+
+As the owner, open **More → Loyalty → Edit programme → Card colour**. Pick [Black, Forest, Plum, Oxblood or Bronze](images/card-colours.png). The preview updates as you choose. Tap **Save programme** to apply it.
+
+Black is the default, including for shops that previously used Blue. New cards carry the colour and a subtle metallic finish in the SVG that compatible wallets display. Changing the colour updates the till preview and future point updates. It cannot repaint a collectible already delivered to a wallet. Existing points remain valid.
+
 ### Set up more rewards
 
 In **Edit programme**, add a free product and choose **Add another reward**. Set a cost in whole points for each of up to 20 distinct products. Saving puts the lowest cost first. Set **Qualifying spend** to 5 and **Points per full amount** to 2 for double points per complete €5. A €12 receipt before tips earns four. Restore the rate to 1 after the promotion. The current rate applies when adding points, including to older receipts that haven’t earned points yet. Keep stock available, enable a no-cost option in required groups and avoid products that need a serial number. Removing a reward changes what future claims can buy. It leaves balances intact. The wallet’s list updates with the next on-chain balance update. The till checks current terms and stock.

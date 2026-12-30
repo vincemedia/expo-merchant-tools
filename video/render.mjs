@@ -194,8 +194,7 @@ const stageColors = {
   honey: ['#ffe6a5', '#ffc238', '#ef8b0e'],
   espresso: ['#493225', '#231916', '#110e0d'],
   cream: ['#fffcf5', '#fff1d9', '#edd0a3'],
-  paid: ['#0daf6d', '#00774c', '#004734'],
-  cobalt: ['#3b83ff', '#1451e8', '#092681']
+  paid: ['#0daf6d', '#00774c', '#004734']
 }
 const plates = {}
 function stage(name) {
@@ -468,15 +467,15 @@ function scan() {
   })
   layer(360, 997, pop(27.1, 27.51), 0, 1, () => label('Approve in your wallet', 0, 0, 488, mint, night, 36))
   word('Practice only  •  No money moves', 360, 1080, 26, paper, 'Ink')
-  circle(360, 641, 776 * ease(29.79, 30), green)
+  circle(360, 641, 776 * ease(29.79, 30), paper)
 }
 function paid() {
-  stage('paid')
+  stage('cream')
   const k = out(30.42, 30.96),
     w = 566 - 45 * k
-  rays(360, 545, 503, 29.99, mint)
-  layer(360, 535 - 372 * k, 1 - 0.6 * k, 0, 1, () => tick(0, 0, 161, 29.94))
-  snap('Paid.', 785 - 455 * k, 133, 30.06, white)
+  rays(360, 545, 503, 29.99, gold)
+  layer(360, 535 - 372 * k, 1 - 0.6 * k, 0, 1, () => tick(0, 0, 161, 29.94, green, '#e2f5e8'))
+  snap('Paid.', 785 - 455 * k, 133, 30.06, night)
   if (k > 0)
     device('receipt', w, 804 + (w * 0.24 * UI.receipt.height) / UI.receipt.width + 528 * (1 - k), {
       angle: 6 * (1 - k),
@@ -528,23 +527,38 @@ function ticket() {
   })
 }
 function points() {
-  stage('cobalt')
-  snap('+2 points', 178, 127, 34.95, white)
-  phrase('toward a free coffee', 310, 65, 35.18, true, paper)
+  stage('cream')
+  snap('+2 points', 178, 127, 34.95, night)
+  phrase('toward a free coffee', 310, 65, 35.18, true, green)
   const lift = out(35, 35.62)
   layer(360, 780 - 163 * lift, 1, -9 + 9 * lift, 1, () => {
     shade(-318, -181, 636, 362, 49)
-    rect(-318, -181, 636, 362, 49, paper)
-    word('Roast Rewards', -263, -111, 48, blue, 'Heavy', 'left')
+    const sweep = -215 + 470 * ease(35, 37.85)
+    const metal = grad(
+      -510 + sweep,
+      -158,
+      1020,
+      285,
+      '#212124',
+      '#0d0d10',
+      '#1d1d20',
+      '#3a3a3d',
+      '#161619',
+      '#0c0c0e',
+      '#242426'
+    )
+    rect(-318, -181, 636, 362, 49, metal, '#5d5d60', 2)
+    word('Roast Rewards', -263, -111, 48, white, 'Heavy', 'left')
+    icon(245, -108, 55, 35.03)
     for (let i = 0; i < 10; i++) {
       const x = -220 + (i % 5) * 110,
         y = -8 + 106 * Math.floor(i / 5)
-      circle(x, y, 43, '#e1ebff', '#c6d9fc', 2)
+      circle(x, y, 43, '#ffffff10', '#ffffff56', 2)
       if (i < 2) {
         const a = 35.53 + i * 0.49
-        tick(x, y, 45, a, white, blue)
-        rays(x, y, 93, a, blue)
-      } else word(i + 1, x, y - 1, 31, '#5870ab')
+        tick(x, y, 45, a, night, white)
+        rays(x, y, 93, a, gold)
+      } else word(i + 1, x, y - 1, 31, '#ffffffbc')
     }
   })
   cup(2, 610, 1007 + 300 * (1 - out(36.53, 37)), 416, 16)
