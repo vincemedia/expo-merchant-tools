@@ -106,3 +106,6 @@ CREATE TABLE IF NOT EXISTS mt_deliveries (
 );
 CREATE INDEX IF NOT EXISTS mt_deliveries_due ON mt_deliveries(target,due) WHERE delivered IS NULL;
 CREATE TABLE IF NOT EXISTS mt_access(owner text, network text, name text, used bigint NOT NULL, PRIMARY KEY(owner,network,name));
+
+CREATE UNIQUE INDEX IF NOT EXISTS mt_refund_external ON mt_refunds
+ ((payload->'external'->>'provider'),(payload->'external'->>'reference')) WHERE payload ? 'external';

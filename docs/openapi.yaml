@@ -50,6 +50,27 @@ paths:
       responses:
         '200': {description: Original or newly created review request}
         default: {$ref: '#/components/responses/Failure'}
+  /refunds/external:
+    post:
+      operationId: reportRefund
+      description: Link an externally reported execution to an approved request. Requires refund scope. Does not move BSV or establish settlement.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id, provider, reference, amount, currency]
+              properties:
+                id: {type: string, format: uuid}
+                provider: {type: string, pattern: '^[A-Za-z0-9-]{1,60}$'}
+                reference: {type: string, maxLength: 120}
+                amount: {type: integer, minimum: 1}
+                currency: {type: string, minLength: 3, maxLength: 3}
+      responses:
+        '200': {description: Original refund with external report}
+        default: {$ref: '#/components/responses/Failure'}
   /refunds/{id}:
     get:
       operationId: getRefund

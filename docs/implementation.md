@@ -39,3 +39,5 @@ A build is not evidence of a funded transaction. Record pending release gates ex
 - b159326 P9 disposable stack confirmed read-only system checks, blocked cashier and redacted secrets. Types passed.
 
 - e9ba7dd P10 offline demos, 29 guides, search and 2622 internal asset and anchor checks passed. Compare every live file after deploy.
+
+- 8901a6a Gateway simulation passed changed balance, concurrent reservation, expired deposit replacement and rescinded checkout tests.

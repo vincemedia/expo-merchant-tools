@@ -34,6 +34,7 @@ export type Refund = RefundRequest & {
   externalOrderId: string
   createdAt: number
   decidedAt?: number
+  external?: { provider: string; reference: string; reportedAt: number }
 }
 export type EventName = `payment.${Payment['status']}`
 export type PaymentEvent = { version: 1; id: string; type: EventName; payment: Payment }
@@ -81,6 +82,8 @@ export function createMerchant({ url, token, webhookSecret }: { url: string; tok
   const id = encodeURIComponent
   return {
     requestRefund: (refund: RefundRequest) => request<Refund>('refunds', refund),
+    reportRefund: (record: { id: string; amount: number; currency: string; provider: string; reference: string }) =>
+      request<Refund>('refunds/external', record),
     getRefund: (key: string) => request<Refund & { decision: unknown }>('refunds/' + id(key)),
     createCheckout: (order: CheckoutOrder) => request<Checkout>('checkouts', order),
     refreshCheckout: (id: string) => request<Payment>('checkouts/refresh', { id }),

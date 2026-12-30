@@ -266,6 +266,12 @@ function DashboardApp() {
                       {r.externalOrderId} · {money(r.amount, r.currency)}
                     </strong>
                     <p>{r.reason}</p>
+                    {r.external && (
+                      <small>
+                        Reported externally · {r.external.provider} · {r.external.reference} ·{' '}
+                        {date(r.external.reportedAt)}. Confirm with the provider.
+                      </small>
+                    )}
                   </div>
                   {r.status === 'requested' ? (
                     <button disabled={busy} onClick={() => choose(r)}>

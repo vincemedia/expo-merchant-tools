@@ -296,6 +296,8 @@ async function main() {
       })
     await assert.rejects(service(await approve(buyer, amount)))
     await assert.rejects(service(await approve(merchantWallet, amount - 1)))
+    const completion = { id, amount, currency, provider: 'test-ledger', reference: 'fixture-1' }
+    await assert.rejects(shop.reportRefund(completion))
     const signed = await approve(merchantWallet, amount)
     await service(signed)
     await assert.rejects(service(signed))
@@ -306,6 +308,11 @@ async function main() {
     const original = await shop.getPayment(order.payment.id)
     assert.equal((await verifiedRefund(original, reviewed, merchant)).amount, 600)
     await assert.rejects(verifiedRefund(original, { ...reviewed, amount: 599 }, merchant))
+    await assert.rejects(shop.reportRefund({ ...completion, amount: 599 }))
+    const recorded = await shop.reportRefund(completion)
+    assert.equal(recorded.external?.reference, completion.reference)
+    assert.deepEqual(await shop.reportRefund(completion), recorded)
+    await assert.rejects(shop.reportRefund({ ...completion, reference: 'another' }))
     const report = async (wallet: ProtoWallet, search = '') =>
       service(
         await sign<Rpc>(wallet, {

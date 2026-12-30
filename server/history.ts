@@ -48,7 +48,8 @@ export async function history(owner: string, chain: string, raw: unknown) {
     sql`SELECT id,event->>'type' state,event->'payment'->>'updatedAt' AS at,attempts,history,delivered FROM mt_events WHERE payment_id=${id}`
   )
   const changes = await db.execute<{ state: string; at: string }>(
-    sql`SELECT 'Refund '||(payload->>'status') state, coalesce(payload->>'decidedAt',payload->>'createdAt') AS at FROM mt_refunds WHERE payment_id=${id}`
+    sql`SELECT 'Refund '||(payload->>'status') state, coalesce(payload->>'decidedAt',payload->>'createdAt') AS at FROM mt_refunds WHERE payment_id=${id}
+    UNION ALL SELECT 'External refund reported',payload->'external'->>'reportedAt' FROM mt_refunds WHERE payment_id=${id} AND payload ? 'external'`
   )
   return [
     ...(c?.timeline ?? []),

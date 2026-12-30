@@ -92,3 +92,39 @@ export async function decideRefund(tx: Tx, owner: string, approval: Signed<Rpc>)
   )
   return result
 }
+
+// A connector can report execution elsewhere. This never updates the signed owner decision.
+export async function reportRefund(owner: string, network: string, scope: string | undefined, raw: unknown) {
+  const input = z
+    .object({
+      id: z.string().uuid(),
+      provider: z.string().regex(/^[A-Za-z0-9-]{1,60}$/),
+      reference: ref,
+      amount: request.shape.amount,
+      currency: decision.shape.currency
+    })
+    .strict()
+    .parse(raw)
+  return db.transaction(async tx => {
+    const [row] = await tx.execute<{ payload: Refund; payment: Payment; decision: Signed<Rpc> }>(
+      sql`SELECT r.payload,r.decision,p.payload payment FROM mt_refunds r JOIN mt_payments p ON p.id=r.payment_id WHERE p.owner=${owner} AND p.payload->>'network'=${network} AND r.id=${input.id} FOR UPDATE OF r`
+    )
+    if (!row || (scope && row.payment.locationId !== scope)) fail(404, 'Unknown refund')
+    const r = row.payload
+    if (r.status !== 'approved' || r.currency !== input.currency || r.amount !== input.amount)
+      fail(409, 'Check original approval')
+    const { verifiedRefund } = await import('../packages/accounting/refunds')
+    await verifiedRefund(row.payment, { ...r, decision: row.decision }, owner)
+    if (r.external) {
+      if (r.external.provider !== input.provider || r.external.reference !== input.reference)
+        fail(409, 'External record already linked')
+      return r
+    }
+    const next: Refund = {
+      ...r,
+      external: { provider: input.provider, reference: input.reference, reportedAt: Date.now() }
+    }
+    await tx.execute(sql`UPDATE mt_refunds SET payload=${JSON.stringify(next)}::jsonb WHERE id=${r.id}`)
+    return next
+  })
+}
