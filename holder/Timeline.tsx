@@ -18,11 +18,17 @@ export function Timeline({ api, p, refresh }: { api: Operator; p: DashboardPayme
   const [rows, set] = useState<{ state: string; at: number; retry?: string }[]>([]),
     [busy, wait] = useState(false),
     [error, fail] = useState('')
+  const [text, edit] = useState('')
+  const noteId = React.useRef('')
   async function load(action: string, event?: string) {
     wait(true)
     fail('')
     try {
-      set(await api.timeline(p.id, action, event))
+      set(await api.timeline(p.id, action, event, action === 'note' ? text : undefined))
+      if (action === 'note') {
+        edit('')
+        noteId.current = ''
+      }
       if (action !== 'view') refresh()
     } catch {
       fail('Could not check the payment. Keep the original order.')
@@ -54,6 +60,33 @@ export function Timeline({ api, p, refresh }: { api: Operator; p: DashboardPayme
           </button>
         )}
       </div>
+      <details>
+        <summary>Add private reconciliation note</summary>
+        <form
+          className="tools"
+          onSubmit={e => {
+            e.preventDefault()
+            noteId.current ||= crypto.randomUUID()
+            void load('note', noteId.current)
+          }}
+        >
+          <label>
+            Journal or collection reference
+            <input
+              disabled={busy}
+              value={text}
+              onChange={e => {
+                noteId.current = ''
+                edit(e.target.value)
+              }}
+              maxLength={240}
+              required
+            />
+          </label>
+          <button disabled={busy || !text.trim()}>Save to history</button>
+        </form>
+        <small>Owner only. Keep personal details and wallet secrets out of permanent notes.</small>
+      </details>
       <ol>
         {rows.map((r, i) => (
           <li key={i}>

@@ -49,3 +49,24 @@ export async function system(owner: string, network: string) {
     }))
   }
 }
+
+export async function testPrice(owner: string) {
+  const [shop] = await client<
+    { currency: string }[]
+  >`SELECT data->'config'->>'currency' AS currency FROM stores WHERE owner=${owner}`
+  const { prices } = await import('./rates')
+  try {
+    const { rate, source, expires } = await prices(shop.currency)
+    const [host, observed] = source.split('/')
+    return { rate, host, observed: Number(observed), expires, currency: shop.currency }
+  } catch (e) {
+    const message = e instanceof Error ? e.message : ''
+    return {
+      error: message.includes('differ')
+        ? 'Feeds disagree or share a source. Check both providers.'
+        : message.includes('invalid rate')
+          ? 'Rate is stale or invalid. Check the provider clock and currency.'
+          : 'Check currency support, provider access and feed settings.'
+    }
+  }
+}

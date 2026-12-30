@@ -80,6 +80,8 @@ function compose(...args: string[]) {
     'MT_GRANTS',
     'MT_WEBHOOKS',
     'TILL_LOCATIONS',
+    'RATE_URL',
+    'SECOND_RATE_URL',
     'HISTORICAL_RATE_URL',
     'COMPOSE_PROJECT_NAME',
     'COMPOSE_PROFILES',

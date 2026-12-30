@@ -4,10 +4,11 @@ import { db } from './db'
 import { refreshHosted } from './hosted'
 import { fail } from './paymentRecords'
 export async function history(owner: string, chain: string, raw: unknown) {
-  const { id, action, event } = z
+  const { id, action, event, note } = z
     .object({
       id: z.string().uuid(),
-      action: z.enum(['view', 'recheck', 'replay']),
+      action: z.enum(['view', 'recheck', 'replay', 'note']),
+      note: z.string().trim().min(1).max(240).optional(),
       event: z.string().uuid().optional()
     })
     .strict()
@@ -16,6 +17,13 @@ export async function history(owner: string, chain: string, raw: unknown) {
     sql`SELECT id FROM mt_payments WHERE owner=${owner} AND id=${id} AND payload->>'network'=${chain}`
   )
   if (!p) fail(404, 'Unknown payment')
+  if (action === 'note') {
+    if (!event || !note) fail(400, 'Missing note')
+    const result = await db.execute(
+      sql`INSERT INTO mt_notes(id,payment_id,note,created) VALUES(${event},${id},${note},${Date.now()}) ON CONFLICT(id) DO UPDATE SET note=excluded.note WHERE mt_notes.payment_id=excluded.payment_id AND mt_notes.note=excluded.note RETURNING id`
+    )
+    if (!result.length) fail(409, 'Check original note')
+  }
   if (action === 'recheck') await refreshHosted(owner, id)
   if (action === 'replay' && event && process.env.WEBHOOK_URL) {
     await db.execute(
@@ -49,7 +57,8 @@ export async function history(owner: string, chain: string, raw: unknown) {
   )
   const changes = await db.execute<{ state: string; at: string }>(
     sql`SELECT 'Refund '||(payload->>'status') state, coalesce(payload->>'decidedAt',payload->>'createdAt') AS at FROM mt_refunds WHERE payment_id=${id}
-    UNION ALL SELECT 'External refund reported',payload->'external'->>'reportedAt' FROM mt_refunds WHERE payment_id=${id} AND payload ? 'external'`
+    UNION ALL SELECT 'External refund reported',payload->'external'->>'reportedAt' FROM mt_refunds WHERE payment_id=${id} AND payload ? 'external'
+    UNION ALL SELECT 'Owner note · '||note,created::text FROM mt_notes WHERE payment_id=${id}`
   )
   return [
     ...(c?.timeline ?? []),

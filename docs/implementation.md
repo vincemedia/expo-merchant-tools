@@ -51,3 +51,5 @@ A build is not evidence of a funded transaction. Record pending release gates ex
 - 76d3488 Operator preflight passed local engine, space, DNS and public TLS checks. Owner enrolment remains explicit.
 
 - 0cecb77 Menu lab passed private listing separation, basket retry, tampered amount, removal and owner quantity display.
+
+- 9c6cb83 Commerce and sandbox checks passed ordered changes, cursor resume, private payload omission and scoped event access.

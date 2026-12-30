@@ -824,6 +824,23 @@ async function main() {
         ) as Promise<Awaited<ReturnType<typeof import('../server/system').system>>>
       await assert.rejects(status(cashier))
       const report = await status()
+      const inspect = async (method: string, query: unknown) =>
+        backend!.service(
+          await sign<Rpc>(owner, {
+            version: 1,
+            method,
+            nonce: randomId(),
+            time: Date.now(),
+            body: { owner: merchant, chain: 'test', query }
+          } as Rpc)
+        )
+      const q = (await inspect('mt.system', 'rate')) as { rate?: number }
+      assert.ok(q.rate)
+      const add = { action: 'note', id: a.payment.id, event: randomUUID(), note: 'Journal 11' }
+      await inspect('mt.timeline', add)
+      const log = (await inspect('mt.timeline', add)) as { state: string }[]
+      assert.equal(log.filter(entry => entry.state.includes('Journal 11')).length, 1)
+      await assert.rejects(inspect('mt.timeline', { ...add, note: 'Changed' }))
       assert.equal(report.hooks.find(h => h.name === 'hook-0')?.failed, 1)
       assert.ok(report.grants[0].last)
       assert.ok(!JSON.stringify(report).includes(reader) && !JSON.stringify(report).includes('.invalid'))

@@ -6,6 +6,28 @@ export function System({ api }: { api: Api }) {
   const [report, set] = useState<Awaited<ReturnType<Api['system']>>>()
   const [busy, working] = useState(false),
     [error, fail] = useState(false)
+  const [diagnostic, show] = useState('')
+  async function quote() {
+    working(true)
+    try {
+      const r = await api.price()
+      show(
+        r.error ??
+          '1 BSV · ' +
+            new Intl.NumberFormat(undefined, { style: 'currency', currency: r.currency }).format(r.rate! / 100) +
+            ' · ' +
+            r.host +
+            ' · observed ' +
+            when(r.observed!) +
+            ' · valid until ' +
+            when(r.expires!)
+      )
+    } catch {
+      show('Unable to check the price. Confirm your owner session.')
+    } finally {
+      working(false)
+    }
+  }
   async function check() {
     working(true)
     fail(false)
@@ -42,6 +64,12 @@ export function System({ api }: { api: Api }) {
               )}
             </div>
           ))}
+          <h3>Exchange rate</h3>
+          <p>Check the configured feeds without creating an invoice or charging a wallet.</p>
+          <button disabled={busy} onClick={quote}>
+            Test current price
+          </button>
+          <p role="status">{diagnostic}</p>
           <h3>Webhook destinations</h3>
           {report.legacy && <p>Default webhook enabled. See Payments for individual attempts.</p>}
           {!report.legacy && !report.hooks.length && <p>No destinations configured.</p>}

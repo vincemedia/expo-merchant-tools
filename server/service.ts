@@ -88,6 +88,7 @@ export async function service(req: Signed<Rpc>) {
       await tx.delete(nonces).where(lt(nonces.expires, now))
       await tx.insert(nonces).values({ nonce: user + p.nonce, expires: now + 121000 })
     })
+    if (p.method === 'mt.system' && p.body.query === 'rate') return (await import('./system')).testPrice(owner)
     if (p.method === 'mt.system') return (await import('./system')).system(owner, chain)
     if (p.method === 'mt.timeline') return history(owner, chain, p.body.query)
     if (p.method === 'mt.books') {

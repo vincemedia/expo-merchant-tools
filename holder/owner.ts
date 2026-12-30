@@ -75,9 +75,10 @@ export async function connectOwner() {
         expectedRevision,
         command: action ? { id: randomId(), device: 'web', action } : undefined
       }),
+    price: () => rpc<Awaited<ReturnType<typeof import('../server/system').testPrice>>>('mt.system', { query: 'rate' }),
     system: () => rpc<Awaited<ReturnType<typeof import('../server/system').system>>>('mt.system', {}),
-    timeline: (id: string, action: string, event?: string) =>
-      rpc<{ state: string; at: number; retry?: string }[]>('mt.timeline', { query: { id, action, event } }),
+    timeline: (id: string, action: string, event?: string, note?: string) =>
+      rpc<{ state: string; at: number; retry?: string }[]>('mt.timeline', { query: { id, action, event, note } }),
     books: (from: string, to: string) => rpc('mt.books', { query: { from, to } }),
     bills: (query: Record<string, unknown>) => rpc<import('../server/requests').Bill[]>('mt.requests', { query }),
     report: (query: Filter) => rpc<Dashboard>('mt.dashboard', { query }),
