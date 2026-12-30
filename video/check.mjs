@@ -24,7 +24,7 @@ for (const [i, name] of ['merchant-tools', 'merchant-tools-captioned'].entries()
     const decoded = ffmpeg('-i', file, '-map', '0:s:0', '-f', 'webvtt', '-').toString().trim().split(/\n\n/).slice(1)
     assert.deepEqual(decoded.map(text), cues.map(text))
   } else assert.equal(sub, undefined)
-  for (const time of ['25.68', '27.78', '29.30']) {
+  for (const time of ['25.68', '27.78', '29.30', '52.95', '54.42', '55.74']) {
     const frame = ffmpeg(
       '-ss',
       time,
@@ -42,7 +42,7 @@ for (const [i, name] of ['merchant-tools', 'merchant-tools-captioned'].entries()
     )
     assert.equal(
       jsQR(new Uint8ClampedArray(frame), 540, 960)?.data,
-      'https://merchant-tools-docs.vercel.app/checkout.html'
+      'https://merchant-tools-docs.vercel.app/' + (Number(time) < 30 ? 'checkout' : 'customise') + '.html'
     )
   }
   ffmpeg('-i', file, '-f', 'null', '-')

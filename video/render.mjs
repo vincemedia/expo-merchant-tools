@@ -32,6 +32,7 @@ await load('docs/images', 'catalogue checkout split receipt rewards tablet-payme
 await load('video/shots', 'zero one two basket report inventory', 'webp')
 await load('assets/cafe', 'cappuccino flat-white', 'jpg')
 await load('video/shots', 'cup0 cup1 cup2 accounts', 'png')
+await load('video/shots/setup', 'host wallet choices', 'png')
 UI.logo = await loadImage('assets/merchant-tools.png')
 const gold = '#ffbd30',
   paper = '#fffaf1',
@@ -429,20 +430,25 @@ function amounts() {
   })
   phrase('Ready to scan', 1025, 59, 23.85)
 }
-// The only scannable code in the film opens a public demo, never a payment request.
-const code = QRCode.create('https://merchant-tools-docs.vercel.app/checkout.html', {
-  errorCorrectionLevel: 'M'
-}).modules
-const qr = createCanvas(640, 640),
-  qc = qr.getContext('2d')
-qc.fillStyle = white
-qc.fillRect(0, 0, 640, 640)
-qc.fillStyle = night
-const unit = Math.floor(640 / (code.size + 8))
-for (let y = 0; y < code.size; y++)
-  for (let x = 0; x < code.size; x++)
-    if (code.get(y, x))
-      qc.fillRect((640 - code.size * unit) / 2 + x * unit, (640 - code.size * unit) / 2 + y * unit, unit, unit)
+// Both destinations are offline demos. No invoice or wallet data in the film.
+function demoCode(page) {
+  const code = QRCode.create('https://merchant-tools-docs.vercel.app/' + page + '.html', {
+    errorCorrectionLevel: 'M'
+  }).modules
+  const unit = 14,
+    pad = 4 * unit,
+    size = unit * (code.size + 8)
+  const canvas = createCanvas(size, size),
+    qc = canvas.getContext('2d')
+  qc.fillStyle = white
+  qc.fillRect(0, 0, size, size)
+  qc.fillStyle = night
+  for (let y = 0; y < code.size; y++)
+    for (let x = 0; x < code.size; x++) if (code.get(y, x)) qc.fillRect(pad + x * unit, pad + y * unit, unit, unit)
+  return canvas
+}
+const qr = demoCode('checkout'),
+  customise = demoCode('customise')
 function scan() {
   stage('espresso')
   const k = out(25, 25.53),
@@ -594,74 +600,88 @@ function independence() {
   stage(['espresso', 'honey', 'paid'][i])
   const color = [gold, night, mint][i],
     fg = [night, gold, green][i]
-  for (let n = 0; n < 3; n++) circle(360, 545, 265 + 55 * n + 31 * (t - a), null, color + '44', 2)
-  layer(360, 545, 1.3 - 0.3 * k, -15 * (1 - k) - 3 * Math.cos(t * 3), k, () => {
-    rect(-191, -191, 382, 382, 91, color)
-    if (i === 0) {
-      line(
-        [
-          [-65, -67],
-          [-136, 0],
-          [-65, 67]
-        ],
-        fg,
-        28
-      )
-      line(
-        [
-          [65, -67],
-          [136, 0],
-          [65, 67]
-        ],
-        fg,
-        28
-      )
-      line(
-        [
-          [25, -99],
-          [-25, 99]
-        ],
-        fg,
-        28
-      )
-    } else if (i === 1) {
-      for (let j = -1; j < 2; j++) {
-        const y = j * 87
-        rect(-124, y - 35, 248, 70, 19, fg)
-        circle(-84, y, 10, night)
+  const panel = UI[['choices', 'host', 'wallet'][i]]
+  const h = (panel.height * 632) / panel.width
+  const y = (860 - h) / 2 + 34
+  for (let n = 0; n < 3; n++) circle(360, y, 223 + 65 * n + 42 * (t - a), null, color + '3d', 2)
+  layer(360, y, 0.68, 0, 1, () => {
+    layer(0, 0, 1.3 - 0.3 * k, -15 * (1 - k) - 3 * Math.cos(t * 3), k, () => {
+      rect(-191, -191, 382, 382, 91, color)
+      if (i === 0) {
         line(
           [
-            [12, y],
-            [90, y]
+            [-65, -67],
+            [-136, 0],
+            [-65, 67]
           ],
-          night,
-          12
+          fg,
+          28
         )
+        line(
+          [
+            [65, -67],
+            [136, 0],
+            [65, 67]
+          ],
+          fg,
+          28
+        )
+        line(
+          [
+            [25, -99],
+            [-25, 99]
+          ],
+          fg,
+          28
+        )
+      } else if (i === 1) {
+        for (let j = -1; j < 2; j++) {
+          const y = j * 87
+          rect(-124, y - 35, 248, 70, 19, fg)
+          circle(-84, y, 10, night)
+          line(
+            [
+              [12, y],
+              [90, y]
+            ],
+            night,
+            12
+          )
+        }
+      } else {
+        layer(0, 0, 1, -42, 1, () => {
+          circle(-72, 0, 62, null, fg, 30)
+          line(
+            [
+              [-2, 0],
+              [133, 0],
+              [133, 50]
+            ],
+            fg,
+            32
+          )
+          line(
+            [
+              [73, 0],
+              [73, 39]
+            ],
+            fg,
+            30
+          )
+        })
       }
-    } else {
-      layer(0, 0, 1, -42, 1, () => {
-        circle(-72, 0, 62, null, fg, 30)
-        line(
-          [
-            [-2, 0],
-            [133, 0],
-            [133, 50]
-          ],
-          fg,
-          32
-        )
-        line(
-          [
-            [73, 0],
-            [73, 39]
-          ],
-          fg,
-          30
-        )
-      })
-    }
+    })
   })
-  snap(['Open source.', 'Self-hosted.', 'Your keys.'][i], 978, 97, a, color)
+  const rise = out(a + 0.04, a + 0.37)
+  layer(360, 860 - h / 2 + 68 * (1 - rise), 0.94 + 0.06 * rise, 0, rise, () => {
+    shade(-316, -h / 2, 632, h, 23)
+    rect(-316, -h / 2, 632, h, 23)
+    ctx.clip()
+    ctx.drawImage(panel, -316, -h / 2, 632, h)
+  })
+  snap(['Open source.', 'Self-hosted.', 'Your keys.'][i], 975, 94, a, color)
+  if (i === 0) tap(330, 860 - h + 143, 46.94)
+  if (i === 1) tap(357, 808, 48.55)
 }
 function demo() {
   stage('honey')
@@ -676,13 +696,18 @@ function demo() {
 }
 function brand() {
   stage('espresso')
-  const k = out(52, 52.62)
-  circle(360, 200, 459 * k, gold)
-  icon(360, 278, 192, 51.98)
-  snap('Merchant Tools', 499, 82, 52.12, night)
-  phrase('Try the demo café.', 805, 73, 52.27)
-  phrase('Then make it yours.', 916, 78, 53.35, true)
-  layer(360, 1043, pop(52.68, 53.01), 0, 1, () => label('merchant-tools-docs.vercel.app', 0, 0, 588, paper, night, 32))
+  const k = out(52, 52.51)
+  circle(360, -195, 575 * k, gold)
+  icon(360, 130, 128, 51.98)
+  snap('Merchant Tools', 264, 75, 52.1, night)
+  phrase('Try the demo café.', 452, 64, 52.2)
+  phrase('Then make it yours.', 534, 73, 53.1, true)
+  const show = out(52.34, 52.74)
+  layer(360, 796 + 65 * (1 - show), 0.85 + 0.15 * show, 0, show, () => {
+    rect(-191, -191, 382, 382, 31, white)
+    ctx.drawImage(customise, -175, -175, 350, 350)
+  })
+  layer(360, 1053, pop(52.59, 53), 0, 1, () => label('Scan to build a practice shop', 0, 0, 486, gold, night, 29))
 }
 function closing() {
   stage('cream')
@@ -761,9 +786,9 @@ function cover() {
     circle(610, 214, 251, null, '#ffb03344', 1)
     icon(65, 59, 46, 0)
     word('Merchant Tools', 106, 59, 24, paper, 'Ink', 'left')
-    word('Cash + BSV.', 39, 145, 48, paper, 'Heavy', 'left', 282)
-    phrase('One receipt.', 204, 65, 0, true, gold, 182)
-    word('Three coffees. Two ways to pay.', 44, 266, 17, paper, 'Ink', 'left')
+    word('Keep your POS.', 39, 145, 45, paper, 'Heavy', 'left', 282)
+    phrase('Add Bitcoin SV.', 204, 58, 0, true, gold, 188, 298)
+    word('Cash and BSV on one receipt.', 44, 266, 18, paper, 'Ink', 'left')
     rect(43, 311, 215, 46, 23, gold)
     ctx.beginPath()
     ctx.moveTo(64, 326)
