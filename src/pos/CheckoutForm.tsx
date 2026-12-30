@@ -1,11 +1,11 @@
 import { basketWidth } from './counterLayout'
 import React, { useEffect, useState, type ReactNode } from 'react'
 import { Keyboard, View, useWindowDimensions } from 'react-native'
-import { CheckCircle2, ChevronDown, Monitor, PieChart, ReceiptText } from 'lucide-react-native'
+import { Check, ChevronDown, Coins, Monitor, PieChart, ReceiptText } from 'lucide-react-native'
 import { copy } from '../i18n/merchant'
 import { cashSuggestions, splitSuggestions, tenderAmounts, validTender } from './checkout'
 import { Guest } from './Guest'
-import { TenderMark } from './marks'
+import { TenderArt } from './TenderArt'
 import { money, paymentMethods, sats, totals, type Tender } from './store'
 import { B, Box, Field, Page, Row, Sheet, T, useColors } from './ui'
 import type { Till } from './useTill'
@@ -15,6 +15,103 @@ type Props = {
   splitOpen: boolean
   editSplit: (open: boolean) => void
   children: ReactNode
+}
+
+function PaymentChoices({ demo, method, choose }: { demo: boolean; method: Tender; choose: (option: Tender) => void }) {
+  const c = useColors()
+  return (
+    <Row style={{ gap: 10, alignItems: 'stretch' }}>
+      {paymentMethods(demo).map(option => {
+        const selected = method === option
+        return (
+          <B
+            key={option}
+            selected={selected}
+            soft
+            label={option}
+            on={() => choose(option)}
+            style={{
+              flex: 1,
+              paddingHorizontal: 2,
+              paddingTop: 16,
+              paddingBottom: 10,
+              flexDirection: 'column',
+              gap: 6,
+              borderRadius: 19,
+              backgroundColor: selected ? c.wash : c.bg,
+              borderWidth: 2,
+              borderColor: selected ? c.gold : 'transparent'
+            }}
+          >
+            <TenderArt tender={option} />
+            <T center bold size={17}>
+              {option}
+            </T>
+            {selected && (
+              <View
+                style={{
+                  position: 'absolute',
+                  top: 5,
+                  right: 5,
+                  width: 18,
+                  height: 18,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: 9,
+                  backgroundColor: c.gold
+                }}
+              >
+                <Check color={c.onGold} size={13} strokeWidth={3} />
+              </View>
+            )}
+          </B>
+        )
+      })}
+    </Row>
+  )
+}
+
+function PaymentShortcut({
+  icon: Icon,
+  title,
+  detail,
+  label,
+  on
+}: {
+  icon: typeof Coins
+  title: string
+  detail: string
+  label?: string
+  on: () => void
+}) {
+  const c = useColors()
+  return (
+    <B
+      quiet
+      style={{
+        flexGrow: 1,
+        flexBasis: 140,
+        paddingHorizontal: 6,
+        borderRadius: 16,
+        backgroundColor: c.surface,
+        borderColor: c.edge,
+        borderWidth: 1
+      }}
+      label={label ?? title}
+      hint={label ? undefined : detail}
+      on={on}
+    >
+      <Icon color={c.ink} size={20} />
+      <View style={{ flexShrink: 1 }}>
+        <T bold size={15}>
+          {title}
+        </T>
+        <T muted size={14}>
+          {detail}
+        </T>
+      </View>
+    </B>
+  )
 }
 
 export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
@@ -245,32 +342,7 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
           <T bold size={18}>
             {copy('paymentMethod')}
           </T>
-          <Row style={{ gap: 8 }}>
-            {paymentMethods(demo).map(option => {
-              const selected = method === option
-              return (
-                <B
-                  key={option}
-                  selected={selected}
-                  soft={!selected}
-                  label={option}
-                  on={() => choose(option)}
-                  style={{ flex: 1, paddingHorizontal: 4, flexDirection: 'column', gap: 4 }}
-                >
-                  {selected ? (
-                    <View style={{ height: 40, justifyContent: 'center' }}>
-                      <CheckCircle2 size={26} color={c.onGold} />
-                    </View>
-                  ) : (
-                    <TenderMark tender={option} />
-                  )}
-                  <T bold color={selected ? c.onGold : c.ink}>
-                    {option}
-                  </T>
-                </B>
-              )
-            })}
-          </Row>
+          <PaymentChoices demo={demo} method={method} choose={choose} />
         </>
       )}
       {cashOnly ? (
@@ -283,10 +355,11 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
           <B quiet label={copy('splitRemove')} on={removeCash} />
         </View>
       ) : (
-        <Row style={{ flexWrap: 'wrap' }}>
-          <B
-            soft
-            style={{ flexGrow: 1 }}
+        <Row style={{ gap: 10, alignItems: 'stretch', flexWrap: 'wrap', marginTop: 3 }}>
+          <PaymentShortcut
+            icon={Coins}
+            title={copy('exactCash')}
+            detail={m(total)}
             label={copy('exactCash') + ' · ' + m(total)}
             on={() => {
               choose('Cash')
@@ -294,11 +367,10 @@ export function CheckoutForm({ t, splitOpen, editSplit, children }: Props) {
             }}
           />
           {total > 1 && (
-            <B
-              quiet
-              style={{ backgroundColor: c.well }}
+            <PaymentShortcut
               icon={PieChart}
-              label={copy('splitStart')}
+              title={copy('splitStart')}
+              detail={'Cash + ' + method}
               on={() => editSplit(true)}
             />
           )}

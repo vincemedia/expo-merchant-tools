@@ -70,6 +70,25 @@ function checkout(overrides: Partial<Till> = {}) {
   }
 }
 
+test('payment tiles show one current choice and keep the split shortcut in sync', () => {
+  const { press, screen, charge } = checkout()
+  for (const name of ['BSV', 'Card', 'Cash', 'BSV']) {
+    press(name)
+    expect(screen.getByRole('button', { name, selected: true })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: /^(BSV|Card|Cash)$/, selected: true })).toHaveLength(1)
+    if (name === 'Cash') expect(screen.queryByRole('button', { name: 'Split with cash' })).toBeNull()
+    else expect(screen.getByText('Cash + ' + name)).toBeTruthy()
+  }
+  expect(charge).not.toHaveBeenCalled()
+})
+
+test('the card tile stays out of live checkout', () => {
+  const { screen } = checkout({ demo: false })
+  expect(screen.queryByRole('button', { name: 'Card' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Cash' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'BSV', selected: true })).toBeTruthy()
+})
+
 test('standard BSV stays one tap and uses the full amount', () => {
   const { press, charge } = checkout()
   press('Request €10.80 in BSV')
