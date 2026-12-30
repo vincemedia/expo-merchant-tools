@@ -6,6 +6,21 @@ Add a payment option to your shop or register. Keep the catalogue, stock and fin
 
 [Step-by-step guide](../docs/customisation.md) · [Try a €10.80 online checkout](https://merchant-tools-docs.vercel.app/checkout.html)
 
+## From price to receipt
+
+1. **Set a price** in dollars, pounds or euros. Use your own register or send a [payment link](../docs/payment-links.md).
+2. **The customer approves BSV** in their wallet. The merchant’s receiver accepts BSV. Conversion to a bank currency is separate.
+3. **Release the order once** after verification. Send the payment record to your shop and your accounts.
+
+<div class="cards">
+<a href="/operator-guide.html#i-run-a-shop"><b>I run a shop</b>Try a sale and choose a till.</a>
+<a href="/operator-guide.html#i-connect-software"><b>I connect software</b>Find an adapter and test the API.</a>
+<a href="/operator-guide.html#i-host-for-clients"><b>I host for clients</b>Review key custody and operations.</a>
+<a href="/distribution.html"><b>Install on testnet</b>Verify a preview package and rehearse recovery.</a>
+</div>
+
+[Watch a café sale](../docs/images/merchant-tools.mp4) · [Get the testnet preview](https://github.com/vincemedia/expo-merchant-tools/releases) · [Get support](../docs/operator-guide.md#support)
+
 ## Customers can use their own wallet
 
 Merchant Tools is [compatible with BRC-100 wallets by design](../docs/integrations.md#wallet-compatibility). Customers scan the payment QR at the till or follow the same kind of link online. They check the amount and approve in their wallet. No shop registration is required.
@@ -27,10 +42,10 @@ The buyer approved. Your screen is still waiting. Keep the order on hold and rec
 
 ## Choose an integration
 
-- [Online shop](../docs/checkout.md) — embed the payment button or [install WooCommerce support](../docs/woocommerce.md).
-- [Existing register](../docs/integrations.md) — send an order to a paired till and receive the result.
-- [Custom mobile POS](../docs/build-your-own.md) — fork the native app, adjust the theme and import your products.
-- [Accounting connector](../docs/proprietary.md) — map your order IDs, match fees and avoid duplicate revenue.
+- [Online shop](../docs/checkout.md) · embed the payment button or [install WooCommerce support](../docs/woocommerce.md).
+- [Existing register](../docs/integrations.md) · send an order to a paired till and receive the result.
+- [Custom mobile POS](../docs/build-your-own.md) · fork the native app, adjust the theme and import your products.
+- [Accounting connector](../docs/proprietary.md) · map your order IDs, match fees and avoid duplicate revenue.
 
 [Compare with Shopify](../docs/shopify-benchmark.md) · [Measure readiness for a merchant pilot](../docs/release-criteria.md)
 

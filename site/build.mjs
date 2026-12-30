@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync, cpSync, rmSync, statSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path'
 import { JSDOM } from 'jsdom'
@@ -7,9 +8,12 @@ import { demos, out } from './demos.mjs'
 
 const repo = 'https://github.com/vincemedia/expo-merchant-tools'
 const live = 'https://merchant-tools-docs.vercel.app'
+const revision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
 const groups = {
   'Get started': {
     index: 'Overview',
+    'operator-guide': 'Choose your route',
+    'payment-links': 'Payment links and QR',
     customisation: 'Make it your shop',
     capabilities: 'Is it a fit?',
     'shopify-benchmark': 'Compare with Shopify',
@@ -34,6 +38,7 @@ const groups = {
     trust: 'Payment policy'
   },
   Operate: {
+    distribution: 'Install a preview',
     deployment: 'Deployment',
     verification: 'Testing',
     'release-criteria': 'Release criteria',
@@ -55,6 +60,7 @@ const escape = s => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAl
 const write = (name, body) => writeFileSync(join(out, name), body)
 rmSync(out, { recursive: true, force: true })
 await demos()
+write('build.json', JSON.stringify({ revision }))
 for (const name of ['guides.css', 'search.js']) cpSync('site/' + name, out + '/' + name)
 cpSync('assets/merchant-tools.png', out + '/icon.png')
 cpSync('docs/openapi.yaml', out + '/openapi.yaml')
@@ -147,7 +153,7 @@ for (const [key, file] of Object.entries(files)) {
  <div class="shell"><aside><nav aria-label="Guides">${sidebar}<a href="/openapi.yaml">OpenAPI v1 ↓</a></nav></aside>
  <main id="content"><section id="matches" hidden><h2 role="status"></h2><div></div></section><div id="reading"><details class="mobile"><summary>Browse guides</summary><nav><a href="/playground.html">Playground</a><a href="/openapi.yaml">OpenAPI v1 ↓</a><a href="${repo}">GitHub ↗</a>${sidebar}</nav></details>
  <article class="${key}">${a.innerHTML}</article>
- <footer><a href="${repo}/blob/main/${file}">Source on GitHub ↗</a>${next ? `<a href="${url(next)}">Next · ${pages[next]} →</a>` : ''}</footer></div></main>
+ <footer><a href="${repo}/blob/${revision}/${file}">Source · ${revision.slice(0, 8)} ↗</a>${next ? `<a href="${url(next)}">Next · ${pages[next]} →</a>` : ''}</footer></div></main>
  <nav class="toc" aria-label="On this page">${toc.length ? '<h3>On this page</h3>' + toc.join('') : ''}</nav></div></body></html>`
   )
   window.close()

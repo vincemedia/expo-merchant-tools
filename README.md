@@ -12,6 +12,10 @@
 
 </div>
 
+**Testnet preview** · [Download and verify the packages](docs/distribution.md) · [Send a payment request](docs/payment-links.md) · [Choose an integration or hosting model](docs/operator-guide.md)
+
+Start with [a practice shop](https://merchant-tools-docs.vercel.app/customise.html). The demos use simulated payments. The self-hosted preview includes a browser terminal, owner dashboard, QR buttons and recovery workers. The customer approves BSV in their wallet. Your receiver gets BSV. Fiat conversion is separate. [Pilot checks](docs/release-criteria.md) remain open.
+
 **Why accept BSV with Merchant Tools?**
 
 Give customers another way to pay while keeping your existing register, online store and accounting software. You set prices in dollars, pounds or euros. Customers pay in BSV, staff see when the order is paid, and your bookkeeper can match the payment to the original order number.

@@ -35,3 +35,5 @@ A build is not evidence of a funded transaction. Record pending release gates ex
 - 058b2d6 P8 verified tampered amounts fail, a buyer retry gets the original invoice, different sessions get separate invoices and a disabled button stops new checkouts.
 
 - d6aa04d P9 guard on install, migration and startup plus configuration isolation. Repeat restore on final archives.
+
+- b159326 P9 disposable stack confirmed read-only system checks, blocked cashier and redacted secrets. Types passed.
