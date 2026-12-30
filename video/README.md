@@ -4,7 +4,7 @@
 
 A customer orders two cappuccinos and a flat white. She has €2.80 in cash and wants to cover the remaining €8 with Bitcoin SV. Follow the same €10.80 through checkout, loyalty, stock, the drawer and the accountant’s export. Stay through the logo for the barista’s last question.
 
-The film uses a practice sale. Its QR opens the [public checkout demo](https://merchant-tools-docs.vercel.app/checkout.html). Scanning it never requests money. The scan graphic, paper receipt, loyalty illustration and moving folder explain the flow. The phone and tablet screens are app captures. The financial summary comes from the accounting package with a single practice sale and no connected gateway.
+The film uses a practice sale. Its QR opens the [public checkout demo](https://merchant-tools-docs.vercel.app/checkout.html). Scanning it never requests money. The phone and tablet screens come from the app. A moving reflection and two pulses highlight the points on the captured Roast Rewards card. The scan graphic, paper receipt and moving folder illustrate the rest of the flow. The financial summary comes from the accounting package with a single practice sale and no connected gateway.
 
 ## How the cut works
 
@@ -13,8 +13,8 @@ The [Starcanum trailer guide](https://github.com/vincemedia/cosmic-capital/blob/
 | Seconds | Picture and sound |
 | --- | --- |
 | 0–10 | The customer and barista trade lines. Two cups introduce cash and BSV. The full band comes in on “We can do both.” |
-| 10–18 | Three drinks land in time with the order. The basket leads into the phone and tablet views. |
-| 18–30 | The cashier enters the cash portion. A scan leads to wallet approval, then a short pause. |
+| 10–18 | Three drinks land in time with the order. The phone builds the basket. The tablet shows the same three drinks alongside the payment options. |
+| 18–30 | The cashier chooses Split with cash and enters the cash portion. A scan leads to wallet approval, then a short pause. |
 | 30–38 | The register rings on the downbeat. One receipt shows both tenders. Two points land on the loyalty card. |
 | 38–46 | A second narrator takes over. The stock counts and drawer lead into the financial summary. |
 | 46–56 | A quick sequence covers open source, self-hosting and key control. The demo invitation holds through the last chord. |
@@ -44,8 +44,12 @@ The finish step takes the soundtrack from the existing published MP4. Keep that 
 
 The check decodes both files, verifies stream formats, duration and frame count, compares embedded subtitle text to the source, and reads the demo QR from three frames in each export. Watch both versions before replacing the published film. Run `sh video/preview.sh` to update the poster and animated README cover.
 
+## Silent walkthrough
+
+Run `node video/walkthrough.mjs` to rebuild the [landscape guide](../docs/images/cafe-shift.mp4) and [looping GIF](../docs/images/cafe-shift.gif) in `qa/results/launch/walkthrough/`. The guide follows the same order, then adds a €5 cash sale and checks the €7.80 drawer balance. Each of the seven screens stays up for 3.75 seconds. Check the on-screen instructions and both exports before copying them to `docs/images/`.
+
 ## Update the footage
 
-The [capture sequence](shoot.yaml) starts on a fresh, unpaired iPhone simulator with the standard grid. Use the [device isolation steps](../TESTING.md#device-matrix) and pass a dedicated device ID to Maestro. The extra states in [shots](shots) are lossless WebP copies of those screenshots. The film also uses the existing phone and tablet captures in [docs/images](../docs/images) and the [café photos](../assets/cafe).
+The [capture sequence](shoot.yaml) starts on a fresh, unpaired iPhone simulator and selects the standard grid. Use the [device isolation steps](../TESTING.md#device-matrix) and pass a dedicated device ID to Maestro. Check that the cash field shows €2.80 and that notifications are clear of the screen. The extra states in [shots](shots) are lossless WebP copies of those screenshots. The film also uses the existing phone and tablet captures in [docs/images](../docs/images) and the [café photos](../assets/cafe).
 
 After a layout change, check the tap and highlight positions in [render.mjs](render.mjs). Each uses fractions of the captured screen. When changing the order, match the basket, split amounts, points, stock, drawer and [practice statement](shots/accounts.png). To rebrand the cups, update the [app icon](../assets/merchant-tools.png) and run `blender -b -P video/props.py` from the project root. To use your own demo URL, update the QR and end card in the renderer and the expected destination in [check.mjs](check.mjs).
