@@ -1,3 +1,4 @@
+import { Timeline } from './Timeline'
 import { Office } from './Office'
 import { Requests } from './Requests'
 import { ShopSetup, OnlineCheckout } from './ShopSetup'
@@ -309,12 +310,21 @@ function DashboardApp() {
               </form>
             </div>
             <div className="tools filters">
+              {!demo && (
+                <button
+                  aria-pressed={!!filter.attention}
+                  disabled={busy}
+                  onClick={() => load({ ...base, attention: !filter.attention })}
+                >
+                  Needs review
+                </button>
+              )}
               {['', 'accepted', 'pending', 'requested', 'cancelled'].map(k => (
                 <button
                   key={k}
                   disabled={busy}
                   aria-pressed={(filter.status || '') === k}
-                  onClick={() => load({ ...filter, status: k || undefined, page: 0 })}
+                  onClick={() => load({ ...filter, attention: false, status: k || undefined, page: 0 })}
                 >
                   {k || 'All'}
                 </button>
@@ -354,6 +364,9 @@ function DashboardApp() {
                     <p>
                       {p.sats?.toLocaleString()} sat · <code>{p.txid}</code>
                     </p>
+                  )}
+                  {!demo && session.current && 'timeline' in session.current && (
+                    <Timeline api={session.current} p={p} refresh={() => void load()} />
                   )}
                   {p.settlement ? (
                     <p>

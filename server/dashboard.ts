@@ -23,7 +23,7 @@ export type DashboardPayment = Pick<
   | 'invoice'
   | 'saleId'
   | 'registerReference'
-> & { settlement?: Settlement }
+> & { settlement?: Settlement; reason?: string; checked?: number; failed?: boolean }
 export type Dashboard = {
   name: string
   currency: string
@@ -36,11 +36,12 @@ export type Dashboard = {
   moreRefunds: boolean
 }
 export async function overview(tx: Tx, owner: string, chain: Dashboard['network'], query: unknown): Promise<Dashboard> {
-  const { page, refundPage, search, status } = z
+  const { page, refundPage, search, status, attention } = z
     .object({
       page: z.number().int().min(0).max(100000).default(0),
       refundPage: z.number().int().min(0).max(100000).default(0),
       search: z.string().trim().max(120).default(''),
+      attention: z.boolean().optional(),
       status: z.enum(['accepted', 'requested', 'pending', 'cancelled']).optional()
     })
     .strict()
@@ -62,11 +63,17 @@ export async function overview(tx: Tx, owner: string, chain: Dashboard['network'
       r = sums.find(x => Number(x.day) === d)
     return { day: d, gross: Number(r?.gross || 0), count: Number(r?.count || 0), net: Number(r?.net || 0) }
   })
+  const failed = sql`EXISTS(SELECT 1 FROM mt_events e WHERE e.payment_id=p.id AND e.delivered IS NULL AND e.error IS NOT NULL)`
   const orders = await tx.execute<{
     payload: Payment
+    reason: string
+    checked: string
+    failed: boolean
     settlement: Settlement | null
-  }>(sql`SELECT p.payload,s.entry->'settlement' AS settlement FROM mt_payments p
+  }>(sql`SELECT p.payload,s.entry->'settlement' AS settlement,c.checked,
+ CASE WHEN p.payload->>'status'='pending' AND c.frame IS NULL AND c.expires<=${at} THEN 'expired' ELSE c.reason END reason, ${failed} failed FROM mt_payments p LEFT JOIN mt_checkouts c ON c.payment_id=p.id
  LEFT JOIN mt_settlements s ON s.payment_id=p.id WHERE ${filter}
+ ${attention ? sql`AND ((p.payload->>'status'='pending' AND ((p.payload->>'updatedAt')::bigint<${at - 300000} OR c.reason IS NOT NULL OR c.expires<=${at})) OR ${failed})` : sql.raw('')}
  ${search ? sql`AND strpos(lower(concat_ws(' ',p.external_id,p.location,p.id,p.payload->>'txid')),lower(${search}::text))>0` : sql.raw('')}
  ${status ? sql`AND p.payload->>'status'=${status}` : sql.raw('')}
  ORDER BY (p.payload->>'updatedAt')::bigint DESC,p.id LIMIT 21 OFFSET ${page * 20}`)
@@ -103,7 +110,10 @@ export async function overview(tx: Tx, owner: string, chain: Dashboard['network'
             saleId,
             registerReference
           },
-          settlement
+          settlement,
+          reason,
+          checked,
+          failed
         }) => ({
           id,
           externalOrderId,
@@ -120,6 +130,9 @@ export async function overview(tx: Tx, owner: string, chain: Dashboard['network'
           invoice,
           saleId,
           registerReference,
+          ...(reason ? { reason } : {}),
+          ...(checked ? { checked: +checked } : {}),
+          ...(failed ? { failed } : {}),
           ...(settlement && { settlement })
         })
       )

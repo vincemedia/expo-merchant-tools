@@ -92,3 +92,7 @@ CREATE TABLE IF NOT EXISTS mt_jobs (
  checked bigint NOT NULL, succeeded bigint, failures int NOT NULL,
  PRIMARY KEY(owner,network,task)
 );
+
+ALTER TABLE mt_checkouts ADD COLUMN IF NOT EXISTS reason text;
+ALTER TABLE mt_checkouts ADD COLUMN IF NOT EXISTS checked bigint;
+ALTER TABLE mt_checkouts ADD COLUMN IF NOT EXISTS timeline jsonb NOT NULL DEFAULT '[]';

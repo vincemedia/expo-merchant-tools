@@ -187,8 +187,10 @@ export async function refreshHosted(owner: string, id: string, scope?: string) {
   })
   const p = row.payload
   if (!row.frame) return p
+  let reason = 'gateway'
   try {
     const { api, url, info } = await gateway(owner)
+    reason = 'invoice_mismatch'
     const inv = await verify(row.request, owner)
     check(
       inv.invoice === p.invoice &&
@@ -198,29 +200,37 @@ export async function refreshHosted(owner: string, id: string, scope?: string) {
         decodeSession(inv.session).amount === p.sats,
       'Invoice mismatch'
     )
+    reason = 'gateway'
     const status = await api.gateway<{ receipt: Signed<Receipt> | null }>(url, 'status', { invoice: p.invoice })
     const receipt =
       status.receipt ??
       (await api.gateway<Signed<Receipt>>(url, 'settle', { invoice: p.invoice, frame: JSON.parse(row.frame) }))
+    reason = 'receipt_mismatch'
     const r = await verify(receipt, owner)
     check(
       r.status === 'accepted' && r.txid === row.expected_txid && r.invoice === p.invoice && r.amount === p.sats,
       'Receipt mismatch'
     )
-    if ((await verdict(broadcasterUrl(chain, process.env.BSV_BROADCASTER_URL), r.txid)) !== 'seen') return p
+    reason = 'unknown'
+    reason = await verdict(broadcasterUrl(chain, process.env.BSV_BROADCASTER_URL), r.txid)
+    if (reason !== 'seen') return p
+    reason = 'recording'
     return await db.transaction(async tx => {
       const current = await lookup(tx, owner, id, scope)
       if (current.payload.status === 'accepted') return current.payload
       check(current.payload.status === 'pending' && current.expected_txid === r.txid, 'Payment changed')
       await tx.execute(sql`UPDATE invoices SET txid=${r.txid} WHERE owner=${owner} AND invoice=${r.invoice}`)
-      await tx.execute(sql`UPDATE mt_checkouts SET frame=NULL,request=NULL WHERE payment_id=${id}`)
+      await tx.execute(
+        sql`UPDATE mt_checkouts SET frame=NULL,request=NULL,reason='verified',checked=${Date.now()},timeline=timeline||${JSON.stringify([{ at: Date.now(), state: 'Receipt and network verified' }])}::jsonb WHERE payment_id=${id}`
+      )
       return record(tx, owner, { ...p, updatedAt: Date.now(), status: 'accepted', txid: r.txid, receipt })
     })
   } catch {
     return p
   } finally {
     await db.execute(
-      sql`UPDATE mt_checkouts SET next_check=${Date.now() + 3000} WHERE payment_id=${id} AND frame IS NOT NULL`
+      sql`UPDATE mt_checkouts SET next_check=${Date.now() + 3000},checked=${Date.now()},reason=${reason},
+      timeline=CASE WHEN reason IS DISTINCT FROM ${reason} AND jsonb_array_length(timeline)<200 THEN timeline||${JSON.stringify([{ at: Date.now(), state: reason }])}::jsonb ELSE timeline END WHERE payment_id=${id} AND frame IS NOT NULL`
     )
   }
 }
@@ -251,7 +261,7 @@ export async function hosted(req: IncomingMessage, res: ServerResponse) {
         check(row.payload.invoice === invoice && +row.expires > Date.now(), 'Expired')
         const t = receive({ invoice: row.request } as Ticket, Buffer.from(frame, 'base64'))
         await tx.execute(
-          sql`UPDATE mt_checkouts SET frame=${JSON.stringify(t.frame)},expected_txid=${t.txid} WHERE payment_id=${id}`
+          sql`UPDATE mt_checkouts SET reason='submitted',timeline=timeline||${JSON.stringify([{ at: Date.now(), state: 'Customer response saved' }])}::jsonb,frame=${JSON.stringify(t.frame)},expected_txid=${t.txid} WHERE payment_id=${id}`
         )
         row.frame = 'saved'
       }

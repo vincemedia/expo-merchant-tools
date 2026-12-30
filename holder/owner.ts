@@ -3,7 +3,7 @@ import { randomId, sign, type Rpc } from '@bsv/expo-wallet-toolbox/core/pos/prot
 import { connectForPayment } from './handoff'
 import type { Refund } from '../packages/payments'
 import type { Dashboard } from '../server/dashboard'
-export type Filter = { page: number; refundPage: number; search: string; status?: string }
+export type Filter = { page: number; refundPage: number; search: string; status?: string; attention?: boolean }
 export type Setup = { name: string; currency: string; tax: number; included: boolean }
 export type OnlineTill = { id: string; state: string; gateway: string }
 export async function connectOwner() {
@@ -64,6 +64,8 @@ export async function connectOwner() {
         expectedRevision,
         command: action ? { id: randomId(), device: 'web', action } : undefined
       }),
+    timeline: (id: string, action: string, event?: string) =>
+      rpc<{ state: string; at: number; retry?: string }[]>('mt.timeline', { query: { id, action, event } }),
     books: (from: string, to: string) => rpc('mt.books', { query: { from, to } }),
     bills: (query: Record<string, unknown>) => rpc<import('../server/requests').Bill[]>('mt.requests', { query }),
     report: (query: Filter) => rpc<Dashboard>('mt.dashboard', { query }),

@@ -23,3 +23,5 @@ A build is not evidence of a funded transaction. Record pending release gates ex
 - fab2b30 P2 web UI typechecked and passed commerce regression suite. Preserve fragment-only private links.
 
 - 2c31748 P3 signed stock edits, reports, shifts, staff access, settings and loyalty overview passed types and browser regression. Keep profiles on the issuer.
+
+- 59cb20b P4 sandbox recovered a lost reply through the scheduler before the buyer returned. Unauthorized job calls failed.

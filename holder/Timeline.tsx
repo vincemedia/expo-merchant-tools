@@ -1,0 +1,62 @@
+import React, { useState } from 'react'
+import type { Operator } from './Requests'
+import type { DashboardPayment } from '../server/dashboard'
+const actions: Record<string, string> = {
+  expired: 'Unused quote expired. Reopen the request for a new price.',
+  gateway: 'Waiting for the merchant gateway. Hold the order.',
+  submitted: 'Response saved. Do not charge again.',
+  invoice_mismatch: 'Invoice mismatch. Hold for owner review.',
+  receipt_mismatch: 'Receipt mismatch. Hold for owner review.',
+  conflict: 'Conflicting transaction. Hold for owner review.',
+  rejected: 'Transaction rejected. Check with the owner.',
+  unknown: 'Network status unavailable. Hold the order.',
+  pending: 'Waiting for network verification.',
+  recording: 'Checking the store record.',
+  verified: 'Merchant receipt and network verified.'
+}
+export function Timeline({ api, p, refresh }: { api: Operator; p: DashboardPayment; refresh: () => void }) {
+  const [rows, set] = useState<{ state: string; at: number; retry?: string }[]>([]),
+    [busy, wait] = useState(false),
+    [error, fail] = useState('')
+  async function load(action: string, event?: string) {
+    wait(true)
+    fail('')
+    try {
+      set(await api.timeline(p.id, action, event))
+      if (action !== 'view') refresh()
+    } catch {
+      fail('Could not check the payment. Keep the original order.')
+    } finally {
+      wait(false)
+    }
+  }
+  return (
+    <div>
+      {p.reason && <p>{actions[p.reason] || p.reason}</p>}
+      {p.failed && <p>Store notification delayed. Retry delivery only.</p>}
+      <div className="tools">
+        <button disabled={busy} onClick={() => load('view')}>
+          Payment history
+        </button>
+        {p.mode === 'hosted' && p.status === 'pending' && (
+          <button disabled={busy} onClick={() => load('recheck')}>
+            Check original payment
+          </button>
+        )}
+      </div>
+      <ol>
+        {rows.map((r, i) => (
+          <li key={i}>
+            {new Date(r.at).toLocaleString()} · {actions[r.state] || r.state}
+            {r.retry && (
+              <button disabled={busy} onClick={() => load('replay', r.retry)}>
+                Retry notification
+              </button>
+            )}
+          </li>
+        ))}
+      </ol>
+      <p role="status">{error}</p>
+    </div>
+  )
+}
