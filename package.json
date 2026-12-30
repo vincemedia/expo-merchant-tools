@@ -49,6 +49,7 @@
     "docs:build": "node site/build.mjs",
     "docs:test": "node site/test.mjs",
     "install:shop": "npm run selfhost -- --build-only && sh scripts/build-receiver.sh && tsx scripts/install.ts",
+    "preview:pack": "bash scripts/preview.sh",
     "pack:shop": "bash scripts/pack-shop.sh",
     "test:shop": "npm run selfhost -- --build-only && sh scripts/build-receiver.sh && tsx scripts/install.ts --smoke",
     "check:shop": "tsx scripts/install.ts --verify",

@@ -6,6 +6,7 @@ case "$TARGETARCH" in amd64|arm64) ;; *) echo "Unsupported Linux architecture" >
 npm run selfhost -- --build-only
 sh scripts/build-receiver.sh
 out="dist/installers/linux-$TARGETARCH"
+rm -rf "$out"
 mkdir -p "$out"/{deploy,scripts,dist/receiver,dist/selfhost/{public,server}}
 cp LICENSE "$out/"
 cp deploy/{Caddyfile,Storagefile,compose.yaml,wizard.html} "$out/deploy/"
