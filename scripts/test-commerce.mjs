@@ -256,6 +256,8 @@ console.log(
   const invoice = 'a'.repeat(32)
   Object.defineProperty(w.crypto, 'subtle', { value: crypto.subtle })
   let network = 'mainnet'
+  let live = false,
+    reviewed = false
   let approved = false,
     linked = false
   Object.assign(w, {
@@ -268,7 +270,7 @@ console.log(
     CWI: {
       getVersion: wrap(() => ({ version: 'provider-1.0' })),
       waitForAuthentication: wrap(() => ({ authenticated: true })),
-      getNetwork: wrap(() => ({ network: 'testnet' })),
+      getNetwork: wrap(() => ({ network: live ? 'mainnet' : 'testnet' })),
       getPublicKey: wrap(args => signer.getPublicKey(args)),
       createSignature: wrap(args => signer.createSignature(args))
     },
@@ -279,16 +281,20 @@ console.log(
       if (params.method === 'HEAD') return new Response(null, { status: 204, headers: { 'x-store-network': network } })
       const { payload, signature } = JSON.parse(params.body)
       assert.ok(signature.length)
-      assert.equal(payload.body.chain, 'test')
+      assert.equal(payload.body.chain, live ? 'main' : 'test')
       if (payload.method === 'mt.setup') {
         if (payload.body.command) created = payload.body.command.action.settings
-        return Response.json({ result: { configured: false, online: true } })
+        return Response.json({ result: { configured: live, online: true } })
       }
       if (payload.method === 'mt.onlineTill')
         return Response.json({ result: { state: 'active', id: 'cashier', gateway: 'https://gateway.invalid' } })
       if (payload.method === 'mt.launch') {
         const q = payload.body.query
         assert(!params.body.includes('mt1_'))
+        if (live) {
+          assert.equal(q.action, 'status')
+          return Response.json({ result: setup })
+        }
         if (q.action === 'trial') setup.trial = { state: 'submitted' }
         if (approved) setup.trial = { state: 'accepted', invoice, txid: 'b'.repeat(64), sats: 3000 }
         if (q.action === 'route') setup.route = q.route
@@ -301,10 +307,11 @@ console.log(
       }
       if (payload.method === 'mt.launchCheck') {
         assert.equal(payload.body.recovery.payload.method, 'mt.statement')
-        assert.equal(payload.body.recovery.payload.body.invoice, invoice)
+        assert.equal(payload.body.recovery.payload.body.invoice, live ? undefined : invoice)
         return Response.json({
           result: {
-            network: 'test',
+            network: live ? 'main' : 'test',
+            review: reviewed ? 'release-1' : undefined,
             checkout: w.location.origin,
             until: Date.now() + 60000,
             issues: [],
@@ -319,7 +326,7 @@ console.log(
         result: {
           name: created.name,
           currency: created.currency,
-          network: 'test',
+          network: live ? 'main' : 'test',
           days: [],
           payments: [],
           refunds: [],
@@ -381,6 +388,21 @@ console.log(
   assert.doesNotMatch(d.body.textContent, /Test shop checks passed/)
   await click('Lock')
   assert.doesNotMatch(d.body.textContent, /Bakery/)
+  live = true
+  network = 'mainnet'
+  w.location.hash = 'setup'
+  setup.route = 'terminal'
+  setup.connections = []
+  delete setup.trial
+  await click('Connect owner wallet')
+  await click('Review opening checks')
+  await click('Run opening checks')
+  assert.match(d.body.textContent, /Hold live sales/)
+  assert.doesNotMatch(d.body.textContent, /Start selling|Create GBP/)
+  reviewed = true
+  await click('Run opening checks')
+  assert.match(d.body.textContent, /Start selling/)
+  await click('Lock')
   w.close()
 }
 console.log('Owner wallet created a test shop after review, then locked the dashboard.')

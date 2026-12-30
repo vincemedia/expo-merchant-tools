@@ -85,7 +85,22 @@ export function System({ api }: { api: Api }) {
               {!!h.failed && <p role="alert">Open the order in Payments to inspect delivery and retry.</p>}
             </div>
           ))}
-          <h3>Scoped API access</h3>
+          <h3>Dashboard connections</h3>
+          {!report.paired.length && <p>No active connections.</p>}
+          {report.paired.map(c => (
+            <div key={c.id} className="review">
+              <strong>
+                {c.location} · {c.route}
+              </strong>
+              <p>
+                Last successful request · {when(c.used || 0)}
+                <br />
+                Expires {when(c.expires)}
+              </p>
+            </div>
+          ))}
+          <p>Open Setup → How you sell to add or revoke a connection.</p>
+          <h3>Operator-managed API access</h3>
           {!report.grants.length && <p>No named grants.</p>}
           {report.grants.map(g => (
             <div className="review" key={g.name}>

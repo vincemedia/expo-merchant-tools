@@ -25,7 +25,7 @@ export function LaunchGuide({ api, online, go }: { api: Operator; online: boolea
   if (report && report.checkout !== location.origin)
     issues.push('Open the dashboard on the configured HTTPS checkout address.')
   const current = report && report.until > Date.now() && report.network === (test ? 'test' : 'main')
-  const ready = current && !issues.length && connected && (test ? paid : !!report.review)
+  const ready = current && !!wallet && !issues.length && connected && (test ? paid : !!report.review)
   const [expired, expire] = useState(false)
   useEffect(() => {
     if (!report) return
@@ -83,7 +83,7 @@ export function LaunchGuide({ api, online, go }: { api: Operator; online: boolea
     true,
     test ? paid : !!report?.review,
     connected,
-    current && !expired && !report?.recovery.length,
+    current && !!wallet && !expired && !report?.recovery.length,
     ready && !expired
   ]
   return (
@@ -151,8 +151,11 @@ export function LaunchGuide({ api, online, go }: { api: Operator; online: boolea
               <>
                 <h2>Take a test payment</h2>
                 <p>
-                  Use a different buyer wallet with testnet BSV for the payment and fee. Nobody needs to register the
-                  buyer wallet.
+                  Use a different buyer wallet. Switch it to testnet and get{' '}
+                  <a href="https://bsvfaucet.com/" target="_blank" rel="noreferrer">
+                    test coins
+                  </a>{' '}
+                  for the payment and fee. No buyer registration needed.
                 </p>
               </>
             ) : (
@@ -172,11 +175,23 @@ export function LaunchGuide({ api, online, go }: { api: Operator; online: boolea
                 </a>
               </p>
             ) : (
-              (!test || !trial || trial.state === 'closed') && <OnlineCheckout api={api} checked={approve} />
+              (!test || !trial || trial.state === 'closed') && (
+                <OnlineCheckout
+                  api={api}
+                  checked={enabled => {
+                    approve(enabled)
+                    check(undefined)
+                  }}
+                />
+              )
             )}
             {test && state && (!trial || trial.state === 'closed') && (
               <>
-                {trial && <p>The unused request closed. Create a fresh one below.</p>}
+                {trial && (
+                  <p>
+                    This request closed or your currency changed. Check the original payment before creating another.
+                  </p>
+                )}
                 <button className="primary" disabled={!active || busy} onClick={() => run({ action: 'trial' })}>
                   Create {state.currency} 1.00 test request
                 </button>
@@ -277,6 +292,16 @@ export function LaunchGuide({ api, online, go }: { api: Operator; online: boolea
                 ? 'This shop stays on testnet. Use a separate deployment, wallet, credentials and database for live sales.'
                 : 'Check your independent release record and approved sales channel before opening.'}
             </p>
+            {!test && !report?.review && (
+              <details>
+                <summary>How to record the review</summary>
+                <p>
+                  After independent sign-off, the operator runs the pilot check on a trusted host with the review
+                  reference. Use the web option only for a browser-only deployment.
+                </p>
+                <pre>npm run pilot:check -- --record-review REVIEW-ID</pre>
+              </details>
+            )}
             {report?.review && <b>Operator review · {report.review}</b>}
             {issues.length > 0 && (
               <ul>

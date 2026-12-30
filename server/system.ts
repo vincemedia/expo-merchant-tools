@@ -1,4 +1,5 @@
-import { client } from './db'
+import { client, db } from './db'
+import { connections } from './pairing'
 import { access, destinations } from './connections'
 
 // Explicit fields only. URLs can contain credentials. Never spread configuration into a response.
@@ -40,6 +41,7 @@ export async function system(owner: string, network: string) {
         failed: row?.failed || 0
       }
     }),
+    paired: await db.transaction(tx => connections(tx, owner, network)),
     grants: access().map(({ name, location, permissions, expires }) => ({
       name,
       location,

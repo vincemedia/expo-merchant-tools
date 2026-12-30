@@ -960,6 +960,28 @@ async function main() {
         await partner.cancel(ticket.id)
         await setup({ action: 'revoke', id: linked.connections[0].id })
         await assert.rejects(partner.getPayment(ticket.id))
+        await setup({ action: 'route', route: 'checkout' })
+        const webToken = 'mt1_' + randomId() + randomId()
+        const webDigest = createHash('sha256').update(webToken).digest('hex')
+        const checkout = await setup({ action: 'pair', digest: webDigest, location: 'website', route: 'checkout' })
+        const webClient = createMerchant({ url: endpoint.split('/api/')[0], token: webToken })
+        await assert.rejects(
+          webClient.createPayment({ externalOrderId: 'test', locationId: 'website', amount: 100, currency: 'EUR' })
+        )
+        await assert.rejects(webClient.createCheckout(terms))
+        const hostedOrder = await webClient.createCheckout({ ...terms, locationId: 'website' })
+        await webClient.cancel(hostedOrder.payment.id)
+        const inventory = await status()
+        assert.ok(inventory.paired[0].used)
+        assert(!JSON.stringify(inventory).includes(webDigest))
+        const { reviewScope } = await import('../server/liveReview')
+        assert.notEqual(
+          reviewScope(merchant, checkout, webId),
+          reviewScope(merchant, { ...checkout, route: 'terminal' }, webId)
+        )
+        await connection.client`UPDATE mt_pairings SET expires=0 WHERE id=${checkout.connections[0].id}`
+        await assert.rejects(webClient.getPayment(hostedOrder.payment.id))
+        assert.deepEqual((await status()).paired, [])
         console.log(
           'Owner setup recovered a single signed rehearsal and scoped, tested and revoked a register connection.'
         )
