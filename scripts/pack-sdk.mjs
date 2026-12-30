@@ -20,7 +20,8 @@ execFileSync(
   ],
   { stdio: 'inherit' }
 )
-copyFileSync('LICENSE', root + '/LICENSE')
+const notices = ['LICENSE', 'NOTICE', 'PATENTS', 'DISCLAIMER.md']
+for (const name of notices) copyFileSync(name, root + '/' + name)
 writeFileSync(
   root + '/package.json',
   JSON.stringify({
@@ -29,7 +30,7 @@ writeFileSync(
     license,
     main: 'index.js',
     types: 'index.d.ts',
-    files: ['index.d.ts', 'index.js', 'LICENSE'],
+    files: ['index.d.ts', 'index.js', ...notices],
     engines: { node: '>=22' }
   })
 )

@@ -30,14 +30,28 @@ const work = mkdtempSync(join(tmpdir(), 'mt-verify-'))
 const run = (bin, ...args) => execFileSync(bin, args, { cwd: out, encoding: 'utf8' })
 try {
   run('unzip', '-tq', 'merchant-tools-bsv.zip')
+  for (const name of ['COPYING', 'readme.txt']) {
+    const file = 'merchant-tools-bsv/' + name
+    assert.equal(
+      run('unzip', '-p', 'merchant-tools-bsv.zip', file),
+      readFileSync('integrations/woocommerce/' + file, 'utf8')
+    )
+  }
+  const notices = ['LICENSE', 'NOTICE', 'PATENTS', 'DISCLAIMER.md']
   run('tar', '-xzf', sdk, '-C', work)
+  for (const name of notices) assert.deepEqual(readFileSync(join(work, 'package', name)), readFileSync(name))
   const client = createRequire(import.meta.url)(join(work, 'package'))
   assert.equal(typeof client.createMerchant, 'function')
   for (const arch of ['amd64', 'arm64']) {
     const file = 'merchant-tools-linux-' + arch + '.tar.gz'
     const entries = run('tar', '-tzf', file).trim().split('\n')
     for (const path of entries)
-      assert(/^(LICENSE|scripts\/|deploy\/|dist\/)/.test(path) && !/(^|\/)\.|\.key$|\.env|\.pem$/.test(path), path)
+      assert(
+        (notices.includes(path) || /^(scripts\/|deploy\/|dist\/)/.test(path)) &&
+          !/(^|\/)\.|\.key$|\.env|\.pem$/.test(path),
+        path
+      )
+    for (const name of notices) assert.equal(run('tar', '-xOzf', file, name), readFileSync(name, 'utf8'))
     for (const name of [
       'scripts/install.cjs',
       'scripts/preflight.mjs',
