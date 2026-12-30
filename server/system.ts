@@ -1,9 +1,10 @@
+import { verification } from './verification'
 import { client, db } from './db'
 import { connections } from './pairing'
 import { access, destinations } from './connections'
 
 // Explicit fields only. URLs can contain credentials. Never spread configuration into a response.
-export async function system(owner: string, network: string) {
+export async function system(owner: string, network: 'test' | 'main') {
   const jobs = await client<
     { task: string; checked: string; succeeded: string | null; failures: number }[]
   >`SELECT task,checked,succeeded,failures FROM mt_jobs WHERE owner=${owner} AND network=${network}`
@@ -17,8 +18,10 @@ export async function system(owner: string, network: string) {
     { waiting: number; late: number }[]
   >`SELECT count(*)::int waiting,count(*) FILTER (WHERE next_check < ${Date.now() - 120000})::int late FROM mt_checkouts JOIN mt_payments ON payment_id=id WHERE owner=${owner} AND payload->>'network'=${network} AND frame IS NOT NULL`
   const hooks = destinations()
+  const { policy, backup } = verification(network)
   return {
     network,
+    verification: { policy, backup: !!backup },
     orders,
     jobs: ['recover', ...(hooks.length || process.env.WEBHOOK_URL ? ['dispatch'] : [])].map(task => {
       const j = jobs.find(x => x.task === task)

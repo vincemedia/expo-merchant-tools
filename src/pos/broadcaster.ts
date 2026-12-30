@@ -23,16 +23,24 @@ export async function verdict(base: string, id: string): Promise<Verdict> {
   const state = await transactionStatus(base, id)
   return state === 'mined' ? 'seen' : state
 }
-export async function transactionStatus(base: string, id: string): Promise<Verdict | 'mined'> {
+export class BroadcasterUnavailable extends Error {}
+export async function transactionStatus(base: string, id: string, multiple = false): Promise<Verdict | 'mined'> {
   check(/^[0-9a-f]{64}$/.test(id), 'Invalid transaction ID')
   const abort = new AbortController()
   const timer = setTimeout(() => abort.abort(), 5000)
   try {
-    const res = await fetch(base + '/tx/' + id, {
-      signal: abort.signal,
-      redirect: 'error',
-      headers: { 'Cache-Control': 'no-cache' }
-    })
+    let res: Response | undefined
+    try {
+      res = await fetch(base + '/tx/' + id, {
+        signal: abort.signal,
+        redirect: 'error',
+        headers: { 'Cache-Control': 'no-cache' }
+      })
+    } catch {
+      throw new BroadcasterUnavailable('Waiting for the broadcaster. Retry confirmation.')
+    }
+    if (!res || res.status === 429 || res.status >= 500)
+      throw new BroadcasterUnavailable('Waiting for the broadcaster. Retry confirmation.')
     if (res.status === 404) return 'unknown'
     check(res.ok, 'Waiting for the broadcaster. Retry confirmation.')
     const row = await res.json()
@@ -45,6 +53,7 @@ export async function transactionStatus(base: string, id: string): Promise<Verdi
     if (row.competingTxs?.length || row.txStatus === 'DOUBLE_SPEND_ATTEMPTED') return 'conflict'
     if (row.txStatus === 'REJECTED') return 'rejected'
     if (['MINED', 'IMMUTABLE'].includes(row.txStatus)) return 'mined'
+    if (multiple && row.txStatus !== 'SEEN_MULTIPLE_NODES') return 'pending'
     return seen.has(row.txStatus) ? 'seen' : 'pending'
   } finally {
     clearTimeout(timer)

@@ -26,7 +26,7 @@ import {
   type Receipt
 } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { decodeSession } from '@bsv/expo-wallet-toolbox/core/localpay/session'
-import { broadcasterUrl, requireSeen, verdict } from '../src/pos/broadcaster'
+import { confirmed, paymentEvidence, paymentHealth } from './verification'
 import { fresh, check, apply, command, sats, type Store } from '../src/pos/store'
 const chain = process.env.BSV_NETWORK === 'mainnet' ? 'main' : 'test'
 if (!['mainnet', 'testnet'].includes(process.env.BSV_NETWORK ?? 'testnet')) throw Error('Bad network')
@@ -127,7 +127,15 @@ export async function service(req: Signed<Rpc>) {
     const [order] = await db.select().from(invoices).where(eq(invoices.order, a.sale))
     check(order?.owner === owner && order.invoice === receipt.invoice, 'Invalid receipt')
     if (order.txid) check(order.txid === receipt.txid, 'Invalid receipt')
-    else requireSeen(await verdict(broadcasterUrl(chain, process.env.BSV_BROADCASTER_URL), a.txid))
+    else {
+      const result = await paymentEvidence(chain, a.txid)
+      check(
+        confirmed(result),
+        result === 'conflict' || result === 'rejected'
+          ? 'Check transaction with the owner. Do not collect again.'
+          : 'Waiting for network verification. Retry confirmation.'
+      )
+    }
   }
   const response = await db.transaction(async tx => {
     await tx.delete(nonces).where(lt(nonces.expires, now))
@@ -306,12 +314,7 @@ export async function service(req: Signed<Rpc>) {
   const currency = response.currency
   const result = await prices(currency)
   if (b.diagnostics === 'readiness') {
-    const healthy = await fetch(broadcasterUrl(chain, process.env.BSV_BROADCASTER_URL) + '/health', {
-      redirect: 'error',
-      signal: AbortSignal.timeout(4500)
-    })
-      .then(async r => r.ok && (await r.json()).healthy === true)
-      .catch(() => false)
+    const healthy = await paymentHealth(chain)
     // This probe cannot reserve an order or authorize a payment.
     return { ...result, healthy }
   }

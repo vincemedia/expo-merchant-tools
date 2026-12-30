@@ -64,6 +64,25 @@ export function System({ api }: { api: Api }) {
               )}
             </div>
           ))}
+          {report.verification && (
+            <>
+              <h3>Payment verification</h3>
+              <p>
+                {
+                  {
+                    network: 'Require a signed receipt and a transaction seen on the network.',
+                    multiple: 'Require a signed receipt and a transaction seen by multiple nodes or mined.',
+                    dual: 'Require a signed receipt and matching network checks from both broadcasters.'
+                  }[report.verification.policy]
+                }
+              </p>
+              <small>
+                {report.verification.backup
+                  ? 'Two sources configured. Conflicts hold the order.'
+                  : 'One broadcaster configured.'}
+              </small>
+            </>
+          )}
           <h3>Exchange rate</h3>
           <p>Check the configured feeds without creating an invoice or charging a wallet.</p>
           <button disabled={busy} onClick={quote}>

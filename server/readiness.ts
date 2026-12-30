@@ -1,3 +1,4 @@
+import { verification } from './verification'
 import { client } from './db'
 import { key } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { broadcasterUrl } from '../src/pos/broadcaster'
@@ -6,7 +7,7 @@ import { check } from '../src/pos/store'
 export async function ready() {
   const merchant = key(process.env.MERCHANT_ID || '')
   const main = process.env.BSV_NETWORK === 'mainnet'
-  broadcasterUrl(main ? 'main' : 'test', process.env.BSV_BROADCASTER_URL)
+  verification(main ? 'main' : 'test')
   // Read-only check. Detect a missing migration even before the first shop write.
   await client`SELECT s.data,i.txid,n.nonce,q.expires,a.revision,b.payload,c.position,d.owner,e.id,f.id,g.id,h.id,m.membership,p.proof,r.reason,r.timeline,r.checked,k.operator,x.previous,ml.trial,ml.review_scope,ml.review_ref,pa.digest
  FROM stores s,invoices i,nonces n,quotes q,shop_items a,shop_sales b,shop_staff c,shop_shifts d,shop_audit e,shop_tabs f,shop_requests g,shop_movements h,shop_books j,mt_payments k,mt_events l,mt_stamp_grants m,mt_presentations p,mt_checkouts r,mt_refunds t,mt_settlements u,mt_jobs v,mt_deliveries w,mt_requests x,mt_contributions y,mt_access z,mt_changes ch,mt_positions mp,mt_notes mn,mt_launch ml,mt_pairings pa LIMIT 0`

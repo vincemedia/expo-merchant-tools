@@ -1,6 +1,6 @@
 import { reviewScope } from './liveReview'
 import type { Rpc, Signed } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
-import { broadcasterUrl, verdict } from '../src/pos/broadcaster'
+import { confirmed, paymentEvidence, paymentHealth } from './verification'
 import { maintenance, type Statement } from '../src/pos/receiving'
 import { db, client } from './db'
 import { launch, type Launch } from './launch'
@@ -37,7 +37,6 @@ export function recoveryIssues(state: Launch, statement: Statement, now: number)
 }
 export async function launchCheck(owner: string, network: 'main' | 'test', request: Signed<Rpc>) {
   const state = await db.transaction(tx => launch(tx, owner, network, { action: 'status' }))
-  const base = broadcasterUrl(network, process.env.BSV_BROADCASTER_URL)
   const trial = state.trial
   const [wallet, till, price, health, store, networkOK] = await Promise.all([
     receiverStatement(owner, network, request).catch(() => undefined),
@@ -46,10 +45,8 @@ export async function launchCheck(owner: string, network: 'main' | 'test', reque
     system(owner, network),
     ready(),
     (trial?.state === 'accepted'
-      ? verdict(base, trial.txid!).then(v => v === 'seen')
-      : fetch(base + '/health', { redirect: 'error', signal: AbortSignal.timeout(6000) }).then(
-          async r => r.ok && (await r.json()).healthy === true
-        )
+      ? paymentEvidence(network, trial.txid!).then(confirmed)
+      : paymentHealth(network)
     ).catch(() => false)
   ])
   const at = Date.now()

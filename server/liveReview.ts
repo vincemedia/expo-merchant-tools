@@ -14,6 +14,8 @@ export function reviewScope(owner: string, state: Launch, cashier: string) {
         process.env.CHECKOUT_ORIGIN,
         process.env.MERCHANT_GATEWAY_URL,
         process.env.BSV_BROADCASTER_URL,
+        process.env.BSV_SECOND_BROADCASTER_URL,
+        process.env.BSV_VERIFICATION,
         state.connections
           .filter(c => c.route === state.route)
           .map(c => c.id)

@@ -7,7 +7,7 @@ import { encodePos, verify, type Signed, type Receipt } from '@bsv/expo-wallet-t
 import { decodeSession } from '@bsv/expo-wallet-toolbox/core/localpay/session'
 import { makeClient, receive, type Ticket } from '../src/pos/transport'
 import { empty, fresh, check, sats } from '../src/pos/store'
-import { broadcasterUrl, verdict } from '../src/pos/broadcaster'
+import { confirmed, paymentEvidence, verification, type Policy } from './verification'
 import type { Payment, Checkout } from '../packages/payments'
 import { db } from './db'
 import { order, record, fail, Failure } from './paymentRecords'
@@ -26,7 +26,7 @@ type Row = {
   color?: string
   payload: Payment
   request: Ticket['invoice']
-  terms: z.infer<typeof terms> & { merchant?: string }
+  terms: z.infer<typeof terms> & { merchant?: string; policy?: Policy }
   expires: string
   frame: string | null
   expected_txid: string
@@ -132,6 +132,7 @@ export async function createCheckout(
     )
     if (!shop) fail(409, 'Check shop currency.')
     const { api, url, info } = await gateway(owner)
+    const { policy } = verification(chain)
     const quote = await prices(o.currency)
     const ticket = await api.issue(
       { gateway: url, api: root, user: info.user, owner, name: info.name },
@@ -167,8 +168,8 @@ export async function createCheckout(
       !existing
     )
     await tx.execute(sql`INSERT INTO invoices(invoice,order_id,owner) VALUES(${invoice},${ticket.id},${owner})`)
-    await tx.execute(sql`INSERT INTO mt_checkouts(payment_id,terms,request,expires,timeline) VALUES(${p.id},${JSON.stringify({ successUrl, cancelUrl, merchant: info.name })}::jsonb,${JSON.stringify(ticket.invoice)}::jsonb,${expires},${JSON.stringify([{ at: now, state: existing ? 'Unused quote renewed' : 'Quote issued' }])}::jsonb)
- ON CONFLICT(payment_id) DO UPDATE SET terms=excluded.terms,request=excluded.request,expires=excluded.expires,timeline=CASE WHEN jsonb_array_length(mt_checkouts.timeline)<180 THEN mt_checkouts.timeline||excluded.timeline ELSE mt_checkouts.timeline END`)
+    await tx.execute(sql`INSERT INTO mt_checkouts(payment_id,terms,request,expires,timeline) VALUES(${p.id},${JSON.stringify({ successUrl, cancelUrl, merchant: info.name, policy })}::jsonb,${JSON.stringify(ticket.invoice)}::jsonb,${expires},${JSON.stringify([{ at: now, state: existing ? 'Unused quote renewed' : 'Quote issued' }])}::jsonb)
+ ON CONFLICT(payment_id) DO UPDATE SET terms=excluded.terms,request=excluded.request,expires=excluded.expires,reason=NULL,checked=NULL,next_check=0,timeline=CASE WHEN jsonb_array_length(mt_checkouts.timeline)<180 THEN mt_checkouts.timeline||excluded.timeline ELSE mt_checkouts.timeline END`)
     return link(p, expires)
   }
   return transaction ? issue(transaction) : db.transaction(issue)
@@ -215,8 +216,9 @@ export async function refreshHosted(owner: string, id: string, scope?: string) {
       'Receipt mismatch'
     )
     reason = 'unknown'
-    reason = await verdict(broadcasterUrl(chain, process.env.BSV_BROADCASTER_URL), r.txid)
-    if (reason !== 'seen') return p
+    const evidence = await paymentEvidence(chain, r.txid, row.terms.policy)
+    reason = evidence
+    if (!confirmed(evidence)) return p
     reason = 'recording'
     return await db.transaction(async tx => {
       const current = await lookup(tx, owner, id, scope)
@@ -224,7 +226,7 @@ export async function refreshHosted(owner: string, id: string, scope?: string) {
       check(current.payload.status === 'pending' && current.expected_txid === r.txid, 'Payment changed')
       await tx.execute(sql`UPDATE invoices SET txid=${r.txid} WHERE owner=${owner} AND invoice=${r.invoice}`)
       await tx.execute(
-        sql`UPDATE mt_checkouts SET frame=NULL,request=NULL,reason='verified',checked=${Date.now()},timeline=timeline||${JSON.stringify([{ at: Date.now(), state: 'Receipt and network verified' }])}::jsonb WHERE payment_id=${id}`
+        sql`UPDATE mt_checkouts SET frame=NULL,request=NULL,reason=${evidence},checked=${Date.now()},timeline=timeline||${JSON.stringify([{ at: Date.now(), state: evidence }])}::jsonb WHERE payment_id=${id}`
       )
       return record(tx, owner, { ...p, updatedAt: Date.now(), status: 'accepted', txid: r.txid, receipt })
     })
