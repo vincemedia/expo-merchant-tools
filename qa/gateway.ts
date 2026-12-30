@@ -632,6 +632,15 @@ async function main() {
       assert.equal((await pos.refreshCheckout(a.payment.id)).status, 'pending')
       delayed = false
       await due()
+      const job = endpoint.replace('/checkout', '/jobs/recover')
+      process.env.MT_JOB_SECRET = randomUUID()
+      assert.equal((await original(job, { method: 'POST' })).status, 403)
+      assert.equal(
+        (await original(job, { method: 'POST', headers: { authorization: 'Bearer ' + process.env.MT_JOB_SECRET } }))
+          .status,
+        200
+      )
+      assert.equal((await pos.getPayment(a.payment.id)).status, 'accepted')
       const paid = await (await poll()).json()
       assert.equal(paid.status, 'accepted')
       assert.equal(paid.receipt.txid, payment.tx.id('hex'))

@@ -1,3 +1,4 @@
+import { scheduled } from './jobs'
 import { resolveRequest } from './requests'
 import { publicTrials } from '../src/pos/compatibility'
 import { db, stores } from './db'
@@ -10,6 +11,7 @@ import { readCommand, BodyTooLarge } from './request'
 import { service, OrderRejected } from './service'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 export async function storeRoutes(req: IncomingMessage & { body?: unknown }, res: ServerResponse, url: URL) {
+  if (['/api/v1/jobs/recover', '/api/v1/jobs/dispatch'].includes(url.pathname)) return scheduled(req, res, url.pathname)
   if (url.pathname === '/api/v1/wallet-tests' && req.method === 'GET') {
     try {
       const [row] = await db

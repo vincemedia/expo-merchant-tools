@@ -94,7 +94,7 @@ export async function transition(
     create
   )
 }
-function matches(token: string, secret?: string) {
+export function matches(token: string, secret?: string) {
   return (
     !!secret &&
     secret.length >= 32 &&

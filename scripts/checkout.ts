@@ -1,6 +1,6 @@
-import { sql } from 'drizzle-orm'
-import { client, db } from '../server/db'
-import { checkoutClient, refreshHosted } from '../server/hosted'
+import { runJob } from '../server/jobs'
+import { client } from '../server/db'
+import { checkoutClient } from '../server/hosted'
 import { readInvite } from '../src/pos/pairing'
 import { serviceUrl } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 async function main() {
@@ -18,10 +18,7 @@ async function main() {
     console.log('Approve this cashier at the gateway', info.user)
     return
   }
-  const pending = await db.execute<{ id: string }>(
-    sql`SELECT id FROM mt_checkouts JOIN mt_payments ON payment_id=id WHERE owner=${owner} AND payload->>'network'=${chain} AND frame IS NOT NULL AND next_check<=${Date.now()} ORDER BY next_check LIMIT 20`
-  )
-  for (const { id } of pending) console.log(id, (await refreshHosted(owner, id)).status)
+  console.log(await runJob('recover'))
 }
 main()
   .catch(() => {

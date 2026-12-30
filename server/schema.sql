@@ -86,3 +86,9 @@ CREATE TABLE IF NOT EXISTS mt_contributions (
  payment_id uuid PRIMARY KEY REFERENCES mt_payments(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS mt_request_parts ON mt_contributions(request_id);
+
+CREATE TABLE IF NOT EXISTS mt_jobs (
+ owner text NOT NULL, network text NOT NULL, task text NOT NULL,
+ checked bigint NOT NULL, succeeded bigint, failures int NOT NULL,
+ PRIMARY KEY(owner,network,task)
+);
