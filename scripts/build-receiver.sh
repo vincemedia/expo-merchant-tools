@@ -12,6 +12,8 @@ node -e 'if(require("node:crypto").createHash("sha256").update(require("node:fs"
 tar -xzf source.tar.gz --strip-components=1
 cp "$out/../../deploy/statement.go" pkg/pos/statement.go
 cp "$out/../../deploy/action_evidence.go" pkg/storage/internal/actions/action_evidence.go
+cp "$out/../../deploy/action_evidence_test.go" pkg/storage/internal/actions/action_evidence_test.go
+go test ./pkg/storage/internal/actions/action_evidence.go ./pkg/storage/internal/actions/action_evidence_test.go
 node -e 'const fs=require("fs"),f="pkg/storage/internal/actions/list_actions_mapping.go",s=fs.readFileSync(f,"utf8"),k="if err := l.mapInputsToAction(action, tx, details.inputMap, details.rawTxMap, args); err != nil {\n\t\t\t\treturn err\n\t\t\t}"
 if(s.split(k).length!==2)throw Error("Verify upstream transaction mapping")
 fs.writeFileSync(f,s.replace(k,k+"\n if args.IncludeLabels.Value() && timeFilterRequested { statementEvidence(action, tx.CreatedAt.UnixMilli(), details.rawTxMap[*tx.TxID]) }"))'

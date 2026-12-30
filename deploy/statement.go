@@ -79,7 +79,7 @@ func (s *Service) activity(ctx context.Context, owner bool, raw json.RawMessage,
 	for _, a := range result.Actions {
 		row := map[string]any{"txid": a.Txid.String(), "sats": a.Satoshis, "outgoing": a.IsOutgoing, "status": a.Status}
 		for _, label := range a.Labels {
-			parts := strings.Fields(label)
+			parts := strings.Split(label, " ")
 			if len(parts) != 3 || parts[0] != "mt-evidence" || (parts[1] != "at" && parts[1] != "fee") {
 				continue
 			}
