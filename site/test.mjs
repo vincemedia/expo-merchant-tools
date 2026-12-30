@@ -23,6 +23,26 @@ for (const name of readdirSync(out).filter(f => f.endsWith('.html'))) {
     assert(d.querySelector('#matches a[href*="settlement"]'))
     d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' }))
     assert(d.querySelector('#matches').hidden)
+    const shop = d.querySelector('#shop-host'),
+      pay = d.querySelector('#pay-host')
+    shop.value = pay.value = 'shop.example.org'
+    shop.oninput()
+    assert(!d.querySelector('#host-result a'))
+    pay.value = 'pay.example.org'
+    pay.oninput()
+    assert.match(d.querySelector('#host-result code').textContent, /preflight.mjs .*shop.example.org pay.example.org/)
+    d.querySelector('[data-route=ready]').click()
+    assert.equal(d.querySelector('#host-result a').href, 'https://shop.example.org/dashboard.html#setup')
+    for (const invalid of [
+      'https://a.com@shop.example.org',
+      'shop.example.org/path',
+      'shop.example.org;whoami',
+      'http://shop.example.org'
+    ]) {
+      shop.value = invalid
+      shop.oninput()
+      assert(!d.querySelector('#host-result a'))
+    }
   }
   w.close()
 }

@@ -6,6 +6,24 @@ Add a payment option to your shop or register. Keep the catalogue, stock and fin
 
 [Step-by-step guide](../docs/customisation.md) · [Try a €10.80 online checkout](https://merchant-tools-docs.vercel.app/checkout.html)
 
+## Where will you run your shop?
+
+<div id="hosting" class="stack">
+<div class="tools" aria-label="Choose a setup route" role="group">
+<button data-route="new" aria-pressed="true">My own server</button>
+<button data-route="split" aria-pressed="false">Existing BSV gateway</button>
+<button data-route="ready" aria-pressed="false">Already installed</button>
+</div>
+<p id="route-help" aria-live="polite">Start on testnet with a dedicated Linux host, Docker, two DNS names and a separate receiving wallet. Anyone with access to the gateway key can spend its funds. Keep savings separate.</p>
+<div id="hosts">
+<label>Shop hostname<input id="shop-host" placeholder="shop.example.com" autocapitalize="off" autocomplete="off"></label>
+<label id="receiver-field">Gateway hostname<input id="pay-host" placeholder="pay.example.com" autocapitalize="off" autocomplete="off"></label>
+<p id="host-result" role="status"></p>
+</div>
+<div><a id="host-guide" href="/deployment.html#install-a-complete-test-shop">Install from source →</a></div>
+<small>Only enter public hostnames. The planner runs in your browser and never asks for keys.</small>
+</div>
+
 ## From price to receipt
 
 1. **Set a price** in dollars, pounds or euros. Use your own register or send a [payment link](../docs/payment-links.md).

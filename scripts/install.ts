@@ -42,6 +42,7 @@ if (!relative(process.cwd(), realpathSync(resolve(dir, '..')) + '/' + dir.split(
   throw Error('Choose a new private directory outside the repository.')
 process.umask(0o077)
 let created = false
+let cashierIdentity = ''
 const secret = () => randomBytes(32).toString('hex')
 const key = lab
   ? PrivateKey.fromRandom().toHex()
@@ -111,6 +112,8 @@ async function install(data: unknown) {
   mkdirSync(dir, { mode: 0o700 })
   created = true
   mkdirSync(dir + '/health')
+  const cashier = PrivateKey.fromRandom()
+  cashierIdentity = cashier.toPublicKey().toString()
   const db = secret(),
     storage = secret()
   write(
@@ -123,7 +126,7 @@ async function install(data: unknown) {
       'CHAIN=' + network,
       'MT_BROADCASTER=' + broadcasterUrl(network),
       'MERCHANT_ID=' + identity,
-      'CHECKOUT_CASHIER_KEY=' + PrivateKey.fromRandom().toHex(),
+      'CHECKOUT_CASHIER_KEY=' + cashier.toHex(),
       'CHECKOUT_SECRET=' + secret(),
       'STORE_HOST=' + store,
       'GATEWAY_HOST=' + gateway,
@@ -430,9 +433,15 @@ async function wizard() {
     try {
       output = await install(form.data)
       res.end(
-        '<h1>Shop services connected</h1><p>Confirm the addresses and owner key in the app.</p><a href="/' +
-          token +
-          '">Download owner setup QR</a>'
+        `<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+        <main style="max-width:34rem;margin:6vh auto;padding:1rem;font:18px/1.5 system-ui;overflow-wrap:anywhere">
+        <strong>Merchant Tools · ${form.data.network === 'test' ? 'Testnet' : 'Mainnet · real money'}</strong>
+        <h1>Shop services connected</h1>
+        <p>Keep this page open. Compare both public identities before approving access.</p>
+        <p>Owner · ${form.data.gateway}<br><code>${identity}</code></p>
+        <p>Online cashier<br><code>${cashierIdentity}</code></p>
+        <p><a target="_blank" rel="noreferrer" href="https://${form.data.store}/dashboard.html#setup">Continue setup at ${form.data.store}</a> with the owner wallet.</p>
+        <p>For a mobile till, <a href="/${token}">download the owner setup QR</a> and check the addresses in the app. Stop this wizard when you finish.</p></main>`
       )
       console.log('Verified. Download the owner QR, then stop the wizard with Ctrl+C.')
     } catch {
