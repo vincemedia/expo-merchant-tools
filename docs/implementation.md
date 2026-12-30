@@ -1,0 +1,17 @@
+# Merchant platform implementation record
+
+Source plan and scope are in [the benchmark](btcpay-benchmark.md). Start from 6c13b9f. Continue at the first open priority after checking git log and the verification notes. Public previews use testnet. Keep the buyer wallet in control, the receiver on merchant infrastructure and the online cashier unfunded. Preserve signed receipts, exact invoice checks, independent broadcaster verification and existing v1 clients. No outgoing BSV, Shopify, hosted custody or automatic debit.
+
+1. Distribution and preview evidence
+2. Durable payment requests
+3. Merchant dashboard
+4. Supervised recovery
+5. Payment timeline and exceptions
+6. Browser terminal
+7. Integration permissions and deliveries
+8. Public buttons and QR
+9. Operations and maintenance
+10. Website and adoption
+11. Remaining extensions and release checks
+
+A build is not evidence of a funded transaction. Record pending release gates explicitly.
