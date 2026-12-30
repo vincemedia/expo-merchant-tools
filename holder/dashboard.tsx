@@ -332,12 +332,81 @@ function DashboardApp() {
                 <button disabled={busy}>Search</button>
               </form>
             </div>
+            {!demo && (
+              <details>
+                <summary>Filter by date · {Intl.DateTimeFormat().resolvedOptions().timeZone}</summary>
+                <form
+                  className="tools"
+                  onSubmit={e => {
+                    e.preventDefault()
+                    const form = new FormData(e.currentTarget)
+                    const start = form.get('from'),
+                      end = form.get('to')
+                    const last = end ? new Date(end + 'T00:00:00') : undefined
+                    if (last) last.setDate(last.getDate() + 1)
+                    const from = start ? new Date(start + 'T00:00:00').getTime() : undefined,
+                      until = last?.getTime()
+                    if (from !== undefined && until !== undefined && from >= until)
+                      return fail('Choose an end date on or after the start date.')
+                    void load({ ...filter, from, until, page: 0 })
+                  }}
+                >
+                  <label>
+                    From
+                    <input type="date" name="from" />
+                  </label>
+                  <label>
+                    Through
+                    <input type="date" name="to" />
+                  </label>
+                  <button disabled={busy}>Apply dates</button>
+                  <button
+                    type="reset"
+                    disabled={busy}
+                    onClick={() => load({ ...filter, from: undefined, until: undefined, page: 0 })}
+                  >
+                    Clear dates
+                  </button>
+                </form>
+              </details>
+            )}
+            {(filter.from !== undefined || filter.until !== undefined) && (
+              <p>
+                Last updated · {filter.from !== undefined ? new Date(filter.from).toLocaleDateString() : 'Start'} to{' '}
+                {filter.until !== undefined ? new Date(filter.until - 1).toLocaleDateString() : 'Now'}
+              </p>
+            )}
             <div className="tools filters">
+              {!demo &&
+                (['late', 'delivery', 'unmatched'] as const).map(queue => (
+                  <button
+                    key={queue}
+                    aria-pressed={filter.queue === queue}
+                    disabled={busy}
+                    onClick={() =>
+                      load({
+                        ...filter,
+                        queue: filter.queue === queue ? undefined : queue,
+                        page: 0,
+                        status: undefined,
+                        attention: false
+                      })
+                    }
+                  >
+                    {
+                      { late: 'Waiting over 5 min', delivery: 'Paid · delivery failed', unmatched: 'No settlement' }[
+                        queue
+                      ]
+                    }
+                  </button>
+                ))}
               {!demo && (
                 <button
                   aria-pressed={!!filter.attention}
                   disabled={busy}
-                  onClick={() => load({ ...base, attention: !filter.attention })}
+                  onClick={() =>
+                    load({ ...filter, page: 0, queue: undefined, status: undefined, attention: !filter.attention })
+                  }
                 >
                   Needs review
                 </button>
@@ -346,8 +415,10 @@ function DashboardApp() {
                 <button
                   key={k}
                   disabled={busy}
-                  aria-pressed={(filter.status || '') === k}
-                  onClick={() => load({ ...filter, attention: false, status: k || undefined, page: 0 })}
+                  aria-pressed={!filter.queue && !filter.attention && (filter.status || '') === k}
+                  onClick={() =>
+                    load({ ...filter, attention: false, queue: undefined, status: k || undefined, page: 0 })
+                  }
                 >
                   {k || 'All'}
                 </button>

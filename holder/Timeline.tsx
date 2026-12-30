@@ -32,6 +32,16 @@ export function Timeline({ api, p, refresh }: { api: Operator; p: DashboardPayme
   }
   return (
     <div>
+      {p.rate && (
+        <p>
+          1 BSV · {new Intl.NumberFormat(undefined, { style: 'currency', currency: p.currency }).format(p.rate / 100)} ·{' '}
+          {p.source?.split('/')[0]}{' '}
+          {Number.isSafeInteger(Number(p.source?.split('/')[1]))
+            ? ' · ' + new Date(Number(p.source?.split('/')[1])).toLocaleString()
+            : ''}
+        </p>
+      )}
+      {p.checked && <p>Last checked · {new Date(p.checked).toLocaleString()}</p>}
       {p.reason && <p>{actions[p.reason] || p.reason}</p>}
       {p.failed && <p>Store notification delayed. Retry delivery only.</p>}
       <div className="tools">

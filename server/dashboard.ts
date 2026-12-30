@@ -36,16 +36,20 @@ export type Dashboard = {
   moreRefunds: boolean
 }
 export async function overview(tx: Tx, owner: string, chain: Dashboard['network'], query: unknown): Promise<Dashboard> {
-  const { page, refundPage, search, status, attention } = z
+  const { page, refundPage, search, status, attention, queue, from, until } = z
     .object({
       page: z.number().int().min(0).max(100000).default(0),
       refundPage: z.number().int().min(0).max(100000).default(0),
       search: z.string().trim().max(120).default(''),
+      queue: z.enum(['late', 'unmatched', 'delivery']).optional(),
+      from: z.number().int().nonnegative().safe().optional(),
+      until: z.number().int().positive().safe().optional(),
       attention: z.boolean().optional(),
       status: z.enum(['accepted', 'requested', 'pending', 'cancelled']).optional()
     })
     .strict()
     .parse(query || {})
+  if (from !== undefined && until !== undefined) check(from < until, 'Check date range')
   const [shop] = await tx.execute<{ currency: string; name: string }>(
     sql`SELECT data->'config'->>'currency' as currency,data->'config'->>'name' AS name FROM stores WHERE owner=${owner}`
   )
@@ -74,7 +78,12 @@ export async function overview(tx: Tx, owner: string, chain: Dashboard['network'
  CASE WHEN p.payload->>'status'='pending' AND c.frame IS NULL AND c.expires<=${at} THEN 'expired' ELSE c.reason END reason, ${failed} failed FROM mt_payments p LEFT JOIN mt_checkouts c ON c.payment_id=p.id
  LEFT JOIN mt_settlements s ON s.payment_id=p.id WHERE ${filter}
  ${attention ? sql`AND ((p.payload->>'status'='pending' AND ((p.payload->>'updatedAt')::bigint<${at - 300000} OR c.reason IS NOT NULL OR c.expires<=${at})) OR ${failed})` : sql.raw('')}
- ${search ? sql`AND strpos(lower(concat_ws(' ',p.external_id,p.location,p.id,p.payload->>'txid')),lower(${search}::text))>0` : sql.raw('')}
+ ${queue === 'delivery' ? sql`AND p.payload->>'status'='accepted' AND ${failed}` : sql.raw('')}
+ ${queue === 'late' ? sql`AND p.payload->>'status'='pending' AND (p.payload->>'updatedAt')::bigint<${at - 300000}` : sql.raw('')}
+ ${queue === 'unmatched' ? sql`AND p.payload->>'status'='accepted' AND s.payment_id IS NULL` : sql.raw('')}
+ ${from !== undefined ? sql`AND (p.payload->>'updatedAt')::bigint>=${from}` : sql.raw('')}
+ ${until !== undefined ? sql`AND (p.payload->>'updatedAt')::bigint<${until}` : sql.raw('')}
+ ${search ? sql`AND strpos(lower(concat_ws(' ',p.external_id,p.location,p.id,p.payload->>'txid',p.payload->>'invoice',p.payload->>'registerReference',p.payload->>'productIds',s.reference)),lower(${search}::text))>0` : sql.raw('')}
  ${status ? sql`AND p.payload->>'status'=${status}` : sql.raw('')}
  ORDER BY (p.payload->>'updatedAt')::bigint DESC,p.id LIMIT 21 OFFSET ${page * 20}`)
   const refunds = await tx.execute<{

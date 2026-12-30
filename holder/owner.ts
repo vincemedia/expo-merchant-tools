@@ -3,7 +3,16 @@ import { randomId, sign, type Rpc } from '@bsv/expo-wallet-toolbox/core/pos/prot
 import { connectForPayment } from './handoff'
 import type { Refund } from '../packages/payments'
 import type { Dashboard } from '../server/dashboard'
-export type Filter = { page: number; refundPage: number; search: string; status?: string; attention?: boolean }
+export type Filter = {
+  page: number
+  refundPage: number
+  search: string
+  status?: string
+  attention?: boolean
+  queue?: 'late' | 'unmatched' | 'delivery'
+  from?: number
+  until?: number
+}
 export type Setup = { name: string; currency: string; tax: number; included: boolean }
 export type OnlineTill = { id: string; state: string; gateway: string }
 export async function connectOwner() {

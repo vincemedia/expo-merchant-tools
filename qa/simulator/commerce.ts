@@ -313,14 +313,14 @@ async function main() {
     assert.equal(recorded.external?.reference, completion.reference)
     assert.deepEqual(await shop.reportRefund(completion), recorded)
     await assert.rejects(shop.reportRefund({ ...completion, reference: 'another' }))
-    const report = async (wallet: ProtoWallet, search = '') =>
+    const report = async (wallet: ProtoWallet, search = '', filters = {}) =>
       service(
         await sign<Rpc>(wallet, {
           version: 1,
           method: 'mt.dashboard',
           nonce: randomId(),
           time: Date.now(),
-          body: { owner: merchant, chain: 'test', query: { search } }
+          body: { owner: merchant, chain: 'test', query: { search, ...filters } }
         })
       ) as Promise<import('../../server/dashboard').Dashboard>
     await assert.rejects(report(buyer))
@@ -330,6 +330,15 @@ async function main() {
     assert.equal(overview.days[6].net, 1068)
     assert.equal(overview.payments[0].settlement?.fee, 12)
     assert.equal((await report(merchantWallet, 'missing')).payments.length, 0)
+    for (const filters of [
+      { queue: 'unmatched' },
+      { queue: 'delivery' },
+      { queue: 'late' },
+      { until: 1 },
+      { from: Date.now() + 10000 }
+    ])
+      assert.equal((await report(merchantWallet, '', filters)).payments.length, 0)
+    assert.equal((await report(merchantWallet, '', { from: 0, until: Date.now() + 10000 })).payments.length, 1)
     assert(!JSON.stringify(overview).includes('signature'))
     console.log('Owner dashboard permissions, totals, settlement and search passed.')
     assert.equal(seen.size, 1)
