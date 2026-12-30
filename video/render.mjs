@@ -392,7 +392,7 @@ function split() {
   device(t < 19.8 ? 'checkout' : 'split', w, y, {
     angle: 3 - 3 * p,
     draw: (w, h) => {
-      tap(w * 0.5, h * 0.635, 19.65)
+      tap(w * 0.715, h * 0.665, 19.65)
       if (t > 19.8) {
         focus(w, h, 0.026, 0.29, 0.95, 0.092, 19.95, 21.04)
         focus(w, h, 0.026, 0.45, 0.95, 0.13, 20.98, 22.26)
