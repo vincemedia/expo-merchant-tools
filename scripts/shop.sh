@@ -105,6 +105,14 @@ JS
   done
   counts > "$stage/after"
   cmp "$stage/counts" "$stage/after"
+  # A snapshot can predate a revocation. Keep the audit rows, but never revive
+  # dashboard access or the old deployment review on the replacement host.
+  if [[ "$(psql_shop db "SELECT to_regclass('public.mt_pairings') IS NOT NULL")" = t ]]; then
+    psql_shop db "BEGIN;
+      UPDATE mt_pairings SET revoked=floor(extract(epoch from clock_timestamp())*1000)::bigint WHERE revoked IS NULL;
+      UPDATE mt_launch SET review_scope=NULL, review_ref=NULL;
+      COMMIT;" >/dev/null
+  fi
   docker run --rm -i --network none -v "${name}_state:/state" postgres:16-alpine sh -ec 'umask 077; test ! -e /state/pos-state.json; cat > /state/pos-state.json' < "$stage/pos-state.json"
   compose stop db wallet-db
   node - "$dir/restore-report.json" "$source_project" "$expected" <<'JS'

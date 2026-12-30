@@ -327,6 +327,23 @@ async function wizard() {
             '-c',
             'create table drill(id int); insert into drill values(1)'
           )
+        compose(
+          'exec',
+          '-T',
+          'db',
+          'psql',
+          '-v',
+          'ON_ERROR_STOP=1',
+          '-U',
+          'postgres',
+          'merchant',
+          '-c',
+          `
+          INSERT INTO stores(owner,data) VALUES ('drill','{}');
+          INSERT INTO mt_launch(owner,network,review_scope,review_ref) VALUES ('drill','test','old','old');
+          INSERT INTO mt_pairings(id,owner,network,route,location,digest,expires,created)
+            VALUES(gen_random_uuid(),'drill','test','register','front','drill',9999999999999,1);`
+        )
         const snapshot = execFileSync('bash', ['scripts/shop.sh', 'backup', dir, recipient, temp], {
           encoding: 'utf8',
           stdio: ['ignore', 'pipe', 'inherit']
@@ -350,6 +367,20 @@ async function wizard() {
             )
               throw Error('Missing restored row')
           await checkDeployment()
+          if (
+            compose(
+              'exec',
+              '-T',
+              'db',
+              'psql',
+              '-U',
+              'postgres',
+              'merchant',
+              '-Atc',
+              `SELECT revoked IS NOT NULL AND review_scope IS NULL AND review_ref IS NULL FROM mt_pairings JOIN mt_launch USING(owner,network) WHERE owner='drill'`
+            ) !== 't'
+          )
+            throw Error('Restored access was not disabled')
           console.log('Restored wallet, shop and gateway restarted and verified.')
         } finally {
           dir = source
