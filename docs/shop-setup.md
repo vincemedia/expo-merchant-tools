@@ -2,6 +2,8 @@
 
 Start with the [practice till](https://merchant-tools-docs.vercel.app/till.html) for a simulated sale. To take a payment in your own shop, use the dashboard on **your own domain**. These steps require the current source build and [database migration](pilot-operations.md#upgrade-a-shop). Older preview archives may only have the individual tools.
 
+[Watch the 45-second walkthrough](images/shop-setup.mp4) with simulated dashboard data. The silent video covers each step below, including the register connection and recovery check.
+
 ## 1. Choose where to host
 
 - **New shop**. Use a dedicated Linux machine, two public hostnames, Docker and persistent storage. Follow [Install a complete test shop](deployment.md#install-a-complete-test-shop). The installer shows two public keys. Keep the page open to compare them.

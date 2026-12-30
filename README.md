@@ -4,51 +4,35 @@
 
 # Merchant Tools
 
-**Add Bitcoin SV payments to the checkout you already have.**
+**Accept Bitcoin SV at your register or online. Keep your existing checkout and accounts.**
 
-[Try checkout](https://merchant-tools-docs.vercel.app/checkout.html) · [Try the till](https://merchant-tools-docs.vercel.app/till.html) · [Explore the dashboard](https://merchant-tools-docs.vercel.app/dashboard.html) · [Developer playground](https://merchant-tools-docs.vercel.app/playground.html)
-
-[Search the docs](https://merchant-tools-docs.vercel.app/) · [API v1](docs/openapi.yaml) · [Quick start](#quick-start) · [Pilot limits](#trust-model)
+[Try a sale](https://merchant-tools-docs.vercel.app/checkout.html) · [Build a practice till](https://merchant-tools-docs.vercel.app/customise.html) · [Set up a shop](docs/shop-setup.md) · [Run locally](#quick-start) · [API v1](docs/openapi.yaml)
 
 </div>
 
+Merchant Tools is an open-source, self-hosted starter for merchants and developers. Add BSV to your existing point of sale (POS) or website, or use the included Expo app as a complete till on iOS and Android phones and tablets.
+
+**Why use it?** Keep prices in dollars, pounds or euros. Your customer pays in BSV, the cashier sees a verified result, and your bookkeeper can match the payment to the same order number. Your existing system can keep managing inventory, tax and sales records.
+
+**How does it work?** Enter an amount or send an order through the API. The buyer scans a QR or opens a private link and approves in their wallet. The store verifies the merchant’s signed receipt and independently checks the transaction on the BSV network. Your software can fetch the result or receive a signed webhook.
+
+**Which wallets work?** Checkout is [compatible with BRC-100 wallets by design](docs/integrations.md#wallet-compatibility). Customers need a wallet that handles the payment link on the right network. Merchants never have to register or approve buyer wallets.
+
+> **Testnet preview.** The public demos use simulated payments. A real shop needs a receiving gateway, PostgreSQL, backups and a funded buyer wallet. The merchant receives BSV. Fiat conversion is separate. [Live release checks remain open](docs/release-criteria.md).
+
 > **Provided “AS IS” without warranty. Use at your own risk.** To the fullest extent permitted by law, contributors exclude liability for damages, including loss of funds, data or business income. The [warranty and liability notice](DISCLAIMER.md) explains the [applicable licences and exceptions](#licence).
 
-**[Set up your own shop](docs/shop-setup.md)** · **Testnet preview** · [Download and verify the packages](docs/distribution.md) · [Send a payment request](docs/payment-links.md) · [Choose an integration or hosting model](docs/operator-guide.md)
+<a href="docs/images/merchant-tools.mp4"><img src="docs/images/merchant-tools.gif" width="100%" alt="Keep your POS. Add Bitcoin SV. Watch a café split a €10.80 order between cash and BSV."></a>
 
-Start with [a practice shop](https://merchant-tools-docs.vercel.app/customise.html). The demos use simulated payments. The self-hosted preview includes a browser terminal, owner dashboard, QR buttons and recovery workers. The customer approves BSV in their wallet. Your receiver gets BSV. Fiat conversion is separate. [Pilot checks](docs/release-criteria.md) remain open.
+**[Watch the café sale · 60 seconds](docs/images/merchant-tools.mp4)** · [English captions](docs/images/merchant-tools.vtt) · **[Watch shop setup · 45 seconds](docs/images/shop-setup.mp4)**
 
-**Why accept BSV with Merchant Tools?**
+## Try it your way
 
-Give customers another way to pay while keeping your existing register, online store and accounting software. You set prices in dollars, pounds or euros. Customers pay in BSV, staff see when the order is paid, and your bookkeeper can match the payment to the original order number.
+- **I run a shop.** [Try the café till](https://merchant-tools-docs.vercel.app/till.html) with no wallet or account. Take €2.80 in cash and €8 in BSV, then check both amounts on one practice receipt. [Use your own products](docs/customisation.md) when you’re ready.
+- **I want to host it.** Follow the [seven-step setup guide](docs/shop-setup.md). The current source build includes the guided dashboard. [Older preview packages](docs/distribution.md) may offer the tools separately.
+- **I build integrations.** [Run the local sandbox](#quick-start), [explore the API](https://merchant-tools-docs.vercel.app/playground.html) or [connect an existing register](#connect-an-existing-pos). Start with a simulated payment and retry the same order after a lost reply.
 
-**What you get**
-
-An open-source starter with a payments API, hosted checkout and a mobile point of sale (POS) for iOS and Android phones and tablets.
-
-**Who it’s for**
-
-Merchants can use a phone or tablet as a BSV payment terminal alongside their register. Developers and agencies can fork the app or connect the API to a custom checkout.
-
-**Compatible with BRC-100 wallets by design**
-
-Customers open a private payment link in their own [BRC-100 wallet](docs/integrations.md#wallet-compatibility). They can scan it at the till or follow it online. Merchants don’t need to register or approve customer wallets.
-
-**How it works**
-
-Enter the total on the terminal or send it from your POS with the order number. Merchant Tools calculates the BSV amount. Once the customer checks the amount and approves the payment, the store verifies the signed receipt and checks the transaction on the BSV network. Your POS can read the result or receive a signed webhook.
-
-**Run a shop?** [Build your own practice till](https://merchant-tools-docs.vercel.app/customise.html) without writing code. Describe your products to AI or choose a sample, check a practice receipt and [bring your draft into the app](docs/customisation.md). No account or wallet needed for practice.
-
-> **Pilot limits**
->
-> Live payments require a [separate receiving gateway](docs/first-payment.md) and a funded wallet that can connect to the payment page on the same network. You receive BSV. Converting it to your local currency requires a separate service. The public demos use sample data and never move funds.
-
-<a href="docs/images/merchant-tools.mp4"><img src="docs/images/merchant-tools.gif" width="100%" alt="Three coffees, cash and Bitcoin SV on one receipt. Watch the Merchant Tools launch film."></a>
-
-[Watch the 60-second launch film](docs/images/merchant-tools.mp4) · [Captions](docs/images/merchant-tools.vtt) · [Phone and tablet screenshots](docs/merchant-guide.md#at-the-counter)
-
-[Compare with Shopify](docs/shopify-benchmark.md) · [Measure readiness for a merchant pilot](docs/release-criteria.md)
+[Browse the docs](https://merchant-tools-docs.vercel.app/) · [Explore the dashboard demo](https://merchant-tools-docs.vercel.app/dashboard.html) · [Compare with Shopify](docs/shopify-benchmark.md) · [Review the trust model](#trust-model)
 
 ## Choose a starting point
 
@@ -61,13 +45,17 @@ Enter the total on the terminal or send it from your POS with the order number. 
 | Build a branded mobile till | [Fork the Expo app](docs/build-your-own.md) | Merchant Tools |
 | Connect proprietary software | [Follow an order into the ledger](docs/proprietary.md) | The system that owns the order |
 
-## Choose a setup
+## Set up your own shop
 
-**Selling online?** Open `/dashboard.html` on your own store, connect the receiving wallet and review your shop settings. [Enrol a separate online cashier](docs/commerce.md) to accept website orders without keeping a phone at the counter.
+[Watch the silent setup walkthrough](docs/images/shop-setup.mp4) or [follow the steps with commands](docs/shop-setup.md). The video uses simulated data. For your first testnet payment, use a separate buyer wallet with test coins.
 
-**Using the current source build?** Open `/dashboard.html#setup` on your own shop. The [guided setup](docs/shop-setup.md) connects your wallet, checks a test receipt, pairs a register or website and checks recovery before opening.
-
-**Running the service?** Start with [a disposable practice shop](docs/deployment.md#install-a-complete-test-shop). Operators can also [prepare a versioned installer](docs/distribution.md) for merchants who want to skip compiling the services.
+1. **Choose a host.** [Install the complete test shop](docs/deployment.md#install-a-complete-test-shop) or [connect an existing BSV gateway](docs/deployment.md#run-the-shared-service-locally). Keep the receiving key on a host you trust.
+2. **Connect the owner wallet.** Open `/dashboard.html#setup` on your own domain. Match the gateway’s network and public identity. Never enter recovery words in the dashboard.
+3. **Configure your business.** Review the name, currency and tax treatment before signing. An external register sends its own final amount.
+4. **Take a test payment.** Verify the online cashier’s public key, then approve it. Create a 1.00 test request in your shop currency. If a reply goes missing, reopen **Setup** and check the same receipt before anyone pays again.
+5. **Choose how to sell.** Use the browser terminal or approve a location for your register or online checkout. Save the credential on the connector server. Verify a successful request in **System**.
+6. **Check recovery.** [Restore an encrypted backup in isolation](docs/deployment.md#back-up-and-restore-the-whole-shop). Match the wallet balance, test receipt and restored records.
+7. **Review opening checks.** Testnet stays separate from live sales. A mainnet pilot needs its own deployment and [independent review](docs/pilot-operations.md#release-gate).
 
 ## Take your first payment at the counter
 
@@ -82,7 +70,9 @@ When entering an amount manually, include the register number. If that number an
 
 ## Accept a payment
 
-Use the [Node client](docs/getting-started.md#reuse-one-part-of-the-starter) on a trusted backend, or call the [HTTP API](docs/openapi.yaml) from any language. Configure a [store and gateway](docs/first-payment.md) first. Use a location token on the connector and calculate the amount from your saved order.
+Use the [Node client](docs/getting-started.md#reuse-one-part-of-the-starter) on a trusted backend, or call the [HTTP API](docs/openapi.yaml) from any language. Configure a [store and gateway](docs/first-payment.md) first. Calculate the amount from your saved order. In **Setup → How you sell**, approve **Online checkout** for location `web`. Use the resulting credential as `POS_API_TOKEN` on your backend. For a register, approve **Existing register** at a separate location. Keep both tokens out of client code and Git.
+
+Dashboard credentials last 90 days. Copy each one when it appears and revoke it in **Setup** if lost. A [webhook subscription](docs/integrations.md#webhooks) needs a separate signing secret.
 
 ```ts
 import { createMerchant } from '@merchant-tools/payments'
