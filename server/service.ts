@@ -1,3 +1,4 @@
+import { manageRequests } from './requests'
 import { onlineTill } from './onlineTill'
 import { RegisterConflict } from '../src/pos/terminalActivity'
 import { overview } from './dashboard'
@@ -60,6 +61,7 @@ export async function service(req: Signed<Rpc>) {
         'mt.collect',
         'mt.refund',
         'mt.onlineTill',
+        'mt.requests',
         'mt.dashboard'
       ].includes(p.method),
     'Expired or invalid request'
@@ -101,6 +103,10 @@ export async function service(req: Signed<Rpc>) {
   const response = await db.transaction(async tx => {
     await tx.delete(nonces).where(lt(nonces.expires, now))
     await tx.insert(nonces).values({ nonce: user + p.nonce, expires: now + 121000 })
+    if (p.method === 'mt.requests') {
+      check(user === owner, 'Owner access required')
+      return manageRequests(tx, owner, chain, p.body.query)
+    }
     if (p.method === 'mt.dashboard') {
       check(user === owner, 'Owner access required')
       return overview(tx, owner, chain, p.body.query)

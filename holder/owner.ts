@@ -59,6 +59,7 @@ export async function connectOwner() {
         : undefined
       return rpc<OnlineTill>('mt.onlineTill', { recovery })
     },
+    bills: (query: Record<string, unknown>) => rpc<import('../server/requests').Bill[]>('mt.requests', { query }),
     report: (query: Filter) => rpc<Dashboard>('mt.dashboard', { query }),
     decide: (
       { id, paymentId, externalRefundId, amount, currency, txid, reason }: Refund,

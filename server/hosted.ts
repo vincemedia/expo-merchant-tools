@@ -30,7 +30,7 @@ type Row = {
   expected_txid: string
   next_check: string
 }
-function origin(raw: string) {
+export function origin(raw: string) {
   const url = new URL(raw)
   if (
     url.username ||
@@ -43,7 +43,7 @@ function origin(raw: string) {
     fail(400, 'Use an HTTPS origin.')
   return url.origin
 }
-function stamp(owner: string, id: string, invoice: string) {
+export function stamp(owner: string, id: string, invoice: string) {
   const secret = process.env.CHECKOUT_SECRET
   if (!secret || secret.length < 32) fail(503, 'Configure hosted checkout.')
   return createHmac('sha256', secret).update([owner, chain, id, invoice].join(':')).digest('hex')
@@ -76,9 +76,16 @@ async function lookup(tx: Tx, owner: string, id: string, scope?: string) {
   if (!row) fail(404, 'Unknown checkout.')
   return row
 }
-export async function createCheckout(owner: string, raw: unknown, at: (s: string) => string): Promise<Checkout> {
+export async function createCheckout(
+  owner: string,
+  raw: unknown,
+  at: (s: string) => string,
+  transaction?: Tx,
+  deadline = Infinity
+): Promise<Checkout> {
   const { successUrl, cancelUrl, ...o } = input.parse(raw)
   at(o.locationId)
+  if (!transaction && /^req-[0-9a-f-]{36}$/.test(o.externalOrderId)) fail(409, 'Reserved payment request')
   if (!process.env.CHECKOUT_ORIGIN) fail(503, 'Configure the checkout origin.')
   const root = origin(process.env.CHECKOUT_ORIGIN)
   for (const u of [successUrl, cancelUrl])
@@ -94,7 +101,7 @@ export async function createCheckout(owner: string, raw: unknown, at: (s: string
     expires,
     url: root + '/pay.html#' + p.id + '.' + stamp(owner, p.id, p.invoice!)
   })
-  return db.transaction(async tx => {
+  const issue = async (tx: Tx) => {
     // Serialise competing creates for one order, without holding the shop lock over a gateway request.
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtextextended(${JSON.stringify([owner, o.locationId, o.externalOrderId])},0))`
@@ -135,7 +142,7 @@ export async function createCheckout(owner: string, raw: unknown, at: (s: string
       quote
     )
     const invoice = ticket.invoice.payload.invoice,
-      expires = Math.min(ticket.invoice.payload.expires, quote.expires)
+      expires = Math.min(ticket.invoice.payload.expires, quote.expires, deadline)
     check(expires > Date.now() + 30000, 'Stale quote')
     const now = Date.now()
     p = await record(
@@ -160,7 +167,8 @@ export async function createCheckout(owner: string, raw: unknown, at: (s: string
     await tx.execute(sql`INSERT INTO mt_checkouts(payment_id,terms,request,expires) VALUES(${p.id},${JSON.stringify({ successUrl, cancelUrl, merchant: info.name })}::jsonb,${JSON.stringify(ticket.invoice)}::jsonb,${expires})
  ON CONFLICT(payment_id) DO UPDATE SET terms=excluded.terms,request=excluded.request,expires=excluded.expires`)
     return link(p, expires)
-  })
+  }
+  return transaction ? issue(transaction) : db.transaction(issue)
 }
 export async function cancelHosted(tx: Tx, owner: string, p: Payment) {
   const row = await lookup(tx, owner, p.id)

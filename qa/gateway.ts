@@ -639,6 +639,42 @@ async function main() {
       assert.equal((await pos.getPayment(a.payment.id)).txid, payment.tx.id('hex'))
       assert.equal((await (await poll(payload)).json()).status, 'accepted')
       assert.equal(credits, 2)
+      const bills = async (query: Record<string, unknown>, signer = owner) =>
+        backend!.service(
+          await sign<Rpc>(signer, {
+            version: 1,
+            method: 'mt.requests',
+            nonce: randomId(),
+            time: Date.now(),
+            body: { owner: merchant, chain: 'test', query }
+          })
+        ) as Promise<import('../server/requests').Bill[]>
+      const intent = {
+        action: 'create',
+        id: randomUUID(),
+        terms: { amount: 650, currency: 'EUR', reference: 'Repair', memo: '', days: 7 }
+      }
+      await assert.rejects(bills(intent, cashier))
+      const [bill] = await bills(intent)
+      assert.equal((await bills(intent))[0].id, bill.id)
+      await assert.rejects(bills({ ...intent, terms: { ...intent.terms, amount: 900 } }))
+      const resolve = (amount?: number, token = bill.url.split('#')[1]) =>
+        original(endpoint.replace('/checkout', '/request'), {
+          method: 'POST',
+          body: JSON.stringify({ key: token, amount })
+        })
+      assert.equal((await resolve(1)).status, 400)
+      assert.equal((await resolve(650, 'invalid')).status, 400)
+      const [first, again] = await Promise.all([resolve(650), resolve(650)])
+      const link = (await first.json()).url
+      assert.ok(link)
+      assert.equal((await again.json()).url, link)
+      await bills({ action: 'cancel', id: bill.id })
+      assert.equal((await resolve(650)).status, 400)
+      assert.equal((await (await poll({ key: link.split('#')[1] })).json()).status, 'cancelled')
+      console.log(
+        'Private requests serialized concurrent quotes, enforced signed ownership and revoked unused invoices.'
+      )
       const abandoned = await pos.createCheckout({ ...terms, externalOrderId: 'WEB-2' })
       assert.equal((await pos.cancel(abandoned.payment.id)).status, 'cancelled')
       console.log(

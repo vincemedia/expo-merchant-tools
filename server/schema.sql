@@ -74,3 +74,15 @@ CREATE TABLE IF NOT EXISTS mt_refunds (
 
 -- Minimal customer receipt, kept separately from private sale and wallet data.
 ALTER TABLE mt_presentations ADD COLUMN IF NOT EXISTS proof jsonb;
+
+CREATE TABLE IF NOT EXISTS mt_requests (
+ id uuid PRIMARY KEY, owner text NOT NULL REFERENCES stores(owner) ON DELETE CASCADE,
+ network text NOT NULL, terms jsonb NOT NULL, due bigint NOT NULL, created bigint NOT NULL,
+ cancelled boolean NOT NULL DEFAULT false, UNIQUE(owner,network,id)
+);
+CREATE INDEX IF NOT EXISTS mt_requests_by_shop ON mt_requests(owner,network,created DESC);
+CREATE TABLE IF NOT EXISTS mt_contributions (
+ request_id uuid NOT NULL REFERENCES mt_requests(id) ON DELETE CASCADE,
+ payment_id uuid PRIMARY KEY REFERENCES mt_payments(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS mt_request_parts ON mt_contributions(request_id);

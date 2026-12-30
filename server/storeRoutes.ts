@@ -1,3 +1,4 @@
+import { resolveRequest } from './requests'
 import { publicTrials } from '../src/pos/compatibility'
 import { db, stores } from './db'
 import { eq } from 'drizzle-orm'
@@ -23,6 +24,14 @@ export async function storeRoutes(req: IncomingMessage & { body?: unknown }, res
     } catch {
       res.statusCode = 503
       return res.end('[]')
+    }
+  }
+  if (url.pathname === '/api/v1/request' && req.method === 'POST') {
+    try {
+      return res.end(JSON.stringify(await resolveRequest(await readCommand(req))))
+    } catch {
+      res.statusCode = 400
+      return res.end(JSON.stringify({ error: 'Check the original request.' }))
     }
   }
   if (url.pathname === '/api/v1/checkout') return hosted(req, res)
