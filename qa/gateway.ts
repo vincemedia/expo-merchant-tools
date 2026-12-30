@@ -1,6 +1,6 @@
 import { createMerchant, type Payment } from '../packages/payments'
 import { createServer } from 'node:http'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { authorizePurchase } from '../holder/customer'
 import { inspectShop } from '../src/pos/shopChecks'
 // Run against a sibling checkout. No merchant keys, real funds, broadcast or live service.
@@ -855,6 +855,65 @@ async function main() {
       assert.equal(report.hooks.find(h => h.name === 'hook-0')?.failed, 1)
       assert.ok(report.grants[0].last)
       assert.ok(!JSON.stringify(report).includes(reader) && !JSON.stringify(report).includes('.invalid'))
+      {
+        const setup = async (query: import('../server/launch').LaunchCommand, signer = owner) =>
+          backend!.service(
+            await sign<Rpc>(signer, {
+              version: 1,
+              method: 'mt.launch',
+              nonce: randomId(),
+              time: Date.now(),
+              body: { owner: merchant, chain: 'test', query }
+            })
+          ) as Promise<import('../server/launch').Launch>
+        await assert.rejects(setup({ action: 'status' }, cashier))
+        const [one, two] = await Promise.all([setup({ action: 'trial' }), setup({ action: 'trial' })])
+        assert.ok(one.trial?.url)
+        assert.equal(one.trial.url, two.trial?.url)
+        const trialLink = (await (await resolve(100, one.trial.url.split('#')[1])).json()).url
+        const trialKey = trialLink.split('#')[1]
+        const quote = await (await poll({ key: trialKey })).json()
+        assert.equal(quote.amount, 100)
+        const buyer = await makeFrame(quote.code)
+        delayed = true
+        const sent = await (
+          await poll({ key: trialKey, invoice: quote.invoice, frame: Buffer.from(buyer.frame).toString('base64') })
+        ).json()
+        assert.equal(sent.status, 'pending')
+        assert.deepEqual((await setup({ action: 'trial' })).trial, { state: 'submitted' })
+        delayed = false
+        await connection.client`UPDATE mt_checkouts SET next_check=0 WHERE expected_txid=${buyer.tx.id('hex')}`
+        assert.equal((await (await poll({ key: trialKey })).json()).status, 'accepted')
+        const trial = (await setup({ action: 'trial' })).trial
+        assert.equal(trial?.state, 'accepted')
+        assert.equal(trial?.txid, buyer.tx.id('hex'))
+        const token = 'mt1_' + randomId() + randomId()
+        const digest = createHash('sha256').update(token).digest('hex')
+        const partner = createMerchant({ url: endpoint.split('/api/')[0], token })
+        const auth = { action: 'pair', route: 'register', location: 'front', digest } as const
+        await setup({ action: 'route', route: 'register' })
+        await assert.rejects(setup(auth, cashier))
+        const linked = await setup(auth)
+        assert(!JSON.stringify(linked).includes(digest))
+        await assert.rejects(setup(auth))
+        await assert.rejects(partner.getPayment(a.payment.id))
+        await assert.rejects(partner.createCheckout({ ...terms, locationId: 'front' }))
+        await assert.rejects(partner.changes())
+        assert.equal((await setup({ action: 'status' })).connections[0].used, null)
+        const ticket = await partner.createPayment({
+          externalOrderId: 'test',
+          locationId: 'front',
+          amount: 100,
+          currency: 'EUR'
+        })
+        assert.ok((await setup({ action: 'status' })).connections[0].used)
+        await partner.cancel(ticket.id)
+        await setup({ action: 'revoke', id: linked.connections[0].id })
+        await assert.rejects(partner.getPayment(ticket.id))
+        console.log(
+          'Owner setup recovered a single signed rehearsal and scoped, tested and revoked a register connection.'
+        )
+      }
       console.log('Read-only grant and independent destination retries passed.')
       console.log(
         'Hosted checkout verified once after lost settlement reply, delayed visibility, duplicate create and upload.'

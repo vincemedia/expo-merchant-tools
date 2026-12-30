@@ -156,3 +156,18 @@ CREATE INDEX IF NOT EXISTS mt_notes_order ON mt_notes(payment_id);
 
 ALTER TABLE mt_requests ADD COLUMN IF NOT EXISTS previous uuid REFERENCES mt_requests(id) ON DELETE CASCADE;
 CREATE UNIQUE INDEX IF NOT EXISTS mt_request_renewals ON mt_requests(previous);
+
+-- Setup uses a normal private payment request. No second balance or payment state.
+CREATE TABLE IF NOT EXISTS mt_launch (
+ owner text NOT NULL REFERENCES stores(owner) ON DELETE CASCADE,
+ network text NOT NULL, trial uuid REFERENCES mt_requests(id) ON DELETE SET NULL,
+ route text CHECK(route IN ('terminal','register','checkout')),
+ PRIMARY KEY(owner,network)
+);
+CREATE TABLE IF NOT EXISTS mt_pairings (
+ id uuid PRIMARY KEY, owner text NOT NULL REFERENCES stores(owner) ON DELETE CASCADE,
+ network text NOT NULL, route text NOT NULL CHECK(route IN ('register','checkout')),
+ location text NOT NULL, digest text UNIQUE NOT NULL, expires bigint NOT NULL, used bigint,
+ revoked bigint, created bigint NOT NULL
+);
+CREATE INDEX IF NOT EXISTS mt_pairings_shop ON mt_pairings(owner,network);

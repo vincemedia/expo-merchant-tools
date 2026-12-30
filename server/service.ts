@@ -1,3 +1,4 @@
+import { launch } from './launch'
 import { terminal } from './terminal'
 import { history } from './history'
 import { readBooks } from './books'
@@ -68,6 +69,7 @@ export async function service(req: Signed<Rpc>) {
         'mt.requests',
         'mt.books',
         'mt.timeline',
+        'mt.launch',
         'mt.system',
         'mt.dashboard'
       ].includes(p.method),
@@ -124,6 +126,10 @@ export async function service(req: Signed<Rpc>) {
     await tx.delete(nonces).where(lt(nonces.expires, now))
     await tx.insert(nonces).values({ nonce: user + p.nonce, expires: now + 121000 })
     if (p.method === 'mt.terminal') return terminal(tx, owner, user, chain, p.body.query)
+    if (p.method === 'mt.launch') {
+      check(user === owner, 'Owner access required')
+      return launch(tx, owner, chain, p.body.query)
+    }
     if (p.method === 'mt.requests') {
       check(user === owner, 'Owner access required')
       return manageRequests(tx, owner, chain, p.body.query)

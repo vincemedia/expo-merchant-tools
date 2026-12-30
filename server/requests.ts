@@ -24,11 +24,11 @@ const terms = z
   .strict()
 type RequestRow = { id: string; terms: z.infer<typeof terms>; due: string; cancelled: boolean; created: string }
 export type Bill = RequestRow & { next?: string; menu?: string; url: string; paid: number; pending: boolean }
-function share(owner: string, id: string) {
+export function share(owner: string, id: string) {
   const root = origin(process.env.CHECKOUT_ORIGIN || '')
   return root + '/pay.html#r.' + id + '.' + stamp(owner, 'request', id)
 }
-async function lock(tx: Tx, owner: string, chain: string, id: string) {
+export async function lock(tx: Tx, owner: string, chain: string, id: string) {
   const [r] = await tx.execute<RequestRow>(
     sql`SELECT id,terms,due,cancelled,created FROM mt_requests WHERE id=${id} AND owner=${owner} AND network=${chain} FOR UPDATE`
   )
