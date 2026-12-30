@@ -12,6 +12,7 @@ const revision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }
 const groups = {
   'Get started': {
     index: 'Overview',
+    'shop-setup': 'Open a test shop',
     'operator-guide': 'Choose your route',
     'payment-links': 'Payment links and QR',
     customisation: 'Make it your shop',

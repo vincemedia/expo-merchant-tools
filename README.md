@@ -14,7 +14,7 @@
 
 > **Provided “AS IS” without warranty. Use at your own risk.** To the fullest extent permitted by law, contributors exclude liability for damages, including loss of funds, data or business income. The [warranty and liability notice](DISCLAIMER.md) explains the [applicable licences and exceptions](#licence).
 
-**Testnet preview** · [Download and verify the packages](docs/distribution.md) · [Send a payment request](docs/payment-links.md) · [Choose an integration or hosting model](docs/operator-guide.md)
+**[Set up your own shop](docs/shop-setup.md)** · **Testnet preview** · [Download and verify the packages](docs/distribution.md) · [Send a payment request](docs/payment-links.md) · [Choose an integration or hosting model](docs/operator-guide.md)
 
 Start with [a practice shop](https://merchant-tools-docs.vercel.app/customise.html). The demos use simulated payments. The self-hosted preview includes a browser terminal, owner dashboard, QR buttons and recovery workers. The customer approves BSV in their wallet. Your receiver gets BSV. Fiat conversion is separate. [Pilot checks](docs/release-criteria.md) remain open.
 
@@ -64,6 +64,8 @@ Enter the total on the terminal or send it from your POS with the order number. 
 ## Choose a setup
 
 **Selling online?** Open `/dashboard.html` on your own store, connect the receiving wallet and review your shop settings. [Enrol a separate online cashier](docs/commerce.md) to accept website orders without keeping a phone at the counter.
+
+**Using the current source build?** Open `/dashboard.html#setup` on your own shop. The [guided setup](docs/shop-setup.md) connects your wallet, checks a test receipt, pairs a register or website and checks recovery before opening.
 
 **Running the service?** Start with [a disposable practice shop](docs/deployment.md#install-a-complete-test-shop). Operators can also [prepare a versioned installer](docs/distribution.md) for merchants who want to skip compiling the services.
 

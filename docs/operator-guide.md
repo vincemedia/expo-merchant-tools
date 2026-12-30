@@ -2,7 +2,7 @@
 
 ## I run a shop
 
-Bring a product and a price. [Try a sale](https://merchant-tools-docs.vercel.app/customise.html) without an account. To test your own store you need a Linux host or operator, two DNS names and separate testnet wallets for the merchant and buyer. [Install the preview](distribution.md), then [send a request](payment-links.md). Keep your normal register and decide who handles backup and support first.
+For the current source build, [follow the seven setup steps](shop-setup.md). Bring a product and a price. [Try a sale](https://merchant-tools-docs.vercel.app/customise.html) without an account. To test your own store you need a Linux host or operator, two DNS names and separate testnet wallets for the merchant and buyer. [Install the preview](distribution.md), then [send a request](payment-links.md). Keep your normal register and decide who handles backup and support first.
 
 ## I connect software
 

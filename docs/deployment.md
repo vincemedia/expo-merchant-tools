@@ -29,7 +29,7 @@ npm run install:shop -- /srv/merchant-test /run/secrets/test-merchant.key
 
 Open the temporary loopback URL printed in the terminal. On a remote host, forward its displayed port over SSH to the same local port and use the exact URL. Compare the public key with the owner's wallet, enter the shop name and both hostnames without `https://`, select **Testnet** and start installation. Leave the wizard open during startup.
 
-The installer waits for the private services, checks the gateway identity and network, then checks the two public HTTPS origins. Download **owner-setup.png**, stop the wizard with Ctrl+C and [connect the owner till](first-payment.md#owner-setup-qr). This leaves the services running. The wizard does not fund wallets, create a shop in the app, approve staff, configure an external POS or prove that a wallet can complete a payment.
+The installer waits for the private services, checks the gateway identity and network, then checks the two public HTTPS origins. Compare both public identities and [continue in the owner dashboard](shop-setup.md). For a native till, download **owner-setup.png**, stop the wizard with Ctrl+C and [connect the owner till](first-payment.md#owner-setup-qr). This leaves the services running. The wizard does not fund wallets, create a shop in the app, approve staff, configure an external POS or prove that a wallet can complete a payment.
 
 The single-host template pins wallet submission and independent store checks to the same `MT_BROADCASTER` HTTPS base. Installation compares both running containers and checks service health on a public installation. Set the same mobile broadcaster override for custom deployments. These checks cannot prove a funded payment.
 
@@ -85,6 +85,8 @@ For daily automation, adapt these crontab entries to your checkout, account, ful
 `health` checks the internal certificate, signed gateway balance, public services, network and backup age. A snapshot older than 36 hours triggers a warning and nonzero exit. `maintain` also rotates the internal TLS pair inside 30 days of expiry and recreates the two affected services. If the restart check fails it attempts to restore the previous pair. Public TLS remains with Caddy. Review quotes and payment visibility in **Go-live checks** and on the latest receipt. If a job is interrupted, check running services and protect any temporary dumps before clearing a stale maintenance lock.
 
 ### Rehearse a restore
+
+The current restore script disables dashboard-issued connections and clears the live review on the restored copy. A snapshot can predate a revocation. Before cutover, re-pair each intended connector, rotate operator-managed secrets and repeat the [release review](pilot-operations.md#release-gate). On a manual database restore, revoke restored credentials before reopening traffic.
 
 Use a fresh private directory on an isolated Docker host of the same architecture with the same code revision. Verify the archive checksum against the separately trusted value before restoring. Anyone with the recipient can encrypt an archive. Never run a backup supplied by an untrusted party.
 

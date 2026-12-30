@@ -24,6 +24,8 @@ Add a payment option to your shop or register. Keep the catalogue, stock and fin
 <small>Only enter public hostnames. The planner runs in your browser and never asks for keys.</small>
 </div>
 
+[Continue with wallet setup and your first payment](../docs/shop-setup.md)
+
 ## From price to receipt
 
 1. **Set a price** in dollars, pounds or euros. Use your own register or send a [payment link](../docs/payment-links.md).

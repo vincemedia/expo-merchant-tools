@@ -57,7 +57,13 @@ function reset() {
 }
 field.addEventListener('input', search)
 document.addEventListener('keydown', e => {
-  if (e.key === '/' && e.target !== field && !e.ctrlKey && !e.metaKey && !e.altKey) {
+  if (
+    e.key === '/' &&
+    !e.target.matches?.('input,textarea,[contenteditable]') &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey
+  ) {
     e.preventDefault()
     field.focus()
   }
@@ -69,7 +75,7 @@ document.addEventListener('keydown', e => {
     matches.querySelector('a')?.click()
   }
 })
-document.querySelectorAll('pre').forEach(pre => {
+function copyControl(pre) {
   const btn = document.createElement('button')
   btn.textContent = 'Copy'
   btn.onclick = async () => {
@@ -82,7 +88,8 @@ document.querySelectorAll('pre').forEach(pre => {
     setTimeout(() => (btn.textContent = 'Copy'), 2000)
   }
   pre.prepend(btn)
-})
+}
+document.querySelectorAll('pre').forEach(copyControl)
 document.querySelectorAll('.mobile nav a, .toc a').forEach(a =>
   a.addEventListener('click', () => {
     reset()
@@ -134,6 +141,7 @@ if (hosting) {
           : 'CHECKOUT_ORIGIN=https://' + a + '\nMERCHANT_GATEWAY_URL=https://' + b
       const block = document.createElement('pre')
       block.append(code)
+      copyControl(block)
       result.append(
         route === 'new'
           ? 'Run this host check from your installer directory before installing.'

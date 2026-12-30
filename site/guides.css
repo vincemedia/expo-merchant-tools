@@ -388,3 +388,22 @@ footer {
     font-size: 24px;
   }
 }
+
+#hosting {
+  padding: clamp(16px, 3vw, 26px);
+  border: 1px solid var(--edge);
+  border-radius: 22px;
+}
+#hosts label {
+  margin-bottom: 12px;
+}
+#hosting [hidden] {
+  display: none;
+}
+#hosting input {
+  width: 100%;
+  min-width: 0;
+}
+#host-result {
+  overflow-wrap: anywhere;
+}
