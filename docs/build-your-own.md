@@ -12,7 +12,7 @@
 
 Select the mode in setup, before opening a shift or under **More → Settings** with an empty basket. Try each mode in the demo café. Integrated demo checkout includes a practice order for 10.80. No live credentials are needed to explore.
 
-<a href="images/merchant-tools.mp4"><img src="images/merchant-tools.gif" width="100%" alt="A cashier rings up three drinks, splits the bill between cash and BSV and awards two loyalty points."></a>
+<a href="images/merchant-tools.mp4"><img src="images/merchant-tools.gif" width="100%" alt="Three coffees, cash and Bitcoin SV on one receipt. Watch the Merchant Tools launch film."></a>
 
 ### Run the mobile app
 

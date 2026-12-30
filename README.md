@@ -38,9 +38,9 @@ Enter the total on the terminal or send it from your POS with the order number. 
 >
 > Live payments require a [separate receiving gateway](docs/first-payment.md) and a funded wallet that can connect to the payment page on the same network. You receive BSV. Converting it to your local currency requires a separate service. The public demos use sample data and never move funds.
 
-<a href="docs/images/merchant-tools.mp4"><img src="docs/images/merchant-tools.gif" width="100%" alt="A cashier adds three drinks, splits the sale between cash and BSV and awards loyalty points."></a>
+<a href="docs/images/merchant-tools.mp4"><img src="docs/images/merchant-tools.gif" width="100%" alt="Three coffees, cash and Bitcoin SV on one receipt. Watch the Merchant Tools launch film."></a>
 
-[Watch the one-minute walkthrough](docs/images/merchant-tools.mp4) · [Captions](docs/images/merchant-tools.vtt) · [Phone and tablet screenshots](docs/merchant-guide.md#at-the-counter)
+[Watch the 60-second launch film](docs/images/merchant-tools.mp4) · [Captions](docs/images/merchant-tools.vtt) · [Phone and tablet screenshots](docs/merchant-guide.md#at-the-counter)
 
 [Compare with Shopify](docs/shopify-benchmark.md) · [Measure readiness for a merchant pilot](docs/release-criteria.md)
 

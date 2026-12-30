@@ -1,39 +1,51 @@
-# Three drinks. One receipt.
+# Can I pay with both?
 
-[Watch the film](../docs/images/merchant-tools.mp4) · [English captions](../docs/images/merchant-tools.vtt) · [Portrait poster](../docs/images/merchant-tools.jpg)
+[Watch the launch film](../docs/images/merchant-tools.mp4) · [English captions](../docs/images/merchant-tools.vtt) · [Portrait poster](../docs/images/merchant-tools.jpg)
 
-A one-minute portrait tour of Merchant Tools. The customer asks for two cappuccinos and a flat white. The cashier splits the €10.80 bill between €2.80 in cash and €8 in BSV. That sale earns two stamps and updates the café’s stock and drawer. The payment shown is a simulation.
+A customer orders two cappuccinos and a flat white. She has €2.80 in cash and wants to cover the remaining €8 with Bitcoin SV. Follow the same €10.80 through checkout, loyalty, stock, the drawer and the accountant’s export. Stay through the logo for the barista’s last question.
 
-| Time | Picture |
+The film uses a practice sale. Its QR opens the [public checkout demo](https://merchant-tools-docs.vercel.app/checkout.html). Scanning it never requests money. The scan graphic, paper receipt, loyalty illustration and moving folder explain the flow. The phone and tablet screens are app captures. The financial summary comes from the accounting package with a single practice sale and no connected gateway.
+
+## How the cut works
+
+The [Starcanum trailer guide](https://github.com/vincemedia/cosmic-capital/blob/lanes/docs/gameplay-trailer.md) inspired the single story, musical pause before the outcome and closing joke. The characters, dialogue, art, sound and score were created for Merchant Tools.
+
+| Seconds | Picture and sound |
 | --- | --- |
-| 0–10 s | The customer’s order, café product photography and the Merchant Tools icon |
-| 10–17 s | The cashier taps the three drinks and checks the basket |
-| 17–28 s | A close-up of the cash entry and BSV balance |
-| 28–36 s | Practice payment, paid receipt and two loyalty stamps |
-| 36–40 s | An illustration of the café’s ten-stamp reward |
-| 40–48 s | The tablet layout, stock counts and the phone’s drawer report |
-| 48–60 s | Opening the demo, switching to shop setup and the closing invitation |
+| 0–10 | The customer and barista trade lines. Two cups introduce cash and BSV. The full band comes in on “We can do both.” |
+| 10–18 | Three drinks land in time with the order. The basket leads into the phone and tablet views. |
+| 18–30 | The cashier enters the cash portion. A scan leads to wallet approval, then a short pause. |
+| 30–38 | The register rings on the downbeat. One receipt shows both tenders. Two points land on the loyalty card. |
+| 38–46 | A second narrator takes over. The stock counts and drawer lead into the financial summary. |
+| 46–56 | A quick sequence covers open source, self-hosting and key control. The demo invitation holds through the last chord. |
+| 56–60 | The café returns for the punchline. |
 
-The phone and tablet screens come from the app. The tablet is a separate example showing the basket beside the catalogue. The device frames, tap rings, titles, reward illustration and lighting are part of the film. The voice-over and original instrumental score were made with Sound. The checkout chime coincides with the paid receipt.
+The original 120 BPM instrumental, café sounds and four speaking parts were generated with Sound, edited and mixed in stereo. The published mix measures about −15.2 LUFS integrated with a −1.6 dBTP peak.
 
-## Rebuild
+## Render a new cut
 
-Use Node 22, FFmpeg with libx264 and ffprobe. Run these commands from the project root after installing the app dependencies. The renderer has its own lockfile and uses the app’s Nunito and Caveat fonts.
+Install the app dependencies at the project root. Use Node.js 22, FFmpeg with libx264 and ffprobe. The renderer uses the app’s Nunito and Caveat fonts. Blender is optional because the three [cup renders](shots) are included.
 
 ```sh
 npm ci --prefix video
-node video/render.mjs proof 2.8 11.6 25.8 31.2 34.8 43 54.5
-node video/render.mjs movie
+node video/render.mjs proof 0 5.7 14 21.6 28 31.5 37 44.8 54.7 59.7
+sh video/build.sh
 node video/finish.mjs
-sh video/preview.sh
+node video/check.mjs
 ```
 
-The renderer draws 1,800 frames at 1080 × 1920 and 30 fps. It writes the picture, the high-bitrate master and both finished exports to `qa/results/film/`. The main MP4 carries selectable English subtitles. The `-captioned.mp4` version has captions drawn onto the picture for feeds that ignore subtitle tracks.
+The build renders 3,600 frames in segments at 1080 × 1920 and 60 fps. Set `JOBS=1` on a smaller machine. Outputs go to `qa/results/launch/`.
 
-The default finish step reuses the soundtrack from the published MP4. Keep that file until the new export is ready. To replace the mix, pass a 60-second AAC file as the first argument to `video/finish.mjs`. Edit the WebVTT cues when changing the timing. The preview command updates the poster and animated README cover directly.
+- `picture.mp4` contains the silent edit.
+- `merchant-tools.mp4` contains the mix and selectable English subtitles.
+- `merchant-tools-captioned.mp4` has the same captions drawn into the picture for social feeds.
+
+The finish step takes the soundtrack from the existing published MP4. Keep that file in place until the new exports pass review. To change the dialogue or music, supply your own 60-second stereo AAC mix with `node video/finish.mjs path/to/mix.m4a` and update the [timed text](../docs/images/merchant-tools.vtt). The repository includes the final mix in the film. Raw recording sessions stay local.
+
+The check decodes both files, verifies stream formats, duration and frame count, compares embedded subtitle text to the source, and reads the demo QR from three frames in each export. Watch both versions before replacing the published film. Run `sh video/preview.sh` to update the poster and animated README cover.
 
 ## Update the footage
 
 The [capture sequence](shoot.yaml) starts on a fresh, unpaired iPhone simulator with the standard grid. Use the [device isolation steps](../TESTING.md#device-matrix) and pass a dedicated device ID to Maestro. The extra states in [shots](shots) are lossless WebP copies of those screenshots. The film also uses the existing phone and tablet captures in [docs/images](../docs/images) and the [café photos](../assets/cafe).
 
-After a layout change, check the tap and highlight positions in [render.mjs](render.mjs). Each uses fractions of the captured screen. Review the cash total, demo label, two checked stamps, report, and caption positions before replacing the published MP4.
+After a layout change, check the tap and highlight positions in [render.mjs](render.mjs). Each uses fractions of the captured screen. When changing the order, match the basket, split amounts, points, stock, drawer and [practice statement](shots/accounts.png). To rebrand the cups, update the [app icon](../assets/merchant-tools.png) and run `blender -b -P video/props.py` from the project root. To use your own demo URL, update the QR and end card in the renderer and the expected destination in [check.mjs](check.mjs).
