@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 process.chdir(fileURLToPath(new URL('../', import.meta.url)))
-const dir = 'qa/results/film',
+const dir = 'qa/results/launch',
   base = 'docs/images/merchant-tools'
 const mix = process.argv[2] || base + '.mp4'
 const picture = dir + '/picture.mp4'
@@ -13,7 +13,7 @@ const ffmpeg = (...args) =>
   execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: 'inherit' })
 const metadata = [
   '-metadata',
-  'title=Merchant Tools | Three drinks, one receipt',
+  'title=Merchant Tools | Can I pay with both?',
   '-metadata',
   'artist=Merchant Tools',
   '-movflags',
@@ -32,7 +32,7 @@ const captions = readFileSync(base + '.vtt', 'utf8')
   })
 const probe = f => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_streams', '-of', 'json', f])).streams
 const video = probe(picture).find(s => s.codec_type === 'video')
-if (video.nb_frames !== '1800' || video.width !== 1080 || video.height !== 1920 || video.avg_frame_rate !== '30/1')
+if (video.nb_frames !== '3600' || video.width !== 1080 || video.height !== 1920 || video.avg_frame_rate !== '60/1')
   throw Error('Incomplete picture')
 if (!existsSync(mix) || !probe(mix).some(s => s.codec_type === 'audio' && Math.abs(Number(s.duration) - 60) < 0.1))
   throw Error('Expected the 60 second mix')
@@ -58,24 +58,6 @@ ffmpeg(
   '-metadata:s:a:0',
   'language=eng',
   ...metadata,
-  dir + '/merchant-tools-master.mp4'
-)
-ffmpeg(
-  '-i',
-  dir + '/merchant-tools-master.mp4',
-  '-map',
-  '0',
-  '-c',
-  'copy',
-  '-c:v',
-  'libx264',
-  '-threads',
-  '6',
-  '-crf',
-  '20',
-  '-preset',
-  'medium',
-  ...metadata,
   dir + '/merchant-tools.mp4'
 )
 if (!GlobalFonts.registerFromPath('node_modules/@expo-google-fonts/nunito/800ExtraBold/Nunito_800ExtraBold.ttf', 'Sub'))
@@ -85,8 +67,8 @@ const canvas = createCanvas(1080, 1920),
 const list = []
 let prev = 0
 function frame(start, end, filename) {
-  const count = Math.round(end * 30) - Math.round(start * 30)
-  if (count > 0) list.push("file '" + filename + ".png'", 'option framerate 30', 'duration ' + count / 30)
+  const count = Math.round(end * 60) - Math.round(start * 60)
+  if (count > 0) list.push("file '" + filename + ".png'", 'option framerate 60', 'duration ' + count / 60)
 }
 const save = name => writeFileSync(dir + '/subtitles/' + name + '.png', canvas.toBuffer('image/png'))
 save('blank')
@@ -101,17 +83,7 @@ for (const { start, end, text } of captions) {
     if (ctx.measureText(next).width > 838) lines.push(w)
     else lines[lines.length - 1] = next
   }
-  // The text follows the empty space around each detail in the close-ups.
-  const y =
-    start < 6 || (start >= 36 && start < 40)
-      ? 1778
-      : start >= 14 && start < 16
-        ? 1265
-        : start >= 24 && start < 28
-          ? 560
-          : start >= 52 && start < 56
-            ? 1020
-            : 1640
+  const y = 1730
   const w = Math.ceil(Math.max(...lines.map(v => ctx.measureText(v).width))) + 64,
     h = lines.length * 56 + 29
   ctx.beginPath()
@@ -127,11 +99,11 @@ for (const { start, end, text } of captions) {
   prev = end
 }
 frame(prev, 60, 'blank')
-list.push("file 'blank.png'", 'option framerate 30')
+list.push("file 'blank.png'", 'option framerate 60')
 writeFileSync(dir + '/subtitles/cues.txt', list.join('\n') + '\n')
 ffmpeg(
   '-i',
-  dir + '/merchant-tools-master.mp4',
+  dir + '/merchant-tools.mp4',
   '-f',
   'concat',
   '-safe',

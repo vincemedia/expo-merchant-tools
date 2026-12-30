@@ -1,4 +1,5 @@
 // One clock for the film, stills, and README excerpt. All motion is deterministic.
+import QRCode from 'qrcode'
 import { createCanvas, GlobalFonts, loadImage } from '@napi-rs/canvas'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -6,7 +7,7 @@ import { once } from 'node:events'
 import { spawn } from 'node:child_process'
 process.chdir(fileURLToPath(new URL('../', import.meta.url)))
 const [mode = 'stills', ...times] = process.argv.slice(2)
-const dir = 'qa/results/film'
+const dir = 'qa/results/launch'
 mkdirSync(dir, { recursive: true })
 const S = mode === 'proof' ? 0.5 : 1.5
 const screen = createCanvas(720 * S, 1280 * S),
@@ -27,9 +28,10 @@ async function load(path, names, ext) {
     })
   )
 }
-await load('docs/images', 'catalogue checkout split receipt rewards tablet setup tasks setup-shop', 'png')
-await load('video/shots', 'zero one two basket request card report inventory', 'webp')
-await load('assets/cafe', 'cappuccino flat-white croissant matcha', 'jpg')
+await load('docs/images', 'catalogue checkout split receipt tablet setup', 'png')
+await load('video/shots', 'zero one two basket report inventory', 'webp')
+await load('assets/cafe', 'cappuccino flat-white', 'jpg')
+await load('video/shots', 'cup0 cup1 cup2 accounts', 'png')
 UI.logo = await loadImage('assets/merchant-tools.png')
 const gold = '#ffbd30',
   paper = '#fffaf1',
@@ -89,12 +91,8 @@ function grad(x, y, w, h, ...colors) {
   return g
 }
 function shade(x, y, w, h, r, depth = 1) {
-  ctx.save()
-  ctx.shadowOffsetY = 22 * S * depth
-  ctx.shadowBlur = 42 * S * depth
-  ctx.shadowColor = '#0009'
-  rect(x, y, w, h, r, '#100e0f')
-  ctx.restore()
+  for (let i = 1; i <= 5; i++)
+    rect(x - i * 2 * depth, y + i * 4 * depth, w + 4 * i * depth, h + 3 * i * depth, r + i * 2, '#1408010c')
 }
 function word(s, x, y, size, color = paper, font = 'Heavy', align = 'center', max = 650) {
   ctx.fillStyle = color
@@ -120,46 +118,11 @@ function phrase(s, y, size, at, pen = false, color = pen ? gold : paper, x = 360
     })
   })
 }
-function title(top, bottom, at, y = 134) {
-  phrase(top, y, 56, at)
-  phrase(bottom, y + 73, 80, at + 0.15, true)
-}
 function photo(img, x, y, w, h, zoom = 1) {
   const ratio = Math.max(w / img.width, h / img.height) * zoom
   const a = w / ratio,
     b = h / ratio
   ctx.drawImage(img, (img.width - a) / 2, (img.height - b) / 2, a, b, x, y, w, h)
-}
-function glow(x, y, r, color) {
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r)
-  g.addColorStop(0, color)
-  g.addColorStop(1, color.slice(0, 7) + '00')
-  ctx.fillStyle = g
-  ctx.fillRect(x - r, y - r, 2 * r, 2 * r)
-}
-function ground() {
-  ctx.fillStyle = night
-  ctx.fillRect(0, 0, 720, 1280)
-  glow(100 + 220 * Math.sin(t * 0.61), 245 + 140 * Math.sin(t * 0.71), 690, '#b6631a55')
-  glow(620 + 130 * Math.cos(t * 0.52), 1045 + 145 * Math.cos(t * 0.33), 700, '#d4952736')
-  // Reflected saucer rims in the background.
-  for (let i = 0; i < 2; i++)
-    layer(330 + 100 * Math.sin(t * 0.4 + i), i ? 1470 : -265, 1, 7 * Math.sin(t * 0.31 + i), 0.72, () => {
-      const r = 510 + 50 * Math.cos(t * 0.55 + i)
-      const line = grad(-500, 0, 1000, 0, '#ffb82b00', '#ffc64423', '#ffcf7488', '#ffd25700')
-      ctx.save()
-      ctx.scale(1.48, 1)
-      ctx.shadowBlur = 28 * S
-      ctx.shadowColor = '#ffad00'
-      circle(0, 0, r, null, line, 2)
-      circle(0, 0, r + 11, null, '#ffb82b14', 1)
-      ctx.restore()
-    })
-  for (let i = 1; i < 53; i++) {
-    const x = (i * 301.77 + 9 * Math.sin(t * 0.8 + i)) % 720,
-      y = 1280 - ((i * 179.34 + t * (9 + (i % 9))) % 1280)
-    circle(x, y, 0.8 + (i % 3) * 0.42, 'rgba(255,209,127,' + (0.105 + 0.095 * Math.sin(t * 1.6 + i)) + ')')
-  }
 }
 function tap(x, y, at) {
   const k = ramp(at - 0.14, at + 0.42)
@@ -223,380 +186,601 @@ function icon(x, y, size, at) {
     ctx.drawImage(UI.logo, -size / 2, -size / 2, size, size)
   })
 }
-function closeUp() {
-  // Bring the opening order back into view around the last invitation.
-  const k = out(55.87, 57.22)
-  for (const [i, [name, x, y, angle]] of [
-    ['flat-white', 57, 121, -13],
-    ['croissant', 652, 57, 15],
-    ['matcha', 21, 1222, 14],
-    ['cappuccino', 633, 1172, -12]
-  ].entries()) {
+const mint = '#97f5b5',
+  green = '#006541',
+  blue = '#114ce2',
+  white = '#ffffff'
+const stageColors = {
+  honey: ['#ffe6a5', '#ffc238', '#ef8b0e'],
+  espresso: ['#493225', '#231916', '#110e0d'],
+  cream: ['#fffcf5', '#fff1d9', '#edd0a3'],
+  paid: ['#0daf6d', '#00774c', '#004734'],
+  cobalt: ['#3b83ff', '#1451e8', '#092681']
+}
+const plates = {}
+function stage(name) {
+  if (!plates[name]) {
+    const p = createCanvas(screen.width, screen.height),
+      g = p.getContext('2d')
+    const fill = g.createRadialGradient(
+      p.width * 0.4,
+      p.height * 0.32,
+      0,
+      p.width * 0.4,
+      p.height * 0.32,
+      p.height * 0.79
+    )
+    stageColors[name].forEach((v, i) => fill.addColorStop(i * 0.5, v))
+    g.fillStyle = fill
+    g.fillRect(0, 0, p.width, p.height)
+    // Fine paper grain. Keep it still between frames.
+    const texture = g.getImageData(0, 0, p.width, p.height)
+    let seed = 25
+    for (let i = 0; i < texture.data.length; i += 4) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+      const d = (seed >>> 29) - 4
+      for (let j = 0; j < 3; j++) texture.data[i + j] += d
+    }
+    g.putImageData(texture, 0, 0)
+    plates[name] = p
+  }
+  ctx.drawImage(plates[name], 0, 0, 720, 1280)
+}
+function cup(n, x, y, h, angle) {
+  const w = (h * 11) / 14
+  layer(x, y, 1, angle, 1, () => ctx.drawImage(UI['cup' + n], -w / 2, -h / 2, w, h))
+}
+function label(text, x, y, w, bg = night, ink = paper, size = 24) {
+  rect(x - w / 2, y - 26, w, 52, 26, bg)
+  word(text, x, y, size, ink, 'Ink', 'center', w - 29)
+}
+function snap(s, y, fs, at, ink = night, x = 360, max = 636) {
+  const k = pop(at, at + 0.39)
+  layer(x, y + 45 * (1 - k), 0.76 + 0.24 * k, 3 * (1 - k), out(at, at + 0.16), () =>
+    word(s, 0, 0, fs, ink, 'Heavy', 'center', max)
+  )
+}
+function line(points, color, width) {
+  ctx.beginPath()
+  points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+  ctx.strokeStyle = color
+  ctx.lineWidth = width
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.stroke()
+}
+function rays(x, y, r, at, ink = paper) {
+  const p = out(at, at + 0.6)
+  if (p === 0 || p === 1) return
+  for (let i = 0; i < 18; i++)
+    layer(x, y, 1, i * 20 + p * 9, 1 - p ** 3, () =>
+      line(
+        [
+          [0, r * p],
+          [0, r * p + 85 * Math.sin(p * 3.14)]
+        ],
+        ink,
+        8
+      )
+    )
+}
+function tick(x, y, r, at, fg = green, bg = white) {
+  layer(x, y, pop(at, at + 0.42), 0, 1, () => {
+    circle(0, 0, r, bg)
+    line(
+      [
+        [-r * 0.49, 0],
+        [-r * 0.13, r * 0.34],
+        [r * 0.5, -r * 0.32]
+      ],
+      fg,
+      r * 0.16
+    )
+  })
+}
+function opening() {
+  if (t < 4) {
+    const cash = t < 2,
+      a = cash ? 0 : 2,
+      u = t - a,
+      color = cash ? night : gold
+    stage(cash ? 'honey' : 'espresso')
+    const z = out(a, a + 0.6),
+      sign = cash ? -1 : 1
+    circle(360, 743, 294 + 20 * z, cash ? '#fff5df' : '#ffb421')
+    circle(360, 743, 337 + 20 * z, null, cash ? '#fff5df' : '#ffb421', 2)
+    phrase(cash ? 'Can I pay in' : 'And', 151, 66, a - 0.3, true, color)
+    snap(cash ? 'Cash?' : 'Bitcoin SV?', 290, cash ? 166 : 114, a - 0.08, color)
+    cup(
+      cash ? 1 : 0,
+      360 + sign * 74 * (1 - z),
+      742 - 14 * u + 56 * (1 - z),
+      796 + 90 * (1 - z),
+      sign * (10 + 13 * (1 - z) - 5 * u)
+    )
+    layer(cash ? 542 : 177, 969, pop(a + 1.33, a + 1.7), cash ? -8 : 7, 1, () =>
+      label(cash ? 'Sure.' : 'Of course.', 0, 0, 224, cash ? night : paper, cash ? paper : night, 32)
+    )
+  } else if (t < 6) {
+    stage('cream')
+    phrase('No, I mean…', 250, 78, 4, true, night)
+    const p = out(4, 4.55),
+      q = pop(5.15, 5.55)
+    cup(1, 90 * p - 114 * q, 797, 695, -18 + 8 * p)
+    cup(0, 720 - 90 * p + 114 * q, 797, 695, 18 - 8 * p)
+    layer(360, 641, q, -6, 1, () => {
+      circle(0, 0, 271, gold)
+      word('Both.', 0, -10, 164, night)
+      line(
+        [
+          [-174, 89],
+          [10, 76],
+          [168, 85]
+        ],
+        night,
+        9
+      )
+    })
+  } else if (t < 8) {
+    stage('espresso')
+    layer(360, 633, 1, -7, 1, () => rect(-550, -1200, 1100, 1200, 0, gold))
+    snap('CASH', 159, 139, 5.91, night)
+    snap('+ BSV', 1009, 155, 6.35, gold)
+    const p = pop(5.96, 6.59)
+    device('checkout', 281 * p + 9 * (t - 6), 584, { angle: 23 - 12 * p - 5 * (t - 6), shine: ramp(6.32, 7.23) })
+  } else {
+    stage('honey')
+    const k = out(8, 8.52)
+    rays(360, 418, 416, 8, night)
+    icon(360, 415, 238, 7.93)
+    snap('Merchant', 687, 128, 8.09)
+    snap('Tools', 822, 165, 8.29)
+    phrase('Your phone. Your till.', 985, 66, 8.74, true, night)
+    cup(0, -145 + 75 * k, 1020, 610, 25)
+    cup(1, 879 - 95 * k, 151, 616, 32)
+  }
+}
+function drinks() {
+  stage('espresso')
+  for (let i = 0; i < 3; i++) {
+    const a = [9.87, 10.5, 11.5][i],
+      p = out(a, a + 0.35)
+    if (t < a) break
+    const y = i * 369,
+      dir = i % 2 ? 1 : -1
+    layer(dir * (1 - p) * 720, y, 1, 0, 1, () => {
+      photo(UI[i === 2 ? 'flat-white' : 'cappuccino'], 0, 0, 720, 365, 1.05 + 0.07 * (t - a) + 0.2 * (1 - p))
+      label('0' + (i + 1), 65, 57, 79, night, gold, 26)
+      label(i === 2 ? 'Flat white' : 'Cappuccino', 568, 311, 245, paper, night, 30)
+    })
+  }
+}
+function detail(name, at, titleText, sub, center, box) {
+  stage('espresso')
+  const k = out(at, at + 0.45),
+    w = 595 + 17 * (t - at)
+  phrase(titleText, 141, 72, at - 0.14)
+  phrase(sub, 237, 69, at + 0.08, true)
+  ctx.save()
+  rect(0, 330, 720, 950, 0)
+  ctx.clip()
+  device(name, w, 739 + ((0.5 - center) * w * UI[name].height) / UI[name].width + 110 * (1 - k), {
+    angle: 3 * (1 - k),
+    draw: (w, h) => focus(w, h, ...box, at + 0.28, at + 2.55)
+  })
+  ctx.restore()
+  rect(0, 330, 720, 56, 0, grad(0, 330, 0, 56, '#1c130e80', '#1c130e00'))
+}
+function counter() {
+  stage('honey')
+  const q = ease(16.37, 16.98)
+  snap(t < 16.62 ? 'On your phone.' : 'Or tablet.', 145, 83, t < 16.62 ? 14.93 : 16.57)
+  if (q > 0)
+    device('tablet', 651, 691, { x: 360 + 850 * (1 - q), angle: 4 * (1 - q), tablet: true, shine: ramp(16.81, 17.92) })
+  if (q < 1)
+    device(t < 15.26 ? 'zero' : t < 15.73 ? 'one' : t < 16.19 ? 'two' : 'catalogue', 422, 675, {
+      x: 360 - 830 * q,
+      angle: -5 * q,
+      draw: (w, h) => [15.25, 15.72, 16.18].forEach((a, i) => tap(w * (i < 2 ? 0.25 : 0.75), h * 0.408, a))
+    })
+}
+function split() {
+  stage('cream')
+  const p = out(18, 18.48),
+    u = ease(19.59, 20.07)
+  const w = 488 + 81 * u,
+    y = 627 + 172 * u + 185 * (1 - p)
+  device(t < 19.8 ? 'checkout' : 'split', w, y, {
+    angle: 3 - 3 * p,
+    draw: (w, h) => {
+      tap(w * 0.5, h * 0.635, 19.65)
+      if (t > 19.8) {
+        focus(w, h, 0.026, 0.29, 0.95, 0.092, 19.95, 21.04)
+        focus(w, h, 0.026, 0.45, 0.95, 0.13, 20.98, 22.26)
+      }
+    }
+  })
+  layer(360, 1011, pop(18.34, 18.72), -4, 1 - ease(19.56, 19.92), () =>
+    label('Split with cash', 0, 0, 387, night, gold, 43)
+  )
+}
+function amounts() {
+  stage('espresso')
+  phrase('One order', 174, 66, 21.92, true)
+  snap('€10.80', 319, 146, 21.95, paper)
+  const rows = [
+    ['Cash', '€2.80', paper],
+    ['Bitcoin SV', '€8.00', gold]
+  ]
+  rows.forEach(([name, price, c], i) => {
+    const a = 22.25 + i * 0.52,
+      k = pop(a, a + 0.52)
+    layer(360 + (1 - k) * 740 * (i ? -1 : 1), 569 + i * 238, 1, 0, 1, () => {
+      rect(-310, -106, 620, 212, 37, c)
+      word(name, -269, -3, 44, night, 'Heavy', 'left', 222)
+      word(price, 276, -6, 84, night, 'Heavy', 'right', 283)
+    })
+  })
+  phrase('Ready to scan', 1025, 59, 23.85)
+}
+// The only scannable code in the film opens a public demo, never a payment request.
+const code = QRCode.create('https://merchant-tools-docs.vercel.app/checkout.html', {
+  errorCorrectionLevel: 'M'
+}).modules
+const qr = createCanvas(640, 640),
+  qc = qr.getContext('2d')
+qc.fillStyle = white
+qc.fillRect(0, 0, 640, 640)
+qc.fillStyle = night
+const unit = Math.floor(640 / (code.size + 8))
+for (let y = 0; y < code.size; y++)
+  for (let x = 0; x < code.size; x++)
+    if (code.get(y, x))
+      qc.fillRect((640 - code.size * unit) / 2 + x * unit, (640 - code.size * unit) / 2 + y * unit, unit, unit)
+function scan() {
+  stage('espresso')
+  const k = out(25, 25.53),
+    z = ease(27.1, 27.54),
+    close = ease(29.48, 30)
+  phrase('€8.00 in BSV', 147, 77, 24.9)
+  phrase('Scan to try the demo', 243, 56, 25.16, true)
+  layer(360, 642, 0.66 + 0.34 * k - 0.105 * z - 0.07 * close, 10 * (1 - k), 1, () => {
+    rect(-274, -274, 548, 548, 48, white)
+    ctx.drawImage(qr, -251, -251, 502, 502)
+    for (let i = 0; i < 4; i++)
+      layer(0, 0, 1, 90 * i, 1, () =>
+        line(
+          [
+            [-300, -220],
+            [-300, -300],
+            [-220, -300]
+          ],
+          z > 0.5 ? mint : gold,
+          10
+        )
+      )
+    const b = ramp(25.71, 27.14),
+      y = -252 + b * 504
+    if (b > 0 && b < 1) {
+      rect(-267, y - 94, 534, 94, 0, grad(0, y - 94, 0, 94, '#ffb10000', '#ffb10090'))
+      rect(-267, y - 4, 534, 8, 4, gold)
+    }
+  })
+  layer(360, 997, pop(27.1, 27.51), 0, 1, () => label('Approve in your wallet', 0, 0, 488, mint, night, 36))
+  word('Practice only  •  No money moves', 360, 1080, 26, paper, 'Ink')
+  circle(360, 641, 776 * ease(29.79, 30), green)
+}
+function paid() {
+  stage('paid')
+  const k = out(30.42, 30.96),
+    w = 566 - 45 * k
+  rays(360, 545, 503, 29.99, mint)
+  layer(360, 535 - 372 * k, 1 - 0.6 * k, 0, 1, () => tick(0, 0, 161, 29.94))
+  snap('Paid.', 785 - 455 * k, 133, 30.06, white)
+  if (k > 0)
+    device('receipt', w, 804 + (w * 0.24 * UI.receipt.height) / UI.receipt.width + 528 * (1 - k), {
+      angle: 6 * (1 - k),
+      shine: ramp(30.85, 31.9)
+    })
+}
+function ticket() {
+  stage('honey')
+  const k = out(32, 32.51),
+    tear = ease(34.15, 34.49)
+  rect(42, 86, 636, 47, 24, night)
+  layer(360, 104 + 25 * tear, 1, tear * -4, 1, () => {
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(-330, 0, 660, 1030)
+    ctx.clip()
+    ctx.translate(0, -920 * (1 - k))
+    shade(-276, 0, 552, 900, 1)
+    rect(-276, 0, 552, 904, 0, paper)
+    for (let i = 0; i < 23; i++) {
+      const x = -276 + i * 24
+      ctx.beginPath()
+      ctx.moveTo(x, 902)
+      ctx.lineTo(x + 12, 917)
+      ctx.lineTo(x + 24, 902)
+      ctx.fillStyle = paper
+      ctx.fill()
+    }
+    word('Caffeine Corner', 0, 104, 52, night)
+    word('PRACTICE RECEIPT', 0, 170, 24, green)
+    for (let y of [228, 444, 728]) for (let x = -229; x < 226; x += 19) rect(x, y, 11, 3, 1, '#b3a896')
+    for (const [name, value, y, at] of [
+      ['2 × Cappuccino', '€7.00', 297, 32],
+      ['1 × Flat white', '€3.80', 376, 32],
+      ['Cash', '€2.80', 533, 32.44],
+      ['Bitcoin SV', '€8.00', 633, 32.86],
+      ['Total', '€10.80', 801, 32]
+    ]) {
+      const f = out(at, at + 0.41)
+      if (y > 500 && y < 700) rect(-247, y - 37, 494 * f, 81, 9, '#ffdc73')
+      word(name, -226, y, y > 700 ? 51 : 34, night, 'Ink', 'left')
+      word(value, 226, y, y > 700 ? 53 : 38, night, 'Heavy', 'right')
+    }
+    layer(111, 416, pop(33.58, 33.88), -11, 1, () => {
+      rect(-102, -49, 204, 98, 9, paper, green, 6)
+      word('PAID', 0, -2, 61, green)
+    })
+    ctx.restore()
+  })
+}
+function points() {
+  stage('cobalt')
+  snap('+2 points', 178, 127, 34.95, white)
+  phrase('toward a free coffee', 310, 65, 35.18, true, paper)
+  const lift = out(35, 35.62)
+  layer(360, 780 - 163 * lift, 1, -9 + 9 * lift, 1, () => {
+    shade(-318, -181, 636, 362, 49)
+    rect(-318, -181, 636, 362, 49, paper)
+    word('Roast Rewards', -263, -111, 48, blue, 'Heavy', 'left')
+    for (let i = 0; i < 10; i++) {
+      const x = -220 + (i % 5) * 110,
+        y = -8 + 106 * Math.floor(i / 5)
+      circle(x, y, 43, '#e1ebff', '#c6d9fc', 2)
+      if (i < 2) {
+        const a = 35.53 + i * 0.49
+        tick(x, y, 45, a, white, blue)
+        rays(x, y, 93, a, blue)
+      } else word(i + 1, x, y - 1, 31, '#5870ab')
+    }
+  })
+  cup(2, 610, 1007 + 300 * (1 - out(36.53, 37)), 416, 16)
+  layer(254, 965, pop(36.65, 37.05), -4, 1, () => label('8 more to go', 0, 0, 365, gold, night, 44))
+}
+function accounting() {
+  stage('cream')
+  phrase('For the accountant', 133, 63, 41.94, false, night)
+  phrase('One ZIP file', 228, 78, 42.22, true, green)
+  const k = out(42, 42.64),
+    q = ease(42.85, 43.54),
+    r = ease(44.51, 45.24)
+  for (const i of [-1, 1, 0]) {
     layer(
-      x + (x < 360 ? -1 : 1) * 180 * (1 - k),
-      y + (y < 640 ? -1 : 1) * (168 * (1 - k) - 13 * Math.sin(t + i)),
-      1 + 0.08 * ease(56, 60),
-      angle + (1 - k) * 22,
-      k * 0.87,
+      360 + i * 98 * q * (1 - r),
+      771 + 815 * (1 - k) + Math.abs(i) * 54 - 22 * q + 95 * r,
+      1 - 0.44 * r,
+      i * 11 * q - 3 + 3 * r,
+      1,
       () => {
-        shade(-183, -138, 366, 276, 24, 0.54)
-        rect(-183, -138, 366, 276, 24, paper)
-        rect(-177, -132, 354, 264, 19)
-        ctx.clip()
-        photo(UI[name], -177, -132, 354, 264)
+        shade(-276, -390, 552, 780, 6)
+        rect(-276, -390, 552, 780, 6, white)
+        if (i === 0) ctx.drawImage(UI.accounts, -274, -388, 548, 776)
+        else {
+          rect(-276, -390, 552, 13, 4, i === 1 ? green : blue)
+          for (let j = 0; j < 20; j++) rect(-242, -337 + j * 33, 484, 20, 3, j % 2 ? '#f8f6f1' : '#d5e0e9')
+        }
       }
     )
   }
-}
-function brand(start, closing = false) {
-  if (closing) closeUp()
-
-  const a = closing ? 0 : ease(8.92, 9.95)
-  layer(360, 640 - 430 * a, 1 - 0.34 * a, 0, 1 - a, () => {
-    ctx.translate(-360, -640)
-    icon(360, 470 + Math.sin(t * 2) * 4, 166, start)
-    phrase('Merchant Tools', 650, 82, start + 0.24)
-    phrase(closing ? 'Open the demo café.' : 'Your mobile till.', 749, 72, start + 0.67, true)
+  layer(360, 1040 - 172 * r + 0.4 * (1 - k) * 1000, 1, 0, 1, () => {
+    rect(-313, -63, 626, 421, 40, grad(0, -60, 0, 315, '#ffce57', '#ee990e'))
+    rect(-313, -64, 626, 6, 3, '#ffe7a0')
+    word('PDF  +  CSV', 0, 8, 45, night)
+    layer(0, 126, pop(45.03, 45.47), 0, 1, () => label('Accounts.zip', 0, 0, 361, night, paper, 35))
   })
 }
-function print(img, x, y, deg, at, which) {
-  const k = pop(at, at + 0.72)
-  const leave = ease(4.09 + which * 0.09, 5.83)
-  layer(
-    mix(x, 360, leave),
-    mix(y, 523, leave) + 130 * (1 - k),
-    (0.73 + 0.27 * k) * (1 - 0.68 * leave),
-    (deg + 1.6 * Math.sin(t * 1.7 + which)) * (1 - leave) + 20 * (k - 1),
-    out(at, at + 0.35) * (1 - ease(5.43, 5.96)),
-    () => {
-      shade(-201, -149, 402, 298, 28, 0.62)
-      rect(-201, -149, 402, 298, 28, paper)
-      rect(-192, -140, 384, 280, 20)
-      ctx.clip()
-      photo(UI[img], -192, -140, 384, 280, 1.02 + 0.06 * ease(at, 4.2))
-    }
-  )
-}
-function opening() {
-  if (t < 6) {
-    // Start on the coffee itself. The first shot pulls out into a stack of three prints.
-    const u = ease(0.88, 2.1)
-    layer(360, 640, 1, 0, 1 - u, () => {
-      photo(UI.cappuccino, -360, -640, 720, 1280, 1.1 - 0.067 * ease(0, 1.8) - 0.023 * u)
-      ctx.fillStyle = grad(0, -640, 0, 1280, '#080200db', '#0f06002b', '#0000', '#000c')
-      ctx.fillRect(-360, -640, 720, 1280)
-    })
-    print('cappuccino', 293, 395, -10, 1.03, 0)
-    print('cappuccino', 440, 570, 9, 1.35, 1)
-    print('flat-white', 322, 767, -5, 2.03, 2)
-    layer(0, -30 * ease(3.35, 3.8), 1, 0, 1 - ease(3.35, 3.8), () => {
-      phrase('Two cappuccinos.', 158, 59, 0.15)
-      phrase('One flat white.', 1037, 80, 2.06, true)
-    })
-    layer(0, 0, 1, 0, 1 - ease(5.36, 5.93), () => phrase('Sound familiar?', 1040, 84, 3.92, true))
-  }
-  if (t >= 5.74) brand(5.74)
-}
-function order() {
-  const enter = out(9.23, 10.36),
-    back = ease(13.02, 13.86)
-  const w = mix(578, 393, back)
-  const name = t < 10.89 ? 'zero' : t < 11.51 ? 'one' : t < 13.03 ? 'two' : 'catalogue'
-  device(name, w, 770 + 1180 * (1 - enter) - 50 * back, {
-    angle: -6 * (1 - enter) + 1.55 * Math.cos((t - 10) * 1.3) * (1 - back),
-    shine: ramp(9.3, 10.7),
-    draw: (w, h) => {
-      tap(0.274 * w, 0.449 * h, 10.83)
-      tap(0.274 * w, 0.449 * h, 11.45)
-      tap(0.747 * w, 0.449 * h, 12.97)
-      tap(0.54 * w, 0.839 * h, 13.91)
-    }
-  })
-}
-function basket() {
-  const k = out(13.86, 14.37),
-    zoom = ease(15.15, 16.58)
-  const w = 387 + 216 * zoom
-  device('basket', w, 737 - 239 * zoom, {
-    x: 360 + 340 * (1 - k),
-    opacity: k,
-    draw: (w, h) => {
-      focus(w, h, 0.03, 0.881, 0.94, 0.068, 15.31, 16.99)
-      tap(w * 0.64, h * 0.915, 16.65)
-    }
-  })
-  layer(0, 0, 1, 0, 1 - ease(15.51, 16.05), () => title('Three drinks.', '€10.80', 14, 105))
-}
-function checkout() {
-  const k = out(16.67, 17.34),
-    zoom = ease(18.14, 19.5)
-  device('checkout', 404 + 204 * zoom, 747 + 115 * (1 - k) + 85 * zoom, {
-    opacity: k,
-    angle: 2.1 * (1 - k),
-    draw: (w, h) => {
-      focus(w, h, 0.052, 0.538, 0.897, 0.075, 18.48, 20)
-      tap(w * 0.51, h * 0.575, 19.52)
-    }
-  })
-  layer(0, 0, 1, 0, 1 - ease(18.28, 18.75), () => title('Part cash,', 'part BSV?', 16.97, 102))
-}
-function split() {
-  const z = ease(20.3, 21.64),
-    pan = ease(23.1, 24.86),
-    leave = ease(26.79, 27.62)
-  const w = 391 + 194 * z - 146 * leave
-  device('split', w, 735 + 184 * z - 705 * pan + 510 * leave, {
-    draw: (w, h) => {
-      if (t < 22.63) {
-        rect(0.09 * w, 0.43 * h, 0.32 * w, 0.05 * h, 5, '#e8e7e4')
-        const amount = t < 21.72 ? '' : t < 22.15 ? '2' : t < 22.49 ? '2.8' : '2.80'
-        word(amount, 0.106 * w, 0.454 * h, w * 0.044, '#242426', 'Ink', 'left')
-        rect(0.106 * w + ctx.measureText(amount).width + 2, 0.439 * h, 2, 0.03 * h, 1, '#975800')
-      }
-      focus(w, h, 0.055, 0.388, 0.89, 0.108, 20.36, 23.96)
-      focus(w, h, 0.03, 0.801, 0.94, 0.157, 24.48, 27.72)
-      tap(0.56 * w, 0.92 * h, 27.45)
-    }
-  })
-  layer(0, 0, 1, 0, 1 - ease(22.69, 23.34), () => title('Enter the cash.', '€2.80', 20, 105))
-  layer(0, 0, 1, 0, 1 - ease(26.51, 26.83), () => {
-    phrase('The rest in BSV', 974, 54, 24.65)
-    phrase('€8.00', 1081, 105, 24.88, true)
-  })
-}
-function paid() {
-  const rise = out(27.46, 28.19)
-  layer(0, 0, 1, 0, 1 - ease(29.58, 29.88), () => {
-    device('request', 430 + 65 * rise, 815, {
-      x: 360 + 200 * (1 - rise),
-      draw: (w, h) => tap(w * 0.51, h * 0.544, 29.57)
-    })
-    phrase('Practice payment', 115, 48, 27.79)
-  })
-  if (t < 29.58) return
-  const p = pop(29.67, 30.23),
-    zoom = ease(30.42, 31.8)
-  glow(360, 544, 640, '#00875272')
-  device('receipt', 557 - 143 * zoom, 890 - 146 * zoom + 90 * (1 - p), {
-    opacity: out(29.58, 29.88),
-    draw: (w, h) => {
-      tap(w * 0.721, h * 0.555, 31.98)
-    }
-  })
-  phrase('One receipt.', 122, 68, 29.83)
-}
-function loyalty() {
-  const z = ease(33.05, 34.4),
-    w = 441 + 187 * z
-  device(t < 34.56 ? 'card' : 'rewards', w, 807 + 224 * z, {
-    draw: (w, h) => {
-      tap(0.49 * w, h * 0.662, 33.55)
-      if (t >= 33.7 && t < 34.56) {
-        // Introduce each checked stamp in turn before revealing the updated balance.
-        const img = UI.rewards
-        ctx.drawImage(
-          img,
-          0.086 * img.width,
-          0.28 * img.height,
-          0.122 * img.width,
-          0.058 * img.height,
-          0.086 * w,
-          0.28 * h,
-          0.122 * w,
-          0.058 * h
+function independence() {
+  const i = t < 47.57 ? 0 : t < 49 ? 1 : 2,
+    a = [46, 47.57, 49][i],
+    k = out(a, a + 0.46)
+  stage(['espresso', 'honey', 'paid'][i])
+  const color = [gold, night, mint][i],
+    fg = [night, gold, green][i]
+  for (let n = 0; n < 3; n++) circle(360, 545, 265 + 55 * n + 31 * (t - a), null, color + '44', 2)
+  layer(360, 545, 1.3 - 0.3 * k, -15 * (1 - k) - 3 * Math.cos(t * 3), k, () => {
+    rect(-191, -191, 382, 382, 91, color)
+    if (i === 0) {
+      line(
+        [
+          [-65, -67],
+          [-136, 0],
+          [-65, 67]
+        ],
+        fg,
+        28
+      )
+      line(
+        [
+          [65, -67],
+          [136, 0],
+          [65, 67]
+        ],
+        fg,
+        28
+      )
+      line(
+        [
+          [25, -99],
+          [-25, 99]
+        ],
+        fg,
+        28
+      )
+    } else if (i === 1) {
+      for (let j = -1; j < 2; j++) {
+        const y = j * 87
+        rect(-124, y - 35, 248, 70, 19, fg)
+        circle(-84, y, 10, night)
+        line(
+          [
+            [12, y],
+            [90, y]
+          ],
+          night,
+          12
         )
       }
-      for (const [x, a] of [
-        [0.15, 33.7],
-        [0.28, 34.52]
-      ]) {
-        const k = ramp(a, a + 0.65)
-        if (k > 0 && k < 1)
-          layer(x * w, h * 0.309, 1, 0, 1 - k, () => {
-            circle(0, 0, 35 + k * 52, null, gold, 5)
-            for (let i = 0; i < 9; i++) {
-              const d = 42 + k * 62
-              circle(d * Math.sin((tau * i) / 9), d * Math.cos((tau * i) / 9), 3.7 * (1 - k), paper)
-            }
-          })
-      }
-    }
-  })
-  layer(0, 0, 1, 0, 1 - ease(33.1, 33.75), () => phrase('Reward your regulars.', 129, 55, 32.01))
-  if (t > 33.7) phrase('Two stamps.', 178, 85, 33.82, true)
-}
-function reward() {
-  const k = out(35.85, 36.57),
-    away = ease(39.35, 40)
-  layer(360, 664 + 182 * (1 - k) - 120 * away, 1 - 0.09 * away, -4 + 3 * k + Math.sin(t * 2), 1 - away, () => {
-    shade(-290, -258, 580, 511, 36)
-    rect(-290, -258, 580, 511, 36, paper)
-    ctx.save()
-    rect(-278, -246, 556, 362, 27)
-    ctx.clip()
-    photo(UI.cappuccino, -278, -246, 556, 362, 1 + 0.07 * ease(36, 40))
-    ctx.restore()
-    for (let i = 0; i < 10; i++) {
-      const u = i < 2 ? 1 : pop(36.28 + (i - 2) * 0.215, 36.63 + (i - 2) * 0.215)
-      const x = -224 + i * 49.7
-      circle(x, 181, 19, '#ebe1ce')
-      layer(x, 181, u, 0, u, () => {
-        circle(0, 0, 20, gold)
-        ctx.beginPath()
-        ctx.moveTo(-9, 0)
-        ctx.lineTo(-2, 7)
-        ctx.lineTo(10, -7)
-        ctx.lineWidth = 4
-        ctx.lineCap = 'round'
-        ctx.lineJoin = 'round'
-        ctx.strokeStyle = night
-        ctx.stroke()
+    } else {
+      layer(0, 0, 1, -42, 1, () => {
+        circle(-72, 0, 62, null, fg, 30)
+        line(
+          [
+            [-2, 0],
+            [133, 0],
+            [133, 50]
+          ],
+          fg,
+          32
+        )
+        line(
+          [
+            [73, 0],
+            [73, 39]
+          ],
+          fg,
+          30
+        )
       })
     }
   })
-  phrase('Collect ten.', 212, 68, 35.98)
-  phrase('Free cappuccino.', 1037, 83, 37.58, true)
-}
-function tablet() {
-  const k = out(39.87, 40.5),
-    pan = ease(41.47, 43.32)
-  device('tablet', 578 + 278 * pan, 742 + 680 * (1 - k) + 163 * pan, {
-    tablet: true,
-    x: 360 - 108 * pan,
-    angle: -3 * (1 - pan),
-    shine: ramp(40.1, 41.55),
-    draw: (w, h) => {
-      focus(w, h, 0.556, 0.08, 0.428, 0.341, 42.15, 43.97)
-    }
-  })
-  layer(0, 0, 1, 0, 1 - ease(41.21, 41.74), () => phrase('Room for both.', 161, 70, 40.04, true))
-}
-function office() {
-  const slide = ease(45.29, 45.94)
-  device('inventory', 498, 765, {
-    x: 360 - 795 * slide,
-    angle: -5 * slide,
-    draw: (w, h) => {
-      focus(w, h, 0.033, 0.432, 0.935, 0.204, 44.22, 45.51)
-    }
-  })
-  device('report', 468 + 45 * ease(46, 47.87), 821, {
-    x: 360 + 785 * (1 - slide),
-    angle: 5 * (1 - slide),
-    draw: (w, h) => {
-      focus(w, h, 0.034, 0.375, 0.935, 0.365, 46.24, 47.84)
-    }
-  })
-  layer(0, 0, 1, 0, 1 - slide, () => phrase('Check stock.', 105, 61, 44))
-  phrase('Count the cash.', 144, 67, 45.81, true)
+  snap(['Open source.', 'Self-hosted.', 'Your keys.'][i], 978, 97, a, color)
 }
 function demo() {
-  if (t < 51.11) {
-    const u = out(47.85, 48.69),
-      k = ease(49.66, 51.09)
-    device('setup', 397 + 192 * k, 746 + 200 * (1 - u) - 198 * k, {
-      opacity: u,
-      angle: 4 * (1 - u),
-      draw: (w, h) => {
-        focus(w, h, 0.076, 0.521, 0.849, 0.09, 49.97, 51.18)
-        tap(w * 0.473, h * 0.565, 50.95)
-      }
+  stage('honey')
+  const p = out(50.5, 50.99)
+  device('setup', 424 + 106 * p, 624 - 66 * p, {
+    angle: -4 + 4 * p,
+    draw: (w, h) => {
+      focus(w, h, 0.031, 0.298, 0.944, 0.328, 50.91, 52.4)
+      tap(w * 0.5, h * 0.57, 51.74)
+    }
+  })
+}
+function brand() {
+  stage('espresso')
+  const k = out(52, 52.62)
+  circle(360, 200, 459 * k, gold)
+  icon(360, 278, 192, 51.98)
+  snap('Merchant Tools', 499, 82, 52.12, night)
+  phrase('Try the demo café.', 805, 73, 52.27)
+  phrase('Then make it yours.', 916, 78, 53.35, true)
+  layer(360, 1043, pop(52.68, 53.01), 0, 1, () => label('merchant-tools-docs.vercel.app', 0, 0, 588, paper, night, 32))
+}
+function closing() {
+  stage('cream')
+  const q = out(57.61, 58.06),
+    k = ease(58.42, 58.94)
+  if (t < 57.61) phrase('Three names?', 238, 99, 55.97, false, night)
+  else if (t < 58.64) snap('Just one.', 236, 119, 57.61)
+  else {
+    snap('All mine.', 228, 134, 58.63)
+    layer(360, 391, pop(59.18, 59.55), -8, 1, () => {
+      ctx.beginPath()
+      ctx.moveTo(0, 47)
+      ctx.bezierCurveTo(-123, -29, -29, -82, 0, -34)
+      ctx.bezierCurveTo(29, -82, 123, -29, 0, 47)
+      ctx.fillStyle = '#ed4b29'
+      ctx.fill()
     })
-    layer(0, 0, 1, 0, 1 - ease(49.48, 49.88), () => title('Want a', 'practice run?', 48, 118))
-  } else if (t < 52.83) {
-    device('zero', 454, 777, { shine: ramp(51.12, 51.96), draw: (w, h) => tap(0.233 * w, 0.18 * h, 52.65) })
-    phrase('Try the demo café.', 156, 71, 51.07, true)
-  } else {
-    const finish = ease(55.42, 56.15),
-      p = ease(53.42, 54.7)
-    device(t < 55 ? 'tasks' : 'setup-shop', 427 + 88 * p, 742 - 127 * p + 1120 * finish, {
-      draw: (w, h) => {
-        if (t < 55) {
-          focus(w, h, 0.06, 0.747, 0.882, 0.084, 54.03, 55.16)
-          tap(0.543 * w, 0.785 * h, 54.87)
-        }
-      }
-    })
-    layer(0, 0, 1, 0, 1 - ease(53.41, 53.79), () => phrase('No real money.', 127, 52, 52.81))
   }
+  layer(360, 107, 1, 0, out(56.48, 57), () => word('MERCHANT TOOLS', 0, 0, 24, green))
+  for (const [i, x] of [
+    [2, -1],
+    [1, 1],
+    [0, 0]
+  ]) {
+    const p = pop(55.86 + [0.44, 0.22, 0][i], 56.56 + [0.44, 0.22, 0][i])
+    cup(
+      i,
+      360 + x * (207 - 46 * k),
+      730 + Math.abs(x) * -22 + 850 * (1 - p) + 61 * k,
+      493 + 92 * q + (x === 0 ? 102 : 0) + 58 * k,
+      x * (14 - 4 * q)
+    )
+  }
+}
+function finale() {
+  if (t < 30) scan()
+  else if (t < 32) paid()
+  else if (t < 35) ticket()
+  else if (t < 38) points()
+  else if (t < 40) detail('inventory', 38, 'Stock updates.', '38 and 39 left', 0.518, [0.019, 0.431, 0.962, 0.193])
+  else if (t < 42) detail('report', 40, 'Cash drawer', '€2.80', 0.46, [0.017, 0.381, 0.965, 0.111])
+  else if (t < 46) accounting()
+  else if (t < 50.5) independence()
+  else if (t < 52) demo()
+  else if (t < 56) brand()
+  else closing()
 }
 function draw(time) {
   t = time
-  ground()
   if (t < 10) opening()
-  if (t >= 9.23 && t < 14.29) layer(-660 * ease(13.9, 14.29), 0, 1, 0, 1 - ease(13.9, 14.26), order)
-  if (t >= 13.86 && t < 17.16) layer(0, 0, 1, 0, 1 - ease(16.73, 17.16), basket)
-  if (t >= 16.67 && t < 20) checkout()
-  if (t >= 20 && t < 27.96) layer(-570 * ease(27.46, 27.96), 0, 1, 0, 1 - ease(27.46, 27.9), split)
-  if (t >= 27.46 && t < 32.07) paid()
-  if (t >= 32.07 && t < 35.9) loyalty()
-  if (t >= 35.9 && t < 40) reward()
-  if (t >= 39.87 && t < 44) tablet()
-  if (t >= 44 && t < 48.35) layer(0, 0, 1, 0, 1 - ease(47.85, 48.35), office)
-  if (t >= 47.85 && t < 56.15) demo()
-  if (t >= 55.87) brand(55.87, true)
+  else if (t < 13) drinks()
+  else if (t < 15) detail('basket', 13, 'Three drinks.', '€10.80', 0.335, [0.02, 0.23, 0.96, 0.31])
+  else if (t < 18) counter()
+  else if (t < 22) split()
+  else if (t < 25) amounts()
+  else finale()
 }
 function cover() {
-  // The wide repository panel uses the same camera as the portrait film.
-  t = 4.5
-  ground()
-  icon(360, 127, 100, 0)
-  word('Merchant Tools', 360, 254, 72)
-  phrase('Three drinks. One receipt.', 344, 59, 0, true)
-  device('catalogue', 504, 993, { angle: -4 })
-  writeFileSync('docs/images/merchant-tools.jpg', screen.toBuffer('image/jpeg', 93))
-  const banner = createCanvas(1440, 810),
+  t = 57
+  stage('espresso')
+  circle(360, 981, 540, gold)
+  icon(360, 122, 110, 0)
+  word('Merchant Tools', 360, 278, 82)
+  phrase('Cash + Bitcoin SV', 379, 75, 0, true)
+  cup(2, 89, 760, 603, -16)
+  cup(1, 667, 840, 721, 17)
+  device('checkout', 404, 978, { x: 347, angle: 5 })
+  cup(0, 91, 1142, 459, -13)
+  writeFileSync('docs/images/merchant-tools.jpg', screen.toBuffer('image/jpeg', 94))
+  const banner = createCanvas(1080, 608),
     b = banner.getContext('2d')
-  for (const [i, name] of ['zero', 'one', 'two', 'catalogue', 'split', 'receipt', 'rewards'].entries()) {
-    ctx.save()
-    ctx.setTransform(1, 0, 0, 1, 0, 0)
-    ctx.clearRect(0, 0, 1080, 1920)
-    ctx.scale(1.5, 1.5)
-    ctx.fillStyle = night
-    ctx.fillRect(0, 0, 720, 405)
-    glow(572, 24, 390, '#b971278f')
-    glow(21, 421, 346, '#bd72254a')
-    for (let d of [280, 287, 323]) {
-      circle(649, 283, d, null, grad(335, 0, 250, 404, '#ffb82b00', '#ffca7544', '#ffb82b00'), 1)
-    }
-    icon(72, 63, 46, 0)
-    word('Merchant Tools', 108, 64, 23, paper, 'Ink', 'left')
-    word('Three drinks.', 47, 157, 49, paper, 'Heavy', 'left')
-    word('One receipt.', 46, 215, 62, gold, 'Pen', 'left')
-    word('From the first tap to a loyalty reward.', 49, 275, 16, '#e1d6c6', 'Ink', 'left')
-    rect(49, 310, 218, 44, 22, gold)
+  for (const [i, name] of ['zero', 'one', 'two', 'catalogue', 'checkout', 'split', 'receipt'].entries()) {
+    stage('espresso')
+    circle(610, 214, 222, gold)
+    circle(610, 214, 233, null, '#ffb03380', 1)
+    circle(610, 214, 251, null, '#ffb03344', 1)
+    icon(65, 59, 46, 0)
+    word('Merchant Tools', 106, 59, 24, paper, 'Ink', 'left')
+    word('Cash + BSV.', 39, 145, 48, paper, 'Heavy', 'left', 282)
+    phrase('One receipt.', 204, 65, 0, true, gold, 182)
+    word('Three coffees. Two ways to pay.', 44, 266, 17, paper, 'Ink', 'left')
+    rect(43, 311, 215, 46, 23, gold)
     ctx.beginPath()
-    ctx.moveTo(69, 325)
-    ctx.lineTo(80, 332)
-    ctx.lineTo(69, 339)
+    ctx.moveTo(64, 326)
+    ctx.lineTo(76, 334)
+    ctx.lineTo(64, 342)
     ctx.fillStyle = night
     ctx.fill()
-    word('Watch the film', 91, 332, 15, night, 'Heavy', 'left')
-    word('1:00', 231, 332, 13, '#694107')
-    layer(714, 62, 1, 19, 1, () => {
-      shade(-69, -56, 138, 112, 12)
-      rect(-69, -56, 138, 112, 12, paper)
-      rect(-65, -52, 130, 104, 10)
-      ctx.clip()
-      photo(UI['flat-white'], -65, -52, 130, 104)
-    })
-    layer(415, 337, 1, -20, 1, () => {
-      shade(-81, -60, 162, 120, 14)
-      rect(-81, -60, 162, 120, 14, paper)
-      rect(-76, -55, 152, 110, 10)
-      ctx.clip()
-      photo(UI.cappuccino, -76, -55, 152, 110)
-    })
-    device(name, 202, 242, { angle: 5, x: 540 })
-    ctx.restore()
-    b.drawImage(screen, 0, 0, 1080, 607.5, 0, 0, 1440, 810)
+    word('Watch the film', 88, 334, 15, night, 'Heavy', 'left')
+    word('1:00', 228, 334, 13, '#5d3300')
+    cup(2, 684, 170, 267, 20)
+    cup(1, 403, 155, 190, -19)
+    device(name, 207, 255, { x: 521, angle: 6 })
+    cup(0, 389, 341, 230, -11)
+    b.drawImage(screen, 0, 0, 1080, 608, 0, 0, 1080, 608)
     writeFileSync(dir + '/cover-' + i + '.png', banner.toBuffer('image/png'))
   }
 }
 
 if (mode === 'cover') cover()
 else if (mode === 'movie') {
-  const dest = dir + '/picture.mp4'
+  const [start = 0, end = 60] = times.map(Number)
+  const dest = dir + (times.length ? '/part-' + start + '.mp4' : '/picture.mp4')
   const encoder = spawn(
     'ffmpeg',
     [
@@ -611,7 +795,7 @@ else if (mode === 'movie') {
       '-s',
       '1080x1920',
       '-r',
-      '30',
+      '60',
       '-i',
       '-',
       '-vf',
@@ -627,7 +811,7 @@ else if (mode === 'movie') {
       '-preset',
       'veryfast',
       '-threads',
-      '5',
+      '3',
       '-crf',
       '16',
       dest
@@ -635,10 +819,10 @@ else if (mode === 'movie') {
     { stdio: ['pipe', 'inherit', 'inherit'] }
   )
   const done = once(encoder, 'exit')
-  for (let f = 0; f < 1800; f++) {
-    draw(f / 30)
+  for (let f = start * 60; f < end * 60; f++) {
+    draw(f / 60)
     if (!encoder.stdin.write(screen.data())) await once(encoder.stdin, 'drain')
-    if (f % 150 === 0) console.log(f / 30 + 's', new Date().toISOString())
+    if (f % 150 === 0) console.log(f / 60 + 's', new Date().toISOString())
   }
   encoder.stdin.end()
   if ((await done)[0] !== 0) throw Error('Video encoding failed')
