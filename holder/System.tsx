@@ -1,0 +1,80 @@
+import React, { useState, useEffect } from 'react'
+import type { connectOwner } from './owner'
+type Api = Awaited<ReturnType<typeof connectOwner>>
+const when = (ms: number) => (ms ? new Date(ms).toLocaleString() : 'Never')
+export function System({ api }: { api: Api }) {
+  const [report, set] = useState<Awaited<ReturnType<Api['system']>>>()
+  const [busy, working] = useState(false),
+    [error, fail] = useState(false)
+  async function check() {
+    working(true)
+    fail(false)
+    try {
+      set(await api.system())
+    } catch {
+      fail(true)
+    } finally {
+      working(false)
+    }
+  }
+  useEffect(() => {
+    void check()
+  }, [api])
+  return (
+    <article>
+      <h2>System &amp; integrations</h2>
+      <button disabled={busy} onClick={check}>
+        {busy ? 'Checking…' : 'Check again'}
+      </button>
+      {error && <p role="alert">Couldn’t refresh. Check your wallet connection and the shop configuration.</p>}
+      {report && (
+        <>
+          <h3>Background checks · {report.network === 'test' ? 'Testnet' : 'Mainnet'}</h3>
+          <p>
+            {report.orders.waiting} payments waiting for a receipt · {report.orders.late} overdue
+          </p>
+          {report.jobs.map(j => (
+            <div key={j.task} className="review">
+              <strong>{j.task === 'recover' ? 'Payment recovery' : 'Webhook delivery'}</strong>
+              <p>Last successful check · {when(j.last)}</p>
+              {(j.stale || j.failures > 0) && (
+                <p role="alert">Check the worker or scheduler. {j.failures} consecutive failures.</p>
+              )}
+            </div>
+          ))}
+          <h3>Webhook destinations</h3>
+          {report.legacy && <p>Default webhook enabled. See Payments for individual attempts.</p>}
+          {!report.legacy && !report.hooks.length && <p>No destinations configured.</p>}
+          {report.hooks.map(h => (
+            <div className="review" key={h.name}>
+              <strong>{h.name}</strong>
+              <p>
+                {h.locations?.join(', ') || 'Disabled'} · {h.events?.join(', ')}
+              </p>
+              <p>
+                {h.waiting} waiting · {h.failed} failed
+              </p>
+              {!!h.failed && <p role="alert">Open the order in Payments to inspect delivery and retry.</p>}
+            </div>
+          ))}
+          <h3>Scoped API access</h3>
+          {!report.grants.length && <p>No named grants.</p>}
+          {report.grants.map(g => (
+            <div className="review" key={g.name}>
+              <strong>
+                {g.name} · {g.location}
+              </strong>
+              <p>
+                {g.permissions.join(', ')} · Last used {when(g.last)}
+              </p>
+              <p>
+                {Date.parse(g.expires) <= Date.now() ? 'Expired' : 'Expires'} {when(Date.parse(g.expires))}
+              </p>
+            </div>
+          ))}
+          <p>Ask your host to rotate or remove keys in the shop configuration. Keep secrets off this screen.</p>
+        </>
+      )}
+    </article>
+  )
+}

@@ -754,6 +754,21 @@ async function main() {
       await pos.dispatch()
       assert.equal(delivered.length, 3)
       assert.equal(delivered[2], 'https://ledger.invalid/')
+      const status = async (signer = owner) =>
+        backend!.service(
+          await sign<Rpc>(signer, {
+            version: 1,
+            method: 'mt.system',
+            time: Date.now(),
+            nonce: randomId(),
+            body: { owner: merchant, chain: 'test' }
+          })
+        ) as Promise<Awaited<ReturnType<typeof import('../server/system').system>>>
+      await assert.rejects(status(cashier))
+      const report = await status()
+      assert.equal(report.hooks.find(h => h.name === 'hook-0')?.failed, 1)
+      assert.ok(report.grants[0].last)
+      assert.ok(!JSON.stringify(report).includes(reader) && !JSON.stringify(report).includes('.invalid'))
       console.log('Read-only grant and independent destination retries passed.')
       console.log(
         'Hosted checkout verified once after lost settlement reply, delayed visibility, duplicate create and upload.'

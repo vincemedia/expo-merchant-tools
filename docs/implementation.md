@@ -33,3 +33,5 @@ A build is not evidence of a funded transaction. Record pending release gates ex
 - e256ff2 P7 sandbox verified scoped readers cannot create orders and a failed ledger receiver retries independently. Typecheck passed.
 
 - 058b2d6 P8 verified tampered amounts fail, a buyer retry gets the original invoice, different sessions get separate invoices and a disabled button stops new checkouts.
+
+- d6aa04d P9 guard on install, migration and startup plus configuration isolation. Repeat restore on final archives.

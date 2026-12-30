@@ -68,6 +68,7 @@ export async function service(req: Signed<Rpc>) {
         'mt.requests',
         'mt.books',
         'mt.timeline',
+        'mt.system',
         'mt.dashboard'
       ].includes(p.method),
     'Expired or invalid request'
@@ -79,6 +80,7 @@ export async function service(req: Signed<Rpc>) {
     p.method === 'mt.onlineTill' ||
     p.method === 'mt.history' ||
     p.method === 'mt.books' ||
+    p.method === 'mt.system' ||
     p.method === 'mt.timeline'
   ) {
     check(user === owner, 'Owner access required')
@@ -86,6 +88,7 @@ export async function service(req: Signed<Rpc>) {
       await tx.delete(nonces).where(lt(nonces.expires, now))
       await tx.insert(nonces).values({ nonce: user + p.nonce, expires: now + 121000 })
     })
+    if (p.method === 'mt.system') return (await import('./system')).system(owner, chain)
     if (p.method === 'mt.timeline') return history(owner, chain, p.body.query)
     if (p.method === 'mt.books') {
       const { from, to } = z.object({ from: z.string().date(), to: z.string().date() }).parse(p.body.query)

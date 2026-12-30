@@ -1,3 +1,4 @@
+import { System } from './System'
 import { Terminal } from './Terminal'
 import { Timeline } from './Timeline'
 import { Office } from './Office'
@@ -223,7 +224,7 @@ function DashboardApp() {
           </div>
           {!demo && (
             <nav className="tools" aria-label="Shop tools">
-              {['Overview', 'Requests', 'Payments', 'Refunds', 'Business', 'Online checkout'].map(n => (
+              {['Overview', 'Requests', 'Payments', 'Refunds', 'Business', 'Online checkout', 'System'].map(n => (
                 <button key={n} aria-pressed={section === n} onClick={() => go(n)}>
                   {n}
                 </button>
@@ -246,6 +247,9 @@ function DashboardApp() {
           )}
           {!demo && section === 'Business' && session.current && 'store' in session.current && (
             <Office api={session.current} />
+          )}
+          {!demo && section === 'System' && session.current && 'system' in session.current && (
+            <System api={session.current} />
           )}
           {section === 'Overview' && <Overview data={data} />}
           <article hidden={!demo && section !== 'Refunds'}>

@@ -66,6 +66,7 @@ export async function connectOwner() {
         expectedRevision,
         command: action ? { id: randomId(), device: 'web', action } : undefined
       }),
+    system: () => rpc<Awaited<ReturnType<typeof import('../server/system').system>>>('mt.system', {}),
     timeline: (id: string, action: string, event?: string) =>
       rpc<{ state: string; at: number; retry?: string }[]>('mt.timeline', { query: { id, action, event } }),
     books: (from: string, to: string) => rpc('mt.books', { query: { from, to } }),
