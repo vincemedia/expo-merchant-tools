@@ -407,3 +407,11 @@ footer {
 #host-result {
   overflow-wrap: anywhere;
 }
+#host-result pre {
+  background: #1b1b20;
+  color: #fff4db;
+}
+pre button {
+  color: var(--ink);
+  background: var(--surface);
+}

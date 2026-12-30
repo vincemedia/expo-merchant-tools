@@ -4,5 +4,8 @@
   "type": "module",
   "dependencies": {
     "@napi-rs/canvas": "0.1.80"
+  },
+  "devDependencies": {
+    "playwright-core": "1.58.2"
   }
 }
