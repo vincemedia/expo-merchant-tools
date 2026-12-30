@@ -2,6 +2,46 @@ import i18n from 'i18next'
 
 // The counter has its own vocabulary. Keep it separate from consumer wallet actions.
 const english = {
+  pdfRefundHint: 'Refund requests do not show payment. Conversion results include fees.',
+  pdfAllRelated: 'Related records across all dates',
+  pdfReferenceStatus: 'Reference / status',
+  pdfTimeUTC: 'Time UTC',
+  pdfWalletTiming:
+    'Movement totals include completed and unproven actions. Network fees are informational. Dates use wallet creation time or receipt time where marked. Daily estimates are separate from original payments. Check undated entries under All time.',
+  pdfConversionHint: 'Conversion result equals net proceeds less original basis. Refund requests do not move funds.',
+  pdfConversionChannels: 'Conversions across all channels',
+  pdfStandaloneBooks: 'Standalone books',
+  pdfWholeWallet: 'Whole wallet',
+  statements: 'Wallet statements and accountant ZIP',
+  practiceStatement: 'Practice only. This preview uses sample sales and never contacts a wallet.',
+  tillStatement: 'Till records only. Connect the receiving gateway to include wallet history and online orders.',
+  statementPeriod: 'Statement period',
+  statementFrom: 'From · YYYY-MM-DD',
+  statementTo: 'Through · YYYY-MM-DD',
+  statementSettings: 'Currency and financial year',
+  reportCurrency: 'Reporting currency',
+  statementPolicy:
+    'Preview saves these settings on this device. Changing currency only affects wallet estimates. Sales and books stay in the original currency.',
+  yearMonth: 'First month of your year · 1 to 12',
+  yearDay: 'First day · 1 to 31',
+  historicalRates: 'Historical BSV rates',
+  rateFormat:
+    'Paste a JSON list with one observation per shop day and currency. Use hundredths per BSV. Missing rates stay blank. A new list replaces the old one on preview.',
+  pasteRates: 'Daily observations',
+  clearRates: 'Clear saved rate list on preview',
+  statementOffline: 'Reconnect for the full statement',
+  previewStatement: 'Preview statement',
+  shareAccountant: 'Share accountant ZIP',
+  packageHelp:
+    'Includes all activity for the period, financial records and your public identity. Share securely. The filters below only change wallet exports.',
+  walletFilter: 'Wallet export',
+  findTransaction: 'Find one PDF by receipt, invoice or transaction ID',
+  noStatementRows: 'No entries found. Try another period or filter.',
+  transactionPDF: 'Share transaction PDF',
+  moreTransactions: 'Show more transactions',
+  tillBaseline:
+    'Till receipts and recorded conversions only. Compare the full statement for web orders and other wallet activity.',
+
   moneyScreen: 'Money',
   ownerMismatch: 'These words do not match the receiving wallet in the setup code. Check the owner and network.',
   lastDrill: 'Last checked restore',
