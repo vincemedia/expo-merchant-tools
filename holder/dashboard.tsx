@@ -1,3 +1,4 @@
+import { Terminal } from './Terminal'
 import { Timeline } from './Timeline'
 import { Office } from './Office'
 import { Requests } from './Requests'
@@ -185,6 +186,18 @@ function DashboardApp() {
               Connect the shop owner’s BSV wallet to set up your shop, view orders and review refund requests. Signing
               in never requests a payment.
             </p>
+          )}
+          {!publicDemo && (
+            <a
+              href="/dashboard.html#terminal"
+              onClick={e => {
+                e.preventDefault()
+                location.hash = 'terminal'
+                location.reload()
+              }}
+            >
+              Open browser terminal
+            </a>
           )}
           <div className="tools">
             {!publicDemo && (
@@ -391,4 +404,6 @@ function DashboardApp() {
     </>
   )
 }
-createRoot(document.getElementById('root')!).render(<DashboardApp />)
+createRoot(document.getElementById('root')!).render(
+  !publicDemo && location.hash === '#terminal' ? <Terminal /> : <DashboardApp />
+)

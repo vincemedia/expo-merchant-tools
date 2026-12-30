@@ -39,6 +39,8 @@ export async function connectOwner() {
   return {
     network,
     owner,
+    terminal: (merchant: string, query: Record<string, unknown>) =>
+      rpc<{ name: string; currency: string; network: string; url?: string }>('mt.terminal', { owner: merchant, query }),
     discover: () => rpc<{ configured: boolean; online?: boolean }>('mt.setup', {}),
     create: (settings: Setup) =>
       rpc('mt.setup', { command: { id: randomId(), device: 'web', action: { type: 'settings', settings } } }),

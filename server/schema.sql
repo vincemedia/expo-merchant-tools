@@ -96,3 +96,4 @@ CREATE TABLE IF NOT EXISTS mt_jobs (
 ALTER TABLE mt_checkouts ADD COLUMN IF NOT EXISTS reason text;
 ALTER TABLE mt_checkouts ADD COLUMN IF NOT EXISTS checked bigint;
 ALTER TABLE mt_checkouts ADD COLUMN IF NOT EXISTS timeline jsonb NOT NULL DEFAULT '[]';
+ALTER TABLE mt_payments ADD COLUMN IF NOT EXISTS operator text;

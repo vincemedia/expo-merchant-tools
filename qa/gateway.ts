@@ -684,6 +684,23 @@ async function main() {
       console.log(
         'Private requests serialized concurrent quotes, enforced signed ownership and revoked unused invoices.'
       )
+      const terminal = async (query: Record<string, unknown>, signer = owner) =>
+        backend!.service(
+          await sign<Rpc>(signer, {
+            version: 1,
+            method: 'mt.terminal',
+            nonce: randomId(),
+            time: Date.now(),
+            body: { owner: merchant, chain: 'test', query }
+          })
+        ) as Promise<{ url?: string; currency: string }>
+      const charge = { action: 'charge', amount: 250, currency: 'EUR', id: randomUUID() }
+      await assert.rejects(terminal(charge, cashier))
+      const tillLink = await terminal(charge)
+      assert.ok(tillLink.url)
+      assert.equal((await terminal(charge)).url, tillLink.url)
+      await terminal({ action: 'cancel', id: charge.id })
+      assert.equal((await terminal(charge)).url, undefined)
       const abandoned = await pos.createCheckout({ ...terms, externalOrderId: 'WEB-2' })
       assert.equal((await pos.cancel(abandoned.payment.id)).status, 'cancelled')
       console.log(

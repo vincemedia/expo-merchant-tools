@@ -89,3 +89,9 @@ The playground runs locally in the browser. It uses the till’s satoshi roundin
 ## Background processing
 
 The single-host store starts two independent loops with `MT_WORKERS=1`. Each waits 15 seconds after completing its previous batch. Checkout recovery only examines saved submissions. Delivery runs when webhooks are configured. Database leases protect overlapping workers. For serverless hosting set a distinct random `MT_JOB_SECRET` (32 characters minimum) and schedule HTTPS POSTs to `/api/v1/jobs/recover` and `/api/v1/jobs/dispatch` using an Authorization bearer header. Recovery handles one due invoice per serverless call. Schedule enough calls for your load or run the persistent worker. Never put the secret in a URL. An HTTP success means the job ran. Check individual payment outcomes separately.
+
+## Browser terminal
+
+Open `/dashboard.html#terminal` on your own store. Use an owner wallet or a cashier already approved in the store. If restricting till locations, assign the cashier to `browser`. Online checkout must be enrolled. Enter a total and show the QR. Keep the tab open until it shows Paid. After reloading the same tab, connect the same wallet to recover its active order. Check the dashboard before replacing an order from a lost tab. Lock before handing over the device.
+
+Use **Requests** to create a private link, allow optional deposits and share the QR. Each contribution gets its own verified checkout. Use **Refresh requests** to check balances. A selected deposit locks its amount for that pending checkout. Cancellation is limited to unused requests. Share the original request link for the remaining amount. This workflow collects payment only. Your existing system still owns the tax invoice and fulfilment.
