@@ -25,3 +25,4 @@ cp docs/distribution.md "$out/INSTALL.md"
 printf 'Merchant Tools %s testnet preview\nRevision %s\nAPI v1, SDK %s, Node 22, Docker Compose v2\nNative applications distributed separately. No funded payment implied.\n' "$version" "$revision" "$sdk" > "$out/BUILD.txt"
 (cd "$out" && shasum -a 256 BUILD.txt INSTALL.md merchant-tools-* > installer-SHA256SUMS && shasum -a 256 -c installer-SHA256SUMS)
 echo "$out"
+node scripts/verify-preview.mjs "$out"

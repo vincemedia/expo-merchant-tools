@@ -59,3 +59,14 @@ A build is not evidence of a funded transaction. Record pending release gates ex
 - 6c9c83c Concurrent renewal simulation returned one new unpaid successor and rejected renewal of a cancelled request.
 
 - ac76c1a Woo profile generated separate secrets and excluded refund privileges. Rewriting an existing file failed closed.
+
+- 1f05988 Shared payment copy passed fallback, amount, Dutch hold-language and browser receipt tests. Other screens remain English.
+
+## Testnet preview boundaries
+
+The numbered priorities are implementation tracks. These commits do not constitute production sign-off. The change feed requires PostgreSQL 16 as used in the test stack. Review [the operating guide](operator-guide.md), [integration permissions](integrations.md) and [the checkout contract](commerce.md). Production still requires the separate [pilot gates](release-criteria.md).
+
+- The downloadable preview covers the self-hosted stack, Node SDK and WooCommerce plugin. Native signing, funded tests, independent installer trials, multi-device physical wallet checks and observed merchant stories remain separate.
+- Keep one merchant per deployment. Role presets apply to API clients. Human access uses owner and cashier wallet identities. No shared cross-merchant admin session, watch-only receiver or shared custody.
+- Recovery is supervised and has owner-visible warnings. Connect external alerting and reminder delivery through your own infrastructure. The change feed starts when installed. Keep private customer profiles, shipping and country-specific documents in the system that owns the order.
+- Use the browser menu for final prices without stock reservations. Use the existing shop adapter for inventory and taxes. Keep detailed wallet activity on trusted owner devices. Language coverage starts with Dutch payment instructions, verification and receipts.
