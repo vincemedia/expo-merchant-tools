@@ -37,6 +37,33 @@ Retry identical terms with the same location and external ID. A changed order re
 
 Customers approve a BRC-29 output through their own BRC-100 wallet. The served page can exercise granted permissions, so protect the publishing account and origin. The store saves the submitted frame before contacting the gateway. A retry asks for the existing receipt first and can submit only the saved frame. Acceptance requires a signed receipt from the pinned merchant for the same invoice, satoshis and transaction, plus an independent BSV Broadcaster read of that transaction at SEEN_ON_NETWORK or later with no competing transaction. This zero-confirmation policy excludes miner collusion. Review the [wallet and recovery limits](integrations.md#wallet-compatibility) before piloting.
 
+### Choose the verification policy
+
+The store uses a signed receipt and checks the transaction independently for both till and hosted payments. Choose a policy in the store service environment. Leave the defaults in place to continue with one broadcaster. Restart the service and check **System → Payment verification**. A change to the verification configuration requires a fresh live review.
+
+| `BSV_VERIFICATION` | Evidence required after receipt verification |
+| --- | --- |
+| `network` (default) | One network sighting at the existing acceptance threshold |
+| `multiple` | An explicit `SEEN_MULTIPLE_NODES`, `MINED` or `IMMUTABLE` status |
+| `dual` | Both configured broadcasters independently meet the network threshold for the same transaction |
+
+These options measure network visibility. None requires waiting for a particular number of blocks. An issued hosted invoice retains its original requirements even if the shop relaxes its policy. Finish pending payments before removing a provider.
+
+For redundancy, set `BSV_SECOND_BROADCASTER_URL` to another trusted HTTPS BSV Broadcaster root on a different host. Check that both instances track the gateway's transactions on the same network. Each receives the public transaction ID on each check. They must support `GET /tx/{txid}` and `GET /health`. Keep the primary set to the gateway's broadcaster (`MT_BROADCASTER` in the packaged installation or `BSV_BROADCASTER_URL` in a standalone store). The gateway remains responsible for submission. The backup only reads status. Loyalty operations keep their original broadcaster.
+
+The store checks both sources in parallel. In network and multiple modes a timeout, network outage, HTTP 404, 429 or server error on the primary allows a positive backup result. A pending primary stays pending. A conflict, rejection or malformed response from either source holds the order. After a conflict or rejection with two sources, a hosted checkout requires both to agree on a later check, even if one goes offline. Dual mode requires both sources every time. Check the original order again after the issue clears.
+
+### Resolve a payment exception
+
+Open **Payments** and search by the order, invoice or submitted transaction ID.
+
+- **Checking receipt** shows saved responses awaiting verification. Open **Payment history** and choose **Check original payment**. Never collect again to resolve a lost reply.
+- **Payment exceptions** shows conflicts, invalid evidence, invoice or receipt mismatches, and late or incorrectly priced responses. Compare the original invoice with the merchant wallet. Add a private reconciliation note with the record reference. Notes cannot mark an order paid.
+- **Expired quotes** shows unsubmitted quotes past their deadline. After checking for an earlier payment, reopen the private request or recreate the hosted checkout with the same order ID. The previous quote stops working.
+- **Paid · delivery failed** means the store accepted payment. Retry the notification after checking the destination.
+
+The BRC-29 checkout requires the exact signed amount. A rejected short or excess response is an attempt and does not prove funds moved. Never issue a refund or calculate a balance from it. Use [private requests with deposits](payment-links.md) for payments in parts. Sending BSV directly to a wallet address bypasses invoice verification and is outside this flow.
+
 ## Embed the storefront button
 
 Serve the script from your checkout origin. Add this to the shop cart page.

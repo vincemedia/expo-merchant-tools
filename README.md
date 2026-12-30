@@ -57,6 +57,8 @@ Merchant Tools is an open-source, self-hosted starter for merchants and develope
 6. **Check recovery.** [Restore an encrypted backup in isolation](docs/deployment.md#back-up-and-restore-the-whole-shop). Match the wallet balance, test receipt and restored records.
 7. **Review opening checks.** Testnet stays separate from live sales. A mainnet pilot needs its own deployment and [independent review](docs/pilot-operations.md#release-gate).
 
+For a deposit, [send one private link and collect the remaining balance](docs/payment-links.md). For higher-value orders, [choose how the store verifies payments](docs/commerce.md#choose-the-verification-policy) and [review exceptions](docs/commerce.md#resolve-a-payment-exception).
+
 ## Take your first payment at the counter
 
 1. **Connect the shop.** [Create a dedicated receiving wallet](docs/deployment.md#create-a-dedicated-receiving-wallet) on a trusted owner computer. If you already have a receiving gateway, [connect your store](docs/first-payment.md). Otherwise, an operator can [install the complete test shop](docs/deployment.md#install-a-complete-test-shop). Scan the owner QR in the app and check the addresses and wallet identity.

@@ -11,7 +11,11 @@ Use a [testnet installation](distribution.md) with a dedicated receiver and the 
 1. Open **Requests** and choose a private request. Enter the price in the shop currency. Add a short reference, a buyer-visible description and a deadline. Leave personal information out of both fields.
 2. Allow deposits if the customer can pay in parts. Share the link privately or let the customer scan the QR. Anyone with the URL can view the request. Avoid analytics, link shorteners and public chat.
 3. The customer requests a fresh price and approves BSV with a compatible wallet. A second tab shares the active attempt. A quote can expire before the request does.
-4. Refresh the request. Only accepted payments reduce the balance. Send the original request again for the remainder. Check **Payments** for each individual receipt before handing over the order.
+4. Open **Requests → Balances due** to find the latest 100 part-paid requests. Only accepted payments reduce the balance. Share the original link again if needed. Check **Payments** for each receipt before handing over the order.
+
+For example, after a £15 deposit on £45, the original browser tab shows £30 remaining on the verified receipt. The customer can request a fresh BSV price for £30 or return to the original link later. Each payment needs wallet approval. Forwarding an individual checkout link does not give the recipient the parent request link. If another tab has paid, refresh the balance. If a response is still being verified, wait for that receipt first.
+
+If the deadline passes with a balance due, the owner can **Reopen for 7 days** after agreeing a new deadline. This reactivates the original private link and preserves the deposit. The change feed records `request.extended`. Run the store migration when upgrading to update the feed trigger.
 
 If the customer has already approved, hold the order. Recheck the existing payment. Never collect again to resolve a missing reply. Cancel an unused request to close the link. Retain the records for any deposits already collected. Refunds require separate review and execution outside this app.
 
