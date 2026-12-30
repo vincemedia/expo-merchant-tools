@@ -1,5 +1,3 @@
-import { csv } from './Books'
-import { statementRows, type reconcileWallet } from './receiving'
 import { StatusCheck } from './StatusCheck'
 import { copy } from '../i18n/merchant'
 import React, { useEffect, useState } from 'react'
@@ -63,18 +61,16 @@ export function ReceivingWallet({ t }: { t: Till }) {
             Available at gateway · {statement.sats.toLocaleString()} sat
           </T>
           <T muted>Signed wallet balance · {new Date(statement.at).toLocaleString()}</T>
-          <T>Expected from sales · {expected.toLocaleString()} sat</T>
-          {difference === 0 ? (
-            <T bold>{copy('walletMatches')}</T>
-          ) : (
-            <>
-              <T bold>Needs review · {difference!.toLocaleString()} sat</T>
-              <T>
-                {difference! > 0 ? copy('extraFunds') : copy('missingFunds')} Compare the wallet statement with your BSV
-                export before adjusting records.
-              </T>
-            </>
+          {snapshot?.quote && valuation(statement.sats, snapshot.quote) !== undefined && (
+            <T muted>
+              {'Live estimate ≈ ' +
+                money(valuation(statement.sats, snapshot.quote)!, t.s.config.currency) +
+                ' · ' +
+                snapshot.quote.source.split('/')[0]}
+            </T>
           )}
+          <T>{'Till comparison · ' + difference!.toLocaleString() + ' sat difference'}</T>
+          <T muted>{copy('tillBaseline')}</T>
           {last && <T bold>{matchesReceipt(statement, last) ? copy('latestMatch') : copy('latestMismatch')}</T>}
         </>
       ) : (
@@ -107,12 +103,6 @@ export function ReceivingWallet({ t }: { t: Till }) {
           <StatusCheck key={last.txid} id={last.txid} />
           <B quiet label={copy('viewPaidReceipt')} on={() => t.receipt(last.id)} />
         </Disclosure>
-      )}
-      {!t.demo && t.owner && (
-        <Comparison
-          key={JSON.stringify([c.owner, c.gateway, c.api, reload, t.offline, t.s.sales[0]?.txid, t.s.sales.length])}
-          t={t}
-        />
       )}
       <Disclosure label={copy('walletAccess')}>
         {statement && (
@@ -149,46 +139,5 @@ export function ReceivingWallet({ t }: { t: Till }) {
         on={() => retry(x => x + 1)}
       />
     </Box>
-  )
-}
-
-function Comparison({ t }: { t: Till }) {
-  const [rows, set] = useState<ReturnType<typeof reconcileWallet>>()
-  const issues = rows?.filter(r => r.issue !== 'Matched')
-  return (
-    <Disclosure label={copy('compareActivity')}>
-      <T muted>{copy('statementHelp')}</T>
-      <B
-        quiet
-        disabled={t.busy || t.offline}
-        label={copy('compareActivity')}
-        on={() =>
-          void t.run(async () => {
-            set(undefined)
-            set(await t.api.compare(t.config!, t.s))
-          })
-        }
-      />
-      {rows && issues && (
-        <>
-          <T>
-            {copy('statementCount')} · {rows.length}
-          </T>
-          <T bold>
-            {copy('statementIssues')} · {issues.length}
-          </T>
-          {issues.slice(0, 8).map(x => (
-            <T key={x.txid}>
-              {x.issue} · {x.receipt?.reference || x.txid.slice(-12)} · {x.wallet?.sats ?? x.receipt?.sats} sat
-            </T>
-          ))}
-          <B
-            soft
-            label={copy('exportActivity')}
-            on={() => void t.run(() => csv('wallet', statementRows(rows), false))}
-          />
-        </>
-      )}
-    </Disclosure>
   )
 }

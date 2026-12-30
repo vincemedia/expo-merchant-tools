@@ -1,3 +1,4 @@
+import { Statements } from './statements/Statements'
 import { ReceivingWallet } from './ReceivingWallet'
 import { WalletGuide } from './WalletGuide'
 import { cashConflict } from './offline'
@@ -692,6 +693,7 @@ export function Office({
     ])
     return (
       <Page>
+        <Statements t={t} />
         {!t.demo && t.config?.gateway && <ReceivingWallet t={t} key={t.config.owner} />}
         {!lots.length ? (
           <EmptyState scene="bsv" title={copy('emptyBsv')} hint={copy('bsvHint')} action={orderAction(t)} />
@@ -1304,6 +1306,7 @@ export function Office({
       )}
       {data && (
         <Disclosure label={copy('exportFiles')}>
+          <B soft label={copy('statements')} on={() => t.go('Treasury')} />
           <Exports t={t} data={data} />
           <B
             label={copy('posExportSalesCSV')}
