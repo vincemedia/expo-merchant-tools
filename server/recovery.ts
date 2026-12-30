@@ -1,3 +1,4 @@
+import { verifyStatement } from '../src/pos/receiving'
 import { decodeSession } from '@bsv/expo-wallet-toolbox/core/localpay/session'
 import { serviceUrl, verify, type Signed, type Rpc } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { inspectInvoice, type GatewaySale } from '../src/pos/recovery'
@@ -5,7 +6,7 @@ import { check } from '../src/pos/store'
 
 // Never trust a client-supplied "unpaid" flag. Forward only a fresh, read-only
 // owner request to the operator-pinned origin. No gateway keys on the store.
-async function readGateway(owner: string, query: Signed<Rpc>, method: 'info' | 'sales') {
+async function readGateway(owner: string, query: Signed<Rpc>, method: 'info' | 'sales' | 'mt.statement') {
   const url = process.env.MERCHANT_GATEWAY_URL
   check(url && url.startsWith('https://'), 'Owner must set MERCHANT_GATEWAY_URL on the store for recovery.')
   const p = await verify(query, owner)
@@ -16,7 +17,11 @@ async function readGateway(owner: string, query: Signed<Rpc>, method: 'info' | '
       Math.abs(Date.now() - p.time) < 60000 &&
       /^[a-f0-9]{32}$/.test(p.nonce) &&
       !!p.body &&
-      Object.keys(p.body).length === 0,
+      (Object.keys(p.body).length === 0 ||
+        (method === 'mt.statement' &&
+          Object.keys(p.body).length === 1 &&
+          typeof p.body.invoice === 'string' &&
+          /^[a-f0-9]{32}$/.test(p.body.invoice))),
     'Check the recovery request.'
   )
   const started = Date.now()
@@ -51,4 +56,9 @@ export async function checkRelease(owner: string, network: 'main' | 'test', quer
   const result = await inspectInvoice(rows, sale, owner, network, snapshot.at)
   check(result.state === 'unpaid', 'Check the payment again. The gateway has not confirmed an expired, unused invoice.')
   return sale
+}
+
+export async function receiverStatement(owner: string, network: 'main' | 'test', query: Signed<Rpc>) {
+  const { result } = await readGateway(owner, query, 'mt.statement')
+  return verifyStatement(result, owner, serviceUrl(process.env.MERCHANT_GATEWAY_URL!), network, query.payload.nonce)
 }

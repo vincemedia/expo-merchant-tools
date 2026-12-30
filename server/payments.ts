@@ -312,6 +312,8 @@ export async function paymentApi(req: IncomingMessage, res: ServerResponse, url:
             sql`SELECT payload FROM mt_payments WHERE ${filter} AND ${cond} FOR UPDATE`
           )
           if (!r) fail(404, 'Unknown payment.')
+          if (paired && post && r.payload.mode !== (paired.route === 'register' ? 'integrated' : 'hosted'))
+            fail(403, 'Check integration permissions.')
           if (!post || r.payload.status === 'cancelled') return r.payload
           if (r.payload.mode === 'hosted') return cancelHosted(tx, owner, r.payload)
           if (r.payload.status !== 'requested') fail(409, 'Check this invoice on the till before cancelling.')

@@ -171,3 +171,5 @@ CREATE TABLE IF NOT EXISTS mt_pairings (
  revoked bigint, created bigint NOT NULL
 );
 CREATE INDEX IF NOT EXISTS mt_pairings_shop ON mt_pairings(owner,network);
+ALTER TABLE mt_launch ADD COLUMN IF NOT EXISTS review_scope text;
+ALTER TABLE mt_launch ADD COLUMN IF NOT EXISTS review_ref text;

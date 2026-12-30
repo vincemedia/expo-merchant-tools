@@ -9,7 +9,7 @@ export const issue = z
   .object({
     action: z.literal('pair'),
     route: z.enum(['register', 'checkout']),
-    location: location.refine(s => !['requests', 'browser', 'buttons', 'cart'].includes(s)),
+    location: location.refine(s => !['requests', 'browser', 'buttons', 'menu', 'cart'].includes(s)),
     digest: z.string().regex(/^[a-f0-9]{64}$/)
   })
   .strict()
@@ -18,7 +18,7 @@ export const issue = z
 export async function pair(tx: Tx, owner: string, network: string, input: z.infer<typeof issue>) {
   const now = Date.now()
   const [existing] = await tx.execute(sql`SELECT 1 FROM mt_pairings WHERE owner=${owner} AND network=${network}
-    AND location=${input.location} AND route=${input.route} AND revoked IS NULL AND expires>${now}`)
+    AND location=${input.location} AND revoked IS NULL AND expires>${now}`)
   if (existing) fail(409, 'Revoke the existing connection first.')
   await tx.execute(sql`INSERT INTO mt_pairings(id,owner,network,location,route,digest,created,expires)
     VALUES(${randomUUID()},${owner},${network},${input.location},${input.route},${input.digest},${now},${now + 90 * 86400000})`)

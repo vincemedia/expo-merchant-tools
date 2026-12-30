@@ -29,11 +29,12 @@ async function rehearsal(tx: Tx, owner: string, chain: string, state: State, sta
   if (
     start &&
     (!bill ||
+      (bill.paid && bill.r.terms.currency !== state.currency) ||
       (!bill.paid &&
         !bill.active?.submitted &&
         (bill.r.cancelled || +bill.r.due <= Date.now() || bill.r.terms.currency !== state.currency)))
   ) {
-    if (bill && !bill.r.cancelled) await manageRequests(tx, owner, chain, { action: 'cancel', id })
+    if (bill && !bill.paid && !bill.r.cancelled) await manageRequests(tx, owner, chain, { action: 'cancel', id })
     id = randomUUID()
     await manageRequests(tx, owner, chain, {
       action: 'create',
@@ -62,11 +63,13 @@ async function rehearsal(tx: Tx, owner: string, chain: string, state: State, sta
       'Check the test receipt'
     )
     await reconcilePayment(row.payload, owner)
+    if (row.payload.currency !== state.currency) return { state: 'closed' as const }
     return {
       state: 'accepted' as const,
       invoice: row.payload.invoice,
       txid: row.payload.txid,
       sats: row.payload.sats,
+      at: row.payload.updatedAt,
       currency: r.terms.currency
     }
   }

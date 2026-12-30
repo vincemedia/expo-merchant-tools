@@ -1,3 +1,4 @@
+import { launchCheck } from './launchCheck'
 import { launch } from './launch'
 import { terminal } from './terminal'
 import { history } from './history'
@@ -69,6 +70,7 @@ export async function service(req: Signed<Rpc>) {
         'mt.requests',
         'mt.books',
         'mt.timeline',
+        'mt.launchCheck',
         'mt.launch',
         'mt.system',
         'mt.dashboard'
@@ -79,6 +81,7 @@ export async function service(req: Signed<Rpc>) {
     owner = key(b.owner)
   check(owner === process.env.MERCHANT_ID?.toLowerCase() && b.chain === chain, 'Wrong store or network')
   if (
+    p.method === 'mt.launchCheck' ||
     p.method === 'mt.onlineTill' ||
     p.method === 'mt.history' ||
     p.method === 'mt.books' ||
@@ -90,6 +93,10 @@ export async function service(req: Signed<Rpc>) {
       await tx.delete(nonces).where(lt(nonces.expires, now))
       await tx.insert(nonces).values({ nonce: user + p.nonce, expires: now + 121000 })
     })
+    if (p.method === 'mt.launchCheck') {
+      check(b.recovery, 'Owner statement request required')
+      return launchCheck(owner, chain, b.recovery)
+    }
     if (p.method === 'mt.system' && p.body.query === 'rate') return (await import('./system')).testPrice(owner)
     if (p.method === 'mt.system') return (await import('./system')).system(owner, chain)
     if (p.method === 'mt.timeline') return history(owner, chain, p.body.query)

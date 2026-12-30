@@ -103,6 +103,7 @@ async function main() {
     dropCommit = true,
     disconnected = false
   const delivered: string[] = []
+  let statement: import('../src/pos/receiving').Statement | undefined
   const original = global.fetch
   global.fetch = async (input, init) => {
     if (integrated && String(input).startsWith('http://127.0.0.1:')) return original(input, init)
@@ -137,6 +138,8 @@ async function main() {
     }
     assert.equal(input, url + '/rpc')
     const req = JSON.parse(String(init?.body))
+    if (statement && req.payload.method === 'mt.statement')
+      return Response.json({ result: await sign(owner, { ...statement, nonce: req.payload.nonce }) })
     const result = await service.call(req)
     if (loseSettlement && req.payload.method === 'settle') throw Error('Simulated network loss')
     return Response.json({ result })
@@ -887,6 +890,53 @@ async function main() {
         const trial = (await setup({ action: 'trial' })).trial
         assert.equal(trial?.state, 'accepted')
         assert.equal(trial?.txid, buyer.tx.id('hex'))
+        const checkOpening = async (method = 'mt.statement') => {
+          const recovery = await sign<Rpc>(owner, {
+            version: 1,
+            method,
+            time: Date.now(),
+            nonce: randomId(),
+            body: { invoice: quote.invoice }
+          })
+          const req = await sign<Rpc>(owner, {
+            version: 1,
+            method: 'mt.launchCheck',
+            time: Date.now(),
+            nonce: randomId(),
+            body: { owner: merchant, chain: 'test', recovery }
+          })
+          return backend!.service(req) as Promise<import('../server/launchCheck').LaunchCheck>
+        }
+        const now = Date.now()
+        assert.ok(trial?.state === 'accepted' && trial.sats && trial.invoice && trial.txid)
+        statement = {
+          kind: 'mt.statement',
+          gateway: url,
+          chain: 'test',
+          nonce: '',
+          at: now,
+          sats: trial.sats,
+          receipt: { status: 'accepted', invoice: trial.invoice, amount: trial.sats, txid: trial.txid },
+          health: { checked: now, backup: now, drill: now, expiry: now + 90 * 86400000 }
+        }
+        await setup({ action: 'route', route: 'terminal' })
+        const checked = await checkOpening()
+        assert.deepEqual(checked.recovery, [])
+        assert.equal(checked.review, undefined)
+        assert.ok((await checkOpening('approve')).recovery.length)
+        statement.health.drill = now - 31 * 86400000
+        assert.match((await checkOpening()).recovery.join(), /Restore/)
+        statement.health.drill = now
+        statement.receipt!.amount++
+        assert.match((await checkOpening()).recovery.join(), /receipt/)
+        statement.chain = 'main'
+        assert.equal((await checkOpening()).wallet, undefined)
+        statement = undefined
+        await assert.rejects(
+          connection.db.transaction(async tx =>
+            (await import('../server/launch')).launch(tx, merchant, 'main', { action: 'trial' })
+          )
+        )
         const token = 'mt1_' + randomId() + randomId()
         const digest = createHash('sha256').update(token).digest('hex')
         const partner = createMerchant({ url: endpoint.split('/api/')[0], token })
