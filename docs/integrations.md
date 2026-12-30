@@ -127,3 +127,14 @@ On PostgreSQL 16, migration installs an ordered change feed from that point onwa
 Each v1 entry contains a type, position, time, location and resource ID. Payment and settlement entries point to the payment. Refund entries point to the request for a refund. Request creation and cancellation point to the payment request. A change signals that you should read the authoritative record with the appropriate permission. Never submit an order or post revenue from a notification alone. Older v1 webhooks retain their original format.
 
 [Python inbox example](../examples/changes.py) uses the standard library. Set SHOP_ORIGIN, EVENTS_TOKEN and an absolute INBOX_PATH outside your checkout, then run `python3 examples/changes.py`. Schedule repeated runs on the connector host. Keep one writer per inbox. The example stores metadata only. Use separate read access to retrieve payment details.
+
+## Prepare a connector role
+
+Run `node scripts/connect.mjs bookkeeper ledger web 2028-01-01 -` with your own connection name, location and future expiry. Review first, then append a new absolute file path in a private directory. Add its grant to MT_GRANTS in your secret manager. Restart the service and verify access. Remove the entry and restart to revoke it. These are presets for API integrations. Human staff use their wallet identities.
+
+- **support** can inspect payments, including receipt evidence.
+- **bookkeeper** can read payments and changes.
+- **manager** also creates orders, cancels and submits refund records. A signed owner decision is still required.
+- **woo** follows the [WooCommerce connection guide](woocommerce.md#prepare-a-connection).
+
+All grants are limited to one location. Avoid personal information in order identifiers. API grants cannot approve a cashier, change owner settings, sign a refund or transfer funds.

@@ -55,3 +55,5 @@ A build is not evidence of a funded transaction. Record pending release gates ex
 - 9c6cb83 Commerce and sandbox checks passed ordered changes, cursor resume, private payload omission and scoped event access.
 
 - 8919a83 Signed sandbox exercised test quote and idempotent private notes. Changed note IDs cannot override previous entries.
+
+- 6c9c83c Concurrent renewal simulation returned one new unpaid successor and rejected renewal of a cancelled request.

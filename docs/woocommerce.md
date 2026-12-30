@@ -6,8 +6,8 @@ WooCommerce keeps the cart, tax, inventory and order history. Merchant Tools ver
 
 Build the installable ZIP with `npm run woo:pack` (Docker and zip). Upload `dist/merchant-tools-bsv.zip` in WordPress and activate WooCommerce, then Merchant Tools BSV. The [fork](../integrations/woocommerce/merchant-tools-bsv) is separately licensed GPL-2.0-or-later. WordPress needs PHP 8.1+ and access to a public HTTPS store service.
 
-1. Complete [hosted checkout setup](commerce.md). Give this WooCommerce site a unique location in POS_LOCATION_KEYS. Set CHECKOUT_RETURN_ORIGINS to its exact HTTPS origin. Match the shop currencies. Prices have two decimal places.
-2. Configure WEBHOOK_URL on Merchant Tools as `https://shop.example.com/wp-json/merchant-tools/v1/payment`. Schedule dispatch and recovery. Use a webhook router if you need more than one destination.
+1. Complete [hosted checkout setup](commerce.md). Give this WooCommerce site a dedicated grant and unique location. Set CHECKOUT_RETURN_ORIGINS to its exact HTTPS origin. Match the shop currencies. Prices have two decimal places.
+2. Configure an accepted-payment subscription for this location in MT_WEBHOOKS. Schedule dispatch and recovery. Avoid registering the same receiver on the legacy webhook.
 3. Define these constants in wp-config.php. Source secrets from your host. The token must be scoped to this site, distinct from the webhook secret.
 
 ```php
@@ -20,6 +20,12 @@ define('MTBSV_SECRET', getenv('WEBHOOK_SECRET'));
 
 4. Enable **WooCommerce → Settings → Payments → Merchant Tools · BSV**. Test classic and Blocks checkout by opening the payment link in a testnet BRC-100 wallet. Verify the signed notification and order transaction ID before shipping. A late payment on a cancelled order needs manual reconciliation. Review rejected deliveries and replay only after resolving discrepancies.
 5. For a live deployment switch both the store and plugin to their respective mainnet settings (`mainnet` and `main`). Use fresh credentials. Finish old SendBSV orders in their original gateway and disable the old payment option for new orders. No historical address or key import is performed.
+
+## Prepare a connection
+
+Run `node scripts/connect.mjs woo bakery web 2028-01-01 https://shop.example.com` on a trusted host. Choose your own expiry date and exact WooCommerce origin. Review the location, checkout, read and cancellation permissions. To prepare credentials, repeat with an absolute path for a new private file outside source control. The tool makes no network requests.
+
+Append the grant and webhook objects to the MT_GRANTS and MT_WEBHOOKS JSON arrays in your secret manager. Add the return origin to CHECKOUT_RETURN_ORIGINS. Give WordPress the grant token as MTBSV_TOKEN and this subscription's signing secret as WEBHOOK_SECRET. Restart the store with the updated environment. Keep the two secrets separate. Confirm access in **System**, test an order and rotate before expiry.
 
 ## Verify one order
 

@@ -10,7 +10,7 @@ rm -rf "$out"
 mkdir -p "$out"/{deploy,scripts,dist/receiver,dist/selfhost/{public,server}}
 cp LICENSE "$out/"
 cp deploy/{Caddyfile,Storagefile,compose.yaml,wizard.html} "$out/deploy/"
-cp scripts/shop.sh scripts/preflight.mjs "$out/scripts/"
+cp scripts/shop.sh scripts/connect.mjs scripts/preflight.mjs "$out/scripts/"
 cp dist/receiver/{infra,pos,LICENSE} "$out/dist/receiver/"
 cp dist/selfhost/{start,migrate}.cjs "$out/dist/selfhost/"
 cp server/schema.sql "$out/dist/selfhost/server/"
