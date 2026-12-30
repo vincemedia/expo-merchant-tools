@@ -443,3 +443,5 @@ article > details:not(.row) > summary {
     display: none;
   }
 }
+article section{margin-top:20px;display:grid;gap:14px;min-width:0;overflow-wrap:anywhere}
+article section details summary{cursor:pointer;font-weight:bold;padding-block:12px;border-top:1px solid var(--edge)}

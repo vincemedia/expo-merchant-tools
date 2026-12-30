@@ -1,3 +1,4 @@
+import { Office } from './Office'
 import { Requests } from './Requests'
 import { ShopSetup, OnlineCheckout } from './ShopSetup'
 import type { Setup } from './owner'
@@ -74,8 +75,10 @@ function DashboardApp() {
   const session = useRef<Awaited<ReturnType<typeof connectOwner>> | ReturnType<typeof demoOwner> | undefined>(undefined)
   const [setup, configure] = useState(false),
     [online, enable] = useState(false)
+  const [section, go] = useState('Overview')
   const revision = useRef(0)
   function lock() {
+    go('Overview')
     revision.current++
     session.current = undefined
     configure(false)
@@ -204,14 +207,34 @@ function DashboardApp() {
               Refresh
             </button>
           </div>
-          {!demo && online && session.current && 'online' in session.current && (
-            <OnlineCheckout api={session.current} />
+          {!demo && (
+            <nav className="tools" aria-label="Shop tools">
+              {['Overview', 'Requests', 'Payments', 'Refunds', 'Business', 'Online checkout'].map(n => (
+                <button key={n} aria-pressed={section === n} onClick={() => go(n)}>
+                  {n}
+                </button>
+              ))}
+            </nav>
           )}
-          {!demo && online && session.current && 'bills' in session.current && (
+          {!demo && !online && ['Requests', 'Online checkout'].includes(section) && (
+            <article>
+              Configure the checkout origin, secret and separate cashier identity on the store before issuing payment
+              links.
+            </article>
+          )}
+          {!demo &&
+            (section === 'Online checkout' || section === 'Overview') &&
+            online &&
+            session.current &&
+            'online' in session.current && <OnlineCheckout api={session.current} />}
+          {!demo && section === 'Requests' && online && session.current && 'bills' in session.current && (
             <Requests api={session.current} currency={data.currency} />
           )}
-          <Overview data={data} />
-          <article>
+          {!demo && section === 'Business' && session.current && 'store' in session.current && (
+            <Office api={session.current} />
+          )}
+          {section === 'Overview' && <Overview data={data} />}
+          <article hidden={!demo && section !== 'Refunds'}>
             <div className="line">
               <h2>Refund requests</h2>
               <small>Approval records a decision. No funds move.</small>
@@ -264,7 +287,7 @@ function DashboardApp() {
             ))}
             {pager('refundPage', data.moreRefunds)}
           </article>
-          <article>
+          <article hidden={!demo && !['Payments', 'Overview'].includes(section)}>
             <div className="line">
               <h2>Payments</h2>
               <form

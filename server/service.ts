@@ -1,3 +1,4 @@
+import { readBooks } from './books'
 import { manageRequests } from './requests'
 import { onlineTill } from './onlineTill'
 import { RegisterConflict } from '../src/pos/terminalActivity'
@@ -62,6 +63,7 @@ export async function service(req: Signed<Rpc>) {
         'mt.refund',
         'mt.onlineTill',
         'mt.requests',
+        'mt.books',
         'mt.dashboard'
       ].includes(p.method),
     'Expired or invalid request'
@@ -69,12 +71,16 @@ export async function service(req: Signed<Rpc>) {
   const b = body.parse(p.body),
     owner = key(b.owner)
   check(owner === process.env.MERCHANT_ID?.toLowerCase() && b.chain === chain, 'Wrong store or network')
-  if (p.method === 'mt.onlineTill' || p.method === 'mt.history') {
+  if (p.method === 'mt.onlineTill' || p.method === 'mt.history' || p.method === 'mt.books') {
     check(user === owner, 'Owner access required')
     await db.transaction(async tx => {
       await tx.delete(nonces).where(lt(nonces.expires, now))
       await tx.insert(nonces).values({ nonce: user + p.nonce, expires: now + 121000 })
     })
+    if (p.method === 'mt.books') {
+      const { from, to } = z.object({ from: z.string().date(), to: z.string().date() }).parse(p.body.query)
+      return readBooks(from, to)
+    }
     if (p.method === 'mt.history') return historicalPrices(p.body.query)
     return onlineTill(owner, chain, b.recovery)
   }
@@ -178,6 +184,8 @@ export async function service(req: Signed<Rpc>) {
     if (!cmd && b.since && b.since === s.revision) return { unchanged: true }
     let out = s
     if (cmd && a && !s.audit.some(x => x.id === cmd.id)) {
+      if (a.type === 'settings' && p.body.expectedRevision !== undefined)
+        check((s.revision || '') === p.body.expectedRevision, 'Check settings again')
       if (a.type === 'walletTrial') check(a.network === chain, 'Wrong wallet test network')
       if (a.type === 'release') {
         const sale = s.sales.find(x => x.id === a.sale)

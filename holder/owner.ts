@@ -59,6 +59,12 @@ export async function connectOwner() {
         : undefined
       return rpc<OnlineTill>('mt.onlineTill', { recovery })
     },
+    store: (action?: import('../src/pos/store').Action, expectedRevision?: string) =>
+      rpc<import('../src/pos/store').Store>('mt.store', {
+        expectedRevision,
+        command: action ? { id: randomId(), device: 'web', action } : undefined
+      }),
+    books: (from: string, to: string) => rpc('mt.books', { query: { from, to } }),
     bills: (query: Record<string, unknown>) => rpc<import('../server/requests').Bill[]>('mt.requests', { query }),
     report: (query: Filter) => rpc<Dashboard>('mt.dashboard', { query }),
     decide: (
