@@ -445,3 +445,38 @@ article > details:not(.row) > summary {
 }
 article section{margin-top:20px;display:grid;gap:14px;min-width:0;overflow-wrap:anywhere}
 article section details summary{cursor:pointer;font-weight:bold;padding-block:12px;border-top:1px solid var(--edge)}
+
+.launch {
+  display: grid;
+  grid-template-columns: minmax(210px, 1fr) minmax(0, 2.4fr);
+  gap: 18px;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.launch nav { gap: 6px; }
+.launch nav button {
+  text-align: left;
+  border: none;
+  box-shadow: none;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.launch nav span {
+  color: var(--accent);
+  font-weight: bold;
+  width: 22px;
+  text-align: center;
+}
+.launch nav [aria-current] { background: var(--well); }
+.launch article article { box-shadow: none; padding: 16px; }
+.launch summary, .welcome summary { cursor: pointer; font-weight: bold; }
+.launch details > *, .welcome details > * { margin-top: 10px; }
+.welcome pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.launch input { min-width: 0; width: 100%; }
+@media (max-width: 720px) {
+  .launch { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .launch nav { display: grid; grid-template-columns: 1fr 1fr; }
+  .launch nav button { padding: 6px; gap: 4px; font-size: 15px; }
+  .launch article:first-child > small:last-child { display: none; }
+}

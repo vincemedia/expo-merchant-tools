@@ -252,6 +252,12 @@ console.log(
   w.crypto.randomUUID = () => crypto.randomUUID()
   const wrap = fn => async args => w.JSON.parse(JSON.stringify(await fn(structuredClone(args))))
   let created
+  const setup = { currency: 'GBP', route: null, connections: [] }
+  const invoice = 'a'.repeat(32)
+  Object.defineProperty(w.crypto, 'subtle', { value: crypto.subtle })
+  let network = 'mainnet'
+  let approved = false,
+    linked = false
   Object.assign(w, {
     TextEncoder,
     TextDecoder,
@@ -267,13 +273,46 @@ console.log(
       createSignature: wrap(args => signer.createSignature(args))
     },
     fetch: async (url, params) => {
+      if (url === '/api/v1/terminal')
+        return Response.json({ owner: (await signer.getPublicKey({ identityKey: true })).publicKey })
       assert.equal(url, '/api/store')
+      if (params.method === 'HEAD') return new Response(null, { status: 204, headers: { 'x-store-network': network } })
       const { payload, signature } = JSON.parse(params.body)
       assert.ok(signature.length)
       assert.equal(payload.body.chain, 'test')
       if (payload.method === 'mt.setup') {
         if (payload.body.command) created = payload.body.command.action.settings
         return Response.json({ result: { configured: false, online: true } })
+      }
+      if (payload.method === 'mt.onlineTill')
+        return Response.json({ result: { state: 'active', id: 'cashier', gateway: 'https://gateway.invalid' } })
+      if (payload.method === 'mt.launch') {
+        const q = payload.body.query
+        assert(!params.body.includes('mt1_'))
+        if (q.action === 'trial') setup.trial = { state: 'submitted' }
+        if (approved) setup.trial = { state: 'accepted', invoice, txid: 'b'.repeat(64), sats: 3000 }
+        if (q.action === 'route') setup.route = q.route
+        if (q.action === 'pair') {
+          assert.match(q.digest, /^[0-9a-f]{64}$/)
+          setup.connections = [{ id: 'one', location: q.location, route: q.route, expires: Date.now() + 100000 }]
+        }
+        if (linked) setup.connections[0].used = Date.now()
+        return Response.json({ result: setup })
+      }
+      if (payload.method === 'mt.launchCheck') {
+        assert.equal(payload.body.recovery.payload.method, 'mt.statement')
+        assert.equal(payload.body.recovery.payload.body.invoice, invoice)
+        return Response.json({
+          result: {
+            network: 'test',
+            checkout: w.location.origin,
+            until: Date.now() + 60000,
+            issues: [],
+            recovery: [],
+            state: setup,
+            wallet: { at: Date.now(), sats: 3000, health: {} }
+          }
+        })
       }
       assert.equal(payload.method, 'mt.dashboard')
       return Response.json({
@@ -298,6 +337,9 @@ console.log(
   }
   await wait(80)
   await click('Connect owner wallet')
+  assert.match(d.body.textContent, /This shop uses mainnet/)
+  network = 'testnet'
+  await click('Connect owner wallet')
   const inputs = d.querySelectorAll('input')
   assert.equal(inputs.length, 2, d.body.textContent.slice(-160))
   ;['Bakery', '7.25'].forEach((value, i) => {
@@ -311,6 +353,32 @@ console.log(
   await click('Create shop')
   assert.deepEqual(created, { name: 'Bakery', currency: 'GBP', included: true, tax: 725 })
   assert.match(d.body.textContent, /Check cashier/)
+  await click('Check cashier')
+  await click('Create GBP 1.00 test request')
+  assert.match(d.body.textContent, /Do not pay again/)
+  assert.doesNotMatch(d.body.textContent, /Create GBP/)
+  approved = true
+  await click('Check receipt')
+  await click('Choose how to sell')
+  await click('Existing register')
+  await click('Approve connection')
+  const token = d.querySelector('[aria-label="Private credential"]').value
+  assert.match(token, /^mt1_[a-f0-9]{64}$/)
+  assert(!JSON.stringify(w.localStorage).includes(token))
+  await click('Hide credential')
+  assert(!d.querySelector('[aria-label="Private credential"]'))
+  assert.match(d.body.textContent, /Waiting for the first successful request/)
+  linked = true
+  await click('Check connection')
+  await click('Check recovery')
+  await click('Verify wallet and recovery')
+  assert.match(d.body.textContent, /Gateway receipt matches/)
+  await click('Review opening checks')
+  assert.match(d.body.textContent, /Test shop checks passed/)
+  assert.doesNotMatch(d.body.textContent, /Start selling/)
+  d.dispatchEvent(new w.Event('visibilitychange'))
+  await wait(50)
+  assert.doesNotMatch(d.body.textContent, /Test shop checks passed/)
   await click('Lock')
   assert.doesNotMatch(d.body.textContent, /Bakery/)
   w.close()

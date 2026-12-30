@@ -1,9 +1,10 @@
+import { LaunchGuide } from './LaunchGuide'
 import { ShopMenu } from './Menu'
 import { System } from './System'
 import { Terminal } from './Terminal'
 import { Timeline } from './Timeline'
 import { Office } from './Office'
-import { Requests } from './Requests'
+import { Requests, Share } from './Requests'
 import { ShopSetup, OnlineCheckout } from './ShopSetup'
 import type { Setup } from './owner'
 import React, { useEffect, useRef, useState } from 'react'
@@ -79,10 +80,12 @@ function DashboardApp() {
   const session = useRef<Awaited<ReturnType<typeof connectOwner>> | ReturnType<typeof demoOwner> | undefined>(undefined)
   const [setup, configure] = useState(false),
     [online, enable] = useState(false)
-  const [section, go] = useState('Overview')
+  const [section, go] = useState('Overview'),
+    [phone, showPhone] = useState(false)
   const revision = useRef(0)
   function lock() {
     go('Overview')
+    showPhone(false)
     revision.current++
     session.current = undefined
     configure(false)
@@ -108,6 +111,12 @@ function DashboardApp() {
       const api = sample === undefined ? session.current : sample ? demoOwner() : await connectOwner()
       if (!api || version !== revision.current) return
       if ('discover' in api && sample === false) {
+        const problem = await api.checkShop()
+        if (version !== revision.current) return
+        if (problem) {
+          fail(problem)
+          return
+        }
         const info = await api.discover()
         if (version !== revision.current) return
         enable(!!info.online)
@@ -125,6 +134,7 @@ function DashboardApp() {
       const next = await api.report(query)
       if (version !== revision.current) return
       session.current = api
+      if (settings || (sample === false && location.hash === '#setup')) go('Setup')
       if (sample !== undefined) practice(sample)
       configure(false)
       set(next)
@@ -135,7 +145,7 @@ function DashboardApp() {
         fail(
           data
             ? 'Check your connection and refresh before retrying.'
-            : 'Unlock the owner wallet on the store network and try again.'
+            : 'Check the shop address, unlock the owner wallet and match the gateway’s network and identity. If it still fails, ask your host to verify the store and database migration.'
         )
     } finally {
       if (version === revision.current) wait(false)
@@ -180,14 +190,43 @@ function DashboardApp() {
       ) : !data ? (
         <article className="welcome">
           <b className="sub">Merchant dashboard</b>
-          <h1>Follow each payment from order to settlement.</h1>
+          <h1>{publicDemo ? 'Follow each payment from order to settlement.' : 'Connect your shop'}</h1>
           {publicDemo ? (
             <p>Sample orders only. No wallet or credentials needed.</p>
           ) : (
-            <p>
-              Connect the shop owner’s BSV wallet to set up your shop, view orders and review refund requests. Signing
-              in never requests a payment.
-            </p>
+            <>
+              <p>
+                Use your owner wallet on {location.host}. Start on testnet with a dedicated receiving wallet. Signing in
+                never requests a payment.
+              </p>
+              <details>
+                <summary>First visit or using a phone?</summary>
+                <p>
+                  1.{' '}
+                  <a
+                    href="https://merchant-tools-docs.vercel.app/#where-will-you-run-your-shop"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Choose a host
+                  </a>{' '}
+                  and check the shop address against the installer.
+                </p>
+                <p>
+                  2. Open this shop address in your BRC-100 wallet browser or unlock the desktop wallet on the same
+                  device. Use the same public identity and network as your gateway. Never enter recovery words here.
+                </p>
+                <button aria-expanded={phone} onClick={() => showPhone(!phone)}>
+                  {phone ? 'Hide QR' : 'Open on a phone'}
+                </button>
+                {phone && (
+                  <>
+                    <p>Scan to continue on your phone. The QR contains only this shop address.</p>
+                    <Share label="Shop setup link" url={location.origin + '/dashboard.html#setup'} />
+                  </>
+                )}
+              </details>
+            </>
           )}
           {!publicDemo && (
             <a
@@ -225,12 +264,17 @@ function DashboardApp() {
           </div>
           {!demo && (
             <nav className="tools" aria-label="Shop tools">
-              {['Overview', 'Requests', 'Payments', 'Refunds', 'Business', 'Online checkout', 'System'].map(n => (
-                <button key={n} aria-pressed={section === n} onClick={() => go(n)}>
-                  {n}
-                </button>
-              ))}
+              {['Overview', 'Setup', 'Requests', 'Payments', 'Refunds', 'Business', 'Online checkout', 'System'].map(
+                n => (
+                  <button key={n} aria-pressed={section === n} onClick={() => go(n)}>
+                    {n}
+                  </button>
+                )
+              )}
             </nav>
+          )}
+          {!demo && section === 'Setup' && session.current && 'launch' in session.current && (
+            <LaunchGuide api={session.current} online={online} go={go} />
           )}
           {!demo && !online && ['Requests', 'Online checkout'].includes(section) && (
             <article>

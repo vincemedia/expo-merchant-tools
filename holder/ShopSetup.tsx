@@ -25,6 +25,7 @@ export function ShopSetup({
         <b className="badge">{api.network}</b>
         <button onClick={lock}>Lock</button>
       </div>
+      <small>Step 3 of 7 · Business details</small>
       <h1>{review ? 'Check your shop' : 'Set up your shop'}</h1>
       <p>
         Receiving wallet · {api.owner.slice(0, 8)}…{api.owner.slice(-8)}. Only continue if this is your shop’s wallet.
@@ -87,7 +88,7 @@ export function ShopSetup({
     </article>
   )
 }
-export function OnlineCheckout({ api }: { api: Owner }) {
+export function OnlineCheckout({ api, checked }: { api: Owner; checked?: (active: boolean) => void }) {
   const [till, set] = useState<OnlineTill>(),
     [busy, wait] = useState(false),
     [error, fail] = useState(false)
@@ -95,8 +96,11 @@ export function OnlineCheckout({ api }: { api: Owner }) {
     wait(true)
     fail(false)
     try {
-      set(await api.online(method, till?.id))
+      const next = await api.online(method, till?.id)
+      set(next)
+      checked?.(next.state === 'active')
     } catch {
+      checked?.(false)
       set(undefined)
       fail(true)
     } finally {
@@ -121,8 +125,8 @@ export function OnlineCheckout({ api }: { api: Owner }) {
           </p>
           <pre>{till.id}</pre>
           <p>
-            Compare the full public key with your operator’s checkout identity. An approved cashier can issue invoices
-            and submit payments. It cannot withdraw funds.
+            Compare the full public key with the online cashier shown by the installer or your operator. An approved
+            cashier can issue invoices and submit payments. It cannot withdraw funds.
           </p>
           <div className="tools">
             {till.state === 'active' ? (

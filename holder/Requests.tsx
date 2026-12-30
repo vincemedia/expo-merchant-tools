@@ -3,7 +3,7 @@ import QRCode from 'qrcode'
 import type { Bill } from '../server/requests'
 import type { connectOwner } from './owner'
 export type Operator = Awaited<ReturnType<typeof connectOwner>>
-export function Share({ url }: { url: string }) {
+export function Share({ url, label = 'Payment link' }: { url: string; label?: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const [msg, set] = useState('')
   useEffect(() => {
@@ -12,9 +12,9 @@ export function Share({ url }: { url: string }) {
   }, [url])
   return (
     <div className="share">
-      <canvas ref={ref} aria-label="Scan this payment link" />
+      <canvas ref={ref} aria-label={'Scan ' + label} />
       <div>
-        <input readOnly aria-label="Payment link" value={url} onFocus={e => e.target.select()} />
+        <input readOnly aria-label={label} value={url} onFocus={e => e.target.select()} />
         <div className="tools">
           <button
             type="button"

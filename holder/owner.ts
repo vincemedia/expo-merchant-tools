@@ -50,6 +50,20 @@ export async function connectOwner() {
     owner,
     terminal: (merchant: string, query: Record<string, unknown>) =>
       rpc<{ name: string; currency: string; network: string; url?: string }>('mt.terminal', { owner: merchant, query }),
+    async checkShop() {
+      const options: RequestInit = { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000) }
+      const status = await fetch('/api/store', { ...options, method: 'HEAD' })
+      if (status.status !== 204)
+        return 'The shop service is unavailable. Check your installation and database migration.'
+      const expected = status.headers.get('x-store-network')
+      if (expected !== 'testnet' && expected !== 'mainnet')
+        return 'The shop did not report a network. Verify the store address.'
+      if (expected !== network)
+        return 'This shop uses ' + expected + '. Switch your owner wallet to ' + expected + ' and reconnect.'
+      const res = await fetch('/api/v1/terminal', options)
+      if (!res.ok || (await res.json()).owner !== owner)
+        return 'The wallet identity differs from this shop. Compare the public key in your installer, then switch to the owner wallet.'
+    },
     discover: () => rpc<{ configured: boolean; online?: boolean }>('mt.setup', {}),
     create: (settings: Setup) =>
       rpc('mt.setup', { command: { id: randomId(), device: 'web', action: { type: 'settings', settings } } }),
@@ -75,6 +89,17 @@ export async function connectOwner() {
         expectedRevision,
         command: action ? { id: randomId(), device: 'web', action } : undefined
       }),
+    launch: (query: import('../server/launch').LaunchCommand) =>
+      rpc<import('../server/launch').Launch>('mt.launch', { query }),
+    launchCheck: async (invoice?: string) => {
+      if ((await wallet.getNetwork({})).network !== network) throw Error('Network changed')
+      const recovery = await sign<Rpc>(
+        wallet,
+        { version: 1, method: 'mt.statement', nonce: randomId(), time: Date.now(), body: invoice ? { invoice } : {} },
+        location.hostname
+      )
+      return rpc<import('../server/launchCheck').LaunchCheck>('mt.launchCheck', { recovery })
+    },
     price: () => rpc<Awaited<ReturnType<typeof import('../server/system').testPrice>>>('mt.system', { query: 'rate' }),
     system: () => rpc<Awaited<ReturnType<typeof import('../server/system').system>>>('mt.system', {}),
     timeline: (id: string, action: string, event?: string, note?: string) =>
