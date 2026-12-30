@@ -47,3 +47,5 @@ A build is not evidence of a funded transaction. Record pending release gates ex
 - 88c016e Typecheck and signed owner smoke covered date boundaries and all three exception filters.
 
 - d8ed3fb Hosted checkout lab and web regression passed new and renewed quotes, branded receipt page and signed acceptance.
+
+- 76d3488 Operator preflight passed local engine, space, DNS and public TLS checks. Owner enrolment remains explicit.

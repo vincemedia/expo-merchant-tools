@@ -28,3 +28,9 @@ For an amount-only terminal, open [the browser terminal](commerce.md#browser-ter
 ## Find a missing payment
 
 In **Payments**, search for the order, location or transaction. Open the timeline and check what happened last. A failed webhook after acceptance means your connector needs attention. Retry just that delivery and deduplicate by event ID. A pending transfer still needs verification. **System** shows worker health, overdue payments, individual subscribers and grant expiry. [Practise recovering one order](recovery-lab.md).
+
+## Share a small menu
+
+In **Buy button**, use the product name for the reference. Tick **Also list on my public menu** only for products anyone may see. Open the saved button, then **Share the full menu**. The link lists up to 100 active, explicitly listed fixed prices in the current currency. Private requests and tipping links are excluded. Stopping a button removes it from the menu.
+
+Use this for made-to-order goods with final prices. Buyers can choose up to 20 lines and ten units of each. The server recomputes the basket and rejects changed totals. Find quantities and item names in **Payments** under location `menu`. Each item corresponds to a button ID in `productIds`, repeated once per unit. Menu sales are separate from single-button totals. Inventory reservation, tax invoicing, delivery and confirmation of pickup stay with your shop.

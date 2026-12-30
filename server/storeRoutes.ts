@@ -1,3 +1,4 @@
+import { storefront } from './menu'
 import { scheduled } from './jobs'
 import { resolveRequest } from './requests'
 import { publicTrials } from '../src/pos/compatibility'
@@ -30,9 +31,11 @@ export async function storeRoutes(req: IncomingMessage & { body?: unknown }, res
       return res.end('[]')
     }
   }
-  if (url.pathname === '/api/v1/request' && req.method === 'POST') {
+  if (['/api/v1/request', '/api/v1/menu'].includes(url.pathname) && req.method === 'POST') {
     try {
-      return res.end(JSON.stringify(await resolveRequest(await readCommand(req))))
+      return res.end(
+        JSON.stringify(await (url.pathname === '/api/v1/menu' ? storefront : resolveRequest)(await readCommand(req)))
+      )
     } catch {
       res.statusCode = 400
       return res.end(JSON.stringify({ error: 'Check the original request.' }))

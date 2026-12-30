@@ -87,7 +87,7 @@ export async function createCheckout(
 ): Promise<Checkout> {
   const { successUrl, cancelUrl, ...o } = input.parse(raw)
   at(o.locationId)
-  if (!transaction && /^(?:(req|web)-[0-9a-f-]{36}|btn-[a-f0-9]{64})$/.test(o.externalOrderId))
+  if (!transaction && /^(?:(req|web)-[0-9a-f-]{36}|(?:btn|cart)-[a-f0-9]{64})$/.test(o.externalOrderId))
     fail(409, 'Reserved payment request')
   if (!process.env.CHECKOUT_ORIGIN) fail(503, 'Configure the checkout origin.')
   const root = origin(process.env.CHECKOUT_ORIGIN)

@@ -708,9 +708,9 @@ async function main() {
       assert.equal((await (await poll({ key: reservation.split('#')[1] })).json()).status, 'cancelled')
       await bills({ action: 'cancel', id: depositId })
       const buttonId = randomUUID()
-      const [button] = (await bills({ ...intent, id: buttonId, terms: { ...intent.terms, mode: 'fixed' } })).filter(
-        r => r.id === buttonId
-      )
+      const [button] = (
+        await bills({ ...intent, id: buttonId, terms: { ...intent.terms, mode: 'fixed', listed: true } })
+      ).filter(r => r.id === buttonId)
       const buy = (attempt: string, amount = 650) =>
         original(endpoint.replace('/checkout', '/request'), {
           method: 'POST',
@@ -722,7 +722,30 @@ async function main() {
       assert.ok(one)
       assert.equal((await (await buy(attempt)).json()).url, one)
       assert.notEqual((await (await buy(randomUUID())).json()).url, one)
+      const menu = async (order?: unknown) =>
+        original(endpoint.replace('/checkout', '/menu'), {
+          method: 'POST',
+          body: JSON.stringify({ key: button.menu!.split('#')[1], order })
+        })
+      assert.equal((await (await menu()).json()).items.length, 1)
+      const cart = { attempt: randomUUID(), amount: 1300, items: [{ id: button.id, qty: 2 }] }
+      assert.equal((await menu({ ...cart, amount: 1 })).status, 400)
+      const cartUrl = (await (await menu(cart)).json()).url
+      assert.ok(cartUrl)
+      const sales = (await backend!.service(
+        await sign<Rpc>(owner, {
+          version: 1,
+          method: 'mt.dashboard',
+          nonce: randomId(),
+          time: Date.now(),
+          body: { owner: merchant, chain: 'test', query: { search: 'cart-' } }
+        })
+      )) as import('../server/dashboard').Dashboard
+      assert.deepEqual(sales.payments[0].lines, ['2 × Repair'])
+      assert.equal((await (await menu(cart)).json()).url, cartUrl)
       await bills({ action: 'cancel', id: buttonId })
+      assert.equal((await (await menu()).json()).items.length, 0)
+      assert.equal((await menu(cart)).status, 400)
       assert.equal((await buy(randomUUID())).status, 400)
       const terminal = async (query: Record<string, unknown>, signer = owner) =>
         backend!.service(

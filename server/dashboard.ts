@@ -23,7 +23,7 @@ export type DashboardPayment = Pick<
   | 'invoice'
   | 'saleId'
   | 'registerReference'
-> & { settlement?: Settlement; reason?: string; checked?: number; failed?: boolean }
+> & { lines?: string[]; settlement?: Settlement; reason?: string; checked?: number; failed?: boolean }
 export type Dashboard = {
   name: string
   currency: string
@@ -70,11 +70,17 @@ export async function overview(tx: Tx, owner: string, chain: Dashboard['network'
   const failed = sql`(EXISTS(SELECT 1 FROM mt_events e WHERE e.payment_id=p.id AND e.delivered IS NULL AND e.error IS NOT NULL) OR EXISTS(SELECT 1 FROM mt_deliveries d JOIN mt_events e ON e.id=d.event_id WHERE e.payment_id=p.id AND d.error IS NOT NULL))`
   const orders = await tx.execute<{
     payload: Payment
+    lines: string[]
     reason: string
     checked: string
     failed: boolean
     settlement: Settlement | null
-  }>(sql`SELECT p.payload,s.entry->'settlement' AS settlement,c.checked,
+  }>(sql`SELECT p.payload,
+ CASE WHEN p.location='menu' AND p.external_id LIKE 'cart-%' THEN
+ ARRAY(SELECT count(*)::text || ' × ' || (m.terms->>'reference') FROM jsonb_array_elements_text(p.payload->'productIds') li
+ JOIN mt_requests m ON m.id::text=li.value AND m.owner=p.owner AND m.network=p.payload->>'network' AND m.terms->>'listed'='true' GROUP BY m.id)
+ ELSE ARRAY(SELECT b.terms->>'reference' FROM mt_contributions a JOIN mt_requests b ON a.request_id=b.id WHERE a.payment_id=p.id AND b.owner=p.owner AND b.network=p.payload->>'network') END lines,
+ s.entry->'settlement' AS settlement,c.checked,
  CASE WHEN p.payload->>'status'='pending' AND c.frame IS NULL AND c.expires<=${at} THEN 'expired' ELSE c.reason END reason, ${failed} failed FROM mt_payments p LEFT JOIN mt_checkouts c ON c.payment_id=p.id
  LEFT JOIN mt_settlements s ON s.payment_id=p.id WHERE ${filter}
  ${attention ? sql`AND ((p.payload->>'status'='pending' AND ((p.payload->>'updatedAt')::bigint<${at - 300000} OR c.reason IS NOT NULL OR c.expires<=${at})) OR ${failed})` : sql.raw('')}
@@ -119,6 +125,7 @@ export async function overview(tx: Tx, owner: string, chain: Dashboard['network'
             saleId,
             registerReference
           },
+          lines,
           settlement,
           reason,
           checked,
@@ -139,6 +146,7 @@ export async function overview(tx: Tx, owner: string, chain: Dashboard['network'
           invoice,
           saleId,
           registerReference,
+          ...(lines?.length ? { lines } : {}),
           ...(reason ? { reason } : {}),
           ...(checked ? { checked: +checked } : {}),
           ...(failed ? { failed } : {}),

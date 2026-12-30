@@ -1,3 +1,4 @@
+import { ShopMenu } from './Menu'
 import { System } from './System'
 import { Terminal } from './Terminal'
 import { Timeline } from './Timeline'
@@ -454,6 +455,9 @@ function DashboardApp() {
                   <p>
                     {p.mode} · {p.id}
                   </p>
+                  {p.lines?.map((line, i) => (
+                    <p key={i}>{line}</p>
+                  ))}
                   {p.txid && (
                     <p>
                       {p.sats?.toLocaleString()} sat · <code>{p.txid}</code>
@@ -486,5 +490,11 @@ function DashboardApp() {
   )
 }
 createRoot(document.getElementById('root')!).render(
-  !publicDemo && location.hash === '#terminal' ? <Terminal /> : <DashboardApp />
+  !publicDemo && location.hash.startsWith('#menu.') ? (
+    <ShopMenu />
+  ) : !publicDemo && location.hash === '#terminal' ? (
+    <Terminal />
+  ) : (
+    <DashboardApp />
+  )
 )

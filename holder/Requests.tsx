@@ -99,6 +99,8 @@ export function Requests({ api, currency }: { api: Operator; currency: string })
           e.preventDefault()
           const form = e.currentTarget,
             f = new FormData(form)
+          if (f.has('listed') && !String(f.get('reference')).trim())
+            return set('Enter the item name in Reference before listing it.')
           void run(
             {
               action: 'create',
@@ -109,6 +111,7 @@ export function Requests({ api, currency }: { api: Operator; currency: string })
                 days: Number(f.get('days')),
                 memo: f.get('memo'),
                 reference: f.get('reference'),
+                listed: f.has('listed') || undefined,
                 partial: f.has('partial'),
                 mode,
                 goal: f.get('goal') ? Math.round(Number(f.get('goal')) * 100) : undefined
@@ -134,6 +137,12 @@ export function Requests({ api, currency }: { api: Operator; currency: string })
           Days to pay
           <input type="number" min="1" max="365" name="days" required defaultValue="7" />
         </label>
+        {mode === 'fixed' && (
+          <label>
+            <input type="checkbox" name="listed" />
+            Also list on my public menu. Use the reference as the item name.
+          </label>
+        )}
         {mode === 'private' && (
           <label>
             <input type="checkbox" name="partial" /> Allow deposits
@@ -179,6 +188,16 @@ export function Requests({ api, currency }: { api: Operator; currency: string })
             {state === 'Open' && selected === b.id && (
               <>
                 <Share url={b.url} />
+                {b.menu && (
+                  <details>
+                    <summary>Share the full menu</summary>
+                    <p>
+                      Includes all available items listed by this shop. Menu orders appear under Payments at location
+                      menu.
+                    </p>
+                    <Share url={b.menu} />
+                  </details>
+                )}
                 {reusable && (
                   <label>
                     Paste into your website

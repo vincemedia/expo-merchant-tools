@@ -1,3 +1,4 @@
+import { menuLink } from './menu'
 import { randomUUID, timingSafeEqual } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
@@ -13,6 +14,7 @@ const terms = z
     currency: order.shape.currency,
     reference: z.string().trim().max(80),
     memo: z.string().trim().max(160),
+    listed: z.boolean().optional(),
     partial: z.boolean().default(false),
     mode: z.enum(['private', 'fixed', 'minimum']).default('private'),
     goal: order.shape.amount.optional(),
@@ -20,7 +22,7 @@ const terms = z
   })
   .strict()
 type RequestRow = { id: string; terms: z.infer<typeof terms>; due: string; cancelled: boolean; created: string }
-export type Bill = RequestRow & { url: string; paid: number; pending: boolean }
+export type Bill = RequestRow & { menu?: string; url: string; paid: number; pending: boolean }
 function share(owner: string, id: string) {
   const root = origin(process.env.CHECKOUT_ORIGIN || '')
   return root + '/pay.html#r.' + id + '.' + stamp(owner, 'request', id)
@@ -46,6 +48,7 @@ export async function manageRequests(tx: Tx, owner: string, chain: string, raw: 
     ])
     .parse(raw)
   if (op.action === 'create') {
+    if (op.terms.listed && (op.terms.mode !== 'fixed' || !op.terms.reference)) fail(400, 'Choose a product name')
     const now = Date.now()
     const rows = await tx.execute(sql`INSERT INTO mt_requests(id,owner,network,terms,due,created)
     SELECT ${op.id},owner,${chain},${JSON.stringify(op.terms)}::jsonb,${now + op.terms.days * 86400000},${now} FROM stores
@@ -65,7 +68,7 @@ export async function manageRequests(tx: Tx, owner: string, chain: string, raw: 
   coalesce(bool_or(c.frame IS NOT NULL),false) pending FROM mt_requests r LEFT JOIN mt_contributions a ON a.request_id=r.id
   LEFT JOIN mt_payments p ON p.id=a.payment_id LEFT JOIN mt_checkouts c ON c.payment_id=p.id
   WHERE r.owner=${owner} AND r.network=${chain} GROUP BY r.id ORDER BY r.created DESC LIMIT 100`)
-  return bills.map(b => ({ ...b, url: share(owner, b.id) }))
+  return bills.map(b => ({ ...b, menu: b.terms.listed ? menuLink(owner) : undefined, url: share(owner, b.id) }))
 }
 // Resolve a private request only after the buyer explicitly asks for a price.
 // Serializing on the parent prevents two tabs reserving the same balance.
