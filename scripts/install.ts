@@ -13,6 +13,7 @@ import { broadcasterUrl } from '../src/pos/broadcaster'
 import { verifyActivity, verifyStatement } from '../src/pos/receiving'
 import { ownerCode } from '../src/pos/ownerSetup'
 import { z } from 'zod'
+const preview = Number(process.env.MT_TESTNET_PREVIEW) === 1
 const host = z
   .string()
   .toLowerCase()
@@ -76,6 +77,10 @@ function compose(...args: string[]) {
     'WEBHOOK_URL',
     'WEBHOOK_SECRET',
     'MT_BROADCASTER',
+    'MT_GRANTS',
+    'MT_WEBHOOKS',
+    'TILL_LOCATIONS',
+    'HISTORICAL_RATE_URL',
     'COMPOSE_PROJECT_NAME',
     'COMPOSE_PROFILES',
     'STORE_DB_PASSWORD',
@@ -99,6 +104,7 @@ function compose(...args: string[]) {
 }
 async function install(data: unknown) {
   const { store, gateway, network, shop } = fields.parse(data)
+  if (preview && network !== 'test') throw Error('Preview requires testnet')
   if (network === 'main' && !restored) throw Error('Verify a receiving key backup before live installation.')
   mkdirSync(dir, { mode: 0o700 })
   created = true
@@ -366,6 +372,7 @@ async function wizard() {
   const server = createServer(async (req, res) => {
     const address = server.address()
     if (!address || typeof address === 'string') return res.end()
+    const preview = Number(process.env.MT_TESTNET_PREVIEW) === 1
     const host = '127.0.0.1:' + address.port
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader(
@@ -388,12 +395,14 @@ async function wizard() {
       return res.end(
         readFileSync('deploy/wizard.html', 'utf8')
           .replace('OWNER_ID', identity)
-          .replace('BACKUP_GATE', restored ? '' : 'disabled')
+          .replace('BACKUP_GATE', !preview && restored ? '' : 'disabled')
           .replace(
             'BACKUP_STATUS',
-            restored
-              ? 'Receiving key restored and matched.'
-              : 'Mainnet locked. Supply a matching encrypted key backup as the third installer argument to unlock.'
+            preview
+              ? 'Testnet preview. Mainnet is disabled.'
+              : restored
+                ? 'Receiving key restored and matched.'
+                : 'Mainnet locked. Supply a matching encrypted key backup as the third installer argument to unlock.'
           )
       )
     if (
@@ -407,6 +416,7 @@ async function wizard() {
     let input = ''
     for await (const part of req) input += part
     const form = fields.safeParse(Object.fromEntries(new URLSearchParams(input)))
+    if (form.success && preview && form.data.network !== 'test') return res.end('Preview requires testnet')
     if (form.success && form.data.network === 'main' && !restored)
       return res.end('Mainnet requires a verified encrypted key backup.')
     if (!form.success) return res.end('Check the shop name and two different public hostnames. Go back to edit.')

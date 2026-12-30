@@ -15,5 +15,5 @@ cp dist/receiver/{infra,pos,LICENSE} "$out/dist/receiver/"
 cp dist/selfhost/{start,migrate}.cjs "$out/dist/selfhost/"
 cp server/schema.sql "$out/dist/selfhost/server/"
 cp public/{card.html,card.js,card.css,commerce.css,dashboard.html,dashboard.js,manifest.json,pay-button.js,pay.html,pay.js,playground.html,playground.js} "$out/dist/selfhost/public/"
-node_modules/.bin/esbuild scripts/{install,identity}.ts --bundle --platform=node --target=node22 --out-extension:.js=.cjs --outdir="$out/scripts"
+node_modules/.bin/esbuild scripts/{install,identity}.ts --define:process.env.MT_TESTNET_PREVIEW="${MT_PREVIEW:-0}" --bundle --platform=node --target=node22 --out-extension:.js=.cjs --outdir="$out/scripts"
 COPYFILE_DISABLE=1 tar -czf "dist/merchant-tools-linux-$TARGETARCH.tar.gz" -C "$out" LICENSE deploy scripts dist

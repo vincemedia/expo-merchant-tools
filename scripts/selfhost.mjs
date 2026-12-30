@@ -9,6 +9,10 @@ await build({
   entryPoints: ['server/start.ts', 'server/migrate.ts'],
   outdir: dir,
   platform: 'node',
+  banner:
+    process.env.MT_PREVIEW === '1'
+      ? { js: "if (process.env.BSV_NETWORK !== 'testnet') throw Error('Preview requires testnet')" }
+      : {},
   bundle: true,
   target: 'node22',
   outExtension: { '.js': '.cjs' }

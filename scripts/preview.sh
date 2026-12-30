@@ -9,7 +9,13 @@ mkdir -p "$out"
 npm run sdk:pack
 npm run woo:pack
 for arch in arm64 amd64; do
-  TARGETARCH=$arch npm run pack:shop
+  MT_PREVIEW=1 TARGETARCH=$arch npm run pack:shop
+  node - "dist/installers/linux-$arch/dist/selfhost/start.cjs" <<'JS'
+const r = require('node:child_process').spawnSync(process.execPath, [process.argv[2]], {
+  env: {BSV_NETWORK:'mainnet'}, timeout: 5000, encoding:'utf8'
+})
+if (!r.status || !r.stderr.includes('Preview requires testnet')) throw Error('Preview network guard failed')
+JS
   cp "dist/merchant-tools-linux-$arch.tar.gz" "$out/"
 done
 native=$(docker version --format '{{.Server.Arch}}')

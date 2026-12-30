@@ -31,3 +31,5 @@ A build is not evidence of a funded transaction. Record pending release gates ex
 - 461fcb9 P6 browser terminal passed typecheck and gateway simulation for denied location, duplicate charge and cancellation.
 
 - e256ff2 P7 sandbox verified scoped readers cannot create orders and a failed ledger receiver retries independently. Typecheck passed.
+
+- 058b2d6 P8 verified tampered amounts fail, a buyer retry gets the original invoice, different sessions get separate invoices and a disabled button stops new checkouts.
