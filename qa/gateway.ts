@@ -689,6 +689,7 @@ async function main() {
       console.log(
         'Private requests serialized concurrent quotes, enforced signed ownership and revoked unused invoices.'
       )
+      await assert.rejects(bills({ action: 'renew', id: bill.id }))
       const depositId = randomUUID()
       const deposit = (await bills({ ...intent, id: depositId, terms: { ...intent.terms, partial: true } })).find(
         r => r.id === depositId
@@ -707,6 +708,16 @@ async function main() {
       assert.ok((await (await reserve(100, 0)).json()).url)
       assert.equal((await (await poll({ key: reservation.split('#')[1] })).json()).status, 'cancelled')
       await bills({ action: 'cancel', id: depositId })
+      // Attach the simulated accepted checkout as an existing instalment in this disposable database.
+      const recurring = randomUUID()
+      await bills({ ...intent, id: recurring, terms: { ...intent.terms, amount: a.payment.amount, repeatDays: 30 } })
+      await dbForTest.client`INSERT INTO mt_contributions VALUES(${recurring},${a.payment.id})`
+      const repeat = () => bills({ action: 'renew', id: recurring })
+      const [next1, next2] = await Promise.all([repeat(), repeat()])
+      const child = next1.find(x => x.id === recurring)?.next
+      assert.ok(child)
+      assert.equal(next2.find(x => x.id === recurring)?.next, child)
+      assert.equal(next2.find(x => x.id === child)?.paid, 0)
       const buttonId = randomUUID()
       const [button] = (
         await bills({ ...intent, id: buttonId, terms: { ...intent.terms, mode: 'fixed', listed: true } })

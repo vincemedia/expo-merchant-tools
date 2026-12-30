@@ -153,3 +153,6 @@ CREATE TABLE IF NOT EXISTS mt_notes (
  note text NOT NULL, created bigint NOT NULL
 );
 CREATE INDEX IF NOT EXISTS mt_notes_order ON mt_notes(payment_id);
+
+ALTER TABLE mt_requests ADD COLUMN IF NOT EXISTS previous uuid REFERENCES mt_requests(id) ON DELETE CASCADE;
+CREATE UNIQUE INDEX IF NOT EXISTS mt_request_renewals ON mt_requests(previous);

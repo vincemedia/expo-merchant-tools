@@ -53,3 +53,5 @@ A build is not evidence of a funded transaction. Record pending release gates ex
 - 0cecb77 Menu lab passed private listing separation, basket retry, tampered amount, removal and owner quantity display.
 
 - 9c6cb83 Commerce and sandbox checks passed ordered changes, cursor resume, private payload omission and scoped event access.
+
+- 8919a83 Signed sandbox exercised test quote and idempotent private notes. Changed note IDs cannot override previous entries.

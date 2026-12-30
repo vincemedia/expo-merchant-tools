@@ -34,3 +34,7 @@ In **Payments**, search for the order, location or transaction. Open the timelin
 In **Buy button**, use the product name for the reference. Tick **Also list on my public menu** only for products anyone may see. Open the saved button, then **Share the full menu**. The link lists up to 100 active, explicitly listed fixed prices in the current currency. Private requests and tipping links are excluded. Stopping a button removes it from the menu.
 
 Use this for made-to-order goods with final prices. Buyers can choose up to 20 lines and ten units of each. The server recomputes the basket and rejects changed totals. Find quantities and item names in **Payments** under location `menu`. Each item corresponds to a button ID in `productIds`, repeated once per unit. Menu sales are separate from single-button totals. Inventory reservation, tax invoicing, delivery and confirmation of pickup stay with your shop.
+
+## Repeat a request
+
+Under **Private request**, expand **Repeat this request** and choose the number of days between reminders. Refresh Requests to check for renewals. Once the previous balance is paid, choose **Create next request**. Verify the terms and share its new link. Two operators retrying the same renewal get the same successor. No wallet access is retained. The reminder appears in the list of the latest 100 requests. No email, automatic charge or background renewal is scheduled.

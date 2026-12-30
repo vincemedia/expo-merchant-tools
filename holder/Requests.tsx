@@ -56,6 +56,7 @@ export function Requests({ api, currency }: { api: Operator; currency: string })
     try {
       const next = await api.bills(query)
       list(next)
+      if (query.action === 'renew') select(next.find(x => x.id === query.id)?.next || next[0]?.id || '')
       if (form) {
         select(draft.current)
         draft.current = crypto.randomUUID()
@@ -111,6 +112,7 @@ export function Requests({ api, currency }: { api: Operator; currency: string })
                 days: Number(f.get('days')),
                 memo: f.get('memo'),
                 reference: f.get('reference'),
+                repeatDays: f.get('repeatDays') ? Number(f.get('repeatDays')) : undefined,
                 listed: f.has('listed') || undefined,
                 partial: f.has('partial'),
                 mode,
@@ -148,6 +150,16 @@ export function Requests({ api, currency }: { api: Operator; currency: string })
             <input type="checkbox" name="partial" /> Allow deposits
           </label>
         )}
+        {mode === 'private' && (
+          <details>
+            <summary>Repeat this request</summary>
+            <label>
+              Remind me after this many days
+              <input type="number" min="1" max="365" name="repeatDays" />
+            </label>
+            <small>Check Requests for reminders. You send each new link. Customers approve each payment.</small>
+          </details>
+        )}
         {mode === 'minimum' && (
           <label>
             Optional public goal
@@ -170,6 +182,8 @@ export function Requests({ api, currency }: { api: Operator; currency: string })
               : Date.now() >= +b.due
                 ? 'Expired'
                 : 'Open'
+        const reminder =
+          b.terms.repeatDays && state === 'Paid' && !b.next ? Number(b.created) + 86400000 * b.terms.repeatDays : 0
         return (
           <details
             key={b.id}
@@ -180,8 +194,18 @@ export function Requests({ api, currency }: { api: Operator; currency: string })
           >
             <summary>
               {b.terms.reference || 'Request ' + b.id.slice(0, 8)} · {money(b.terms.amount)} · {state}
+              {reminder && reminder <= Date.now() ? ' · Renewal due' : ''}
             </summary>
             <p>{b.terms.memo}</p>
+            {!!reminder && (
+              <div className="review">
+                <p>Next reminder · {new Date(reminder).toLocaleDateString()}</p>
+                <button disabled={busy} onClick={() => run({ action: 'renew', id: b.id })}>
+                  Create next request · {money(b.terms.amount)}
+                </button>
+              </div>
+            )}
+            {b.next && <button onClick={() => select(b.next!)}>Open next request</button>}
             <small>
               {money(b.paid)} received · Due {new Date(+b.due).toLocaleString()}
             </small>

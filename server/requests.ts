@@ -15,6 +15,7 @@ const terms = z
     reference: z.string().trim().max(80),
     memo: z.string().trim().max(160),
     listed: z.boolean().optional(),
+    repeatDays: z.number().int().min(1).max(365).optional(),
     partial: z.boolean().default(false),
     mode: z.enum(['private', 'fixed', 'minimum']).default('private'),
     goal: order.shape.amount.optional(),
@@ -22,7 +23,7 @@ const terms = z
   })
   .strict()
 type RequestRow = { id: string; terms: z.infer<typeof terms>; due: string; cancelled: boolean; created: string }
-export type Bill = RequestRow & { menu?: string; url: string; paid: number; pending: boolean }
+export type Bill = RequestRow & { next?: string; menu?: string; url: string; paid: number; pending: boolean }
 function share(owner: string, id: string) {
   const root = origin(process.env.CHECKOUT_ORIGIN || '')
   return root + '/pay.html#r.' + id + '.' + stamp(owner, 'request', id)
@@ -43,11 +44,13 @@ export async function manageRequests(tx: Tx, owner: string, chain: string, raw: 
   const op = z
     .discriminatedUnion('action', [
       z.object({ action: z.literal('list') }),
+      z.object({ action: z.literal('renew'), id: uuid }),
       z.object({ action: z.literal('create'), id: uuid, terms }),
       z.object({ action: z.literal('cancel'), id: uuid })
     ])
     .parse(raw)
   if (op.action === 'create') {
+    if (op.terms.repeatDays && op.terms.mode !== 'private') fail(400, 'Only private requests can repeat')
     if (op.terms.listed && (op.terms.mode !== 'fixed' || !op.terms.reference)) fail(400, 'Choose a product name')
     const now = Date.now()
     const rows = await tx.execute(sql`INSERT INTO mt_requests(id,owner,network,terms,due,created)
@@ -55,6 +58,15 @@ export async function manageRequests(tx: Tx, owner: string, chain: string, raw: 
     WHERE owner=${owner} AND data->'config'->>'currency'=${op.terms.currency}
     ON CONFLICT(id) DO UPDATE SET terms=mt_requests.terms WHERE mt_requests.owner=excluded.owner AND mt_requests.network=excluded.network AND mt_requests.terms=excluded.terms RETURNING id`)
     if (!rows.length) fail(409, 'Check original request or currency')
+  } else if (op.action === 'renew') {
+    const { r, paid } = await lock(tx, owner, chain, op.id)
+    if (!r.terms.repeatDays || r.cancelled || r.terms.mode !== 'private' || paid !== r.terms.amount)
+      fail(409, 'Check original request')
+    const now = Date.now()
+    const result = await tx.execute(sql`INSERT INTO mt_requests(id,owner,network,terms,due,created,previous)
+    SELECT ${randomUUID()},owner,${chain},${JSON.stringify(r.terms)}::jsonb,${now + r.terms.days * 86400000},${now},${r.id} FROM stores WHERE owner=${owner} AND data->'config'->>'currency'=${r.terms.currency}
+    ON CONFLICT(previous) DO UPDATE SET previous=excluded.previous RETURNING id`)
+    if (!result.length) fail(409, 'Check shop currency')
   } else if (op.action === 'cancel') {
     const { r, paid, active } = await lock(tx, owner, chain, op.id)
     if (paid || active?.submitted) fail(409, 'Check the original payment')
@@ -63,7 +75,7 @@ export async function manageRequests(tx: Tx, owner: string, chain: string, raw: 
   }
   const bills = await tx.execute<
     RequestRow & { paid: number; pending: boolean }
-  >(sql`SELECT r.id,r.terms,r.due,r.created,r.cancelled,
+  >(sql`SELECT r.id,r.terms,r.due,r.created,r.cancelled,(SELECT id FROM mt_requests child WHERE child.previous=r.id) AS next,
   coalesce(sum((p.payload->>'amount')::int) FILTER (WHERE p.payload->>'status'='accepted'),0)::float8 paid,
   coalesce(bool_or(c.frame IS NOT NULL),false) pending FROM mt_requests r LEFT JOIN mt_contributions a ON a.request_id=r.id
   LEFT JOIN mt_payments p ON p.id=a.payment_id LEFT JOIN mt_checkouts c ON c.payment_id=p.id
