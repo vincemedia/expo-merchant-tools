@@ -3,14 +3,20 @@ appId: com.vincemedia.merchanttools
 - extendedWaitUntil:
     visible: "Open demo café"
     timeout: 120000
+- takeScreenshot: setup
 - tapOn: "Open demo café"
 - assertVisible: "Cappuccino"
+- tapOn:
+    text: "Standard grid"
+    optional: true
+- waitForAnimationToEnd
 - takeScreenshot: zero
 - tapOn: "Cappuccino"
 - takeScreenshot: one
 - tapOn: "Cappuccino"
 - takeScreenshot: two
 - tapOn: "Flat white"
+- takeScreenshot: catalogue
 - tapOn: "View basket"
 - takeScreenshot: basket
 - tapOn: "Review.*10.80"
@@ -20,8 +26,10 @@ appId: com.vincemedia.merchanttools
 - tapOn:
     id: "input-How much cash did you receive."
 - waitForAnimationToEnd
-- inputText: "02.80"
+- inputText: "2.80"
 - tapOn: "Done editing"
+- assertVisible: "Request .*8.00 in BSV"
+- takeScreenshot: split
 - tapOn: "Request .*8.00 in BSV"
 - assertVisible: "Finish practice payment"
 - takeScreenshot: request
@@ -31,6 +39,7 @@ appId: com.vincemedia.merchanttools
 - tapOn: "Loyalty card"
 - tapOn: "Create card and add points"
 - assertVisible: "2 / 10 points"
+- waitForAnimationToEnd
 - takeScreenshot: rewards
 - tapOn: "New sale"
 - tapOn: "Today"
@@ -38,3 +47,21 @@ appId: com.vincemedia.merchanttools
 - tapOn: "More"
 - tapOn: "Stock"
 - takeScreenshot: inventory
+- tapOn: "Back"
+- tapOn: "Counter"
+- tapOn: "Keypad"
+- tapOn: "5"
+- tapOn: "00"
+- tapOn: "Add amount"
+- tapOn: "View basket"
+- tapOn: "Review.*5.00"
+- tapOn: "Cash"
+- tapOn: ".*10.00"
+- assertVisible: "Confirm cash received"
+- takeScreenshot: cash
+- tapOn: "Confirm cash received"
+- assertVisible: ".*Paid.*Cash.*"
+- tapOn: "New sale"
+- tapOn: "Today"
+- assertVisible: ".*15.80.*"
+- takeScreenshot: today

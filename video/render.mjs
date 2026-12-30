@@ -28,7 +28,7 @@ async function load(path, names, ext) {
     })
   )
 }
-await load('docs/images', 'catalogue checkout split receipt tablet setup', 'png')
+await load('docs/images', 'catalogue checkout split receipt rewards tablet-payment setup', 'png')
 await load('video/shots', 'zero one two basket report inventory', 'webp')
 await load('assets/cafe', 'cappuccino flat-white', 'jpg')
 await load('video/shots', 'cup0 cup1 cup2 accounts', 'png')
@@ -374,34 +374,41 @@ function counter() {
   stage('honey')
   const q = ease(16.37, 16.98)
   snap(t < 16.62 ? 'On your phone.' : 'Or tablet.', 145, 83, t < 16.62 ? 14.93 : 16.57)
-  if (q > 0)
-    device('tablet', 651, 691, { x: 360 + 850 * (1 - q), angle: 4 * (1 - q), tablet: true, shine: ramp(16.81, 17.92) })
+  if (q > 0) {
+    device('tablet-payment', 652 + 21 * ease(16.95, 18), 705, {
+      x: 360 + 850 * (1 - q),
+      angle: 4 * (1 - q),
+      tablet: true,
+      shine: ramp(16.81, 17.92)
+    })
+    cup(1, 150, 1026 + 604 * (1 - out(16.82, 17.35)), 534, -13)
+    cup(0, 545, 1031 + 624 * (1 - out(16.97, 17.5)), 550, 13)
+  }
   if (q < 1)
     device(t < 15.26 ? 'zero' : t < 15.73 ? 'one' : t < 16.19 ? 'two' : 'catalogue', 422, 675, {
       x: 360 - 830 * q,
       angle: -5 * q,
-      draw: (w, h) => [15.25, 15.72, 16.18].forEach((a, i) => tap(w * (i < 2 ? 0.25 : 0.75), h * 0.408, a))
+      draw: (w, h) => [15.25, 15.72, 16.18].forEach((a, i) => tap(w * (i < 2 ? 0.25 : 0.75), h * 0.347, a))
     })
 }
 function split() {
   stage('cream')
   const p = out(18, 18.48),
     u = ease(19.59, 20.07)
-  const w = 488 + 81 * u,
-    y = 627 + 172 * u + 185 * (1 - p)
+  const w = 490 + 130 * p - 46 * u,
+    y = 756 + 43 * u + 185 * (1 - p)
   device(t < 19.8 ? 'checkout' : 'split', w, y, {
     angle: 3 - 3 * p,
     draw: (w, h) => {
-      tap(w * 0.715, h * 0.665, 19.65)
-      if (t > 19.8) {
-        focus(w, h, 0.026, 0.29, 0.95, 0.092, 19.95, 21.04)
-        focus(w, h, 0.026, 0.45, 0.95, 0.13, 20.98, 22.26)
+      if (t < 19.8) {
+        focus(w, h, 0.506, 0.622, 0.428, 0.087, 18.86, 19.87)
+        tap(w * 0.715, h * 0.665, 19.65)
+      } else {
+        focus(w, h, 0.026, 0.25, 0.95, 0.122, 19.95, 21.04)
+        focus(w, h, 0.026, 0.438, 0.95, 0.145, 20.98, 22.26)
       }
     }
   })
-  layer(360, 1011, pop(18.34, 18.72), -4, 1 - ease(19.56, 19.92), () =>
-    label('Split with cash', 0, 0, 387, night, gold, 43)
-  )
 }
 function amounts() {
   stage('espresso')
@@ -471,13 +478,13 @@ function scan() {
 }
 function paid() {
   stage('cream')
-  const k = out(30.42, 30.96),
-    w = 566 - 45 * k
+  const k = out(30.36, 30.85),
+    w = 586 + 18 * k
   rays(360, 545, 503, 29.99, gold)
-  layer(360, 535 - 372 * k, 1 - 0.6 * k, 0, 1, () => tick(0, 0, 161, 29.94, green, '#e2f5e8'))
-  snap('Paid.', 785 - 455 * k, 133, 30.06, night)
+  layer(360, 535 - 405 * k, 1 - 0.65 * k, 0, 1, () => tick(0, 0, 161, 29.94, green, '#e2f5e8'))
+  snap('Paid.', 785 - 508 * k, 119, 30.06, night)
   if (k > 0)
-    device('receipt', w, 804 + (w * 0.24 * UI.receipt.height) / UI.receipt.width + 528 * (1 - k), {
+    device('receipt', w, 762 + (w * 0.24 * UI.receipt.height) / UI.receipt.width + 528 * (1 - k), {
       angle: 6 * (1 - k),
       shine: ramp(30.85, 31.9)
     })
@@ -528,41 +535,25 @@ function ticket() {
 }
 function points() {
   stage('cream')
-  snap('+2 points', 178, 127, 34.95, night)
-  phrase('toward a free coffee', 310, 65, 35.18, true, green)
+  snap('+2 points', 141, 119, 34.95, night)
+  phrase('toward a free coffee', 265, 65, 35.18, true, green)
   const lift = out(35, 35.62)
-  layer(360, 780 - 163 * lift, 1, -9 + 9 * lift, 1, () => {
-    shade(-318, -181, 636, 362, 49)
-    const sweep = -215 + 470 * ease(35, 37.85)
-    const metal = grad(
-      -510 + sweep,
-      -158,
-      1020,
-      285,
-      '#212124',
-      '#0d0d10',
-      '#1d1d20',
-      '#3a3a3d',
-      '#161619',
-      '#0c0c0e',
-      '#242426'
-    )
-    rect(-318, -181, 636, 362, 49, metal, '#5d5d60', 2)
-    word('Roast Rewards', -263, -111, 48, white, 'Heavy', 'left')
-    icon(245, -108, 55, 35.03)
-    for (let i = 0; i < 10; i++) {
-      const x = -220 + (i % 5) * 110,
-        y = -8 + 106 * Math.floor(i / 5)
-      circle(x, y, 43, '#ffffff10', '#ffffff56', 2)
-      if (i < 2) {
-        const a = 35.53 + i * 0.49
-        tick(x, y, 45, a, night, white)
-        rays(x, y, 93, a, gold)
-      } else word(i + 1, x, y - 1, 31, '#ffffffbc')
+  // The card is the app capture at 3x. Keep its branding, points and earning rule together.
+  layer(360, 650 + 180 * (1 - lift), 606 / 370, -7 * (1 - lift), 1, () => {
+    shade(-185, -162, 370, 324, 24)
+    rect(-185, -162, 370, 324, 24)
+    ctx.clip()
+    ctx.drawImage(UI.rewards, 48, 438, 1110, 972, -185, -162, 370, 324)
+    const x = -305 + 686 * ease(35.22, 37.64)
+    rect(-185, -162, 370, 324, 24, grad(x, -160, 80, 34, '#ffffff00', '#ffffff18', '#ffffff00'))
+    for (const [i, cx] of [-136, -71.5].entries()) {
+      const at = 35.53 + i * 0.49
+      const k = out(at, at + 0.55)
+      layer(cx, -36, 1, 0, Math.sin(Math.PI * k), () => circle(0, 0, 25 + 11 * k, null, gold, 3))
     }
   })
-  cup(2, 610, 1007 + 300 * (1 - out(36.53, 37)), 416, 16)
-  layer(254, 965, pop(36.65, 37.05), -4, 1, () => label('8 more to go', 0, 0, 365, gold, night, 44))
+  cup(2, 620, 1051 + 410 * (1 - out(36.53, 37)), 340, 16)
+  layer(254, 1015, pop(36.65, 37.05), -4, 1, () => label('8 more to go', 0, 0, 365, gold, night, 44))
 }
 function accounting() {
   stage('cream')
@@ -743,7 +734,7 @@ function draw(time) {
   t = time
   if (t < 10) opening()
   else if (t < 13) drinks()
-  else if (t < 15) detail('basket', 13, 'Three drinks.', '€10.80', 0.335, [0.02, 0.23, 0.96, 0.31])
+  else if (t < 15) detail('basket', 13, 'Three drinks.', '€10.80', 0.335, [0.02, 0.23, 0.96, 0.3])
   else if (t < 18) counter()
   else if (t < 22) split()
   else if (t < 25) amounts()
