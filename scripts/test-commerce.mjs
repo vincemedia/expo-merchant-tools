@@ -249,6 +249,7 @@ console.log(
   const d = w.document
   const { PrivateKey, ProtoWallet } = await import('@bsv/sdk')
   const signer = new ProtoWallet(PrivateKey.fromRandom())
+  w.crypto.randomUUID = () => crypto.randomUUID()
   const wrap = fn => async args => w.JSON.parse(JSON.stringify(await fn(structuredClone(args))))
   let created
   Object.assign(w, {

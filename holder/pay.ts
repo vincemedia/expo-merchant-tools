@@ -112,7 +112,62 @@ async function showResult(r: Awaited<ReturnType<typeof send>>) {
   }
   return true
 }
+async function requestPage() {
+  const resolve = async (amount?: number) => {
+    const res = await fetch('/api/v1/request', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      redirect: 'error',
+      cache: 'no-store',
+      body: JSON.stringify({ key, amount })
+    })
+    if (!res.ok) throw Error()
+    return res.json()
+  }
+  const bill = await resolve()
+  const money = (n: number) =>
+    new Intl.NumberFormat(undefined, { style: 'currency', currency: bill.currency }).format(n / 100)
+  $('name').textContent = bill.reference || 'Payment request'
+  $('amount').textContent = money(bill.remaining) + ' remaining'
+  $('detail').textContent = [bill.memo, money(bill.paid) + ' received', 'Due ' + new Date(bill.due).toLocaleString()]
+    .filter(Boolean)
+    .join(' · ')
+  if (bill.cancelled || !bill.remaining || (!bill.submitted && Date.now() >= bill.due)) {
+    status(bill.cancelled ? 'Request cancelled.' : bill.remaining ? 'This request has expired.' : 'Paid in full.')
+    return
+  }
+  const amount = document.createElement('input')
+  amount.value = ((bill.reserved || bill.remaining) / 100).toFixed(2)
+  if (bill.partial && !bill.reserved) {
+    amount.type = 'number'
+    amount.min = '0.01'
+    amount.max = amount.value
+    amount.step = '0.01'
+    amount.required = true
+    const label = document.createElement('label')
+    label.textContent = 'Pay now (' + bill.currency + ')'
+    label.append(amount)
+    button.before(label)
+  }
+  status(
+    bill.submitted
+      ? 'Payment submitted. Check it before doing anything else.'
+      : 'Review the merchant and BSV amount before approving.'
+  )
+  action(
+    bill.submitted ? 'Check payment' : bill.reserved ? 'Continue with ' + money(bill.reserved) : 'Get BSV price',
+    async () => {
+      if (!amount.reportValidity()) return
+      const { url } = await resolve(Math.round(Number(amount.value) * 100))
+      const next = new URL(url)
+      if (next.origin !== location.origin || next.pathname !== '/pay.html') throw Error()
+      location.replace(next.href)
+      location.reload()
+    }
+  )
+}
 async function start() {
+  if (key.startsWith('r.')) return requestPage()
   if (!key) {
     const requested = new URLSearchParams(location.search).get('network')
     const expected = requested === 'mainnet' || requested === 'testnet' ? requested : null

@@ -1,3 +1,4 @@
+import { Requests } from './Requests'
 import { ShopSetup, OnlineCheckout } from './ShopSetup'
 import type { Setup } from './owner'
 import React, { useEffect, useRef, useState } from 'react'
@@ -205,6 +206,9 @@ function DashboardApp() {
           </div>
           {!demo && online && session.current && 'online' in session.current && (
             <OnlineCheckout api={session.current} />
+          )}
+          {!demo && online && session.current && 'bills' in session.current && (
+            <Requests api={session.current} currency={data.currency} />
           )}
           <Overview data={data} />
           <article>

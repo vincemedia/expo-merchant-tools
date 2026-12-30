@@ -385,3 +385,61 @@ code {
 .intro h1 {
   margin: 8px 0;
 }
+.request-fields,
+.share {
+  margin: 18px 0;
+  align-items: end;
+  flex-wrap: wrap;
+}
+.request-fields label {
+  flex: 1 1 152px;
+  font-weight: 700;
+}
+.request-fields input:not([type='checkbox']),
+.share input {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+}
+.request-fields input[type='checkbox'] {
+  width: 20px;
+  min-height: 20px;
+  height: 20px;
+  vertical-align: middle;
+  accent-color: var(--gold);
+}
+.share {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.share > div {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.share canvas {
+  max-width: 100%;
+  height: auto !important;
+}
+article > details:not(.row) {
+  border-top: 1px solid var(--edge);
+  padding: 14px 0;
+}
+article > details:not(.row) > summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+@media print {
+  body:has(.share) * {
+    visibility: hidden;
+  }
+  .share canvas {
+    visibility: visible;
+    position: absolute;
+    top: 20px;
+    left: 20px;
+  }
+  .share .tools {
+    display: none;
+  }
+}

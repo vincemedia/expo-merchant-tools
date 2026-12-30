@@ -17,3 +17,5 @@ Source plan and scope are in [the benchmark](btcpay-benchmark.md). Start from 6c
 A build is not evidence of a funded transaction. Record pending release gates explicitly.
 
 - e194850 P1 preview staging passed the disposable Linux restore drill, both cross-builds, SDK and Woo packaging and all six checksum checks. Restage after final changes.
+
+- 7110467 P2 private request API passed disposable gateway concurrency, authorization, idempotency and cancellation checks.
