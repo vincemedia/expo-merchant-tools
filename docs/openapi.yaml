@@ -8,6 +8,38 @@ servers:
 security:
   - token: []
 paths:
+  /changes:
+    get:
+      operationId: changes
+      description: Ordered location-scoped change notifications from migration onward. Requires events permission. Save cursor only after processing all returned changes.
+      parameters:
+        - in: query
+          name: after
+          schema: {type: string, pattern: '^[0-9]{1,18}$'}
+      responses:
+        '200':
+          description: Up to 100 changes. Resource IDs identify a payment, request or refund. No private payloads.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cursor, more, changes]
+                properties:
+                  cursor: {type: string}
+                  more: {type: boolean}
+                  changes:
+                    type: array
+                    items:
+                      type: object
+                      required: [version, position, locationId, type, id, at]
+                      properties:
+                        version: {const: 1}
+                        position: {type: string}
+                        locationId: {type: string}
+                        type: {type: string}
+                        id: {type: string, format: uuid}
+                        at: {type: integer}
+        default: {$ref: '#/components/responses/Failure'}
   /wallet-tests:
     get:
       operationId: listWalletTests

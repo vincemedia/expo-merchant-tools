@@ -119,3 +119,11 @@ Set these JSON arrays as private store environment variables. Replace each place
 ```
 
 `MT_WEBHOOKS` accepts operator-controlled HTTPS endpoints. Restrict outbound traffic to approved receivers. Events are snapshotted at creation. Each subscription has an independent delivery ID, ten attempts and its own signing secret. Never recycle destination names for a different business. URL changes disable existing queued deliveries to that destination. Drain old subscriptions before removing them. The legacy WEBHOOK_URL receives all events if set. Never configure a receiver twice. In the signed dashboard, open a payment and choose **Payment history** to inspect and retry a failed delivery. Deduplicate on event ID even on replay.
+
+## Resume a connector after downtime
+
+On PostgreSQL 16, migration installs an ordered change feed from that point onward. Use a separate `events` grant per location. Call `shop.changes(cursor)` or GET `/api/v1/changes?after=0`. Store the returned cursor as a string after committing the page. Read again while `more` is true. Deduplicate on deployment, network and position. Location filters can leave gaps. Give each network, merchant and grant a fresh inbox.
+
+Each v1 entry contains a type, position, time, location and resource ID. Payment and settlement entries point to the payment. Refund entries point to the request for a refund. Request creation and cancellation point to the payment request. A change signals that you should read the authoritative record with the appropriate permission. Never submit an order or post revenue from a notification alone. Older v1 webhooks retain their original format.
+
+[Python inbox example](../examples/changes.py) uses the standard library. Set SHOP_ORIGIN, EVENTS_TOKEN and an absolute INBOX_PATH outside your checkout, then run `python3 examples/changes.py`. Schedule repeated runs on the connector host. Keep one writer per inbox. The example stores metadata only. Use separate read access to retrieve payment details.

@@ -109,3 +109,41 @@ CREATE TABLE IF NOT EXISTS mt_access(owner text, network text, name text, used b
 
 CREATE UNIQUE INDEX IF NOT EXISTS mt_refund_external ON mt_refunds
  ((payload->'external'->>'provider'),(payload->'external'->>'reference')) WHERE payload ? 'external';
+
+-- Transactional cursors avoid skipping an earlier write which commits after a later one.
+CREATE TABLE IF NOT EXISTS mt_positions (
+ owner text REFERENCES stores(owner) ON DELETE CASCADE, network text, position bigint NOT NULL, PRIMARY KEY(owner,network)
+);
+CREATE TABLE IF NOT EXISTS mt_changes (
+ owner text REFERENCES stores(owner) ON DELETE CASCADE, network text, position bigint NOT NULL, location text NOT NULL,
+ kind text NOT NULL, resource uuid NOT NULL, at bigint NOT NULL, PRIMARY KEY(owner,network,position)
+);
+CREATE INDEX IF NOT EXISTS mt_changes_location ON mt_changes(owner,network,location,position);
+
+CREATE OR REPLACE FUNCTION mt_change() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE shop text; net text; place text; kind text; resource uuid; seq bigint;
+BEGIN
+ IF TG_TABLE_NAME='mt_requests' THEN
+   IF TG_OP='UPDATE' AND NEW.cancelled=OLD.cancelled THEN RETURN NEW; END IF;
+   shop:=NEW.owner; net:=NEW.network; resource:=NEW.id;
+   place:=CASE WHEN NEW.terms->>'mode'='private' THEN 'requests' ELSE 'buttons' END;
+   kind:=CASE WHEN NEW.cancelled THEN 'request.cancelled' ELSE 'request.created' END;
+ ELSE
+   SELECT p.owner,p.payload->>'network',p.location INTO STRICT shop,net,place FROM mt_payments p WHERE p.id=NEW.payment_id;
+   IF TG_TABLE_NAME='mt_settlements' THEN
+     kind:='settlement.matched'; resource:=NEW.payment_id;
+   ELSIF TG_TABLE_NAME='mt_refunds' THEN
+     kind:=CASE WHEN NEW.payload ? 'external' THEN 'refund.external' ELSE 'refund.'||(NEW.payload->>'status') END;
+     resource:=NEW.id;
+   ELSE
+     kind:=NEW.event->>'type'; resource:=NEW.payment_id;
+   END IF;
+ END IF;
+ INSERT INTO mt_positions VALUES(shop,net,1) ON CONFLICT(owner,network) DO UPDATE SET position=mt_positions.position+1 RETURNING position INTO seq;
+ INSERT INTO mt_changes VALUES(shop,net,seq,place,kind,resource,floor(extract(epoch from clock_timestamp())*1000)::bigint);
+ RETURN NEW;
+END $$;
+CREATE OR REPLACE TRIGGER mt_change AFTER INSERT ON mt_events FOR EACH ROW EXECUTE FUNCTION mt_change();
+CREATE OR REPLACE TRIGGER mt_change AFTER INSERT ON mt_settlements FOR EACH ROW EXECUTE FUNCTION mt_change();
+CREATE OR REPLACE TRIGGER mt_change AFTER INSERT OR UPDATE ON mt_refunds FOR EACH ROW EXECUTE FUNCTION mt_change();
+CREATE OR REPLACE TRIGGER mt_change AFTER INSERT OR UPDATE ON mt_requests FOR EACH ROW EXECUTE FUNCTION mt_change();

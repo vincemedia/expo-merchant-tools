@@ -777,6 +777,23 @@ async function main() {
       const reports = createMerchant({ url: endpoint.split('/api/')[0], token: reader })
       assert.equal((await reports.getPayment(a.payment.id)).status, 'accepted')
       await assert.rejects(reports.createCheckout(terms))
+      await assert.rejects(reports.changes())
+      const observer = randomUUID()
+      process.env.MT_GRANTS = JSON.stringify([
+        ...JSON.parse(process.env.MT_GRANTS!),
+        {
+          name: 'alerts',
+          location: 'buttons',
+          token: observer,
+          permissions: ['events'],
+          expires: new Date(Date.now() + 60000).toISOString()
+        }
+      ])
+      const alerts = createMerchant({ url: endpoint.split('/api/')[0], token: observer })
+      const feed = await alerts.changes()
+      assert.ok(feed.changes.length > 1 && feed.changes.every(c => c.locationId === 'buttons'))
+      assert.equal(feed.changes.filter(c => c.type === 'request.created').length, 1)
+      await assert.rejects(alerts.getPayment(a.payment.id))
       process.env.MT_WEBHOOKS = JSON.stringify(
         ['https://ledger.invalid/', 'https://shop.invalid/notify'].map((url, i) => ({
           name: 'hook-' + i,

@@ -63,7 +63,7 @@ export function allowed(grant: ReturnType<typeof access>[number], path: string, 
   const permission = path.startsWith('refunds')
     ? 'refund'
     : !post
-      ? path === 'events'
+      ? path === 'events' || path === 'changes'
         ? 'events'
         : 'read'
       : path.endsWith('/cancel')

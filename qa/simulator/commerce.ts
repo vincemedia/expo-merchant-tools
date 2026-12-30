@@ -313,6 +313,13 @@ async function main() {
     assert.equal(recorded.external?.reference, completion.reference)
     assert.deepEqual(await shop.reportRefund(completion), recorded)
     await assert.rejects(shop.reportRefund({ ...completion, reference: 'another' }))
+    const delta = await shop.changes()
+    assert.deepEqual(
+      delta.changes.slice(-4).map(c => c.type),
+      ['settlement.matched', 'refund.requested', 'refund.approved', 'refund.external']
+    )
+    assert.equal((await shop.changes(delta.cursor)).changes.length, 0)
+    assert.ok(!JSON.stringify(delta).includes(completion.reference))
     const report = async (wallet: ProtoWallet, search = '', filters = {}) =>
       service(
         await sign<Rpc>(wallet, {

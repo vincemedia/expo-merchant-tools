@@ -32,6 +32,12 @@ try {
   const db = 'postgres://postgres:' + password + '@127.0.0.1:' + port + '/postgres'
   const env = { ...process.env, BSV_NETWORK: 'testnet', TEST_DATABASE_URL: db, DATABASE_URL: db }
   for (const name of [
+    'MT_GRANTS',
+    'MT_WEBHOOKS',
+    'MT_JOB_SECRET',
+    'MT_WORKERS',
+    'RATE_URL',
+    'SECOND_RATE_URL',
     'TILL_LOCATIONS',
     'POS_LOCATION_KEYS',
     'POS_API_TOKEN',

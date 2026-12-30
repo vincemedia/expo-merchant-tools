@@ -229,6 +229,20 @@ export async function paymentApi(req: IncomingMessage, res: ServerResponse, url:
         })
       )
     }
+    if (!post && path === 'changes') {
+      const after = z
+        .string()
+        .regex(/^[0-9]{1,18}$/)
+        .parse(query.get('after') || '0')
+      const rows = await db.execute<{ position: string }>(
+        sql`SELECT 1 AS version,position::text AS position,location AS "locationId",kind AS type,resource AS id,at::float8 AS at FROM mt_changes WHERE owner=${owner} AND network=${network} AND position>${after}::bigint ${scope ? sql`AND location=${scope}` : sql.raw('')} ORDER BY mt_changes.position LIMIT 101`
+      )
+      return send({
+        changes: rows.slice(0, 100),
+        cursor: rows[Math.min(rows.length, 100) - 1]?.position ?? after,
+        more: rows.length > 100
+      })
+    }
     if (!post && path === 'payments') {
       const loc = query.get('locationId'),
         cursor = query.get('after')
