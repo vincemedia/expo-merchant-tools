@@ -1,9 +1,11 @@
+import { paymentLanguage } from '../src/pos/paymentLanguage'
 import { finishName, loyaltyColors } from '../src/pos/rewards/finish'
 import { showGuide } from './walletGuide'
 import QRCode from 'qrcode'
 import { connectForPayment, providerVersion, walletLink } from './handoff'
 import { WalletClient } from '@bsv/sdk'
 import { authorizePurchase, inspectInvoice } from './customer'
+const copy = paymentLanguage(navigator.language)
 const wallet = new WalletClient('auto', location.hostname)
 const key = location.hash.slice(1)
 const hosted = key.includes('.')
@@ -53,18 +55,18 @@ function displayReceipt(r: {
   const receipt = $('receipt')
   receipt.hidden = false
   const reference = document.createElement('p')
-  reference.textContent = 'Reference ' + x.reference
+  reference.textContent = copy.reference + ' ' + x.reference
   const tx = document.createElement('a')
   tx.href = 'https://' + (network === 'Testnet' ? 'test.' : '') + 'whatsonchain.com/tx/' + x.txid
   tx.rel = 'noopener noreferrer'
   tx.target = '_blank'
-  tx.textContent = 'View transaction on WhatsOnChain'
+  tx.textContent = copy.transaction
   const download = document.createElement('button')
   download.className = 'secondary'
-  download.textContent = 'Save payment receipt'
+  download.textContent = copy.receipt
   download.onclick = () => {
     const body = [
-      'BSV payment receipt',
+      copy.title,
       x.merchant,
       when.toISOString(),
       reference.textContent,
@@ -97,12 +99,12 @@ async function showResult(r: Awaited<ReturnType<typeof send>>) {
     finished = true
     window.ononline = null
     document.onvisibilitychange = null
-    $('name').textContent = paid ? 'Payment verified' : r.status === 'expired' ? 'Quote expired' : 'Checkout cancelled'
-    status(paid ? 'The shop has received your payment.' : 'Return to the shop to check this order before trying again.')
+    $('name').textContent = paid ? copy.verified : r.status === 'expired' ? copy.expired : copy.cancelled
+    status(paid ? copy.received : copy.checkShop)
     if (paid && r.receipt) displayReceipt(r)
-    if (r.returnUrl) action('Return to shop', async () => location.assign(r.returnUrl))
+    if (r.returnUrl) action(copy.back, async () => location.assign(r.returnUrl))
   } else {
-    status('Payment submitted. Waiting for verification. Do not pay again.')
+    status(copy.submitted)
     const update = async () => {
       if (finished) return
       clearTimeout(poll)
@@ -111,16 +113,12 @@ async function showResult(r: Awaited<ReturnType<typeof send>>) {
     const resume = () => {
       if (finished || document.visibilityState === 'hidden') return
       checks = 0
-      void update().catch(() => status('Check the original payment again. Do not pay twice.'))
+      void update().catch(() => status(copy.retry))
     }
     window.ononline = resume
     document.onvisibilitychange = resume
-    action('Check payment', update)
-    if (++checks <= 12)
-      poll = setTimeout(
-        () => void update().catch(() => status('Check the original payment again. Do not pay twice.')),
-        5000
-      )
+    action(copy.check, update)
+    if (++checks <= 12) poll = setTimeout(() => void update().catch(() => status(copy.retry)), 5000)
   }
   return true
 }
@@ -178,7 +176,7 @@ async function requestPage() {
       : 'Review the merchant and BSV amount before approving.'
   )
   action(
-    bill.submitted ? 'Check payment' : bill.reserved ? 'Continue with ' + money(bill.reserved) : 'Get BSV price',
+    bill.submitted ? copy.check : bill.reserved ? 'Continue with ' + money(bill.reserved) : 'Get BSV price',
     async () => {
       if (!amount.reportValidity()) return
       const result = await resolve(Math.round(Number(amount.value) * 100), reusable ? undefined : bill.paid).catch(
@@ -244,7 +242,7 @@ async function start() {
     button.style.color = '#fff'
   }
   invoice = r.invoice
-  $('help').textContent = 'Use your own BRC-100 wallet. Keep this link private and never share your recovery words.'
+  $('help').textContent = copy.privacy
 
   $('amount').textContent = new Intl.NumberFormat(undefined, { style: 'currency', currency: r.currency }).format(
     r.amount / 100
@@ -351,9 +349,7 @@ async function start() {
   }
   alternate.onclick = toggleLink
   status(
-    hosted
-      ? 'Check the shop and total. Your wallet may charge a network fee.'
-      : 'Compare the shop and both amounts with the till. Your wallet may charge a network fee.'
+    hosted ? copy.compare : 'Compare the shop and both amounts with the till. Your wallet may charge a network fee.'
   )
   const deadline = Math.min(s.expires, r.expires)
   function tick() {
@@ -377,10 +373,10 @@ async function start() {
   tick()
   if (Date.now() + 10000 >= deadline) return
   let manual = false
-  action('Connect wallet', async () => {
+  action(copy.connect, async () => {
     manual = true
     let network
-    status('Unlock your BSV wallet to continue. No payment is requested yet.')
+    status(copy.unlock)
     alternate.disabled = true
     try {
       network = await connectForPayment(wallet)
@@ -396,10 +392,9 @@ async function start() {
   })
   function ready(network: string) {
     if (finished || !handoff.isConnected || Date.now() + 10000 >= deadline) return
-    if (network !== (s.network === 'test' ? 'testnet' : 'mainnet'))
-      return status('Use a wallet on the same network as the till.')
-    status('Review the amount and fee in your wallet before approving.')
-    action('Approve ' + s.amount + ' sat in wallet', async () => {
+    if (network !== (s.network === 'test' ? 'testnet' : 'mainnet')) return status(copy.wrongNetwork)
+    status(copy.review)
+    action(copy.sign(s.amount), async () => {
       handoff.hidden = true
       const fresh = await send()
       if (await showResult(fresh)) return
@@ -419,4 +414,4 @@ async function start() {
     /* Connect and cross-device handoff stay available. */
   }
 }
-void start().catch(() => status('This link is unavailable or has expired. Ask the cashier to check your payment.'))
+void start().catch(() => status(copy.unavailable))

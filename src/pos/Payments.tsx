@@ -1,3 +1,4 @@
+import { paymentLanguage } from './paymentLanguage'
 import { RecoveryPractice } from './RecoveryPractice'
 import React, { useEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
@@ -10,20 +11,21 @@ import type { Till } from './useTill'
 import type { Outcome } from './recovery'
 
 export function outcomeText(result?: Outcome) {
+  const copy = paymentLanguage()
   switch (result?.state) {
     case 'open':
-      return 'Waiting for payment · check again after ' + new Date(result.after).toLocaleTimeString()
+      return copy.waiting + new Date(result.after).toLocaleTimeString()
     case 'pending':
-      return 'Payment submitted · waiting for the gateway'
+      return copy.pending
     case 'accepted':
     case 'confirming':
-      return 'Signed receipt found · waiting for network and store confirmation'
+      return copy.confirming
     case 'unpaid':
-      return 'Unpaid · the invoice expired without a submission'
+      return copy.unpaid
     case 'recorded':
-      return 'Paid · recorded in the store'
+      return copy.recorded
     default:
-      return 'Unknown · keep this order open'
+      return copy.unknown
   }
 }
 
