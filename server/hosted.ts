@@ -26,7 +26,7 @@ type Row = {
   color?: string
   payload: Payment
   request: Ticket['invoice']
-  terms: z.infer<typeof terms> & { merchant?: string; policy?: Policy }
+  terms: z.infer<typeof terms> & { merchant?: string; policy?: Policy; reconcile?: boolean }
   expires: string
   frame: string | null
   expected_txid: string
@@ -216,13 +216,14 @@ export async function refreshHosted(owner: string, id: string, scope?: string) {
       'Receipt mismatch'
     )
     reason = 'unknown'
-    const evidence = await paymentEvidence(chain, r.txid, row.terms.policy)
+    const evidence = await paymentEvidence(chain, r.txid, row.terms.policy, row.terms.reconcile)
     reason = evidence
     if (!confirmed(evidence)) return p
     reason = 'recording'
     return await db.transaction(async tx => {
       const current = await lookup(tx, owner, id, scope)
       if (current.payload.status === 'accepted') return current.payload
+      check(!current.terms.reconcile || evidence === 'dual_verified', 'Recheck both sources')
       check(current.payload.status === 'pending' && current.expected_txid === r.txid, 'Payment changed')
       await tx.execute(sql`UPDATE invoices SET txid=${r.txid} WHERE owner=${owner} AND invoice=${r.invoice}`)
       await tx.execute(
@@ -233,8 +234,12 @@ export async function refreshHosted(owner: string, id: string, scope?: string) {
   } catch {
     return p
   } finally {
+    // A provider that flagged a conflict may be offline on the next retry.
+    // Once either source objects, require both to agree before fulfilment.
+    const reconcile = !!process.env.BSV_SECOND_BROADCASTER_URL && ['conflict', 'rejected'].includes(reason)
     await db.execute(
       sql`UPDATE mt_checkouts SET next_check=${Date.now() + 3000},checked=${Date.now()},reason=${reason},
+      terms=CASE WHEN ${reconcile} THEN terms||'{"reconcile":true}'::jsonb ELSE terms END,
       timeline=CASE WHEN reason IS DISTINCT FROM ${reason} AND jsonb_array_length(timeline)<200 THEN timeline||${JSON.stringify([{ at: Date.now(), state: reason }])}::jsonb ELSE timeline END WHERE payment_id=${id} AND frame IS NOT NULL`
     )
   }

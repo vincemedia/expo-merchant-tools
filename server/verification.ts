@@ -32,9 +32,9 @@ export async function paymentHealth(chain: Chain) {
 
 // Only known, signed merchant receipts reach this function. Never send the payment
 // frame or an invoice to a secondary service. Keep stricter issued terms on retries.
-export async function paymentEvidence(chain: Chain, id: string, issued?: Policy) {
+export async function paymentEvidence(chain: Chain, id: string, issued?: Policy, reconcile = false) {
   const { primary, backup, policy } = verification(chain)
-  const both = policy === 'dual' || issued === 'dual'
+  const both = reconcile || policy === 'dual' || issued === 'dual'
   const multiple = policy === 'multiple' || issued === 'multiple'
   const read = async (url: string) => {
     try {

@@ -100,6 +100,7 @@ async function main() {
       received.add(id)
     })
   }
+  let secondary = 'offline'
   let loseSettlement = true
   let delayed = true,
     dropCommit = true,
@@ -123,6 +124,10 @@ async function main() {
     if (disconnected) throw Error('Network unavailable')
     if (backend && String(input).startsWith('https://rates.invalid/'))
       return Response.json({ 'bitcoin-cash-sv': { eur: 50, last_updated_at: Math.floor(Date.now() / 1000) } })
+    if (backend && String(input).startsWith('https://second.invalid/tx/')) {
+      if (secondary === 'offline') throw Error('Second source unavailable')
+      return Response.json({ txid: String(input).split('/').pop(), txStatus: secondary })
+    }
     if (backend && input === 'https://network.invalid/health') return Response.json({ healthy: !delayed })
     if (backend && String(input).startsWith('https://network.invalid/tx/'))
       return Response.json({
@@ -1063,6 +1068,34 @@ async function main() {
         assert.equal((await request(400, 250)).status, 400)
         assert.equal(credits, start + 2)
         console.log('Deposits, overdue balances and competing tabs settled exactly once per instalment.')
+      }
+      {
+        process.env.BSV_SECOND_BROADCASTER_URL = 'https://second.invalid'
+        secondary = 'DOUBLE_SPEND_ATTEMPTED'
+        const held = await pos.createCheckout({ ...terms, externalOrderId: 'dual-hold' })
+        const key = held.url.split('#')[1]
+        const quote = await (await poll({ key })).json()
+        const { frame } = await makeFrame(quote.code)
+        assert.equal(
+          (await (await poll({ key, frame: Buffer.from(frame).toString('base64'), invoice: quote.invoice })).json())
+            .status,
+          'pending'
+        )
+        const recheck = async () => {
+          await connection.client`UPDATE mt_checkouts SET next_check=0 WHERE payment_id=${held.payment.id}`
+          return (await (await poll({ key })).json()).status
+        }
+        assert.equal(await recheck(), 'pending')
+        const exceptions = (await inspect('mt.dashboard', {
+          queue: 'exceptions',
+          search: held.payment.id
+        })) as import('../server/dashboard').Dashboard
+        assert.equal(exceptions.payments[0].reason, 'conflict')
+        secondary = 'offline'
+        assert.equal(await recheck(), 'pending')
+        secondary = 'SEEN_ON_NETWORK'
+        assert.equal(await recheck(), 'accepted')
+        console.log('A second source going offline cannot clear a previously observed transaction conflict.')
       }
       console.log('Read-only grant and independent destination retries passed.')
       console.log(
