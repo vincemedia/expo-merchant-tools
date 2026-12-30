@@ -11,6 +11,10 @@ curl -fsSL "https://codeload.github.com/bsv-blockchain/go-wallet-toolbox/tar.gz/
 node -e 'if(require("node:crypto").createHash("sha256").update(require("node:fs").readFileSync("source.tar.gz")).digest("hex")!==process.argv[1])process.exit(1)' "$sha"
 tar -xzf source.tar.gz --strip-components=1
 cp "$out/../../deploy/statement.go" pkg/pos/statement.go
+cp "$out/../../deploy/action_evidence.go" pkg/storage/internal/actions/action_evidence.go
+node -e 'const fs=require("fs"),f="pkg/storage/internal/actions/list_actions_mapping.go",s=fs.readFileSync(f,"utf8"),k="if err := l.mapInputsToAction(action, tx, details.inputMap, details.rawTxMap, args); err != nil {\n\t\t\t\treturn err\n\t\t\t}"
+if(s.split(k).length!==2)throw Error("Verify upstream transaction mapping")
+fs.writeFileSync(f,s.replace(k,k+"\n if args.IncludeLabels.Value() && timeFilterRequested { statementEvidence(action, tx.CreatedAt.UnixMilli(), details.rawTxMap[*tx.TxID]) }"))'
 # Keep the extension behind upstream signature, replay and owner checks.
 node -e 'const fs=require("fs"),f="pkg/pos/service.go",s=fs.readFileSync(f,"utf8"),k="case \"info\":"
 if(s.split(k).length!==2)throw Error("Verify the upstream POS dispatch")

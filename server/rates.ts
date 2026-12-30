@@ -35,7 +35,7 @@ async function read(feed: string, currency: string) {
       expires <= now + 120000,
     'Expired or invalid rate'
   )
-  return { rate, expires, host: url.hostname }
+  return { rate, observedAt: timestamp * 1000, expires, host: url.hostname }
 }
 
 export async function prices(currency: string) {
@@ -55,7 +55,7 @@ export async function prices(currency: string) {
       'Check rate providers. Prices differ or sources are identical.'
     )
   return {
-    source: first.host + '/' + randomUUID(),
+    source: first.host + '/' + first.observedAt + '/' + randomUUID(),
     rate: first.rate,
     expires: Math.min(first.expires, second?.expires ?? Infinity)
   }

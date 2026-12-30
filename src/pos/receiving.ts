@@ -114,6 +114,8 @@ const activitySchema = z.object({
         txid: z.string().regex(/^[a-f0-9]{64}$/),
         sats: z.number().int().safe(),
         outgoing: z.boolean(),
+        at: timestamp.positive().max(8640000000000000).optional(),
+        fee: timestamp.optional(),
         status: z.string().min(1).max(64)
       })
     )
@@ -139,7 +141,7 @@ export async function verifyActivity(
   )
   return data
 }
-type Entry = Activity['rows'][number]
+export type Entry = Activity['rows'][number]
 export async function allActions(read: (offset: number) => Promise<Activity>) {
   const entries: Entry[] = []
   let total: number | undefined
@@ -162,7 +164,89 @@ export async function allActions(read: (offset: number) => Promise<Activity>) {
   } while (entries.length < total)
   return entries
 }
-type Recorded = { txid: string; reference: string; sats: number; at: number }
+export type Recorded = {
+  txid: string
+  reference: string
+  sats: number
+  at: number
+  amount?: number
+  currency?: string
+  invoice?: string
+  location?: string
+  saleId?: string
+  paymentId?: string
+  order?: string
+  channel?: 'standalone' | 'terminal' | 'integrated' | 'hosted'
+  rate?: number
+  source?: string
+  settlement?: import('../../packages/accounting/settlement').Settlement
+}
+export function observedAt(source?: string) {
+  const match = source?.match(/^[^/]+\/(\d{13})\/[^/]+$/)
+  return match ? Number(match[1]) : undefined
+}
+export function tillReceipts(s: Store, practice = false): Recorded[] {
+  return s.sales
+    .filter(x => x.paid && x.tender === 'BSV' && (x.txid || practice))
+    .map(x => ({
+      txid: x.txid || x.id,
+      reference: x.payment?.registerReference || x.payment?.externalOrderId || x.receiptNo || x.id,
+      sats: x.sats,
+      at: x.postedAt ?? x.at,
+      amount: x.total - x.cash,
+      currency: x.config.currency,
+      saleId: x.id,
+      invoice: x.invoice,
+      location: x.payment?.locationId,
+      order: x.payment?.externalOrderId,
+      paymentId: x.payment?.paymentId,
+      channel: x.payment ? (x.payment.externalOrderId ? 'integrated' : 'terminal') : 'standalone',
+      rate: x.quote?.rate,
+      source: x.quote?.source
+    }))
+}
+export function mergePayments(local: Recorded[], payments: import('../../server/dashboard').DashboardPayment[]) {
+  const receipts = new Map(local.map(r => [r.txid, r]))
+  check(receipts.size === local.length, 'Duplicate till receipt')
+  const seen = new Set<string>()
+  for (const p of payments) {
+    check(
+      p.status === 'accepted' && p.txid && p.sats && !seen.has(p.txid),
+      'Payment list changed. Refresh the statement.'
+    )
+    seen.add(p.txid)
+    const r = receipts.get(p.txid)
+    check(
+      !r ||
+        (p.mode !== 'hosted' &&
+          r.channel !== 'standalone' &&
+          r.sats === p.sats &&
+          r.amount === p.amount &&
+          r.currency === p.currency &&
+          (!r.invoice || p.invoice === r.invoice)),
+      'Check the original register receipt.'
+    )
+    receipts.set(p.txid, {
+      txid: p.txid,
+      reference: p.registerReference || p.externalOrderId,
+      sats: p.sats,
+      at: p.updatedAt,
+      amount: p.amount,
+      currency: p.currency,
+      invoice: p.invoice,
+      source: p.source,
+      rate: p.rate,
+      saleId: p.saleId,
+      ...r,
+      order: p.externalOrderId,
+      location: p.locationId,
+      channel: p.mode,
+      paymentId: p.id,
+      settlement: p.settlement
+    })
+  }
+  return [...receipts.values()]
+}
 export function reconcileWallet(actions: Entry[], receipts: Recorded[]) {
   const expected = new Map(receipts.map(r => [r.txid, r]))
   check(expected.size === receipts.length, 'Multiple receipts for one transaction. Check the original orders.')
@@ -193,7 +277,15 @@ export function statementRows(result: ReturnType<typeof reconcileWallet>) {
       'Wallet sat',
       'Receipt sat',
       'Reference',
-      'Paid UTC'
+      'Paid UTC',
+      'Wallet UTC',
+      'Network fee sat',
+      'Original minor',
+      'Currency',
+      'Rate minor per BSV',
+      'Source',
+      'Channel',
+      'Invoice'
     ],
     ...result.map(({ txid, issue, wallet, receipt }) => [
       issue,
@@ -203,7 +295,15 @@ export function statementRows(result: ReturnType<typeof reconcileWallet>) {
       wallet?.sats ?? '',
       receipt?.sats ?? '',
       receipt?.reference ?? '',
-      receipt ? new Date(receipt.at).toISOString() : ''
+      receipt ? new Date(receipt.at).toISOString() : '',
+      wallet?.at ? new Date(wallet.at).toISOString() : '',
+      wallet?.fee,
+      receipt?.amount,
+      receipt?.currency,
+      receipt?.rate,
+      receipt?.source,
+      receipt?.channel,
+      receipt?.invoice
     ])
   ]
 }

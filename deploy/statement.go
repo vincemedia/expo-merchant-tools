@@ -8,6 +8,8 @@ import (
 	"errors"
 	sdk "github.com/bsv-blockchain/go-sdk/wallet"
 	"os"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -68,13 +70,24 @@ func (s *Service) activity(ctx context.Context, owner bool, raw json.RawMessage,
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	limit := uint32(200)
-	result, err := w.ListActions(ctx, sdk.ListActionsArgs{Labels: []string{}, Limit: &limit, Offset: &page.Offset}, originator)
+	yes := true
+	result, err := w.ListActions(ctx, sdk.ListActionsArgs{Labels: []string{"action time from 0"}, IncludeLabels: &yes, IncludeInputs: &yes, Limit: &limit, Offset: &page.Offset}, originator)
 	if err != nil || result == nil {
 		return nil, errors.New("wallet activity unavailable")
 	}
 	rows := make([]map[string]any, 0, len(result.Actions))
 	for _, a := range result.Actions {
-		rows = append(rows, map[string]any{"txid": a.Txid.String(), "sats": a.Satoshis, "outgoing": a.IsOutgoing, "status": a.Status})
+		row := map[string]any{"txid": a.Txid.String(), "sats": a.Satoshis, "outgoing": a.IsOutgoing, "status": a.Status}
+		for _, label := range a.Labels {
+			parts := strings.Fields(label)
+			if len(parts) != 3 || parts[0] != "mt-evidence" || (parts[1] != "at" && parts[1] != "fee") {
+				continue
+			}
+			if value, err := strconv.ParseUint(parts[2], 10, 53); err == nil {
+				row[parts[1]] = value
+			}
+		}
+		rows = append(rows, row)
 	}
 	return Sign(ctx, s.config.Wallet, map[string]any{"kind": "mt.activity", "nonce": nonce, "chain": s.config.Chain, "gateway": s.config.URL, "at": time.Now().UnixMilli(), "offset": page.Offset, "total": result.TotalActions, "rows": rows})
 }

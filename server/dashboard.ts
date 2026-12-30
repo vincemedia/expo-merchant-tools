@@ -8,7 +8,21 @@ import { check } from '../src/pos/store'
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 export type DashboardPayment = Pick<
   Payment,
-  'id' | 'externalOrderId' | 'locationId' | 'amount' | 'currency' | 'status' | 'mode' | 'updatedAt' | 'txid' | 'sats'
+  | 'id'
+  | 'externalOrderId'
+  | 'locationId'
+  | 'amount'
+  | 'currency'
+  | 'status'
+  | 'mode'
+  | 'updatedAt'
+  | 'txid'
+  | 'sats'
+  | 'source'
+  | 'rate'
+  | 'invoice'
+  | 'saleId'
+  | 'registerReference'
 > & { settlement?: Settlement }
 export type Dashboard = {
   name: string
@@ -72,7 +86,23 @@ export async function overview(tx: Tx, owner: string, chain: Dashboard['network'
       .slice(0, 20)
       .map(
         ({
-          payload: { id, externalOrderId, locationId, amount, currency, status, mode, updatedAt, txid, sats },
+          payload: {
+            id,
+            externalOrderId,
+            locationId,
+            amount,
+            currency,
+            status,
+            mode,
+            updatedAt,
+            txid,
+            sats,
+            source,
+            rate,
+            invoice,
+            saleId,
+            registerReference
+          },
           settlement
         }) => ({
           id,
@@ -85,6 +115,11 @@ export async function overview(tx: Tx, owner: string, chain: Dashboard['network'
           updatedAt,
           txid,
           sats,
+          source,
+          rate,
+          invoice,
+          saleId,
+          registerReference,
           ...(settlement && { settlement })
         })
       )

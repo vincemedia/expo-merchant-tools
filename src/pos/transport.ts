@@ -2,6 +2,8 @@ import {
   verifyActivity,
   allActions,
   reconcileWallet,
+  tillReceipts,
+  mergePayments,
   type Activity,
   verifyStatement,
   type Statement
@@ -200,7 +202,7 @@ export function makeClient(
   }
   return {
     info,
-    compare: async (c: Config, s: Store) => {
+    compare: async (c: Config, s: Store, refunds?: import('../../packages/payments').Refund[]) => {
       check(
         c.user === c.owner && (await wallet.getPublicKey({ identityKey: true }, origin)).publicKey === c.owner,
         'Owner wallet required'
@@ -211,22 +213,26 @@ export function makeClient(
         const signed = await rpc<Signed<Activity>>(url + '/rpc', 'mt.activity', { offset }, nonce)
         return verifyActivity(signed, c.owner, url, chain, nonce, offset)
       })
-      const receipts = s.sales
-        .filter(x => x.paid && x.tender === 'BSV' && x.txid)
-        .map(x => ({ txid: x.txid!, reference: x.receiptNo || x.id, sats: x.sats, at: x.postedAt ?? x.at }))
-      // Hosted orders don't create till sales. Register orders already appear above.
-      for (let page = 0; ; page++) {
+      const payments: import('../../server/dashboard').DashboardPayment[] = []
+      let more = true,
+        moreRefunds = !!refunds
+      for (let page = 0; more || moreRefunds; page++) {
         const d = await rpc<import('../../server/dashboard').Dashboard>(
           serviceUrl(c.api) + '/api/store',
           'mt.dashboard',
-          { owner: c.owner, chain, query: { page, status: 'accepted' } }
+          { owner: c.owner, chain, query: { page, refundPage: page, status: 'accepted' } }
         )
         check(d.network === chain, 'Wrong store network')
-        for (const x of d.payments)
-          if (x.mode === 'hosted' && x.txid && x.sats)
-            receipts.push({ txid: x.txid, reference: x.externalOrderId, sats: x.sats, at: x.updatedAt })
-        if (!d.more) break
+        if (more) payments.push(...d.payments)
+        if (moreRefunds) refunds?.push(...d.refunds)
+        more = more && d.more
+        moreRefunds = moreRefunds && d.moreRefunds
       }
+      check(
+        !refunds || new Set(refunds.map(r => r.id)).size === refunds.length,
+        'Refund list changed. Refresh the statement.'
+      )
+      const receipts = mergePayments(tillReceipts(s), payments)
       return reconcileWallet(actions, receipts)
     },
     statement: async (c: Config, invoice?: string) => {
