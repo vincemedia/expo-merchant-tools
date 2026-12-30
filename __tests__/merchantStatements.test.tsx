@@ -79,3 +79,42 @@ it('hides exports from cashiers and lets owners preview practice data, share the
   fireEvent.changeText(ui.getByLabelText(/First month/), '5')
   expect(ui.queryByText('Share accountant ZIP')).toBeNull()
 })
+it('checks the store revision and both signed balances before exposing a live export', async () => {
+  const t = mockTill()
+  const state = { ...t.s, revision: 'one' }
+  const statement = jest.fn().mockResolvedValue({ sats: 100, at: Date.now() })
+  const store = jest.fn().mockResolvedValue(state)
+  const api = {
+    statement,
+    store,
+    compare: jest.fn().mockResolvedValue([]),
+    historical: jest.fn().mockResolvedValue([])
+  }
+  const error = jest.fn()
+  const live = {
+    ...t,
+    s: state,
+    demo: false,
+    api,
+    run: (fn: () => Promise<void>) => fn().catch(error)
+  } as unknown as Till
+  const ui = render(<Statements t={live} />)
+  fireEvent.press(ui.getByText('Wallet statements and accountant ZIP'))
+  const preview = () => fireEvent.press(ui.getByText('Preview statement'))
+  preview()
+  await ui.findByText('Share accountant ZIP')
+  expect(statement).toHaveBeenCalledTimes(2)
+  expect(store).toHaveBeenCalledTimes(2)
+  statement.mockResolvedValueOnce({ sats: 101, at: Date.now() })
+  preview()
+  await waitFor(() =>
+    expect(error).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/balance changed/) }))
+  )
+  expect(ui.queryByText('Share accountant ZIP')).toBeNull()
+  store.mockResolvedValueOnce(state).mockResolvedValueOnce({ ...state, revision: 'two' })
+  preview()
+  await waitFor(() =>
+    expect(error).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/activity changed/) }))
+  )
+  expect(ui.queryByText('Share accountant ZIP')).toBeNull()
+})

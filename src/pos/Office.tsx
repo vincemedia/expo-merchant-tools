@@ -1016,7 +1016,8 @@ export function Office({
       Stock: 'products prices inventory catalogue restock barcode',
       Team: 'staff cashiers permissions pairing',
       Books: 'exports tax csv',
-      Treasury: 'bsv sales bitcoin payments receiving wallet balance reconciliation rate',
+      Treasury:
+        'bsv sales bitcoin payments receiving wallet balance reconciliation rate statements accountant zip csv pdf settlement',
       Payments: 'recover lost missing unpaid pending receipt payment',
       Settings: 'appearance dark light theme shop currency tax receipts default wallet guide print sign',
       Loyalty: 'cards rewards points stamps',

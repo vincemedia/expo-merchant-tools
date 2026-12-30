@@ -128,7 +128,9 @@ function related(s: Store, snapshot: Snapshot) {
     const e = r?.settlement
     if (!e || !r) continue
     check(
-      r.amount !== undefined &&
+      [e.at, e.gross, e.fee, e.net, e.sats].every(n => Number.isSafeInteger(n) && n >= 0) &&
+        e.reference?.trim() &&
+        r.amount !== undefined &&
         r.paymentId === e.paymentId &&
         r.channel !== 'standalone' &&
         e.txid === r.txid &&
@@ -178,6 +180,9 @@ export function report(s: Store, snapshot: Snapshot, options: Input) {
     settled = group(conversions)
   const base = {
     name: s.config.name,
+    legalName: s.config.legalName,
+    address: s.config.address,
+    registration: s.config.registration,
     owner,
     network,
     demo,
@@ -193,7 +198,7 @@ export function report(s: Store, snapshot: Snapshot, options: Input) {
   let before = 0,
     through = 0,
     total = 0
-  let complete = !!snapshot.balance
+  let complete = snapshot.scope === 'Gateway' && !!snapshot.balance
   const undated: string[] = []
   const rows = snapshot.rows
     .flatMap(({ wallet: w, receipt, txid, issue }) => {
@@ -233,6 +238,7 @@ export function report(s: Store, snapshot: Snapshot, options: Input) {
           movement,
           booked,
           fee: w?.fee,
+          feeEstimate: w?.fee !== undefined && rate ? convert(w.fee, rate.rateMinor) : undefined,
           receipt: receipt ? (payment as Omit<Recorded, 'settlement'>) : undefined,
           quoteAt: observedAt(receipt?.source),
           value,

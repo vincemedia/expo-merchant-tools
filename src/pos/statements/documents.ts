@@ -37,6 +37,7 @@ export function walletRows(r: Report, rows: Movement[]) {
       'Wallet movement sat',
       'BSV',
       'Network fee sat',
+      'Fee estimate reporting minor',
       'Receipt sat',
       'Reference',
       'Invoice',
@@ -74,6 +75,7 @@ export function walletRows(r: Report, rows: Movement[]) {
       x.movement,
       x.movement === undefined ? '' : bsv(x.movement),
       x.fee,
+      x.feeEstimate,
       x.receipt?.sats,
       x.receipt?.reference,
       x.receipt?.invoice,
@@ -218,7 +220,7 @@ export function archiveText(r: Report) {
 }
 
 const css =
-  '@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;color:#151c2d;font:13px/1.45 -apple-system,Arial,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;-webkit-print-color-adjust:exact}section{padding:42px 44px;page-break-after:always}section:last-child{page-break-after:auto}header,footer,.pair{display:flex;align-items:center;justify-content:space-between;gap:14px}header{border-top:5px solid #f6bd31;padding-top:15px}img{width:44px;height:44px;border-radius:12px;object-fit:contain}header strong{flex:1;font-size:17px}small,footer{color:#546174;font-size:11px}h1{font-size:29px;letter-spacing:-.7px;margin:20px 0 0}h2{font-size:17px;margin:20px 0 5px}p{margin:6px 0 12px}.card{background:#f1f4f8;border-radius:15px;padding:14px 18px;margin:12px 0}b{font-size:15px}.pair{padding:6px 0;border-bottom:1px solid #e1e6eb;break-inside:avoid}.pair span{max-width:70%;text-align:right}footer{margin-top:20px}code{font:11px monospace}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{padding:9px 5px;border-bottom:1px solid #e1e6eb;vertical-align:top;text-align:left}th{font-size:10px;text-transform:uppercase}tr{break-inside:avoid}td:last-child,th:last-child{text-align:right}svg{width:116px;height:116px;flex-shrink:0}'
+  '@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;color:#151c2d;font:13px/1.35 -apple-system,Arial,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;-webkit-print-color-adjust:exact}section{padding:34px 42px;page-break-after:always}section:last-child{page-break-after:auto}header,footer,.pair{display:flex;align-items:center;justify-content:space-between;gap:14px}header{border-top:5px solid #f6bd31;padding-top:15px}img{width:44px;height:44px;border-radius:12px;object-fit:contain}header strong{flex:1;font-size:17px}small,footer{color:#546174;font-size:11px}h1{font-size:29px;letter-spacing:-.7px;margin:20px 0 0}h2{font-size:17px;margin:20px 0 5px}p{margin:6px 0 12px}.card{background:#f1f4f8;border-radius:15px;padding:14px 18px;margin:12px 0}b{font-size:15px}.pair{padding:6px 0;border-bottom:1px solid #e1e6eb;break-inside:avoid}.pair span{max-width:70%;text-align:right}footer{margin-top:20px}code{font:11px monospace}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{padding:7px 5px;border-bottom:1px solid #e1e6eb;vertical-align:top;text-align:left}th{font-size:10px;text-transform:uppercase}tr{break-inside:avoid}td:last-child,th:last-child{text-align:right}svg{width:116px;height:116px;flex-shrink:0}@media print and (max-width:640px){body{font-size:11px}section{padding:22px}td,th{padding:5px 3px}code,small{font-size:9px}.pair{padding:4px 0}}'
 function pair(k: string, v: unknown) {
   return '<div class="pair">' + text(k) + '<span>' + text(v) + '</span></div>'
 }
@@ -249,6 +251,9 @@ function page(r: Report, title: string, parts: string[], logo?: string) {
           '</p><small>Owner · ' +
           text(a.owner) +
           '</small>' +
+          (i === 0
+            ? '<br><small>' + text([a.legalName, a.address, a.registration].filter(Boolean).join(' · ')) + '</small>'
+            : '') +
           body +
           '<footer>Merchant Tools · ' +
           text(a.generated) +
@@ -367,11 +372,11 @@ export function walletHTML(r: Report, filter: Filter, logo?: string) {
               '</code><br><small>' +
               text(x.status ?? 'Unverified') +
               '</small></td><td>' +
-              text(sat(x.movement)) +
+              text(x.movement === undefined ? 'Unavailable' : bsv(x.movement) + ' BSV') +
               '<br>' +
               text(fiat(x.value, c)) +
               '<br><small>' +
-              text(x.method) +
+              text(x.method + (x.fee !== undefined ? ' · fee ' + sat(x.fee) : '')) +
               '</small></td></tr>'
           )
           .join('') +
@@ -395,7 +400,7 @@ export async function transactionHTML(r: Report, x: Movement, logo?: string) {
       text(sat(x.movement)) +
       '</b>' +
       pair('BSV', x.movement === undefined ? undefined : bsv(x.movement)) +
-      pair('Network fee', sat(x.fee)) +
+      pair('Network fee', sat(x.fee) + (x.feeEstimate !== undefined ? ' · ≈ ' + fiat(x.feeEstimate, c) : '')) +
       pair('Status', (x.status || 'Unknown') + ' · ' + x.issue) +
       '</div>' +
       pair('Wallet UTC', iso(x.walletAt) || undefined) +

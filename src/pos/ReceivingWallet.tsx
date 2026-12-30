@@ -46,9 +46,10 @@ export function ReceivingWallet({ t }: { t: Till }) {
     }
   }, [reload, t.offline, c.owner, c.gateway, c.api, last?.txid])
   const value = snapshot && valuation(snapshot.sats, snapshot.quote)
+  const gatewayEstimate = statement && valuation(statement.sats, snapshot?.quote)
   return (
     <Box>
-      <T muted>Received today · {chain === 'main' ? 'Mainnet' : 'Testnet'}</T>
+      <T muted>Till receipts today · {chain === 'main' ? 'Mainnet' : 'Testnet'}</T>
       <T bold size={28}>
         {today.toLocaleString()} sat
       </T>
@@ -61,10 +62,10 @@ export function ReceivingWallet({ t }: { t: Till }) {
             Available at gateway · {statement.sats.toLocaleString()} sat
           </T>
           <T muted>Signed wallet balance · {new Date(statement.at).toLocaleString()}</T>
-          {snapshot?.quote && valuation(statement.sats, snapshot.quote) !== undefined && (
+          {snapshot?.quote && gatewayEstimate !== undefined && (
             <T muted>
               {'Live estimate ≈ ' +
-                money(valuation(statement.sats, snapshot.quote)!, t.s.config.currency) +
+                money(gatewayEstimate, t.s.config.currency) +
                 ' · ' +
                 snapshot.quote.source.split('/')[0]}
             </T>

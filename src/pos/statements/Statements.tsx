@@ -49,13 +49,17 @@ function Builder({ t, id }: { t: Till; id: string }) {
     [day, setDay] = useState(String(initial.fiscalDay))
   const [raw, setRaw] = useState(() => Storage.getItemSync(id + '/rates') || '')
   const [result, set] = useState<Report>()
+  const request = React.useRef(0)
   const gateway = !t.demo && !!c.gateway
   const update = (fn: (v: string) => void) => (value: string) => {
+    request.current++
     set(undefined)
     fn(value)
   }
   const build = async () => {
     set(undefined)
+    const attempt = ++request.current
+    check(!t.queue?.length, 'Sync queued cash sales before exporting.')
     const prefs = settings.safeParse({ currency, fiscalMonth: Number(month), fiscalDay: Number(day) })
     check(prefs.success, 'Check the financial year start. Use a month and day that exist every year.')
     const [firstDay, lastDay] = dates(today, period, prefs.data, from, to)
@@ -63,13 +67,21 @@ function Builder({ t, id }: { t: Till; id: string }) {
       overrides = dailyRates(samples, s.config.zone)
     let rates = overrides,
       feedUnavailable = false
-    let snapshot: Snapshot
+    let snapshot: Snapshot,
+      store = s
     if (gateway) {
+      store = await t.api.store(c, undefined, undefined, s)
+      check(
+        store.config.currency === s.config.currency && store.config.zone === s.config.zone,
+        'Shop settings changed. Refresh this till.'
+      )
       const first = await t.api.statement(c),
         refunds: Snapshot['refunds'] = []
-      const rows = await t.api.compare(c, s, refunds)
+      const rows = await t.api.compare(c, store, refunds)
       const { sats, at } = await t.api.statement(c)
       check(sats === first.sats && at >= first.at, 'Wallet balance changed. Preview again.')
+      const latest = await t.api.store(c, undefined, undefined, store)
+      check(latest.revision === store.revision, 'Shop activity changed. Preview again.')
       snapshot = { rows, refunds, balance: { sats, at }, scope: 'Gateway' }
       try {
         const history = await t.api.historical(c, {
@@ -84,7 +96,8 @@ function Builder({ t, id }: { t: Till; id: string }) {
         feedUnavailable = true
       }
     } else snapshot = localSnapshot(s, t.demo)
-    const r = report(s, snapshot, {
+    if (attempt !== request.current) return
+    const r = report(store, snapshot, {
       owner: c.owner,
       network: chain,
       demo: t.demo,
