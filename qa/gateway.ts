@@ -284,7 +284,7 @@ async function main() {
     )
     const code = encodePos(ticket.invoice)
     QRCode.create(code, { errorCorrectionLevel: 'Q' })
-    const makeFrame = async (code: string) => {
+    const makeFrame = async (code: string, delta = 0) => {
       const session = await decodePaymentRequest(code)
       const { derivationPrefix, derivationSuffix } = session
       const dest = await buyer.getPublicKey({
@@ -295,7 +295,7 @@ async function main() {
       })
       const tx = new Transaction()
       tx.addOutput({
-        satoshis: session.amount!,
+        satoshis: session.amount! + delta,
         lockingScript: new P2PKH().lock(PublicKey.fromString(dest.publicKey).toAddress())
       })
       const frame = sealFrame(
@@ -985,6 +985,35 @@ async function main() {
         console.log(
           'Owner setup recovered a single signed rehearsal and scoped, tested and revoked a register connection.'
         )
+      }
+      {
+        const queue = async (queue: string, search: string) =>
+          ((await inspect('mt.dashboard', { queue, search })) as import('../server/dashboard').Dashboard).payments
+        const expired = await pos.createCheckout({ ...terms, externalOrderId: 'expired-response' })
+        const key = expired.url.split('#')[1]
+        const quote = await (await poll({ key })).json()
+        const offer = async (delta: number) => {
+          const { frame } = await makeFrame(quote.code, delta)
+          return poll({ key, frame: Buffer.from(frame).toString('base64'), invoice: quote.invoice })
+        }
+        const before = credits
+        assert.equal((await offer(-1)).status, 409)
+        assert.equal((await queue('exceptions', expired.payment.id))[0].reason, 'short_response')
+        assert.equal((await offer(1)).status, 409)
+        assert.equal((await queue('exceptions', expired.payment.id))[0].reason, 'excess_response')
+        await connection.client`UPDATE mt_checkouts SET expires=0 WHERE payment_id=${expired.payment.id}`
+        assert.equal((await offer(0)).status, 409)
+        assert.equal((await queue('expired', expired.payment.id))[0].reason, 'late_response')
+        assert.equal(credits, before)
+        assert.equal((await queue('checking', expired.payment.id)).length, 0)
+        const renewed = await pos.createCheckout({ ...terms, externalOrderId: 'expired-response' })
+        assert.notEqual(renewed.url, expired.url)
+        assert.equal((await queue('exceptions', expired.payment.id)).length, 0)
+        const history = (await inspect('mt.timeline', { action: 'view', id: expired.payment.id })) as {
+          state: string
+        }[]
+        assert.ok(history.some(x => x.state === 'late_response'))
+        console.log('Wrong amounts and late responses held without settlement. Renewal retains history.')
       }
       console.log('Read-only grant and independent destination retries passed.')
       console.log(

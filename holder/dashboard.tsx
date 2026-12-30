@@ -2,7 +2,7 @@ import { LaunchGuide } from './LaunchGuide'
 import { ShopMenu } from './Menu'
 import { System } from './System'
 import { Terminal } from './Terminal'
-import { Timeline } from './Timeline'
+import { Timeline, exceptionLabel } from './Timeline'
 import { Office } from './Office'
 import { Requests, Share } from './Requests'
 import { ShopSetup, OnlineCheckout } from './ShopSetup'
@@ -423,7 +423,7 @@ function DashboardApp() {
             )}
             <div className="tools filters">
               {!demo &&
-                (['late', 'delivery', 'unmatched'] as const).map(queue => (
+                (['exceptions', 'checking', 'expired', 'late', 'delivery', 'unmatched'] as const).map(queue => (
                   <button
                     key={queue}
                     aria-pressed={filter.queue === queue}
@@ -439,9 +439,14 @@ function DashboardApp() {
                     }
                   >
                     {
-                      { late: 'Waiting over 5 min', delivery: 'Paid · delivery failed', unmatched: 'No settlement' }[
-                        queue
-                      ]
+                      {
+                        exceptions: 'Payment exceptions',
+                        checking: 'Checking receipt',
+                        expired: 'Expired quotes',
+                        late: 'Waiting over 5 min',
+                        delivery: 'Paid · delivery failed',
+                        unmatched: 'No settlement'
+                      }[queue]
                     }
                   </button>
                 ))}
@@ -492,7 +497,9 @@ function DashboardApp() {
                       {p.locationId} · {date(p.updatedAt)}
                     </small>
                   </div>
-                  <span className={'badge ' + p.status}>{p.status}</span>
+                  <span className={'badge ' + p.status}>
+                    {p.status === 'pending' && p.reason ? exceptionLabel[p.reason] || p.status : p.status}
+                  </span>
                   <b>{money(p.amount, p.currency)}</b>
                 </summary>
                 <div className="review">

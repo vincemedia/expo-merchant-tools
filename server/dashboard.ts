@@ -23,7 +23,14 @@ export type DashboardPayment = Pick<
   | 'invoice'
   | 'saleId'
   | 'registerReference'
-> & { lines?: string[]; settlement?: Settlement; reason?: string; checked?: number; failed?: boolean }
+> & {
+  lines?: string[]
+  settlement?: Settlement
+  reason?: string
+  submittedTxid?: string
+  checked?: number
+  failed?: boolean
+}
 export type Dashboard = {
   name: string
   currency: string
@@ -41,7 +48,7 @@ export async function overview(tx: Tx, owner: string, chain: Dashboard['network'
       page: z.number().int().min(0).max(100000).default(0),
       refundPage: z.number().int().min(0).max(100000).default(0),
       search: z.string().trim().max(120).default(''),
-      queue: z.enum(['late', 'unmatched', 'delivery']).optional(),
+      queue: z.enum(['late', 'unmatched', 'delivery', 'exceptions', 'checking', 'expired']).optional(),
       from: z.number().int().nonnegative().safe().optional(),
       until: z.number().int().positive().safe().optional(),
       attention: z.boolean().optional(),
@@ -68,10 +75,13 @@ export async function overview(tx: Tx, owner: string, chain: Dashboard['network'
     return { day: d, gross: Number(r?.gross || 0), count: Number(r?.count || 0), net: Number(r?.net || 0) }
   })
   const failed = sql`(EXISTS(SELECT 1 FROM mt_events e WHERE e.payment_id=p.id AND e.delivered IS NULL AND e.error IS NOT NULL) OR EXISTS(SELECT 1 FROM mt_deliveries d JOIN mt_events e ON e.id=d.event_id WHERE e.payment_id=p.id AND d.error IS NOT NULL))`
+  const pending = sql`p.payload->>'status'='pending'`
+  const exception = sql`c.reason IN ('short_response','excess_response','late_response','conflict','rejected','invoice_mismatch','receipt_mismatch','invalid')`
   const orders = await tx.execute<{
     payload: Payment
     lines: string[]
     reason: string
+    expected_txid: string | null
     checked: string
     failed: boolean
     settlement: Settlement | null
@@ -80,16 +90,19 @@ export async function overview(tx: Tx, owner: string, chain: Dashboard['network'
  ARRAY(SELECT count(*)::text || ' × ' || (m.terms->>'reference') FROM jsonb_array_elements_text(p.payload->'productIds') li
  JOIN mt_requests m ON m.id::text=li.value AND m.owner=p.owner AND m.network=p.payload->>'network' AND m.terms->>'listed'='true' GROUP BY m.id)
  ELSE ARRAY(SELECT b.terms->>'reference' FROM mt_contributions a JOIN mt_requests b ON a.request_id=b.id WHERE a.payment_id=p.id AND b.owner=p.owner AND b.network=p.payload->>'network') END lines,
- s.entry->'settlement' AS settlement,c.checked,
- CASE WHEN p.payload->>'status'='pending' AND c.frame IS NULL AND c.expires<=${at} THEN 'expired' ELSE c.reason END reason, ${failed} failed FROM mt_payments p LEFT JOIN mt_checkouts c ON c.payment_id=p.id
+ s.entry->'settlement' AS settlement,c.checked,c.expected_txid,
+ CASE WHEN ${pending} AND ${exception} THEN c.reason WHEN ${pending} AND c.frame IS NULL AND c.expires<=${at} THEN 'expired' ELSE c.reason END reason, ${failed} failed FROM mt_payments p LEFT JOIN mt_checkouts c ON c.payment_id=p.id
  LEFT JOIN mt_settlements s ON s.payment_id=p.id WHERE ${filter}
  ${attention ? sql`AND ((p.payload->>'status'='pending' AND ((p.payload->>'updatedAt')::bigint<${at - 300000} OR c.reason IS NOT NULL OR c.expires<=${at})) OR ${failed})` : sql.raw('')}
+ ${queue === 'exceptions' ? sql`AND ${pending} AND ${exception}` : sql.raw('')}
+ ${queue === 'checking' ? sql`AND ${pending} AND c.frame IS NOT NULL AND NOT coalesce(${exception},false)` : sql.raw('')}
+ ${queue === 'expired' ? sql`AND ${pending} AND c.frame IS NULL AND c.expires<=${at}` : sql.raw('')}
  ${queue === 'delivery' ? sql`AND p.payload->>'status'='accepted' AND ${failed}` : sql.raw('')}
  ${queue === 'late' ? sql`AND p.payload->>'status'='pending' AND (p.payload->>'updatedAt')::bigint<${at - 300000}` : sql.raw('')}
  ${queue === 'unmatched' ? sql`AND p.payload->>'status'='accepted' AND s.payment_id IS NULL` : sql.raw('')}
  ${from !== undefined ? sql`AND (p.payload->>'updatedAt')::bigint>=${from}` : sql.raw('')}
  ${until !== undefined ? sql`AND (p.payload->>'updatedAt')::bigint<${until}` : sql.raw('')}
- ${search ? sql`AND strpos(lower(concat_ws(' ',p.external_id,p.location,p.id,p.payload->>'txid',p.payload->>'invoice',p.payload->>'registerReference',p.payload->>'productIds',s.reference,(SELECT string_agg(n.note,' ') FROM mt_notes n WHERE n.payment_id=p.id))),lower(${search}::text))>0` : sql.raw('')}
+ ${search ? sql`AND strpos(lower(concat_ws(' ',p.external_id,p.location,p.id,c.expected_txid,p.payload->>'txid',p.payload->>'invoice',p.payload->>'registerReference',p.payload->>'productIds',s.reference,(SELECT string_agg(n.note,' ') FROM mt_notes n WHERE n.payment_id=p.id))),lower(${search}::text))>0` : sql.raw('')}
  ${status ? sql`AND p.payload->>'status'=${status}` : sql.raw('')}
  ORDER BY (p.payload->>'updatedAt')::bigint DESC,p.id LIMIT 21 OFFSET ${page * 20}`)
   const refunds = await tx.execute<{
@@ -129,6 +142,7 @@ export async function overview(tx: Tx, owner: string, chain: Dashboard['network'
           settlement,
           reason,
           checked,
+          expected_txid,
           failed
         }) => ({
           id,
@@ -148,6 +162,7 @@ export async function overview(tx: Tx, owner: string, chain: Dashboard['network'
           registerReference,
           ...(lines?.length ? { lines } : {}),
           ...(reason ? { reason } : {}),
+          ...(expected_txid && status === 'pending' ? { submittedTxid: expected_txid } : {}),
           ...(checked ? { checked: +checked } : {}),
           ...(failed ? { failed } : {}),
           ...(settlement && { settlement })

@@ -345,6 +345,11 @@ export function makeClient(
     quote: (c: Config) => rpc<Quote>(serviceUrl(c.api) + '/api/store', 'mt.quote', { owner: c.owner, chain })
   }
 }
+export class WrongPaymentAmount extends Error {
+  constructor(public direction: 'short_response' | 'excess_response') {
+    super('Wrong payment amount')
+  }
+}
 export function receive(t: Ticket, bytes: Uint8Array): Ticket {
   const p = t.invoice.payload,
     s = decodeSession(p.session)
@@ -358,7 +363,12 @@ export function receive(t: Ticket, bytes: Uint8Array): Ticket {
     'Wrong payment session'
   )
   const tx = Transaction.fromAtomicBEEF(f.transaction)
-  check(tx.outputs[f.outputIndex]?.satoshis === s.amount, 'Wrong payment amount')
+  const value = tx.outputs[f.outputIndex]?.satoshis
+  check(
+    s.amount !== undefined && value !== undefined && Number.isSafeInteger(value) && value >= 0,
+    'Invalid payment output'
+  )
+  if (value !== s.amount) throw new WrongPaymentAmount(value < s.amount ? 'short_response' : 'excess_response')
   // The reference gateway uses the v5 BSV JSON shape. The wallet transport has
   // newer versions for tokens. Only plain BSV fields cross this boundary.
   const frame = {

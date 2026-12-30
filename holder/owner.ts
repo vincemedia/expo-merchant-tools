@@ -9,7 +9,7 @@ export type Filter = {
   search: string
   status?: string
   attention?: boolean
-  queue?: 'late' | 'unmatched' | 'delivery'
+  queue?: 'late' | 'unmatched' | 'delivery' | 'exceptions' | 'checking' | 'expired'
   from?: number
   until?: number
 }

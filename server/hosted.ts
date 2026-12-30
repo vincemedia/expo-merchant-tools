@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { PrivateKey, ProtoWallet } from '@bsv/sdk'
 import { encodePos, verify, type Signed, type Receipt } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
 import { decodeSession } from '@bsv/expo-wallet-toolbox/core/localpay/session'
-import { makeClient, receive, type Ticket } from '../src/pos/transport'
+import { makeClient, receive, WrongPaymentAmount, type Ticket } from '../src/pos/transport'
 import { empty, fresh, check, sats } from '../src/pos/store'
 import { confirmed, paymentEvidence, verification, type Policy } from './verification'
 import type { Payment, Checkout } from '../packages/payments'
@@ -263,8 +263,22 @@ export async function hosted(req: IncomingMessage, res: ServerResponse) {
       if (!timingSafeEqual(Buffer.from(mac), Buffer.from(stamp(owner, id, row.payload.invoice!))))
         fail(404, 'Invalid checkout.')
       if (frame && row.payload.status === 'pending' && !row.frame) {
-        check(row.payload.invoice === invoice && +row.expires > Date.now(), 'Expired')
-        const t = receive({ invoice: row.request } as Ticket, Buffer.from(frame, 'base64'))
+        check(row.payload.invoice === invoice, 'Wrong invoice')
+        // These are rejected attempts, never receipts. Keep only the category and
+        // time, with bounded history even if a link is repeatedly submitted.
+        const reject = async (reason: string) => {
+          await tx.execute(sql`UPDATE mt_checkouts SET reason=${reason},checked=${Date.now()},
+            timeline=CASE WHEN reason IS DISTINCT FROM ${reason} AND jsonb_array_length(timeline)<160 THEN timeline||${JSON.stringify([{ at: Date.now(), state: reason }])}::jsonb ELSE timeline END WHERE payment_id=${id}`)
+          return null
+        }
+        if (+row.expires <= Date.now()) return reject('late_response')
+        let t: Ticket
+        try {
+          t = receive({ invoice: row.request } as Ticket, Buffer.from(frame, 'base64'))
+        } catch (error) {
+          if (error instanceof WrongPaymentAmount) return reject(error.direction)
+          throw error
+        }
         await tx.execute(
           sql`UPDATE mt_checkouts SET reason='submitted',timeline=timeline||${JSON.stringify([{ at: Date.now(), state: 'Customer response saved' }])}::jsonb,frame=${JSON.stringify(t.frame)},expected_txid=${t.txid} WHERE payment_id=${id}`
         )
@@ -272,6 +286,7 @@ export async function hosted(req: IncomingMessage, res: ServerResponse) {
       }
       return row
     })
+    if (!row) fail(409, 'Response declined. Check the original order.')
     const p = row.frame ? await refreshHosted(owner, id) : row.payload
     const expired = Date.now() >= +row.expires && !row.frame && p.status === 'pending'
     res.end(
