@@ -114,13 +114,13 @@ async function showResult(r: Awaited<ReturnType<typeof send>>) {
 }
 async function requestPage() {
   const attempt = crypto.randomUUID()
-  const resolve = async (amount?: number) => {
+  const resolve = async (amount?: number, expectedPaid?: number) => {
     const res = await fetch('/api/v1/request', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       redirect: 'error',
       cache: 'no-store',
-      body: JSON.stringify({ key, amount, attempt })
+      body: JSON.stringify({ key, amount, attempt, expectedPaid })
     })
     if (!res.ok) throw Error()
     return res.json()
@@ -169,10 +169,18 @@ async function requestPage() {
     bill.submitted ? 'Check payment' : bill.reserved ? 'Continue with ' + money(bill.reserved) : 'Get BSV price',
     async () => {
       if (!amount.reportValidity()) return
-      const { url } = await resolve(Math.round(Number(amount.value) * 100))
+      const result = await resolve(Math.round(Number(amount.value) * 100), reusable ? undefined : bill.paid).catch(
+        () => null
+      )
+      if (!result) {
+        status('The balance or quote may have changed. Check the original request before paying.')
+        action('Refresh balance', async () => location.reload())
+        return
+      }
+      const { url } = result
       const next = new URL(url)
       if (next.origin !== location.origin || next.pathname !== '/pay.html') throw Error()
-      location.replace(next.href)
+      history.replaceState(null, '', next.href)
       location.reload()
     }
   )

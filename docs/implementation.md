@@ -37,3 +37,5 @@ A build is not evidence of a funded transaction. Record pending release gates ex
 - d6aa04d P9 guard on install, migration and startup plus configuration isolation. Repeat restore on final archives.
 
 - b159326 P9 disposable stack confirmed read-only system checks, blocked cashier and redacted secrets. Types passed.
+
+- e9ba7dd P10 offline demos, 29 guides, search and 2622 internal asset and anchor checks passed. Compare every live file after deploy.

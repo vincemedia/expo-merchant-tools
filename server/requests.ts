@@ -70,8 +70,13 @@ export async function manageRequests(tx: Tx, owner: string, chain: string, raw: 
 // Resolve a private request only after the buyer explicitly asks for a price.
 // Serializing on the parent prevents two tabs reserving the same balance.
 export async function resolveRequest(raw: unknown) {
-  const { key, amount, attempt } = z
-    .object({ key: z.string().max(112), attempt: uuid.optional(), amount: order.shape.amount.optional() })
+  const { key, amount, attempt, expectedPaid } = z
+    .object({
+      key: z.string().max(112),
+      attempt: uuid.optional(),
+      expectedPaid: z.number().int().nonnegative().optional(),
+      amount: order.shape.amount.optional()
+    })
     .strict()
     .parse(raw)
   const owner = process.env.MERCHANT_ID?.toLowerCase() || '',
@@ -123,23 +128,28 @@ export async function resolveRequest(raw: unknown) {
       due: Number(r.due),
       cancelled: r.cancelled,
       submitted: !!active?.submitted,
-      reserved: active?.payload.amount
+      reserved: active && (active.submitted || +active.expires > Date.now()) ? active.payload.amount : undefined
     }
     if (!amount) return state
     if (
       r.cancelled ||
+      (r.terms.partial && expectedPaid !== paid) ||
       !remaining ||
       amount > remaining ||
       (!r.terms.partial && amount !== remaining) ||
       (+r.due <= Date.now() && !active?.submitted)
     )
       fail(409, 'Request closed')
-    if (active && active.payload.amount !== amount) fail(409, 'Check current quote')
+    const change = active && active.payload.amount !== amount
+    if (change) {
+      if (active.submitted || +active.expires > Date.now()) fail(409, 'Check current quote')
+      await cancelHosted(tx, owner, active.payload)
+    }
     const result = await createCheckout(
       owner,
       {
         locationId: 'requests',
-        externalOrderId: active?.payload.externalOrderId ?? 'req-' + randomUUID(),
+        externalOrderId: (!change ? active?.payload.externalOrderId : undefined) ?? 'req-' + randomUUID(),
         amount,
         currency: r.terms.currency
       },

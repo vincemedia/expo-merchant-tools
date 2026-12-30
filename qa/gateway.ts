@@ -689,6 +689,24 @@ async function main() {
       console.log(
         'Private requests serialized concurrent quotes, enforced signed ownership and revoked unused invoices.'
       )
+      const depositId = randomUUID()
+      const deposit = (await bills({ ...intent, id: depositId, terms: { ...intent.terms, partial: true } })).find(
+        r => r.id === depositId
+      )!
+      const reserve = async (amount: number, expectedPaid: number) =>
+        original(endpoint.replace('/checkout', '/request'), {
+          method: 'POST',
+          body: JSON.stringify({ key: deposit.url.split('#')[1], amount, expectedPaid })
+        })
+      assert.equal((await reserve(250, 1)).status, 400)
+      const reservation = (await (await reserve(250, 0)).json()).url
+      assert.ok(reservation)
+      assert.equal((await reserve(100, 0)).status, 400)
+      const dbForTest = await import('../server/db')
+      await dbForTest.client`UPDATE mt_checkouts SET expires=0 WHERE payment_id=${reservation.split('#')[1].split('.')[0]}`
+      assert.ok((await (await reserve(100, 0)).json()).url)
+      assert.equal((await (await poll({ key: reservation.split('#')[1] })).json()).status, 'cancelled')
+      await bills({ action: 'cancel', id: depositId })
       const buttonId = randomUUID()
       const [button] = (await bills({ ...intent, id: buttonId, terms: { ...intent.terms, mode: 'fixed' } })).filter(
         r => r.id === buttonId
