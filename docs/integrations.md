@@ -98,3 +98,24 @@ The separate `GET /api/v1/wallets` route ranks live [BSV Radar wallet listings](
 ### Loyalty passes
 
 For optional presentation passes, add `<meta name="mt-apple" content="https://passes.example/apple">` or `mt-google` to [the holder page](../public/card.html). The chosen provider receives the public `card` reference when the customer follows the link. It must verify the chain state and handle platform signing, pass issuance, updates and revocation. A pass cannot approve a reward. The browser caches public loyalty transactions in local storage and revalidates the linkage and latest tip. Clearing site data rebuilds the history. A first read on a new device still scales with history length.
+
+## Scoped connections
+
+Set these JSON arrays as private store environment variables. Replace each placeholder with a different random secret (at least 32 characters) and choose a future expiry. Restart the service after changes. Keep legacy tokens and webhook configuration empty on new installations. Existing credentials retain their previous privileges.
+
+```json
+[
+  {"name":"books","location":"web","permissions":["read"],"expires":"2027-12-01T00:00:00Z","token":"REPLACE_IN_SECRET_MANAGER"}
+]
+```
+
+`MT_GRANTS` supports read (lookup and reconciliation), create (including refresh), cancel, refund (request and lookup) and events (delivery history). Add a second name and secret for overlapping rotation. Remove the old entry to revoke it. Only the separate administrator can dispatch or replay through the API. Avoid sharing a location among unrelated clients.
+
+```json
+[
+  {"name":"shop","url":"https://shop.example.com/paid","secret":"REPLACE_SHOP_SECRET","locations":["web"],"events":["payment.accepted"]},
+  {"name":"books","url":"https://books.example.com/events","secret":"REPLACE_BOOKS_SECRET","locations":["web","browser","requests"],"events":["payment.accepted","payment.cancelled"]}
+]
+```
+
+`MT_WEBHOOKS` accepts operator-controlled HTTPS endpoints. Restrict outbound traffic to approved receivers. Events are snapshotted at creation. Each subscription has an independent delivery ID, ten attempts and its own signing secret. Never recycle destination names for a different business. URL changes disable existing queued deliveries to that destination. Drain old subscriptions before removing them. The legacy WEBHOOK_URL receives all events if set. Never configure a receiver twice. In the signed dashboard, open a payment and choose **Payment history** to inspect and retry a failed delivery. Deduplicate on event ID even on replay.

@@ -22,6 +22,18 @@ export async function history(owner: string, chain: string, raw: unknown) {
       sql`UPDATE mt_events SET attempts=0,delivered=NULL,due=now(),error=NULL WHERE id=${event} AND payment_id=${id} AND delivered IS NULL AND due<=now()`
     )
   }
+  if (action === 'replay' && event)
+    await db.execute(
+      sql`UPDATE mt_deliveries SET attempts=0,due=now(),error=NULL WHERE id=${event} AND delivered IS NULL AND error IS NOT NULL AND event_id IN (SELECT id FROM mt_events WHERE payment_id=${id})`
+    )
+  const deliveries = await db.execute<{
+    id: string
+    target: string
+    error: string | null
+    history: { at: number; status: number }[]
+  }>(
+    sql`SELECT d.id,d.target,d.error,d.history FROM mt_deliveries d JOIN mt_events e ON d.event_id=e.id WHERE e.payment_id=${id}`
+  )
   const [c] = await db.execute<{ timeline: { at: number; state: string }[] }>(
     sql`SELECT timeline FROM mt_checkouts WHERE payment_id=${id}`
   )
@@ -40,6 +52,13 @@ export async function history(owner: string, chain: string, raw: unknown) {
   )
   return [
     ...(c?.timeline ?? []),
+    ...deliveries.flatMap(d =>
+      d.history.map((h, i) => ({
+        at: h.at,
+        state: d.target + ' · ' + (h.status ? 'HTTP ' + h.status : 'offline'),
+        retry: d.error && i === d.history.length - 1 ? d.id : undefined
+      }))
+    ),
     ...changes.map(r => ({ state: r.state, at: +r.at })),
     ...events.flatMap(e => [
       { state: e.state, at: +e.at },

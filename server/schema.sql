@@ -97,3 +97,12 @@ ALTER TABLE mt_checkouts ADD COLUMN IF NOT EXISTS reason text;
 ALTER TABLE mt_checkouts ADD COLUMN IF NOT EXISTS checked bigint;
 ALTER TABLE mt_checkouts ADD COLUMN IF NOT EXISTS timeline jsonb NOT NULL DEFAULT '[]';
 ALTER TABLE mt_payments ADD COLUMN IF NOT EXISTS operator text;
+
+CREATE TABLE IF NOT EXISTS mt_deliveries (
+ id uuid PRIMARY KEY,event_id uuid NOT NULL REFERENCES mt_events(id) ON DELETE CASCADE,
+ target text NOT NULL, endpoint text NOT NULL, attempts integer NOT NULL DEFAULT 0,
+ due timestamptz NOT NULL DEFAULT now(),delivered timestamptz,error text,
+ history jsonb NOT NULL DEFAULT '[]', UNIQUE(event_id,target)
+);
+CREATE INDEX IF NOT EXISTS mt_deliveries_due ON mt_deliveries(target,due) WHERE delivered IS NULL;
+CREATE TABLE IF NOT EXISTS mt_access(owner text, network text, name text, used bigint NOT NULL, PRIMARY KEY(owner,network,name));

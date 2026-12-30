@@ -63,7 +63,7 @@ export async function overview(tx: Tx, owner: string, chain: Dashboard['network'
       r = sums.find(x => Number(x.day) === d)
     return { day: d, gross: Number(r?.gross || 0), count: Number(r?.count || 0), net: Number(r?.net || 0) }
   })
-  const failed = sql`EXISTS(SELECT 1 FROM mt_events e WHERE e.payment_id=p.id AND e.delivered IS NULL AND e.error IS NOT NULL)`
+  const failed = sql`(EXISTS(SELECT 1 FROM mt_events e WHERE e.payment_id=p.id AND e.delivered IS NULL AND e.error IS NOT NULL) OR EXISTS(SELECT 1 FROM mt_deliveries d JOIN mt_events e ON e.id=d.event_id WHERE e.payment_id=p.id AND d.error IS NOT NULL))`
   const orders = await tx.execute<{
     payload: Payment
     reason: string

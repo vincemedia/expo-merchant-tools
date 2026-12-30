@@ -27,3 +27,5 @@ A build is not evidence of a funded transaction. Record pending release gates ex
 - 59cb20b P4 sandbox recovered a lost reply through the scheduler before the buyer returned. Unauthorized job calls failed.
 
 - 9b55079 P5 preserved four public states and added owner-only reasons, filters, timeline and delivery retry. Types and protocol lab passed.
+
+- 461fcb9 P6 browser terminal passed typecheck and gateway simulation for denied location, duplicate charge and cancellation.

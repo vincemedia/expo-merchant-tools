@@ -1,7 +1,8 @@
 import { sql } from 'drizzle-orm'
 import { db } from './db'
 import { refreshHosted } from './hosted'
-import { dispatch, matches } from './payments'
+import { matches } from './connections'
+import { dispatch } from './payments'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 const network = process.env.BSV_NETWORK === 'mainnet' ? 'main' : 'test'
 

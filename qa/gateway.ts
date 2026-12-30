@@ -102,9 +102,14 @@ async function main() {
   let delayed = true,
     dropCommit = true,
     disconnected = false
+  const delivered: string[] = []
   const original = global.fetch
   global.fetch = async (input, init) => {
     if (integrated && String(input).startsWith('http://127.0.0.1:')) return original(input, init)
+    if (integrated && ['https://ledger.invalid/', 'https://shop.invalid/notify'].includes(String(input))) {
+      delivered.push(String(input))
+      return new Response(null, { status: String(input).includes('ledger') ? 503 : 204 })
+    }
     if (integrated && String(input) === 'https://hook.invalid/') {
       const h = new Headers(init!.headers)
       if (JSON.parse(String(init!.body)).type === 'payment.accepted' && attempts++ === 0)
@@ -701,8 +706,38 @@ async function main() {
       assert.equal((await terminal(charge)).url, tillLink.url)
       await terminal({ action: 'cancel', id: charge.id })
       assert.equal((await terminal(charge)).url, undefined)
+      const reader = randomUUID()
+      process.env.MT_GRANTS = JSON.stringify([
+        {
+          name: 'ledger',
+          token: reader,
+          location: 'cafe',
+          expires: new Date(Date.now() + 60000).toISOString(),
+          permissions: ['read']
+        }
+      ])
+      const reports = createMerchant({ url: endpoint.split('/api/')[0], token: reader })
+      assert.equal((await reports.getPayment(a.payment.id)).status, 'accepted')
+      await assert.rejects(reports.createCheckout(terms))
+      process.env.MT_WEBHOOKS = JSON.stringify(
+        ['https://ledger.invalid/', 'https://shop.invalid/notify'].map((url, i) => ({
+          name: 'hook-' + i,
+          url,
+          secret: randomUUID(),
+          events: ['payment.pending'],
+          locations: ['cafe']
+        }))
+      )
       const abandoned = await pos.createCheckout({ ...terms, externalOrderId: 'WEB-2' })
       assert.equal((await pos.cancel(abandoned.payment.id)).status, 'cancelled')
+      await pos.dispatch()
+      assert.equal(delivered.length, 2)
+      const connection = await import('../server/db')
+      await connection.client`UPDATE mt_deliveries SET due=now() WHERE delivered IS NULL`
+      await pos.dispatch()
+      assert.equal(delivered.length, 3)
+      assert.equal(delivered[2], 'https://ledger.invalid/')
+      console.log('Read-only grant and independent destination retries passed.')
       console.log(
         'Hosted checkout verified once after lost settlement reply, delayed visibility, duplicate create and upload.'
       )

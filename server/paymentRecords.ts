@@ -1,3 +1,4 @@
+import { subscribe } from './connections'
 import { randomUUID } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
@@ -26,6 +27,7 @@ export async function record(tx: Tx, owner: string, p: Payment, create = false) 
       sql`UPDATE mt_payments SET payload=${JSON.stringify(p)}::jsonb WHERE owner=${owner} AND id=${p.id}`
     )
   await tx.execute(sql`INSERT INTO mt_events(id,payment_id,event) VALUES (${e.id},${p.id},${JSON.stringify(e)}::jsonb)`)
+  await subscribe(tx, e)
   return p
 }
 export class Failure extends Error {

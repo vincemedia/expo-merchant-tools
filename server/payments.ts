@@ -1,4 +1,5 @@
-import { randomUUID, timingSafeEqual } from 'node:crypto'
+import { access, allowed, deliver, matches } from './connections'
+import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
@@ -94,15 +95,14 @@ export async function transition(
     create
   )
 }
-export function matches(token: string, secret?: string) {
-  return (
-    !!secret &&
-    secret.length >= 32 &&
-    Buffer.byteLength(secret) === Buffer.byteLength(token) &&
-    timingSafeEqual(Buffer.from(secret), Buffer.from(token))
-  )
-}
 export async function dispatch(owner: string) {
+  const [count, legacy] = await Promise.all([
+    deliver(owner, network),
+    process.env.WEBHOOK_URL || !process.env.MT_WEBHOOKS ? legacyDispatch(owner) : Promise.resolve({ processed: 0 })
+  ])
+  return { processed: count + legacy.processed }
+}
+async function legacyDispatch(owner: string) {
   const secret = process.env.WEBHOOK_SECRET,
     url = new URL(process.env.WEBHOOK_URL || 'https://invalid')
   if (
@@ -158,11 +158,20 @@ export async function paymentApi(req: IncomingMessage, res: ServerResponse, url:
       post = req.method === 'POST',
       query = url.searchParams
     const admin = matches(token, process.env.POS_API_TOKEN)
-    const scope = admin
-      ? undefined
-      : Object.entries(z.record(location, z.string()).parse(JSON.parse(process.env.POS_LOCATION_KEYS || '{}'))).find(
-          ([, v]) => matches(token, v)
-        )?.[0]
+    const grant = access().find(g => matches(token, g.token))
+    if (grant) {
+      if (admin || !allowed(grant, path, post)) fail(403, 'Check integration permissions.')
+      await db.execute(
+        sql`INSERT INTO mt_access VALUES(${owner},${network},${grant.name},${Date.now()}) ON CONFLICT(owner,network,name) DO UPDATE SET used=excluded.used`
+      )
+    }
+    const scope = grant
+      ? grant.location
+      : admin
+        ? undefined
+        : Object.entries(z.record(location, z.string()).parse(JSON.parse(process.env.POS_LOCATION_KEYS || '{}'))).find(
+            ([, v]) => matches(token, v)
+          )?.[0]
     if (!admin && !scope) fail(401, 'Check API credentials.')
     if (!post && req.method !== 'GET') fail(405, 'Unsupported method.')
     const filter = sql`owner=${owner} AND payload->>'network'=${network} ${scope ? sql`AND location=${scope}` : sql.raw('')}`
