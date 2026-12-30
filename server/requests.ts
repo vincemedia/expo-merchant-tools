@@ -43,7 +43,8 @@ export async function lock(tx: Tx, owner: string, chain: string, id: string) {
 export async function manageRequests(tx: Tx, owner: string, chain: string, raw: unknown) {
   const op = z
     .discriminatedUnion('action', [
-      z.object({ action: z.literal('list') }),
+      z.object({ action: z.literal('list'), outstanding: z.boolean().optional() }),
+      z.object({ action: z.literal('extend'), id: uuid, due: z.number().int().positive().safe() }),
       z.object({ action: z.literal('renew'), id: uuid }),
       z.object({ action: z.literal('create'), id: uuid, terms }),
       z.object({ action: z.literal('cancel'), id: uuid })
@@ -67,19 +68,42 @@ export async function manageRequests(tx: Tx, owner: string, chain: string, raw: 
     SELECT ${randomUUID()},owner,${chain},${JSON.stringify(r.terms)}::jsonb,${now + r.terms.days * 86400000},${now},${r.id} FROM stores WHERE owner=${owner} AND data->'config'->>'currency'=${r.terms.currency}
     ON CONFLICT(previous) DO UPDATE SET previous=excluded.previous RETURNING id`)
     if (!result.length) fail(409, 'Check shop currency')
+  } else if (op.action === 'extend') {
+    const { r, paid, active } = await lock(tx, owner, chain, op.id)
+    const now = Date.now()
+    if (
+      !r.terms.partial ||
+      r.cancelled ||
+      !paid ||
+      paid >= r.terms.amount ||
+      active?.submitted ||
+      +r.due !== op.due ||
+      +r.due > now
+    )
+      fail(409, 'Refresh this request before extending the balance.')
+    await tx.execute(sql`UPDATE mt_requests SET due=${now + 7 * 86400000} WHERE id=${r.id}`)
   } else if (op.action === 'cancel') {
     const { r, paid, active } = await lock(tx, owner, chain, op.id)
     if (paid || active?.submitted) fail(409, 'Check the original payment')
     if (active) await cancelHosted(tx, owner, active.payload)
     await tx.execute(sql`UPDATE mt_requests SET cancelled=true WHERE id=${r.id}`)
   }
+  const outstanding = op.action === 'extend' || (op.action === 'list' && op.outstanding)
+  const total = sql`coalesce(sum((p.payload->>'amount')::int) FILTER (WHERE p.payload->>'status'='accepted'),0)`
   const bills = await tx.execute<
     RequestRow & { paid: number; pending: boolean }
   >(sql`SELECT r.id,r.terms,r.due,r.created,r.cancelled,(SELECT id FROM mt_requests child WHERE child.previous=r.id) AS next,
-  coalesce(sum((p.payload->>'amount')::int) FILTER (WHERE p.payload->>'status'='accepted'),0)::float8 paid,
+  ${total}::float8 paid,
   coalesce(bool_or(c.frame IS NOT NULL),false) pending FROM mt_requests r LEFT JOIN mt_contributions a ON a.request_id=r.id
   LEFT JOIN mt_payments p ON p.id=a.payment_id LEFT JOIN mt_checkouts c ON c.payment_id=p.id
-  WHERE r.owner=${owner} AND r.network=${chain} GROUP BY r.id ORDER BY r.created DESC LIMIT 100`)
+  WHERE r.owner=${owner} AND r.network=${chain} GROUP BY r.id
+  ${
+    outstanding
+      ? sql`HAVING NOT r.cancelled AND r.terms->>'mode'='private' AND r.terms->>'partial'='true'
+    AND ${total}>0 AND ${total}<(r.terms->>'amount')::int`
+      : sql.raw('')
+  }
+  ORDER BY r.created DESC LIMIT 100`)
   return bills.map(b => ({ ...b, menu: b.terms.listed ? menuLink(owner) : undefined, url: share(owner, b.id) }))
 }
 // Resolve a private request only after the buyer explicitly asks for a price.

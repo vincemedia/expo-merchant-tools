@@ -184,6 +184,72 @@ for (const network of ['testnet', 'mainnet']) {
 }
 console.log('Public wallet guide checked both networks without a payment request.')
 
+for (const state of ['part', 'submitted', 'full', 'expired', 'forwarded']) {
+  const key = 'web.' + 'c'.repeat(64),
+    parent = 'r.private'
+  const { window: w } = new JSDOM(readFileSync('public/pay.html', 'utf8'), {
+    url: 'https://shop.invalid/pay.html#' + key,
+    runScripts: 'outside-only'
+  })
+  w.crypto.randomUUID = () => globalThis.crypto.randomUUID()
+  if (state !== 'forwarded') w.sessionStorage.setItem('mt.balance.' + key, parent)
+  const requests = []
+  Object.assign(w, {
+    TextEncoder,
+    TextDecoder,
+    Request,
+    Response,
+    structuredClone,
+    AbortSignal,
+    fetch: async (url, params) => {
+      if (url === '/api/v1/checkout')
+        return Response.json({
+          status: 'accepted',
+          submitted: true,
+          amount: 250,
+          currency: 'GBP',
+          receipt: {
+            merchant: 'Example',
+            network: 'test',
+            txid: 'f'.repeat(64),
+            sats: 50000,
+            reference: 'Part',
+            at: Date.now()
+          }
+        })
+      assert.equal(url, '/api/v1/request')
+      const body = JSON.parse(params.body)
+      requests.push(body)
+      assert.equal(body.key, parent)
+      if (body.amount) return new Response(null, { status: 409 })
+      return Response.json({
+        currency: 'GBP',
+        partial: true,
+        mode: 'private',
+        remaining: state === 'full' ? 0 : 400,
+        paid: 250,
+        submitted: state === 'submitted',
+        due: state === 'expired' ? 1 : Date.now() + 100000
+      })
+    }
+  })
+  w.eval(readFileSync('public/pay.js', 'utf8'))
+  await wait(55)
+  const d = w.document,
+    button = d.getElementById('proceed')
+  assert.equal(requests.length, state === 'forwarded' ? 0 : 1)
+  assert.ok(requests.every(x => x.amount === undefined))
+  if (state === 'part') {
+    assert.match(button.textContent, /Get BSV price for £4.00/)
+    await button.onclick()
+    assert.equal(requests[1].amount, 400)
+    assert.equal(requests[1].expectedPaid, 250)
+    assert.equal(button.textContent, 'Refresh balance')
+  } else if (state === 'full' || state === 'forwarded') assert.ok(button.hidden)
+  else assert.equal(button.textContent, 'Review original request')
+  w.close()
+}
+console.log('Receipt offers only the outstanding balance to the original tab and handles stale quotes.')
 for (const hosted of [false, true]) {
   const key = (hosted ? 'web.' : '') + 'a'.repeat(64)
   const { window: w } = new JSDOM(readFileSync('public/pay.html', 'utf8'), {

@@ -46,9 +46,9 @@ export function Requests({ api, currency }: { api: Operator; currency: string })
     [busy, wait] = useState(false),
     [error, set] = useState(''),
     [selected, select] = useState('')
+  const [balances, filterBalances] = useState(false)
   const [mode, choose] = useState('private')
   const draft = useRef(crypto.randomUUID())
-  const money = (n: number) => new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(n / 100)
   async function run(query: Record<string, unknown>, form?: HTMLFormElement) {
     if (busy) return
     wait(true)
@@ -56,6 +56,7 @@ export function Requests({ api, currency }: { api: Operator; currency: string })
     try {
       const next = await api.bills(query)
       list(next)
+      filterBalances(query.action === 'extend' || query.outstanding === true)
       if (query.action === 'renew') select(next.find(x => x.id === query.id)?.next || next[0]?.id || '')
       if (form) {
         select(draft.current)
@@ -74,7 +75,7 @@ export function Requests({ api, currency }: { api: Operator; currency: string })
     <article>
       <div className="line">
         <h2>Request payment</h2>
-        <button disabled={busy} onClick={() => run({ action: 'list' })}>
+        <button disabled={busy} onClick={() => run({ action: 'list', outstanding: balances })}>
           Refresh requests
         </button>
       </div>
@@ -171,7 +172,20 @@ export function Requests({ api, currency }: { api: Operator; currency: string })
         </button>
       </form>
       {error && <p role="alert">{error}</p>}
+      <div className="tools filters">
+        <button disabled={busy} aria-pressed={!balances} onClick={() => run({ action: 'list' })}>
+          Recent requests
+        </button>
+        <button disabled={busy} aria-pressed={balances} onClick={() => run({ action: 'list', outstanding: true })}>
+          Balances due
+        </button>
+      </div>
+      {balances && !rows.length && <p>No part-paid requests have a balance due.</p>}
       {rows.map(b => {
+        const price = (n: number) =>
+          new Intl.NumberFormat(undefined, { style: 'currency', currency: b.terms.currency }).format(n / 100)
+        const balance = b.terms.amount - b.paid
+        const part = b.terms.mode === 'private' && b.terms.partial && b.paid > 0 && balance > 0
         const reusable = b.terms.mode && b.terms.mode !== 'private'
         const state = b.cancelled
           ? 'Cancelled'
@@ -193,7 +207,8 @@ export function Requests({ api, currency }: { api: Operator; currency: string })
             }}
           >
             <summary>
-              {b.terms.reference || 'Request ' + b.id.slice(0, 8)} · {money(b.terms.amount)} · {state}
+              {b.terms.reference || 'Request ' + b.id.slice(0, 8)} · {price(b.terms.amount)} ·{' '}
+              {part && state === 'Open' ? price(balance) + ' due' : state}
               {reminder && reminder <= Date.now() ? ' · Renewal due' : ''}
             </summary>
             <p>{b.terms.memo}</p>
@@ -201,17 +216,37 @@ export function Requests({ api, currency }: { api: Operator; currency: string })
               <div className="review">
                 <p>Next reminder · {new Date(reminder).toLocaleDateString()}</p>
                 <button disabled={busy} onClick={() => run({ action: 'renew', id: b.id })}>
-                  Create next request · {money(b.terms.amount)}
+                  Create next request · {price(b.terms.amount)}
                 </button>
               </div>
             )}
             {b.next && <button onClick={() => select(b.next!)}>Open next request</button>}
             <small>
-              {money(b.paid)} received · Due {new Date(+b.due).toLocaleString()}
+              {price(b.paid)} received · Due {new Date(+b.due).toLocaleString()}
             </small>
+            {part && (
+              <div className="review">
+                <strong>{price(balance)} remaining</strong>
+                {b.pending ? (
+                  <p>Check the submitted payment first. Do not collect again.</p>
+                ) : state === 'Expired' ? (
+                  <>
+                    <p>
+                      Confirm the deadline with the customer. Reopening lets anyone with the original private link pay
+                      the balance.
+                    </p>
+                    <button disabled={busy} onClick={() => run({ action: 'extend', id: b.id, due: Number(b.due) })}>
+                      Reopen for 7 days
+                    </button>
+                  </>
+                ) : (
+                  <p>Share the original link. It updates after each verified payment.</p>
+                )}
+              </div>
+            )}
             {state === 'Open' && selected === b.id && (
               <>
-                <Share url={b.url} />
+                <Share url={b.url} label={part ? 'Balance link' : 'Payment link'} />
                 {b.menu && (
                   <details>
                     <summary>Share the full menu</summary>

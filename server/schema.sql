@@ -124,10 +124,10 @@ CREATE OR REPLACE FUNCTION mt_change() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE shop text; net text; place text; kind text; resource uuid; seq bigint;
 BEGIN
  IF TG_TABLE_NAME='mt_requests' THEN
-   IF TG_OP='UPDATE' AND NEW.cancelled=OLD.cancelled THEN RETURN NEW; END IF;
+   IF TG_OP='UPDATE' AND NEW.cancelled=OLD.cancelled AND NEW.due=OLD.due THEN RETURN NEW; END IF;
    shop:=NEW.owner; net:=NEW.network; resource:=NEW.id;
    place:=CASE WHEN NEW.terms->>'mode'='private' THEN 'requests' ELSE 'buttons' END;
-   kind:=CASE WHEN NEW.cancelled THEN 'request.cancelled' ELSE 'request.created' END;
+   kind:=CASE WHEN NEW.cancelled THEN 'request.cancelled' WHEN TG_OP='UPDATE' THEN 'request.extended' ELSE 'request.created' END;
  ELSE
    SELECT p.owner,p.payload->>'network',p.location INTO STRICT shop,net,place FROM mt_payments p WHERE p.id=NEW.payment_id;
    IF TG_TABLE_NAME='mt_settlements' THEN

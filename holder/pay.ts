@@ -101,7 +101,15 @@ async function showResult(r: Awaited<ReturnType<typeof send>>) {
     document.onvisibilitychange = null
     $('name').textContent = paid ? copy.verified : r.status === 'expired' ? copy.expired : copy.cancelled
     status(paid ? copy.received : copy.checkShop)
-    if (paid && r.receipt) displayReceipt(r)
+    if (paid && r.receipt) {
+      displayReceipt(r)
+      // Only a tab that opened the private request can return to it. Never
+      // expose its key or memo through a forwarded instalment receipt.
+      if (hosted)
+        void remainingBalance(r.currency).catch(() => {
+          status('Payment verified. Reopen the original request to check the balance.')
+        })
+    }
     if (r.returnUrl) action(copy.back, async () => location.assign(r.returnUrl))
   } else {
     status(copy.submitted)
@@ -122,19 +130,66 @@ async function showResult(r: Awaited<ReturnType<typeof send>>) {
   }
   return true
 }
+async function resolveBill(key: string, attempt: string, amount?: number, expectedPaid?: number) {
+  const res = await fetch('/api/v1/request', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    redirect: 'error',
+    cache: 'no-store',
+    body: JSON.stringify({ key, amount, attempt, expectedPaid })
+  })
+  if (!res.ok) throw Error()
+  return res.json()
+}
+
+function openCheckout(url: string, parent?: string) {
+  const next = new URL(url)
+  if (next.origin !== location.origin || next.pathname !== '/pay.html' || !next.hash) throw Error()
+  if (parent) sessionStorage.setItem('mt.balance.' + next.hash.slice(1), parent)
+  history.replaceState(null, '', next.href)
+  location.reload()
+}
+async function remainingBalance(currency: string) {
+  const storage = 'mt.balance.' + key
+  const parent = sessionStorage.getItem(storage)
+  if (!parent?.startsWith('r.')) return
+  const attempt = crypto.randomUUID()
+  const bill = await resolveBill(parent, attempt)
+  if (!bill.partial || bill.mode !== 'private' || bill.currency !== currency || bill.cancelled) return
+  if (!bill.remaining) {
+    button.hidden = true
+    status('Paid in full. No balance remaining.')
+    sessionStorage.removeItem(storage)
+    return
+  }
+  const money = (n: number) => new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(n / 100)
+  const summary = money(bill.paid) + ' received · ' + money(bill.remaining) + ' remaining. '
+  if (bill.submitted || bill.reserved || Date.now() >= bill.due) {
+    status(
+      summary +
+        (bill.submitted
+          ? 'Another payment is being checked. Do not pay again.'
+          : bill.reserved
+            ? 'A quote is already open.'
+            : 'The deadline has passed. Contact the shop.')
+    )
+    action('Review original request', async () => openCheckout('/pay.html#' + parent))
+    return
+  }
+  status(summary + 'You can pay the rest now or reopen your original link later.')
+  action('Get BSV price for ' + money(bill.remaining), async () => {
+    try {
+      const result = await resolveBill(parent, attempt, bill.remaining, bill.paid)
+      openCheckout(result.url, parent)
+    } catch {
+      status('Your payment is verified. Refresh the balance before continuing.')
+      action('Refresh balance', async () => remainingBalance(currency))
+    }
+  })
+}
 async function requestPage() {
   const attempt = crypto.randomUUID()
-  const resolve = async (amount?: number, expectedPaid?: number) => {
-    const res = await fetch('/api/v1/request', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      redirect: 'error',
-      cache: 'no-store',
-      body: JSON.stringify({ key, amount, attempt, expectedPaid })
-    })
-    if (!res.ok) throw Error()
-    return res.json()
-  }
+  const resolve = (amount?: number, expectedPaid?: number) => resolveBill(key, attempt, amount, expectedPaid)
   const bill = await resolve()
   const money = (n: number) =>
     new Intl.NumberFormat(undefined, { style: 'currency', currency: bill.currency }).format(n / 100)
@@ -187,11 +242,7 @@ async function requestPage() {
         action('Refresh balance', async () => location.reload())
         return
       }
-      const { url } = result
-      const next = new URL(url)
-      if (next.origin !== location.origin || next.pathname !== '/pay.html') throw Error()
-      history.replaceState(null, '', next.href)
-      location.reload()
+      openCheckout(result.url, bill.partial && !reusable ? key : undefined)
     }
   )
 }

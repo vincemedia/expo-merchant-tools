@@ -43,6 +43,7 @@ export type Change = {
   type:
     | EventName
     | 'request.created'
+    | 'request.extended'
     | 'request.cancelled'
     | 'settlement.matched'
     | 'refund.requested'

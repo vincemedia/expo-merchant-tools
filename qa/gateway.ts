@@ -74,6 +74,8 @@ async function main() {
     process.env.BSV_BROADCASTER_URL = 'https://network.invalid'
     process.env.RATE_URL = 'https://rates.invalid'
     delete process.env.SECOND_RATE_URL
+    delete process.env.BSV_SECOND_BROADCASTER_URL
+    delete process.env.BSV_VERIFICATION
   }
   const backend = lab ? await import('../server/service') : undefined
   const integrated = lab && process.argv.includes('--integrated')
@@ -1014,6 +1016,53 @@ async function main() {
         }[]
         assert.ok(history.some(x => x.state === 'late_response'))
         console.log('Wrong amounts and late responses held without settlement. Renewal retains history.')
+      }
+      {
+        const id = randomUUID()
+        const bill = (await bills({ ...intent, id, terms: { ...intent.terms, partial: true } })).find(b => b.id === id)!
+        const request = async (amount?: number, expectedPaid?: number) =>
+          original(endpoint.replace('/checkout', '/request'), {
+            method: 'POST',
+            body: JSON.stringify({ key: bill.url.split('#')[1], amount, expectedPaid })
+          })
+        const balances = async () => (await bills({ action: 'list', outstanding: true })).find(b => b.id === id)
+        const pay = async (url: string) => {
+          const key = url.split('#')[1]
+          const quote = await (await poll({ key })).json()
+          const { frame } = await makeFrame(quote.code)
+          const res = await poll({ key, frame: Buffer.from(frame).toString('base64'), invoice: quote.invoice })
+          // The simulator drops each settlement response. Neither an unverified
+          // part nor a second tab may start another collection while it recovers.
+          assert.equal((await res.json()).status, 'pending')
+          assert.equal((await (await request()).json()).submitted, true)
+          assert.equal((await request(1, quote.amount === 250 ? 0 : 250)).status, 400)
+          await connection.client`UPDATE mt_checkouts SET next_check=0 WHERE payment_id=${key.split('.')[0]}`
+          return (await poll({ key })).json()
+        }
+        const start = credits
+        const part = await pay((await (await request(250, 0)).json()).url)
+        assert.equal(part.status, 'accepted')
+        assert.equal((await balances())?.paid, 250)
+        assert.equal((await (await request()).json()).remaining, 400)
+        assert.equal((await request(400, 0)).status, 400)
+        assert.equal((await request(401, 250)).status, 400)
+        await connection.client`UPDATE mt_requests SET due=1 WHERE id=${id}`
+        assert.equal((await request(400, 250)).status, 400)
+        const extend = { action: 'extend', id, due: 1 }
+        await assert.rejects(bills(extend, cashier))
+        await bills(extend)
+        await assert.rejects(bills(extend))
+        const urls = await Promise.all([1, 2].map(async () => (await (await request(400, 250)).json()).url))
+        assert.ok(urls[0])
+        assert.equal(urls[0], urls[1])
+        const final = await pay(urls[0])
+        assert.equal(final.status, 'accepted')
+        assert.equal(final.amount, 400)
+        assert.equal(await balances(), undefined)
+        assert.equal((await (await request()).json()).remaining, 0)
+        assert.equal((await request(400, 250)).status, 400)
+        assert.equal(credits, start + 2)
+        console.log('Deposits, overdue balances and competing tabs settled exactly once per instalment.')
       }
       console.log('Read-only grant and independent destination retries passed.')
       console.log(
