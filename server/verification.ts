@@ -38,7 +38,7 @@ export async function paymentEvidence(chain: Chain, id: string, issued?: Policy)
   const multiple = policy === 'multiple' || issued === 'multiple'
   const read = async (url: string) => {
     try {
-      const status = await transactionStatus(url, id, multiple)
+      const status = await transactionStatus(url, id, { multiple })
       return status === 'mined' ? 'seen' : status
     } catch (error) {
       return error instanceof BroadcasterUnavailable ? ('unknown' as const) : ('invalid' as const)
