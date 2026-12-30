@@ -12,6 +12,8 @@
 
 </div>
 
+> **Provided “AS IS” without warranty. Use at your own risk.** To the fullest extent permitted by law, contributors exclude liability for damages, including loss of funds, data or business income. The [warranty and liability notice](DISCLAIMER.md) explains the [applicable licences and exceptions](#licence).
+
 **Testnet preview** · [Download and verify the packages](docs/distribution.md) · [Send a payment request](docs/payment-links.md) · [Choose an integration or hosting model](docs/operator-guide.md)
 
 Start with [a practice shop](https://merchant-tools-docs.vercel.app/customise.html). The demos use simulated payments. The self-hosted preview includes a browser terminal, owner dashboard, QR buttons and recovery workers. The customer approves BSV in their wallet. Your receiver gets BSV. Fiat conversion is separate. [Pilot checks](docs/release-criteria.md) remain open.
@@ -202,4 +204,6 @@ Review the [pilot checklist](docs/trust.md#before-taking-real-payments), [test r
 
 ## Licence
 
-The core is [Apache 2.0](LICENSE), derived from Bitcoin SV Wallet. See [NOTICE](NOTICE) and [PATENTS](PATENTS). The [WooCommerce plugin](integrations/woocommerce/merchant-tools-bsv/readme.txt) is separately distributed under [GPL-2.0-or-later](integrations/woocommerce/merchant-tools-bsv/COPYING).
+The core and payments SDK use [Apache 2.0](LICENSE). The project derives from Bitcoin SV Wallet. See [NOTICE](NOTICE) and [PATENTS](PATENTS). The [WooCommerce plugin](integrations/woocommerce/merchant-tools-bsv/readme.txt) is distributed separately under [GPL-2.0-or-later](integrations/woocommerce/merchant-tools-bsv/COPYING).
+
+**No warranty. Liability excluded to the fullest extent permitted by law.** You decide whether Merchant Tools is suitable for your business. You are responsible for protecting keys, verifying payments, testing recovery and meeting local requirements. See the [full disclaimer](DISCLAIMER.md), Apache 2.0 sections 7–9 and GPL version 2 sections 11–12. Mandatory legal rights and obligations expressly accepted in writing remain in effect.

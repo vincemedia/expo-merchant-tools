@@ -45,6 +45,7 @@ const groups = {
     'pilot-operations': 'Pilot checklist',
     'security-review': 'Security review',
     testing: 'QA record',
+    disclaimer: 'Warranty and liability',
     readme: 'Repository guide'
   }
 }
@@ -52,7 +53,8 @@ const pages = Object.assign({}, ...Object.values(groups))
 const files = Object.fromEntries(
   Object.keys(pages).map(k => [
     k,
-    { index: 'site/home.md', readme: 'README.md', testing: 'TESTING.md' }[k] || 'docs/' + k + '.md'
+    { index: 'site/home.md', readme: 'README.md', disclaimer: 'DISCLAIMER.md', testing: 'TESTING.md' }[k] ||
+      'docs/' + k + '.md'
   ])
 )
 const url = k => (k === 'index' ? '/' : k === 'checkout' ? '/storefront.html' : '/' + k + '.html')
