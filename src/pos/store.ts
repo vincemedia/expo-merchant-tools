@@ -1,3 +1,4 @@
+import { finishNames } from './rewards/finish'
 import { tiers, voucherID, voucherStatus, type Voucher } from './rewards/program'
 import { sats } from './sats'
 export { sats } from './sats'
@@ -223,7 +224,7 @@ const event = z.discriminatedUnion('type', [
       .max(19)
       .optional(),
     title: name,
-    color: z.enum(['Blue', 'Plum', 'Forest'])
+    color: z.preprocess(v => (v === 'Blue' ? 'Black' : v), z.enum(finishNames))
   })
 ])
 export const command = z.object({ id, device: id.optional(), action: event })
@@ -433,7 +434,7 @@ export const fresh = (config = defaults, demo = false): Store => ({
     reward: 'p0',
     step: 500,
     goal: 10,
-    color: 'Blue',
+    color: 'Black',
     ...(demo
       ? {
           extras: [

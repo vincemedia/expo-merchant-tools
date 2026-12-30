@@ -8,6 +8,11 @@ appId: com.vincemedia.merchanttools
 - tapOn: "Edit programme"
 - tapOn:
     id: "pick-Card colour"
+- assertVisible: "Black"
+- assertVisible: "Forest"
+- assertVisible: "Oxblood"
+- assertVisible: "Bronze"
+- assertNotVisible: "Blue"
 - tapOn: "Plum"
 - assertVisible: "Card colour.*Plum"
 - tapOn:

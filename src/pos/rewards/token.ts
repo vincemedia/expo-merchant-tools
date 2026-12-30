@@ -1,3 +1,4 @@
+import { metalV1 } from './finish'
 import { LockingScript, P2PKH, PublicKey, PrivateKey, Transaction, Utils, Signature, Hash } from '@bsv/sdk'
 import { z } from 'zod'
 import { cardLock } from './chain'
@@ -8,6 +9,7 @@ const safe = (name: string) => name.replace(/[<>&"']/g, '').slice(0, 32)
 export const hash = (s: string) => Utils.toHex(Hash.sha256(Utils.toArray(s, 'utf8')))
 export type Card = {
   v?: 2
+  finish?: 'metal-v1'
   title: string
   shop: string
   color: string
@@ -17,7 +19,13 @@ export type Card = {
   offers?: [number, string][]
   collected?: string
 }
-// Keep the original label in this serialized SVG. Verifying existing outputs requires identical bytes.
+// Existing outputs are verified byte for byte. Only opt new inscriptions into the metallic artwork.
+const sheen =
+  '<defs><linearGradient id="m" y2="35%">' +
+  metalV1
+    .map(([offset, opacity]) => '<stop offset="' + offset + '" stop-color="white" stop-opacity="' + opacity + '"/>')
+    .join('') +
+  '</linearGradient></defs><rect width="600" height="340" rx="36" fill="url(#m)"/>'
 export function art(c: Card, points?: number) {
   const n = Math.min(30, c.goal),
     cols = Math.min(n, 10)
@@ -34,15 +42,19 @@ export function art(c: Card, points?: number) {
   ).join('')
   return (
     '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="340" viewBox="0 0 600 340"><rect width="600" height="340" rx="36" fill="' +
-    (/^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#145ae0') +
-    '"/><g fill="white" font-family="sans-serif"><text x="38" y="52" font-size="21">' +
+    (/^#[0-9a-f]{6}$/i.test(c.color) ? c.color : c.finish === 'metal-v1' ? '#101012' : '#145ae0') +
+    '"/>' +
+    (c.finish === 'metal-v1' ? sheen : '') +
+    '<g fill="white" font-family="sans-serif"><text x="38" y="52" font-size="21">' +
     safe(c.shop) +
     '</text><text x="36" y="107" font-weight="bold" font-size="39">' +
     safe(c.title) +
     '</text>' +
     dots +
     '<text x="38" y="302" font-size="20">' +
-    (points === undefined ? 'Member #' + safe(c.serial).slice(0, 8) : points + ' stamps') +
+    (points === undefined
+      ? 'Member #' + safe(c.serial).slice(0, 8)
+      : points + (c.finish === 'metal-v1' ? (points === 1 ? ' point' : ' points') : ' stamps')) +
     ' · ' +
     c.goal +
     ' for ' +

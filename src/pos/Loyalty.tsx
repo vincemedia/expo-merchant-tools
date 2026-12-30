@@ -1,7 +1,8 @@
 import Animated, { css } from 'react-native-reanimated'
 import { useReducedMotion } from '../ui/motion'
 import { EmptyState, orderAction } from './EmptyState'
-import { loyaltyColors as colors } from './rewards/program'
+import { finishName, loyaltyColors as colors } from './rewards/finish'
+import { MetalCard } from './rewards/MetalCard'
 import { Cards } from './rewards/Card'
 import React, { useState } from 'react'
 import { View } from 'react-native'
@@ -74,7 +75,7 @@ export function Loyalty({ t }: { t: Till }) {
             />
           )
         }
-        color={colors[s.program.color]}
+        color={colors[finishName(s.program.color)]}
         preview={points => {
           const current = s.program,
             reward = available.find(x => x.id === current.reward)
@@ -94,8 +95,9 @@ export function Loyalty({ t }: { t: Till }) {
               />
             )
           const earned = points ?? 0
+          const ten = current.goal === 10
           return (
-            <Box style={{ backgroundColor: colors[current.color], padding: 22, gap: 16 }}>
+            <MetalCard key={current.color} name={current.color}>
               <Row>
                 <View style={{ flex: 1, gap: 4 }}>
                   <T color="#ffffffd9" size={14} bold>
@@ -107,40 +109,48 @@ export function Loyalty({ t }: { t: Till }) {
                 </View>
                 <Gift color="#fff" size={30} />
               </Row>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 9 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  ...(ten ? { maxWidth: 310, rowGap: 12, justifyContent: 'space-between' as const } : { gap: 9 })
+                }}
+              >
                 {Array.from({ length: Math.min(30, current.goal) }, (_, i) => {
                   const stamped = i < Math.floor((earned * Math.min(30, current.goal)) / current.goal)
                   const Icon = stamped ? Check : Coffee
                   return (
-                    <Animated.View
-                      key={i + ':' + stamped}
-                      style={[
-                        !still &&
-                          stamped && {
-                            animationName: press,
-                            animationDuration: 370,
-                            animationDelay: Math.min(5, i) * 40,
-                            animationFillMode: 'backwards' as const
-                          },
-                        {
-                          width: 42,
-                          height: 42,
-                          borderRadius: 24,
-                          borderColor: '#ffffff70',
-                          borderWidth: 1,
-                          borderStyle: stamped ? 'solid' : 'dashed',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: stamped ? 'white' : '#ffffff14'
-                        }
-                      ]}
-                    >
-                      <Icon
-                        color={stamped ? colors[current.color] : '#ffffffce'}
-                        strokeWidth={stamped ? 3 : 1.75}
-                        size={21}
-                      />
-                    </Animated.View>
+                    <View key={i} style={{ width: ten ? '17%' : 42, aspectRatio: 1 }}>
+                      <Animated.View
+                        key={String(stamped)}
+                        style={[
+                          !still &&
+                            stamped && {
+                              animationName: press,
+                              animationDuration: 370,
+                              animationDelay: Math.min(5, i) * 40,
+                              animationFillMode: 'backwards' as const
+                            },
+                          {
+                            width: '100%',
+                            height: '100%',
+                            borderRadius: 32,
+                            borderColor: '#ffffff70',
+                            borderWidth: 1,
+                            borderStyle: stamped ? 'solid' : 'dashed',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: stamped ? 'white' : '#ffffff14'
+                          }
+                        ]}
+                      >
+                        <Icon
+                          color={stamped ? colors[finishName(current.color)] : '#ffffffce'}
+                          strokeWidth={stamped ? 3 : 1.75}
+                          size={21}
+                        />
+                      </Animated.View>
+                    </View>
                   )
                 })}
               </View>
@@ -155,27 +165,27 @@ export function Loyalty({ t }: { t: Till }) {
                   : money(current.step, s.config.currency) + ' per point'}{' '}
                 · {current.goal} for a free {reward.name}
               </T>
-            </Box>
+            </MetalCard>
           )
         }}
       />
       {t.owner && editing && (
         <Sheet title={copy('design')} close={reset}>
-          <Box style={{ backgroundColor: colors[p.color] }}>
+          <MetalCard name={p.color} compact>
             <T bold color="#fff" size={28}>
               {p.title || 'Loyalty card'}
             </T>
             <T color="#fff">
               {goal} points · {available[ix]?.name ?? 'Choose a product'}
             </T>
-          </Box>
+          </MetalCard>
           <Field label={copy('posProgrammeName')} value={p.title} set={title => P({ ...p, title })} />
           <Pick
             label={copy('posCardColour')}
             values={Object.keys(colors)}
             colors={colors}
-            value={p.color}
-            set={v => P({ ...p, color: v as typeof p.color })}
+            value={finishName(p.color)}
+            set={v => P({ ...p, color: finishName(v) })}
           />
           <Pick
             label={copy('posFreeProduct')}
@@ -224,6 +234,7 @@ export function Loyalty({ t }: { t: Till }) {
               void t.run(async () => {
                 const next = await t.submit({
                   ...p,
+                  color: finishName(p.color),
                   step: parseAmount(step),
                   perStep: Number(rate),
                   goal: Number(goal),

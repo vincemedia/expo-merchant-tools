@@ -486,6 +486,7 @@ export function rewards(
       )
     const card: Card = {
       v: 2,
+      finish: 'metal-v1',
       title: p.title,
       shop: s.config.name,
       color,
@@ -641,7 +642,16 @@ export function rewards(
         const first = goal,
           second = goal + 5
         d.cards[serial] = {
-          card: { v: 2, title: s.program.title, goal, reward: item.name, shop: s.config.name, color, serial },
+          card: {
+            v: 2,
+            finish: 'metal-v1',
+            title: s.program.title,
+            goal,
+            reward: item.name,
+            shop: s.config.name,
+            color,
+            serial
+          },
           points: second,
           tip: randomId() + randomId(),
           origin: serial,

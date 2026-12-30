@@ -1,3 +1,4 @@
+import { loyaltyColors } from '../src/pos/rewards/finish'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 import { PrivateKey } from '@bsv/sdk'
@@ -12,7 +13,8 @@ async function main() {
     shop: 'Caffeine Corner',
     title: 'Roast Rewards',
     reward: 'Coffee',
-    color: '#145ae0',
+    color: loyaltyColors.Black,
+    finish: 'metal-v1',
     goal: 10,
     serial: '1234567890'
   })

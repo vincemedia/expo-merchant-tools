@@ -1,3 +1,4 @@
+import { MetalCard } from './MetalCard'
 import { pointCount } from '../../i18n/points'
 import React from 'react'
 import { Image, View, useWindowDimensions } from 'react-native'
@@ -97,12 +98,12 @@ export function Member({
     <View style={{ flexDirection: wide ? 'row' : 'column', gap: 12, alignItems: wide ? 'flex-start' : 'stretch' }}>
       <View style={{ width: wide ? 199 : undefined, gap: 12 }}>
         {points !== undefined && (
-          <Box style={{ backgroundColor: c.primary }}>
-            <T color={c.inverse}>{copy('memberBalance') + ' · ' + (t.demo ? 'Practice' : serial.slice(-6))}</T>
-            <T bold size={34} color={c.inverse}>
+          <MetalCard name={t.s.program.color} compact>
+            <T color="#fff">{copy('memberBalance') + ' · ' + (t.demo ? 'Practice' : serial.slice(-6))}</T>
+            <T bold size={34} color="#fff">
               {points}
             </T>
-          </Box>
+          </MetalCard>
         )}
         <View style={{ flexDirection: wide ? 'column' : 'row', flexWrap: wide ? 'nowrap' : 'wrap', gap: 8 }}>
           {(Object.keys(tabs) as Tab[])

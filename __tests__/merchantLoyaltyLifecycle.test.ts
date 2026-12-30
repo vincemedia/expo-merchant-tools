@@ -1,3 +1,4 @@
+import { loyaltyColors } from '../src/pos/rewards/finish'
 import { resolve } from 'node:path'
 import {
   LockingScript,
@@ -301,7 +302,7 @@ async function lifecycle(transfer: boolean) {
       cash: price + tip
     })
   }
-  const color = '#145ae0'
+  const color = loyaltyColors[s.program.color]
   const small = buy(499, 100)
   await expect(w.update(s, color, '', recipient, small)).rejects.toThrow(/eligible/)
   expect(await w.findMember('bsv-wallet://contact/add?identityKey=' + recipient)).toEqual({ identity: recipient })
@@ -316,6 +317,7 @@ async function lifecycle(transfer: boolean) {
   await expect(w.update(s, color, 'f'.repeat(32), recipient, first)).rejects.toThrow(/this till/)
   mockDeliver.mockRejectedValueOnce(Error('Inbox unavailable'))
   const mint = await w.update(s, color, '', recipient, first)
+  expect(mint.card).toMatchObject({ color: loyaltyColors.Black, finish: 'metal-v1' })
   expect(mint.undelivered).toBeTruthy()
   expect(w.db().pending).toBeUndefined()
   expect((await open().findMember(recipient)).state?.points).toBe(1)

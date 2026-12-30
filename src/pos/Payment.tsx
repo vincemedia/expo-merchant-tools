@@ -1,5 +1,6 @@
-import { loyaltyColors } from './rewards/program'
+import { finishName, loyaltyColors } from './rewards/finish'
 import { pointCount } from '../i18n/points'
+import { TenderMark } from './marks'
 import { Confirmation } from './Terminal'
 import { stampsDue } from './rewards/wallet'
 import { InvoiceTools } from './BookDocuments'
@@ -14,7 +15,8 @@ import { Evidence } from './ProductLabel'
 import { passportLink } from './passport'
 import { copy } from '../i18n/merchant'
 import React, { useEffect, useRef, useState } from 'react'
-import { View, useWindowDimensions, Share, AppState } from 'react-native'
+import { typeStyle } from './theme'
+import { Text, View, useWindowDimensions, Share, AppState } from 'react-native'
 import { AirGapDecoder, isAirGapPart } from '@bsv/air-gap'
 import { frameBytesFromQr } from '@bsv/expo-wallet-toolbox/core/localpay/codec'
 import { encodePos } from '@bsv/expo-wallet-toolbox/core/pos/protocol'
@@ -216,7 +218,7 @@ export function Payment({
         if (m.serial) await t.api.grant(t.config!, { target: m.serial, device: t.device, sale: current.id })
         const updated = await w.update(
           s,
-          linked?.card.color ?? loyaltyColors[s.program.color],
+          loyaltyColors[finishName(s.program.color)],
           m.serial,
           m.identity ?? '',
           current
@@ -347,21 +349,65 @@ export function Payment({
       .join('\n')
     return (
       <Page onTouch={() => stay(true)}>
-        <Box style={{ backgroundColor: c.green, alignItems: 'center', padding: 22, gap: 6 }}>
-          <CheckCircle2 size={37} color={c.onGreen} />
-          <T center bold size={39} color={c.onGreen}>
-            {m(sale.total)}
-          </T>
-          <T color={c.onGreen} bold>
-            {demo ? 'Demo · ' : ''}
-            {sale.total === 0
-              ? 'Complete · No payment needed'
-              : 'Paid · ' + (sale.cash && sale.tender !== 'Cash' ? 'Cash + ' : '') + sale.tender}
-          </T>
+        <Box style={{ gap: 14, padding: 20, overflow: 'hidden' }}>
+          <Row style={{ gap: 14 }}>
+            <View style={{ backgroundColor: c.green + '16', borderRadius: 28, padding: 9 }}>
+              <CheckCircle2 size={32} color={c.green} strokeWidth={2.25} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T bold size={16} muted>
+                {sale.total === 0
+                  ? 'Complete · No payment needed'
+                  : 'Paid · ' + (sale.cash && sale.tender !== 'Cash' ? 'Cash + ' : '') + sale.tender}
+              </T>
+              <Text
+                adjustsFontSizeToFit
+                maxFontSizeMultiplier={1.5}
+                numberOfLines={1}
+                style={{ ...typeStyle(38, true), color: c.ink, letterSpacing: -1 }}
+              >
+                {m(sale.total)}
+              </Text>
+            </View>
+            {demo && (
+              <View
+                style={{
+                  alignSelf: 'flex-start',
+                  borderRadius: 12,
+                  paddingVertical: 3,
+                  paddingHorizontal: 10,
+                  backgroundColor: c.wash
+                }}
+              >
+                <T bold size={13} color={c.accentText}>
+                  Demo
+                </T>
+              </View>
+            )}
+          </Row>
+          {sale.cash > 0 && sale.tender !== 'Cash' && sale.total > sale.cash && (
+            <Row style={{ borderTopWidth: 1, borderColor: c.edge, paddingTop: 14, flexWrap: 'wrap' }}>
+              {(['Cash', sale.tender] as const).map(method => (
+                <Row key={method} style={{ flexGrow: 1, gap: 8 }}>
+                  <TenderMark tender={method} />
+                  <View>
+                    <T muted size={13}>
+                      {method}
+                    </T>
+                    <T bold size={17}>
+                      {m(method === 'Cash' ? sale.cash : sale.total - sale.cash)}
+                    </T>
+                  </View>
+                </Row>
+              ))}
+            </Row>
+          )}
           {!!change && (
-            <T color={c.onGreen} bold size={23}>
-              Give {m(change)} change
-            </T>
+            <View style={{ padding: 12, borderRadius: 14, backgroundColor: c.wash }}>
+              <T bold center size={21} color={c.accentText}>
+                Give {m(change)} change
+              </T>
+            </View>
           )}
         </Box>
         {guest && (
