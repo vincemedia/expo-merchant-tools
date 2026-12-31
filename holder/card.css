@@ -63,6 +63,9 @@ header {
   gap: 10px;
   margin: 0 6px 20px;
 }
+.shop-icon {
+  border-radius: 8px;
+}
 header span {
   margin-left: auto;
   font-size: 14px;

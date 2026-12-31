@@ -81,7 +81,7 @@ function Playground() {
     <>
       <header className="line">
         <div className="brand">
-          <span aria-hidden="true">✓</span> Merchant Tools
+          <img src="/icon.png" alt="" width="34" height="34" /> Merchant Tools
         </div>
         <a href="/dashboard.html">Merchant dashboard</a>
       </header>

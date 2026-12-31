@@ -410,6 +410,7 @@ async function wizard() {
     return
   }
   const token = secret()
+  const icon = 'data:image/png;base64,' + readFileSync('dist/selfhost/public/icon.png').toString('base64')
   let started = false
   let output: Buffer | undefined
   const server = createServer(async (req, res) => {
@@ -420,7 +421,7 @@ async function wizard() {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"
+      "default-src 'none'; img-src data:; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"
     )
     res.setHeader('Referrer-Policy', 'no-referrer')
     if (req.headers.host !== host || req.url !== '/' + token) {
@@ -437,6 +438,7 @@ async function wizard() {
     if (req.method === 'GET')
       return res.end(
         readFileSync('deploy/wizard.html', 'utf8')
+          .replaceAll('APP_ICON', icon)
           .replace('OWNER_ID', identity)
           .replace('BACKUP_GATE', !preview && restored ? '' : 'disabled')
           .replace(
@@ -469,6 +471,7 @@ async function wizard() {
       output = await install(form.data)
       res.end(
         `<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+        <link rel="icon" type="image/png" href="${icon}">
         <main style="max-width:34rem;margin:6vh auto;padding:1rem;font:18px/1.5 system-ui;overflow-wrap:anywhere">
         <strong>Merchant Tools · ${form.data.network === 'test' ? 'Testnet' : 'Mainnet · real money'}</strong>
         <h1>Shop services connected</h1>

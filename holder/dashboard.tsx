@@ -170,7 +170,7 @@ function DashboardApp() {
     <>
       <header className="line">
         <div className="brand">
-          <span aria-hidden="true">✓</span> Merchant Tools
+          <img src="/icon.png" alt="" width="34" height="34" /> Merchant Tools
         </div>
         {data && (
           <div className="tools">

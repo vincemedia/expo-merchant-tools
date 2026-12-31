@@ -72,9 +72,17 @@ for (const mode of ['paste', 'device', 'manual']) {
     await wait(30)
   }
   const check = re => assert.match(d.body.textContent, re)
-  if (offline) assert.equal(d.querySelectorAll('script[src], link[href]').length, 0)
+  const icon = 'data:image/png;base64,' + readFileSync('public/icon.png').toString('base64')
+  if (offline) {
+    assert.equal(d.querySelectorAll('script[src]').length, 0)
+    for (const link of d.querySelectorAll('link[href]')) {
+      assert.ok(['icon', 'apple-touch-icon'].includes(link.rel))
+      assert.equal(link.href, icon)
+    }
+  }
   w.eval(offline ? d.querySelector('script').textContent : readFileSync(out + '/customise.js', 'utf8'))
   await wait(80)
+  if (offline) assert.equal(d.querySelector('.brand img')?.src, icon)
   if (mode === 'manual') {
     await click('Florist')
     const field = d.querySelector('input')

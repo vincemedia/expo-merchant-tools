@@ -65,7 +65,7 @@ rmSync(out, { recursive: true, force: true })
 await demos()
 write('build.json', JSON.stringify({ revision }))
 for (const name of ['guides.css', 'search.js']) cpSync('site/' + name, out + '/' + name)
-cpSync('assets/merchant-tools.png', out + '/icon.png')
+cpSync('public/icon.png', out + '/icon.png')
 cpSync('docs/openapi.yaml', out + '/openapi.yaml')
 const index = []
 const nav = Object.entries(groups)
@@ -151,7 +151,7 @@ for (const [key, file] of Object.entries(files)) {
   const sidebar = nav.replace('href="' + url(key) + '"', 'aria-current="page" href="' + url(key) + '"')
   write(
     key === 'index' ? 'index.html' : url(key).slice(1),
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="${escape(a.querySelector('p')?.textContent.slice(0, 160) || title)}"><title>${title} · Merchant Tools</title><link rel="icon" href="/icon.png"><link rel="stylesheet" href="/commerce.css"><link rel="stylesheet" href="/guides.css"><script defer src="/index-data.js"></script><script defer src="/search.js"></script></head><body>
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="${escape(a.querySelector('p')?.textContent.slice(0, 160) || title)}"><title>${title} · Merchant Tools</title><link rel="icon" type="image/png" href="/icon.png" /><link rel="apple-touch-icon" href="/icon.png" /><link rel="stylesheet" href="/commerce.css"><link rel="stylesheet" href="/guides.css"><script defer src="/index-data.js"></script><script defer src="/search.js"></script></head><body>
  <a href="#content" class="skip">Skip to content</a><header><nav><a class="brand" href="/"><img src="/icon.png" alt="" width="34" height="34">Merchant Tools <small>Docs</small></a><label><input id="find" type="search" aria-label="Search guides" placeholder="Search guides  /" autocomplete="off"></label><a href="/playground.html">Playground</a><a href="${repo}">GitHub ↗</a></nav></header>
  <div class="shell"><aside><nav aria-label="Guides">${sidebar}<a href="/openapi.yaml">OpenAPI v1 ↓</a></nav></aside>
  <main id="content"><section id="matches" hidden><h2 role="status"></h2><div></div></section><div id="reading"><details class="mobile"><summary>Browse guides</summary><nav><a href="/playground.html">Playground</a><a href="/openapi.yaml">OpenAPI v1 ↓</a><a href="${repo}">GitHub ↗</a>${sidebar}</nav></details>

@@ -36,7 +36,7 @@ function Demo() {
     <>
       <header className="line">
         <div className="brand">
-          <span>✓</span> Merchant Tools
+          <img src="/icon.png" alt="" width="34" height="34" /> Merchant Tools
         </div>
         <b className="badge">Simulation · No funds</b>
       </header>

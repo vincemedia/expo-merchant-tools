@@ -287,7 +287,7 @@ async function start() {
       logo.alt = ''
       logo.src = r.brand.logo
       logo.style.borderRadius = '10px'
-      header?.querySelector('svg')?.replaceWith(logo)
+      header?.querySelector('.shop-icon')?.replaceWith(logo)
     }
     button.style.backgroundColor = color
     button.style.color = '#fff'

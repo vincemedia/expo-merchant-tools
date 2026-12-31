@@ -46,6 +46,8 @@ For a fork, the [summary and action rules](../src/pos/shiftWidget.ts) feed the [
 
 Start with shop settings when a change should vary by merchant. Owners can configure a logo, receipt footer, currency, tax treatment, product photos, prices, extras and rewards without editing source. [Shop setup](merchant-guide.md#set-up-a-shop) covers the owner and cashier flows.
 
+To rebrand a fork, edit [the app icon](../assets/merchant-tools.svg). Keep the background opaque all the way to the edges and let the phone round the corners. The [icon generator](../scripts/icons.mjs) uses the named SVG layers and paths to build the iOS, Android, themed and web images. Run `npm run icons` with librsvg and ImageMagick 7 installed, commit the generated PNGs, then rebuild the native apps and web bundles. A shop’s own logo still takes precedence at checkout.
+
 | Change | Files to start with |
 | --- | --- |
 | App name, icon, URL scheme and native identifiers | [Expo config](../app.config.js) and [EAS profiles](../eas.json). Use your own app IDs, signing credentials and EAS project. Regenerate native projects and rebuild after native configuration changes. |
