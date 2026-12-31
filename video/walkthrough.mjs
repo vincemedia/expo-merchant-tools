@@ -73,7 +73,7 @@ const steps = [
     'The other €8 came in as BSV.'
   ]
 ]
-const logo = await loadImage('assets/merchant-tools.png')
+const logo = await loadImage('docs/images/merchant-tools-badge.png')
 const canvas = createCanvas(1440, 810)
 const ctx = canvas.getContext('2d')
 function box(x, y, w, h, r, fill) {
@@ -93,11 +93,7 @@ for (const [i, [name, title, first, second, line1, line2]] of steps.entries()) {
   const color = cash ? '#116743' : '#865300'
   box(0, 0, 1440, 810, 0, '#f4f3f0')
   box(780, -81, 972, 972, 486, cash ? '#d8f6e8' : '#fff2d1')
-  ctx.save()
-  box(87, 66, 61, 61, 16, '#ffb60c')
-  ctx.clip()
   ctx.drawImage(logo, 87, 66, 61, 61)
-  ctx.restore()
   text('Merchant Tools', 164, 112, 47, '#262628', 'Pen')
   text('0' + (i + 1) + '    ' + title.toUpperCase(), 88, 245, 23, color)
   text(first, 83, 355, 78, '#262628')

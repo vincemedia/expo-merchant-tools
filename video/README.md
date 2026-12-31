@@ -24,6 +24,8 @@ The original 120 BPM instrumental, café sounds and four speaking parts were gen
 
 ## Render a new cut
 
+The three videos and the project README share [one rounded icon](../docs/images/merchant-tools-badge.png). After editing [the source artwork](../assets/merchant-tools.svg), run `npm run icons` with librsvg and ImageMagick 7 installed. Refresh the [café cups](#update-the-footage) before rendering the film and its cover. The mobile app uses separate, unmasked artwork so each launcher can apply its own shape.
+
 Install the app dependencies at the project root. Use Node.js 22, FFmpeg with libx264 and ffprobe. The renderer uses the app’s Nunito and Caveat fonts. Blender is optional because the three [cup renders](shots) are included.
 
 ```sh

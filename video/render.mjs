@@ -33,7 +33,7 @@ await load('video/shots', 'zero one two basket report inventory', 'webp')
 await load('assets/cafe', 'cappuccino flat-white', 'jpg')
 await load('video/shots', 'cup0 cup1 cup2 accounts', 'png')
 await load('video/shots/setup', 'host wallet choices', 'png')
-UI.logo = await loadImage('assets/merchant-tools.png')
+UI.logo = await loadImage('docs/images/merchant-tools-badge.png')
 const gold = '#ffbd30',
   paper = '#fffaf1',
   night = '#100e0e',
@@ -182,8 +182,6 @@ function icon(x, y, size, at) {
   const s = pop(at, at + 0.6)
   layer(x, y, s, 12 * (s - 1), out(at, at + 0.25), () => {
     shade(-size / 2, -size / 2, size, size, size * 0.24, 0.55)
-    rect(-size / 2, -size / 2, size, size, size * 0.24)
-    ctx.clip()
     ctx.drawImage(UI.logo, -size / 2, -size / 2, size, size)
   })
 }

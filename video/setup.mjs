@@ -89,7 +89,7 @@ const scenes = [
 ]
 const duration = 45,
   fps = 30
-const logo = await loadImage('assets/merchant-tools.png')
+const logo = await loadImage('docs/images/merchant-tools-badge.png')
 const images = new Map()
 for (const scene of scenes)
   for (const [, name] of scene[5]) images.set(name, await loadImage('video/shots/setup/' + name + '.png'))
