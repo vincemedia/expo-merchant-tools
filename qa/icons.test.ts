@@ -22,6 +22,12 @@ test('the base icon and adaptive background are opaque and both Android overlays
   checkPng(layers.monochromeImage, 1024, true)
 })
 
+test('the README uses a separate masked icon for presentation', () => {
+  const badge = 'docs/images/merchant-tools-badge.png'
+  checkPng(badge, 512, true)
+  assert.ok(readFileSync('README.md', 'utf8').includes('src="' + badge + '"'))
+})
+
 test('the wallet manifest and hosted pages point to the same web icon served as PNG', () => {
   const [icon] = manifest.icons
   checkPng('public' + icon.src, 192, false)

@@ -27,3 +27,12 @@ render(layer(background), 'assets/icon-background.png', 1024)
 render(adaptive(foreground), 'assets/icon-foreground.png', 1024, true)
 render(adaptive(stencil), 'assets/icon-monochrome.png', 1024, true)
 render(source, 'public/icon.png', 192)
+// GitHub and video frames don't supply a launcher mask. Keep this cut separate from native assets.
+const badge = source
+  .replace(
+    background,
+    `<clipPath id="tile"><rect width="1024" height="1024" rx="240"/></clipPath>
+    <g clip-path="url(#tile)">${background}`
+  )
+  .replace('</svg>', '</g></svg>')
+render(badge, 'docs/images/merchant-tools-badge.png', 512, true)

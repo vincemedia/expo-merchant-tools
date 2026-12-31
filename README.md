@@ -1,16 +1,20 @@
 <div align="center">
 
-<img src="assets/merchant-tools.png" width="72" height="72" alt="">
+<img src="docs/images/merchant-tools-badge.png" width="88" height="88" alt="">
 
 # Merchant Tools
 
-**Accept Bitcoin SV at your register or online. Keep your existing checkout and accounts.**
+**Accept Bitcoin SV at the counter or online. Keep your existing register and accounting system.**
 
 [Try a sale](https://merchant-tools-docs.vercel.app/checkout.html) · [Build a practice till](https://merchant-tools-docs.vercel.app/customise.html) · [Set up a shop](docs/shop-setup.md) · [Run locally](#quick-start) · [API v1](docs/openapi.yaml)
 
 </div>
 
-Merchant Tools is an open-source, self-hosted starter for merchants and developers. Add BSV to your existing point of sale (POS) or website, or use the included Expo app as a complete till on iOS and Android phones and tablets.
+Merchant Tools is an open-source, self-hosted starter for merchants and developers. Connect your point of sale (POS) or website, or run the included Expo app as a complete till on iOS and Android phones and tablets. Your business controls the receiving wallet.
+
+<a href="docs/images/merchant-tools.mp4"><img src="docs/images/merchant-tools.gif" width="100%" alt="Watch a café take €2.80 in cash and €8 in Bitcoin SV for three coffees on one receipt."></a>
+
+**[Watch the café sale · 60 seconds](docs/images/merchant-tools.mp4)** · [English captions](docs/images/merchant-tools.vtt) · [Follow the cashier · 26 seconds](docs/images/cafe-shift.mp4) · [Set up a shop · 45 seconds](docs/images/shop-setup.mp4)
 
 **Why use it?** Keep prices in dollars, pounds or euros. Your customer pays in BSV, the cashier sees a verified result, and your bookkeeper can match the payment to the same order number. Your existing system can keep managing inventory, tax and sales records.
 
@@ -21,10 +25,6 @@ Merchant Tools is an open-source, self-hosted starter for merchants and develope
 > **Testnet preview.** The public demos use simulated payments. A real shop needs a receiving gateway, PostgreSQL, backups and a funded buyer wallet. The merchant receives BSV. Fiat conversion is separate. [Live release checks remain open](docs/release-criteria.md).
 
 > **Provided “AS IS” without warranty. Use at your own risk.** To the fullest extent permitted by law, contributors exclude liability for damages, including loss of funds, data or business income. The [warranty and liability notice](DISCLAIMER.md) explains the [applicable licences and exceptions](#licence).
-
-<a href="docs/images/merchant-tools.mp4"><img src="docs/images/merchant-tools.gif" width="100%" alt="Keep your POS. Add Bitcoin SV. Watch a café split a €10.80 order between cash and BSV."></a>
-
-**[Watch the café sale · 60 seconds](docs/images/merchant-tools.mp4)** · [English captions](docs/images/merchant-tools.vtt) · **[Watch shop setup · 45 seconds](docs/images/shop-setup.mp4)**
 
 ## Try it your way
 
@@ -147,6 +147,8 @@ Run `npm run sandbox` for automated recovery tests. Run `npm run dev:commerce --
 ### Run the mobile app
 
 [Build the native development app](docs/build-your-own.md#run-the-mobile-app) and choose **Open demo café**. Practise a shift with no server. When ready, choose **Set up my shop** to start with an empty catalogue. [Merchant guide](docs/merchant-guide.md)
+
+**Make it your own.** Set your shop logo in the app to personalise checkout. For a branded fork, edit the [receipt artwork](assets/merchant-tools.svg), run `npm run icons` and [rebuild the app](docs/build-your-own.md#customise-the-app). This generates the full-bleed iOS icon, Android adaptive and themed layers, web icon and artwork used in the [videos](video/README.md).
 
 Already have a register? [Take BSV alongside it](docs/merchant-guide.md#take-bsv-alongside-an-existing-register). Scan the [owner setup QR](docs/first-payment.md#owner-setup-qr), choose **Payment terminal**, print a wallet guide and match payments by register receipt number. [Automatic quotes](docs/deployment.md) use WhatsOnChain for USD and CoinGecko for other shop currencies.
 
