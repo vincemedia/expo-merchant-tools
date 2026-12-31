@@ -35,6 +35,11 @@ module.exports = {
   },
   android: {
     package: id,
+    adaptiveIcon: {
+      backgroundImage: './assets/icon-background.png',
+      foregroundImage: './assets/icon-foreground.png',
+      monochromeImage: './assets/icon-monochrome.png'
+    },
     allowBackup: false,
     blockedPermissions: [
       'READ_EXTERNAL_STORAGE',
